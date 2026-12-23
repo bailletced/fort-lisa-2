@@ -42,6 +42,22 @@ class AbilityChoiceTest {
     }
 
     @Test
+    fun `a decision on cadence switches to an ability that became better`() {
+        val world = bruteAmong(blue("footman", 11.25, 10.0), blue("footman", 10.0, 11.5), blue("footman", 10.0, 8.5))
+        world.units[0].apply {
+            state = UnitStateKind.APPROACH
+            targetId = 2
+            pendingAbility = 0
+            cooldowns[0] = 3 // not engaging this tick: the choice alone is observed
+        }
+        world.tick = 4 // (4 + 1) % 5 == 0
+
+        DecisionSystem().run(world)
+
+        assertEquals(1, world.units[0].pendingAbility) // sweep 1.3 against a recharging jab
+    }
+
+    @Test
     fun `extra targets of an area kind are capped at maxTargets minus one`() {
         val world = bruteAmong(
             blue("footman", 11.25, 10.0),
@@ -105,13 +121,13 @@ class AbilityChoiceTest {
 
     @Test
     fun `a decision records its three best candidates by score then id, and the chosen ability`() {
-        // edges: 2 → 3.2, 3 → 1.2, 4 → 1.2, 5 → 2.2, 6 → 4.2
+        // edges by id: 2 → 3.2, 3 → 2.2, 4 → 1.2, 5 → 1.2, 6 → 4.2; each better one arrives later
         val world = CombatWorlds.world(
             red("footman", 10.0, 10.0),
             blue("footman", 14.0, 10.0),
+            blue("footman", 13.0, 10.0),
             blue("footman", 12.0, 10.0),
             blue("footman", 10.0, 12.0),
-            blue("footman", 13.0, 10.0),
             blue("footman", 15.0, 10.0), // comes last and worst: left out
             debug = true,
         )
@@ -121,11 +137,11 @@ class AbilityChoiceTest {
         assertEquals(
             DecisionTrace(
                 unitId = 1,
-                chosenTargetId = 3,
+                chosenTargetId = 4,
                 topCandidates = listOf(
-                    ScoredId(3, 2.0 - 0.4 - 0.4),
                     ScoredId(4, 2.0 - 0.4 - 0.4),
-                    ScoredId(5, 3.0 - 0.4 - 0.4),
+                    ScoredId(5, 2.0 - 0.4 - 0.4),
+                    ScoredId(3, 3.0 - 0.4 - 0.4),
                 ),
                 chosenAbilityId = "sword_slash",
                 abilityUtilities = listOf(ScoredAbility("sword_slash", 1.0)),
@@ -153,6 +169,7 @@ class AbilityChoiceTest {
         val traces = drain(world)
         assertEquals(listOf(ScoredId(2, 3.0 - 0.4 - 0.4)), traces.single { it.unitId == 1 }.topCandidates)
         assertEquals(listOf(ScoredId(1, 3.0 - 0.4 - 0.4)), traces.single { it.unitId == 2 }.topCandidates)
+        assertEquals(listOf(ScoredAbility("sword_slash", 1.0)), traces.single { it.unitId == 2 }.abilityUtilities)
     }
 
     @Test

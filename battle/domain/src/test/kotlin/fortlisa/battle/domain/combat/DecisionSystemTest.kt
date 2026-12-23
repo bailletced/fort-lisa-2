@@ -250,6 +250,7 @@ class DecisionSystemTest {
         // edge = 1.5 − 0.5 − 0.5 = 0.5 = range
         val world = CombatWorlds.world(red("duelist", 10.0, 10.0), blue("duelist", 10.0, 11.5), unitTypes = withDuelist)
         val unit = approaching(world.units[0], targetId = 2)
+        unit.intent.approach(10.0, 11.5, 0.5, 0.45) // as set by the previous tick
         world.tick = 3
 
         decisions.run(world)

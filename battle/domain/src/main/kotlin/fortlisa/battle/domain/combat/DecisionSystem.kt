@@ -90,12 +90,13 @@ class DecisionSystem : TickSystem {
     private fun chooseTarget(world: World, unit: UnitState): UnitState? {
         val recordTop = world.debug != null
         topCount = 0
+        val currentTargetId = unit.targetId ?: NO_TARGET // unboxed once, not once per candidate
         var best: UnitState? = null
         var bestScore = 0.0
         for (i in 0 until world.units.size) {
             val enemy = world.units[i]
             if (!enemy.alive || enemy.team == unit.team) continue
-            val score = score(unit, enemy)
+            val score = score(unit, enemy, currentTargetId)
             if (best == null || score < bestScore) {
                 best = enemy
                 bestScore = score
@@ -105,8 +106,8 @@ class DecisionSystem : TickSystem {
         return best
     }
 
-    private fun score(unit: UnitState, enemy: UnitState): Double {
-        val hysteresis = if (unit.targetId == enemy.id) Tuning.HYSTERESIS else 0.0
+    private fun score(unit: UnitState, enemy: UnitState, currentTargetId: Int): Double {
+        val hysteresis = if (enemy.id == currentTargetId) Tuning.HYSTERESIS else 0.0
         val preferTags = unit.def.targeting.preferTags
         var preference = 0.0
         for (k in 0 until tags.size) {
@@ -124,20 +125,20 @@ class DecisionSystem : TickSystem {
         val abilities = unit.def.abilities
         val recordUtilities = world.debug != null
         utilities.clear()
-        var best = -1
+        var best = NONE_READY
         var bestUtility = 0.0
         for (k in 0 until abilities.size) {
             if (unit.cooldowns[k] != 0) continue
             val ability = abilities[k]
             val extraTargets = kinds.of(ability).extraTargets(world, unit, target, ability)
             val utility = ability.utility.base + ability.utility.perExtraTarget * extraTargets
-            if (best < 0 || utility > bestUtility) {
+            if (best == NONE_READY || utility > bestUtility) {
                 best = k
                 bestUtility = utility
             }
             if (recordUtilities) utilities += ScoredAbility(ability.id, utility)
         }
-        if (best < 0) {
+        if (best == NONE_READY) {
             best = 0
             for (k in 1 until abilities.size) if (unit.cooldowns[k] < unit.cooldowns[best]) best = k
         }
@@ -207,5 +208,11 @@ class DecisionSystem : TickSystem {
     private companion object {
         /** DecisionTrace.topCandidates holds at most 3 entries (contracts.md C1). */
         const val TOP_CANDIDATES = 3
+
+        /** No ability index: none is ready. */
+        const val NONE_READY = -1
+
+        /** No unit has this id: ids start at 1 (engine.md §4). */
+        const val NO_TARGET = -1
     }
 }

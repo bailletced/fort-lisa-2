@@ -47,6 +47,27 @@ class CleaveKnockbackKindTest {
     }
 
     @Test
+    fun `the arc is centred on the direction to the target, whatever that direction`() {
+        // strike towards (0.9, 1.2) / 1.5, at 53.1°; a 60° arc keeps 23.1° to 83.1°
+        val world = world(
+            red("smasher", 10.0, 10.0),
+            blue("duelist", 10.9, 11.2), // primary target
+            blue("duelist", 11.4, 10.65), // at 24.9°: inside
+            blue("duelist", 11.5, 10.5), // at 18.4°: outside
+            blue("duelist", 10.0, 11.5), // at 90°: outside
+            smasher = smasherWith(arcDegrees = 60.0, maxTargets = 5),
+        )
+
+        CleaveKnockbackKind().impact(world, world.units[0], abilityIndex = 0)
+
+        assertEquals(listOf(2, 3), damagedIds(world))
+        val knockedBack = world.events.filterIsInstance<KnockedBack>().last()
+        // normalize((1.4, 0.65))
+        assertEquals(0.907, knockedBack.dirX, 1e-3)
+        assertEquals(0.421, knockedBack.dirZ, 1e-3)
+    }
+
+    @Test
     fun `a cleave keeps the maxTargets nearest, the lowest id first on equal edges`() {
         val world = world(
             red("smasher", 10.0, 10.0),

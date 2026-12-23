@@ -39,4 +39,5 @@ flèche voler ; un tir déjà parti touche même si l'archer meurt entre-temps.
 
 ## Décisions
 
-- Le projectile avance de `(cible − position) / ticksRemaining` : à 1 tick restant, il rejoint exactement le point visé.
+- Le projectile avance de `(point visé − position) / ticksRemaining` (lecture d'engine.md §6.2 « la fraction
+  1 / ticksRemaining ») : au dernier tick, il atteint le point visé, où qu'ait bougé la cible.

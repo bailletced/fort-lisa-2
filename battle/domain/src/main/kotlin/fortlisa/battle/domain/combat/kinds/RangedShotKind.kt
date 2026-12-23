@@ -6,6 +6,7 @@ import fortlisa.battle.domain.combat.livingTargetOf
 import fortlisa.battle.domain.core.Projectile
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.KindParams
 import fortlisa.battle.domain.def.RangedParams
 import fortlisa.battle.domain.math.EngineMath
@@ -16,6 +17,9 @@ class RangedShotKind : AbilityKind {
     override val id: String = "ranged_shot"
 
     override fun accepts(params: KindParams): Boolean = params is RangedParams
+
+    /** A single target: no extra one (engine.md §5.3). */
+    override fun extraTargets(world: World, attacker: UnitState, target: UnitState, ability: AbilityDef): Int = 0
 
     override fun impact(world: World, attacker: UnitState, abilityIndex: Int) {
         val params = attacker.def.abilities[abilityIndex].params as RangedParams

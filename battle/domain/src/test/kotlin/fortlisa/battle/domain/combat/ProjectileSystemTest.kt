@@ -17,16 +17,16 @@ class ProjectileSystemTest {
 
     @Test
     fun `a projectile covers one ticksRemaining-th of the way to the target's chest each tick`() {
-        val world = archerAndFootman()
+        val world = CombatWorlds.world(red("archer", 10.0, 10.0), blue("footman", 16.0, 12.0))
         world.projectiles += arrow(id = 1, x = 10.0, y = 66.2, ticksRemaining = 4)
 
         projectiles.run(world)
 
         val arrow = world.projectiles.single()
-        // aim: (16, 65 + HIT_HEIGHT, 10)
+        // aim: (16, 65 + HIT_HEIGHT, 12)
         assertEquals(10.0 + (16.0 - 10.0) / 4, arrow.x)
         assertEquals(66.2 + (66.0 - 66.2) / 4, arrow.y)
-        assertEquals(10.0, arrow.z)
+        assertEquals(10.0 + (12.0 - 10.0) / 4, arrow.z)
         assertEquals(3, arrow.ticksRemaining)
         assertTrue(world.events.isEmpty())
     }

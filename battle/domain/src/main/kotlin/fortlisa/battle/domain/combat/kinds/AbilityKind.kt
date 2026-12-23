@@ -20,7 +20,7 @@ interface AbilityKind {
      * N of engine.md §5.3: the enemies other than target that an impact would hit now, capped at maxTargets − 1.
      * Zero for kinds without an area.
      */
-    fun extraTargets(world: World, attacker: UnitState, target: UnitState, ability: AbilityDef): Int = 0
+    fun extraTargets(world: World, attacker: UnitState, target: UnitState, ability: AbilityDef): Int
 
     /** The impact (engine.md §6), in phase 4 when stateTicks == windupTicks and only if the attacker is alive. */
     fun impact(world: World, attacker: UnitState, abilityIndex: Int)
