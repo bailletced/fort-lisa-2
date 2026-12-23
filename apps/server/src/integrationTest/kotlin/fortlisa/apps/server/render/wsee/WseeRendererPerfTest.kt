@@ -186,7 +186,7 @@ internal class WseeRendererPerfTest {
         const val PERCENT_99 = 99
         const val NANOS_PER_MS = 1_000_000.0
         const val NO_COMPRESSION = -1
-        const val MIN_METADATA_PER_TICK = UNITS // each model moves at least one bone per tick, most move all eight
+        const val MIN_METADATA_PER_TICK = UNITS // about five bones per model per tick; only death moves the hip
         const val MAX_MEAN_MS = 10.0
         const val MAX_MEAN_MS_CI = 20.0
     }

@@ -230,7 +230,7 @@ internal class WseeRendererTest {
         val scene = WseeScene(env, packDir)
         scene.play(0, listOf(walker))
 
-        assertFailsWith<NoSuchElementException> { scene.renderer.onEvent(damaged(targetId = 2)) }
+        assertFailsWith<IllegalStateException> { scene.renderer.onEvent(damaged(targetId = 2)) }
     }
 
     @Test
@@ -274,12 +274,25 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a unit gone from the output takes its bones with it`(env: Env, @TempDir packDir: Path) {
+    fun `a despawned unit takes its bones with it`(env: Env, @TempDir packDir: Path) {
         val scene = WseeScene(env, packDir)
         scene.play(0, listOf(walker))
 
-        scene.play(1, emptyList())
+        scene.renderer.despawn(1)
+        scene.tickServer()
 
+        assertEquals(0, scene.instance.entities.size)
+    }
+
+    @Test
+    fun `a unit whose model was not converted fails to spawn, naming the model`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+
+        val failure = assertFailsWith<IllegalStateException> {
+            scene.renderer.spawn(walker, SpikeUnits.unitDef("ghost", attackClip = "slash"))
+        }
+
+        assertTrue("ghost" in failure.message.orEmpty(), "message: ${failure.message}")
         assertEquals(0, scene.instance.entities.size)
     }
 
