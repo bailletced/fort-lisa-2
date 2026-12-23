@@ -1,0 +1,55 @@
+// Conventions of every Kotlin module (docs/tooling.md, ADR 0019).
+import org.gradle.api.artifacts.VersionCatalogsExtension
+
+plugins {
+    id("org.jetbrains.kotlin.jvm")
+    id("dev.detekt")
+    id("org.jetbrains.kotlinx.kover")
+    id("com.autonomousapps.dependency-analysis")
+}
+
+val libs = the<VersionCatalogsExtension>().named("libs")
+fun lib(alias: String) = libs.findLibrary(alias).get()
+val repoRoot = layout.settingsDirectory
+
+group = "dev.fortlisa"
+
+kotlin {
+    jvmToolchain(25)
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+        progressiveMode.set(true)
+    }
+}
+
+dependencies {
+    "testImplementation"(platform(lib("junit-bom")))
+    "testImplementation"(lib("junit-jupiter-api"))
+    "testImplementation"(kotlin("test"))
+    "testRuntimeOnly"(lib("junit-jupiter"))
+    "testRuntimeOnly"(lib("junit-platform-launcher"))
+    "detektPlugins"(lib("detekt-ktlint-wrapper"))
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    // Paths such as data/ are relative to the repository root (docs/data-formats.md §Règles communes).
+    workingDir = repoRoot.asFile
+    systemProperty("requireModels", providers.gradleProperty("requireModels").getOrElse("false"))
+}
+
+detekt {
+    buildUponDefaultConfig.set(true)
+    parallel.set(true)
+    config.setFrom(repoRoot.file("config/detekt/detekt.yml"))
+}
+
+// detektMain/detektTest (with type resolution) supersede the plain `detekt` task.
+tasks.named("detekt") { enabled = false }
+tasks.named("check") { dependsOn("detektMain", "detektTest") }
+
+tasks.register("qa") {
+    group = "verification"
+    description = "Static analysis of this module (detekt with type resolution)."
+    dependsOn("detektMain", "detektTest")
+}

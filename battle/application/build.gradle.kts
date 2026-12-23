@@ -1,0 +1,9 @@
+plugins {
+    id("fortlisa.kotlin-jvm")
+    id("fortlisa.pitest")
+    `java-test-fixtures`
+}
+
+dependencies {
+    api(project(":battle:domain"))
+}

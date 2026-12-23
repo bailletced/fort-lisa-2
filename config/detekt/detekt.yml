@@ -1,0 +1,14 @@
+# General detekt rules for every Kotlin module (ADR 0019). Built upon detekt's defaults:
+# only deviations are listed here, each with its reason. No baseline, no suppression.
+config:
+  validation: true
+
+style:
+  MaxLineLength:
+    maxLineLength: 140   # long spec references in comments; ktlint keeps code readable
+  ForbiddenComment:
+    active: true         # TODO/FIXME must not be merged, except TODO("stream X") stubs (call, not comment)
+
+complexity:
+  TooManyFunctions:
+    thresholdInObjects: 15   # EngineMath mirrors the math API of engine.md §3.3 (13 members)
