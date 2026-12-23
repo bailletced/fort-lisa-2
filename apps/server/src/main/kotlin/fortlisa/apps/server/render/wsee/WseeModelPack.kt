@@ -7,7 +7,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Converts every `.bbmodel` under [bbmodelDir] with WSEE: the resource pack (item models and textures, one per bone)
+ * Converts every `.bbmodel` under `bbmodelDir` with WSEE: the resource pack (item models and textures, one per bone)
  * goes to `<outputDir>/resourcepack`, the bone geometry and animations WSEE reads at runtime to `<outputDir>/models`.
  * WSEE keeps the loaded mappings in static state, so the last call wins for the whole JVM (ADR 0015).
  */

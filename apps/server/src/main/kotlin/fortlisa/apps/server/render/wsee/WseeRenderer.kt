@@ -40,7 +40,7 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
         blockbenchModel.init(instance, position)
         // A unit that never moves gets no later turn: its facing must not rest on the yaw WSEE gives each display
         // when it spawns it.
-        blockbenchModel.setGlobalRotation(position.yaw.toDouble())
+        blockbenchModel.globalRotation = position.yaw.toDouble()
         viewers.forEach(blockbenchModel::addViewer)
         val shownUnit = ShownUnit(blockbenchModel, AnimationHandlerImpl(blockbenchModel), def.animations, position)
         shownUnit.play(unit.animation, unit.animationStartTick)
@@ -83,8 +83,8 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
 
         /** Only what changed is sent: a move costs one root packet, a turn two packets per bone. */
         fun moveTo(newPosition: Pos) {
-            if (!newPosition.samePoint(position)) blockbenchModel.setPosition(newPosition)
-            if (newPosition.yaw != position.yaw) blockbenchModel.setGlobalRotation(newPosition.yaw.toDouble())
+            if (!newPosition.samePoint(position)) blockbenchModel.position = newPosition
+            if (newPosition.yaw != position.yaw) blockbenchModel.globalRotation = newPosition.yaw.toDouble()
             position = newPosition
         }
 
