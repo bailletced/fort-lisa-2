@@ -72,7 +72,8 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Direction de frappe | `strikeX`, `strikeZ` | Direction d'un coup en arc : vers la cible principale vivante, sinon selon le `yaw` | — |
 | Cible vivante | `livingTargetOf` | Cible encore présente dans le monde et vivante, sinon aucune | — |
 | Ordre des tags | `tagOrder` | Ordre de déclaration de `UnitTag`, dans lequel on multiplie les bonus et on somme les préférences | — |
-| Clip | `animation`, `AnimationSet` | Animation nommée d'un modèle Blockbench (`idle`, `walk`, `slash`, `hit`, `death`…), jouée en boucle ou une fois | `Anim`, `Sequence` |
+| Clip | `clip`, `animation`, `AnimationSet` | Animation nommée d'un modèle Blockbench (`idle`, `walk`, `slash`, `hit`, `death`…), jouée en boucle ou une fois | `Anim`, `Sequence` |
+| Os | `BONES`, `bones` | Partie articulée d'un modèle Blockbench, affichée par une entité d'affichage | `Part`, `Joint` |
 | Pack de modèles | `WseeModelPack` | Conversion des `.bbmodel` en pack de ressources et en données d'os que WSEE lit à l'exécution | `ResourceManager` |
 | Spectateur | `addViewer`, `removeViewer` | Joueur à qui un renderer envoie les modèles des unités | `Watcher`, `Observer` |
 
