@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class MatchSessionTest {
     private val fingerprints = Fingerprints("a".repeat(64), "b".repeat(64), "c".repeat(64))
@@ -58,6 +59,25 @@ class MatchSessionTest {
             ),
             sink.calls.takeLast(2),
         )
+    }
+
+    @Test
+    fun `the end line counts the kills and the damage of the team that eliminated the other`() {
+        val sink = RecordingTraceSink(keepOutputs = false)
+        val session = MatchSession(duel(maxTicks = 6000), seed = 1, engineVersion = "0.1.0", trace = sink)
+        session.submit(StartBattle(0))
+        while (session.match.phase != MatchPhase.ENDED) session.step()
+
+        val stats = assertNotNull(sink.end).stats
+        val eliminated = Team.entries.filter { stats.getValue(it).survivors == 0 }
+
+        assertEquals(EndReason.ELIMINATION, assertNotNull(session.match.result).reason)
+        for (team in eliminated) {
+            val other = stats.getValue(if (team == Team.RED) Team.BLUE else Team.RED)
+            assertEquals(1, other.kills)
+            assertTrue(other.damageDealt >= TestDefinitions.footman.hp, "overkill included: ${other.damageDealt}")
+        }
+        assertTrue(eliminated.isNotEmpty())
     }
 
     @Test
