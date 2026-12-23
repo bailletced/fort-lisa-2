@@ -8,7 +8,7 @@ import fortlisa.battle.domain.def.UnitDef
 
 /** Damage of engine.md §7, shared by every kind and by projectiles. */
 object Damage {
-    /** base × (1 − armor[type]) × Π bonus[tag] over the target's tags. */
+    /** base × (1 − armor of the damage type) × Π bonus of each target tag. */
     fun amount(ability: AbilityDef, target: UnitDef): Double {
         val type = ability.damage.type
         var amount = ability.damage.base * (1.0 - (target.armor[type] ?: 0.0))

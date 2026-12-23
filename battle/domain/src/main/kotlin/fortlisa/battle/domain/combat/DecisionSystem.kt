@@ -74,9 +74,9 @@ class DecisionSystem : TickSystem {
             chooseAbility(world, unit, target)
         }
         world.debug?.decision(trace(unit))
-        val next = when {
-            unit.state == UnitStateKind.IDLE && target != null -> UnitStateKind.APPROACH
-            unit.state == UnitStateKind.APPROACH && target == null -> UnitStateKind.IDLE
+        val next = when (unit.state) {
+            UnitStateKind.IDLE if target != null -> UnitStateKind.APPROACH
+            UnitStateKind.APPROACH if target == null -> UnitStateKind.IDLE
             else -> null
         }
         if (next != null) world.enterState(unit, next)
