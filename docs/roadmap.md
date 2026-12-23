@@ -6,12 +6,15 @@ Chaque stream a une **branche**, un **périmètre d'écriture** (personne d'autr
 
 ## J0 — Fondations (branche `j0/foundations`, un seul agent)
 
-**Prérequis humains, avant de lancer J0 :** le dépôt git existe déjà (`git init` fait) ; commiter la documentation et `.claude/` sur `main` ; créer le dépôt GitHub et pousser `main` ; authentifier `gh` sur la machine qui lance les agents. Ensuite, J0 part de `main`.
+**Prérequis humains, avant de lancer J0 :** la documentation et `.claude/` sont sur `main` du dépôt GitHub ; `gh` est authentifié et Docker (Desktop ou équivalent, 8 Go de mémoire au moins) tourne sur la machine qui lance les agents. Ensuite, J0 part de `main`.
 
-Livrables, dans l'ordre :
+Livrables (les garde-fous du point 6 sont branchés dès que le squelette compile, avant le code du domaine, pour qu'il naisse contraint) :
 
-1. **Build :**
-   - `settings.gradle.kts` avec les modules de [tooling.md](tooling.md#arborescence) ;
+1. **Docker** ([tooling.md §Docker](tooling.md#docker-adr-0018)) : `docker/dev/Dockerfile`, `compose.yaml` (services `dev`, `server`, `viz`), `scripts/dc`, `Makefile`, `.dockerignore`.
+2. **Build :**
+   - `settings.gradle.kts` avec les modules de [tooling.md](tooling.md#arborescence) et le garde « conteneur » de l'ADR 0018 ;
+   - toolchain JDK 25, `allWarningsAsErrors` et `-progressive` dans `build-logic` ;
+   - `gradle/verification-metadata.xml` (sha256) ;
    - `build-logic/` ;
    - `gradle/libs.versions.toml` avec **toutes** les bibliothèques autorisées ;
    - `gradle.properties` ;
@@ -19,8 +22,8 @@ Livrables, dans l'ordre :
    - la ligne `apply(from = "wsee.gradle.kts")` dans `apps/server/build.gradle.kts`, conditionnée à l'existence du fichier ;
    - transmission de `requireModels` en propriété système aux tests et à `:apps:server:run` ;
    - ADR 0014 (versions retenues).
-2. **Contrats :** transcription de [contracts.md](contracts.md), qui compile : C1, C1b, C2, C4, et C5 en signatures avec `TODO("stream D")`.
-3. **Domaine :**
+3. **Contrats :** transcription de [contracts.md](contracts.md), qui compile : C1, C1b, C2, C4, et C5 en signatures avec `TODO("stream D")`.
+4. **Domaine :**
    - `Match` et la boucle de [engine.md §2](engine.md#2-temps-tick-commandes), avec les systèmes de C1b instanciés dans l'ordre : 6 stubs à corps vide, et `EndSystem` implémenté entièrement (§9) ;
    - `SpatialQuery` en force brute ;
    - `NavGrid` : `flat`, `cell`, `isValid` (§1, §8 « Grille ») ;
@@ -28,21 +31,23 @@ Livrables, dans l'ordre :
    - création du match et règles de validation (§4) ;
    - `Rng`, `EngineMath`, hash (§3) ;
    - `Tuning`, pré-rempli avec toutes les constantes d'engine.md.
-4. **Fixtures et tests :** testFixtures `TestDefinitions` (`duel()` : 1 footman contre 1 footman ; `mixed()` : 10 contre 10 de types mélangés, construits en code avec les valeurs de [data-formats.md §Unité](data-formats.md#unité-dataunitsidyaml)) ; `DeterminismTest`, `HashTest`, `RngTest`, `EndSystemTest` ([test-strategy.md](test-strategy.md#tests-nommés-obligatoires)).
-5. **Garde-fous :**
+5. **Fixtures et tests :** testFixtures `TestDefinitions` (`duel()` : 1 footman contre 1 footman ; `mixed()` : 10 contre 10 de types mélangés, construits en code avec les valeurs de [data-formats.md §Unité](data-formats.md#unité-dataunitsidyaml)) ; `DeterminismTest`, `HashTest`, `RngTest`, `EndSystemTest` ([test-strategy.md](test-strategy.md#tests-nommés-obligatoires)).
+6. **Garde-fous** ([ADR 0019](decisions/0019-analyse-statique.md)) :
    - `config/detekt/{detekt.yml,domain.yml}` (à partir d'[engine.md §3.2](engine.md#32-api-interdites-dans-battledomain-liste-canonique)) ;
+   - dependency-analysis (`buildHealth`) et `infraLint` (`scripts/lint-infra.sh`) ;
+   - `qodana.yaml` ;
    - `:architecture-tests` avec les règles Konsist d'[architecture.md](architecture.md#garde-fous) et `ForbiddenApiMetaTest` ;
    - brancher `scripts/doc-check.sh` (déjà présent) dans la tâche `docCheck` ;
    - Kover ;
    - PIT configuré sur les deux modules.
-6. **Trace :** `trace-v1.schema.json` (à partir de [data-formats.md §Trace](data-formats.md#trace)), `TraceSchemaTest` sur une trace écrite à la main dans `battle/infra-trace/src/test/resources/fixtures/minimal.jsonl`.
-7. **CI :**
-   - `ci.yml`, `integration.yml` et `visualizer.yml` ([tooling.md](tooling.md#ci-github-actions-ubuntu-latest-citrue)), avec des étapes sautées tant que les tâches correspondantes manquent ;
+7. **Trace :** `trace-v1.schema.json` (à partir de [data-formats.md §Trace](data-formats.md#trace)), `TraceSchemaTest` sur une trace écrite à la main dans `battle/infra-trace/src/test/resources/fixtures/minimal.jsonl`.
+8. **CI :**
+   - `ci.yml`, `quality.yml`, `integration.yml` et `visualizer.yml` ([tooling.md](tooling.md#ci-github-actions-ubuntu-latest-citrue)), dans l'image `dev`, avec des étapes sautées tant que les tâches correspondantes manquent ;
    - `:apps:cli:verifyGoldens` branchée sur `check`.
-8. **Outillage agents :** vérifier que `scripts/check-env.sh` (le hook) passe ; pré-remplir `docs/battle/features/README.md` avec les 5 lignes des pages de J1 (`unit-lifecycle`, `melee-strike`, `ranged-shot`, `cleave-knockback`, `movement`), au statut « à écrire ».
+9. **Outillage agents :** vérifier que `scripts/check-env.sh` (le hook) passe ; pré-remplir `docs/battle/features/README.md` avec les 5 lignes des pages de J1 (`unit-lifecycle`, `melee-strike`, `ranged-shot`, `cleave-knockback`, `movement`), au statut « à écrire ».
 
 **Critères de sortie :**
-- `./gradlew check` vert en CI ;
+- `make check` vert en local et `./gradlew check` vert en CI, ainsi que `quality.yml` ;
 - `ForbiddenApiMetaTest` vert ;
 - `DeterminismTest`, `HashTest`, `RngTest` et `EndSystemTest` verts ([test-strategy.md](test-strategy.md#tests-nommés-obligatoires)) ;
 - `TraceSchemaTest` vert.

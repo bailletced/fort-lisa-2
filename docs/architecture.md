@@ -59,11 +59,12 @@ Les signatures de l'application sont dans [contracts.md C5](contracts.md#c5--cou
 |---|---|---|
 | Graphe Gradle | Le sens des dépendances entre couches et contextes (à la compilation) | `settings.gradle.kts`, [tooling.md](tooling.md#dépendances-autorisées) |
 | Konsist (`:architecture-tests`) | Packages autorisés par couche ; suffixes (`…Rule` dans `rule/`, `…Reader` et `…Catalog` dans `reader/`, ports dans `port/`) ; aucun suffixe `…Impl`, `…Manager`, `…Helper`, `…Util` ; renderers sans `fortlisa.battle.domain.core` ; aucun fichier de `apps` n'importe `fortlisa.battle.domain.api.Match` ni `fortlisa.battle.domain.core` (seulement `MatchView` via `MatchSession`) ; textes interdits dans le domaine (engine.md §3.2) | J0, puis chaque stream |
-| detekt + formatting | API interdites du domaine, complexité, style | `config/detekt/` |
+| detekt + règles ktlint | API interdites du domaine, complexité, style | `config/detekt/` |
+| dependency-analysis (`buildHealth`) | Qu'aucun module ne déclare une dépendance inutile ni n'utilise une dépendance transitive non déclarée | `build-logic/` |
 | PIT (mutation testing) | Que les tests unitaires vérifient vraiment les comportements | [test-strategy.md](test-strategy.md#mutation-testing) |
 | `docCheck` | Les pages de fonctionnalités ne citent que des classes qui existent | `scripts/doc-check.sh` |
 
-Il n'y a **pas de baseline** : le projet démarre propre. Une violation se corrige à la cause ; une exception demande un ADR.
+Le reste de l'analyse statique (compilateur, Qodana, CodeQL, linters infra, visualiseur) est listé dans l'[ADR 0019](decisions/0019-analyse-statique.md). Il n'y a **pas de baseline** : le projet démarre propre. Une violation se corrige à la cause ; une exception demande un ADR.
 
 ## Serveur Minestom (`:apps:server`)
 

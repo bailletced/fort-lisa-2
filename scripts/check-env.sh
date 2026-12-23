@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
 # SessionStart check: report missing toolchain pieces without blocking the session.
+# Everything runs in the dev container (ADR 0018): the host only needs Docker.
 cd "$(dirname "$0")/.." || exit 0
 msgs=()
-if command -v java >/dev/null; then
-  jv=$(java -version 2>&1 | head -1 | sed -E 's/.*"([0-9]+).*/\1/')
-  msgs+=("JDK $jv (required version: see ADR 0014 once written)")
+if ! command -v docker >/dev/null; then
+  msgs+=("docker not found (required: ADR 0018)")
+elif ! docker info >/dev/null 2>&1; then
+  msgs+=("docker daemon not running (start Docker Desktop)")
 else
-  msgs+=("java not found")
+  msgs+=("docker $(docker version --format '{{.Server.Version}}' 2>/dev/null)")
+  if docker compose ps --status running --services 2>/dev/null | grep -qx dev; then
+    msgs+=("dev container running")
+  else
+    msgs+=("dev container stopped (scripts/dc starts it)")
+  fi
 fi
 [[ -x ./gradlew ]] || msgs+=("./gradlew missing (expected before J0 is done)")
-command -v node >/dev/null && msgs+=("node $(node -v)") || msgs+=("node not found (needed for visualizer/)")
 printf 'fort-lisa env: %s\n' "$(IFS='; '; echo "${msgs[*]}")"
 exit 0
