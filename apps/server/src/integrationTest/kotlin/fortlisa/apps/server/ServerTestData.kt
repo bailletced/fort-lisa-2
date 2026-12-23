@@ -1,0 +1,39 @@
+package fortlisa.apps.server
+
+import fortlisa.battle.domain.api.BattleEvent
+import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.api.UnitTag
+import fortlisa.battle.domain.api.UnitView
+import fortlisa.battle.domain.def.AnimationSet
+import fortlisa.battle.domain.def.TargetingDef
+import fortlisa.battle.domain.def.UnitDef
+
+/** Hand-built engine outputs for the renderer tests: nothing here runs a match. */
+internal object ServerTestData {
+    const val FLOOR_Y = 64
+
+    fun unitDef(id: String, radius: Double = 0.4, tags: Set<UnitTag> = setOf(UnitTag.INFANTRY)) = UnitDef(
+        id = id, model = id, tags = tags, cost = 10, hp = 100.0, radius = radius, speed = 4.0,
+        armor = emptyMap(), preferredRange = null, targeting = TargetingDef(emptyMap()), abilities = emptyList(),
+        animations = AnimationSet(idle = "idle", move = "walk", death = "death"), deathTicks = 30,
+    )
+
+    fun view(id: Int, type: String = "footman", team: Team = Team.RED, x: Double = 10.5, z: Double = 10.5) = UnitView(
+        id = id, team = team, type = type, x = x, y = FLOOR_Y + 1.0, z = z, yaw = 0.0,
+        state = UnitStateKind.IDLE, hp = 100.0, maxHp = 100.0, targetId = null,
+        animation = "idle", animationStartTick = 0,
+    )
+
+    fun output(tick: Int, units: List<UnitView>, events: List<BattleEvent> = emptyList()) = TickOutput(
+        tick = tick,
+        phase = MatchPhase.BATTLE,
+        units = units,
+        projectiles = emptyList(),
+        events = events,
+        stateHash = 0L,
+        debug = null,
+    )
+}
