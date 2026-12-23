@@ -1,6 +1,10 @@
 plugins { id("fortlisa.kotlin-jvm") }
 
 dependencies {
-    // Stream D adds the application and domain modules and kotlinx-serialization-json with the JSONL adapters.
+    api(project(":battle:application"))
+    api(project(":battle:domain"))
+    implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
+    testImplementation(testFixtures(project(":battle:domain")))
     testImplementation(libs.json.schema.validator)
 }
