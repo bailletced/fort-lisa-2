@@ -13,7 +13,15 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories { mavenCentral() }
+    repositories {
+        mavenCentral()
+        // WorldSeedEntityEngine (stream G, ADR 0006/0015) is published only there; the filter keeps every other
+        // dependency on Maven Central.
+        exclusiveContent {
+            forRepository { maven("https://reposilite.atlasengine.ca/public") { name = "AtlasEngine" } }
+            filter { includeGroup("net.worldseed.multipart") }
+        }
+    }
 }
 
 rootProject.name = "fort-lisa"
