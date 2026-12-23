@@ -1,9 +1,116 @@
 package fortlisa.battle.domain.movement
 
+import fortlisa.battle.domain.api.SteeringTrace
+import fortlisa.battle.domain.core.KnockbackMotion
+import fortlisa.battle.domain.core.MovementIntent
 import fortlisa.battle.domain.core.TickSystem
+import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.math.EngineMath
+import fortlisa.battle.domain.tuning.Tuning
 
-/** Phase 6: steering, integration, collisions (engine.md §8). Empty until stream B fills it. */
+/**
+ * Phase 6 (engine.md §8): for each living unit by id, steering (steps 1–3, read from the photo taken at the start
+ * of the phase), integration (step 4) or knockback (steps 0 and 5); then [Collisions].
+ */
 class MovementSystem : TickSystem {
-    override fun run(world: World) = Unit
+    private val photo = Photo()
+    private val collisions = Collisions(photo)
+
+    // Separation of the unit being steered (step 2): fields, not a returned pair, so nothing is allocated per unit.
+    private var separationX = 0.0
+    private var separationZ = 0.0
+
+    override fun run(world: World) {
+        photo.take(world)
+        val units = world.units
+        for (p in 0 until units.size) {
+            val u = units[p]
+            if (!photo.alive[p]) continue
+            val knockback = u.knockback
+            if (knockback == null) {
+                steer(world, p, u)
+                moveWithFallback(world.nav, u, u.vx, u.vz)
+            } else {
+                u.vx = 0.0
+                u.vz = 0.0
+                knockBack(world, u, knockback)
+            }
+        }
+        collisions.run(world)
+    }
+
+    /** Steps 1 to 3. */
+    private fun steer(world: World, p: Int, u: UnitState) {
+        val speed = u.def.speed / Tuning.TICKS_PER_SECOND
+        val intent = u.intent
+        var desiredX = 0.0
+        var desiredZ = 0.0
+        if (intent.mode == MovementIntent.Mode.APPROACH) {
+            val dx = intent.targetX - photo.x[p]
+            val dz = intent.targetZ - photo.z[p]
+            val dist = EngineMath.sqrt(dx * dx + dz * dz)
+            val d = dist - u.def.radius - intent.targetRadius
+            val v = speed * EngineMath.clamp((d - intent.stopDistance) / Tuning.ARRIVE_ZONE, 0.0, 1.0)
+            if (dist > 0.0) { // normalize((0, 0)) = (0, 0)
+                desiredX = dx / dist * v
+                desiredZ = dz / dist * v
+            }
+        }
+        separationX = 0.0
+        separationZ = 0.0
+        if (intent.mode != MovementIntent.Mode.HOLD) separate(world, p, u, Tuning.SEP_WEIGHT * speed)
+        var vx = desiredX + separationX
+        var vz = desiredZ + separationZ
+        val magnitude = EngineMath.sqrt(vx * vx + vz * vz)
+        if (magnitude > speed) {
+            vx = vx / magnitude * speed
+            vz = vz / magnitude * speed
+        }
+        u.vx = vx
+        u.vz = vz
+        if (EngineMath.min(magnitude, speed) > Tuning.YAW_EPSILON) u.yaw = EngineMath.atan2(vz, vx)
+        world.debug?.steering(SteeringTrace(u.id, desiredX, desiredZ, separationX, separationZ))
+    }
+
+    /** Step 2: living allies by ascending id, read from the photo; the sum is then weighted. */
+    private fun separate(world: World, p: Int, u: UnitState, weight: Double) {
+        val n = photo.neighbours(p, u.def.radius + photo.maxRadius + Tuning.SEP_MARGIN)
+        for (k in 0 until n) {
+            val a = photo.neighbour(k)
+            val ally = world.units[a]
+            if (a != p && ally.team == u.team) addPushAway(p, u, a, ally)
+        }
+        separationX *= weight
+        separationZ *= weight
+    }
+
+    private fun addPushAway(p: Int, u: UnitState, a: Int, ally: UnitState) {
+        val reach = u.def.radius + ally.def.radius + Tuning.SEP_MARGIN
+        val dx = photo.x[p] - photo.x[a]
+        val dz = photo.z[p] - photo.z[a]
+        val dist = EngineMath.sqrt(dx * dx + dz * dz)
+        if (dist >= reach) return
+        val falloff = 1.0 - dist / reach
+        if (dist == 0.0) {
+            // Coinciding centres: the larger id goes to +X, the other to −X.
+            separationX += if (u.id > ally.id) falloff else -falloff
+        } else {
+            separationX += dx / dist * falloff
+            separationZ += dz / dist * falloff
+        }
+    }
+
+    /** Step 5. */
+    private fun knockBack(world: World, u: UnitState, knockback: KnockbackMotion) {
+        moveWithFallback(world.nav, u, knockback.dirX * knockback.perTick, knockback.dirZ * knockback.perTick)
+        knockback.elapsed += 1
+        val t = knockback.elapsed.toDouble() / knockback.totalTicks
+        u.y = world.definition.arena.floorY + 1.0 + ARC_FACTOR * knockback.height * t * (1.0 - t)
+    }
+
+    private companion object {
+        /** 4·t·(1 − t) peaks at 1 for t = 1/2: the unit reaches `height` halfway through its knockback. */
+        const val ARC_FACTOR = 4.0
+    }
 }
