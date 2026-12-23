@@ -28,10 +28,10 @@ object WorldFactory {
             val yaw = if (team == Team.RED) 0.0 else EngineMath.PI
             for (entry in definition.scenario.armies[team].orEmpty()) {
                 val def = unitDefs.getValue(entry.unit)
-                for (p in Formation.positions(entry, team)) {
+                for ((posX, posZ) in Formation.positions(entry, team)) {
                     units += UnitState(nextId++, team, def).apply {
-                        x = p.x
-                        z = p.z
+                        x = posX
+                        z = posZ
                         y = feetY
                         this.yaw = yaw
                     }

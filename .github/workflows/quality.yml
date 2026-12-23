@@ -28,7 +28,11 @@ jobs:
         with:
           use-caches: false
           post-pr-comment: false
-          upload-result: false
+          # The SARIF report as a workflow artifact, to read every problem (annotations are capped).
+          upload-result: true
+          # PR mode first analyses the base revision, which cannot see a fix the PR brings to the build itself:
+          # analyse the checked-out code only (no baseline either way, ADR 0019).
+          pr-mode: false
           args: --baseline,none
 
   codeql:
