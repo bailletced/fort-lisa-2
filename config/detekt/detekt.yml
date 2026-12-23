@@ -1,9 +1,13 @@
 # General detekt rules for every Kotlin module (ADR 0019). Built upon detekt's defaults:
 # only deviations are listed here, each with its reason. No baseline, no suppression.
+# detekt relaxes some rules under '**/test/**'; the server's integrationTest source set (docs/test-strategy.md
+# §Niveaux) gets the same relaxation for the rules a test trips: MagicNumber, TooManyFunctions, FunctionNaming.
 config:
   validation: true
 
 style:
+  MagicNumber:
+    excludes: ['**/test/**', '**/integrationTest/**', '**/*.kts']
   UnusedParameter:
     # ADR 0020, until stream D: the C5 signatures of contracts.md have TODO bodies. Stream D removes this.
     excludes: ['**/battle/application/src/main/**']
@@ -16,5 +20,9 @@ complexity:
     excludes: ['**/domain/core/World.kt', '**/domain/core/Projectile.kt']
   TooManyFunctions:
     # Default test excludes, plus EngineMath, which carries the 12 functions of engine.md §3.3 (ADR 0020).
-    excludes: ['**/test/**', '**/testFixtures/**', '**/domain/math/EngineMath.kt']
+    excludes: ['**/test/**', '**/integrationTest/**', '**/testFixtures/**', '**/domain/math/EngineMath.kt']
+
+naming:
+  FunctionNaming:
+    excludes: ['**/test/**', '**/integrationTest/**']
 
