@@ -1,0 +1,65 @@
+package fortlisa.battle.domain.nav
+
+import fortlisa.battle.domain.fixtures.TestDefinitions
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class NavGridTest {
+    private val grid = NavGrid.flat(TestDefinitions.flatSmall.copy(sizeX = 10, sizeZ = 8))
+
+    @Test
+    fun `the outer ring is not walkable and the rest is`() {
+        assertFalse(grid.cell(0, 3).walkable)
+        assertFalse(grid.cell(9, 3).walkable)
+        assertFalse(grid.cell(4, 0).walkable)
+        assertFalse(grid.cell(4, 7).walkable)
+        assertTrue(grid.cell(1, 1).walkable)
+        assertTrue(grid.cell(8, 6).walkable)
+    }
+
+    @Test
+    fun `cells carry the floor, the default cost and the clearance to the ring`() {
+        assertEquals(NavCell(walkable = true, floorY = 64.0, cost = 10, clearance = 0.5), grid.cell(1, 4))
+        assertEquals(1.5, grid.cell(3, 2).clearance)
+        assertEquals(1.5, grid.cell(4, 5).clearance)
+        assertEquals(2.5, grid.cell(4, 3).clearance)
+        assertEquals(0.0, grid.cell(0, 0).clearance)
+    }
+
+    @Test
+    fun `a position is valid when its cell is walkable and no blocked square is closer than the radius`() {
+        assertTrue(grid.isValid(5.0, 4.0, 0.4))
+        assertFalse(grid.isValid(0.5, 4.0, 0.0))
+        assertTrue(grid.isValid(1.5, 4.0, 0.5)) // exactly 0.5 from the ring square [0, 1): not closer
+        assertFalse(grid.isValid(1.49, 4.0, 0.5))
+        assertFalse(grid.isValid(8.7, 4.0, 0.4)) // the ring square starts at x = 9
+        assertTrue(grid.isValid(1.35, 1.35, 0.3))
+        assertFalse(grid.isValid(1.35, 1.25, 0.3)) // 0.25 from the ring row j = 0
+    }
+
+    @Test
+    fun `outside the grid nothing is valid`() {
+        assertFalse(grid.isValid(-0.5, 4.0, 0.1))
+        assertFalse(grid.isValid(4.0, 12.0, 0.1))
+        assertFalse(grid.isValid(10.5, 4.0, 0.1))
+    }
+
+    @Test
+    fun `cell rejects coordinates outside the grid, and the grid its cell count`() {
+        assertFailsWith<IllegalArgumentException> { grid.cell(10, 0) }
+        assertFailsWith<IllegalArgumentException> { grid.cell(0, -1) }
+        assertFailsWith<IllegalArgumentException> { NavGrid(2, 2, arrayOf(grid.cell(0, 0))) }
+    }
+
+    @Test
+    fun `the grid keeps its own copy of the cells`() {
+        val cells = Array(4) { NavCell(true, 64.0, 10, 1.0) }
+        val own = NavGrid(2, 2, cells)
+        cells[0] = NavCell(false, 64.0, 10, 0.0)
+
+        assertTrue(own.cell(0, 0).walkable)
+    }
+}

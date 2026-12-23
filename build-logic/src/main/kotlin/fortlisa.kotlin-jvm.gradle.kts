@@ -24,7 +24,6 @@ kotlin {
 
 dependencies {
     "testImplementation"(platform(lib("junit-bom")))
-    "testImplementation"(lib("junit-jupiter-api"))
     "testImplementation"(kotlin("test"))
     "testRuntimeOnly"(lib("junit-jupiter"))
     "testRuntimeOnly"(lib("junit-platform-launcher"))
@@ -42,6 +41,8 @@ detekt {
     buildUponDefaultConfig.set(true)
     parallel.set(true)
     config.setFrom(repoRoot.file("config/detekt/detekt.yml"))
+    // `./gradlew detektMain detektTest -PdetektAutoCorrect` applies the ktlint fixes in place.
+    autoCorrect.set(providers.gradleProperty("detektAutoCorrect").isPresent)
 }
 
 // detektMain/detektTest (with type resolution) supersede the plain `detekt` task.

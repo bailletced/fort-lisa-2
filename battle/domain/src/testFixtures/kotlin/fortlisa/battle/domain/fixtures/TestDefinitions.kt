@@ -1,0 +1,138 @@
+package fortlisa.battle.domain.fixtures
+
+import fortlisa.battle.domain.api.DamageType
+import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.api.UnitTag
+import fortlisa.battle.domain.def.AbilityDef
+import fortlisa.battle.domain.def.AnimationSet
+import fortlisa.battle.domain.def.ArenaDef
+import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.CleaveParams
+import fortlisa.battle.domain.def.DamageDef
+import fortlisa.battle.domain.def.KnockbackDef
+import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.MeleeParams
+import fortlisa.battle.domain.def.RangedParams
+import fortlisa.battle.domain.def.ScenarioDef
+import fortlisa.battle.domain.def.TargetingDef
+import fortlisa.battle.domain.def.UnitDef
+import fortlisa.battle.domain.def.UtilityDef
+
+/**
+ * Match definitions built in code, with the values of docs/data-formats.md §Unité and the flat-small arena.
+ * Tests copy them (`duel().copy(...)`) rather than share mutable state.
+ */
+object TestDefinitions {
+    private val animations = AnimationSet(idle = "idle", move = "walk", death = "death")
+    private val defaultUtility = UtilityDef(base = 1.0, perExtraTarget = 0.0)
+    private const val DEFAULT_DEATH_TICKS = 30
+
+    val footman = UnitDef(
+        id = "footman", model = "footman", tags = setOf(UnitTag.INFANTRY), cost = 10,
+        hp = 120.0, radius = 0.4, speed = 4.0,
+        armor = mapOf(DamageType.HACK to 0.2, DamageType.PIERCE to 0.2, DamageType.CRUSH to 0.1),
+        preferredRange = null, targeting = TargetingDef(emptyMap()),
+        abilities = listOf(
+            AbilityDef(
+                id = "sword_slash", kind = "melee_strike", range = 0.6, windupTicks = 8, recoverTicks = 6, cooldownTicks = 20,
+                damage = DamageDef(DamageType.HACK, 16.0), bonus = emptyMap(), animation = "slash",
+                utility = defaultUtility, params = MeleeParams,
+            ),
+        ),
+        animations = animations, deathTicks = DEFAULT_DEATH_TICKS,
+    )
+
+    val archer = UnitDef(
+        id = "archer", model = "archer", tags = setOf(UnitTag.INFANTRY, UnitTag.RANGED), cost = 12,
+        hp = 70.0, radius = 0.35, speed = 4.2,
+        armor = mapOf(DamageType.PIERCE to 0.1),
+        preferredRange = 9.0, targeting = TargetingDef(emptyMap()),
+        abilities = listOf(
+            AbilityDef(
+                id = "bow_shot", kind = "ranged_shot", range = 10.0, windupTicks = 12, recoverTicks = 8, cooldownTicks = 30,
+                damage = DamageDef(DamageType.PIERCE, 14.0), bonus = emptyMap(), animation = "shoot",
+                utility = defaultUtility, params = RangedParams(projectileSpeed = 20.0),
+            ),
+        ),
+        animations = animations, deathTicks = DEFAULT_DEATH_TICKS,
+    )
+
+    val pikeman = UnitDef(
+        id = "pikeman", model = "pikeman", tags = setOf(UnitTag.INFANTRY), cost = 12,
+        hp = 110.0, radius = 0.4, speed = 3.6,
+        armor = mapOf(DamageType.HACK to 0.1, DamageType.PIERCE to 0.3, DamageType.CRUSH to 0.1),
+        preferredRange = null, targeting = TargetingDef(mapOf(UnitTag.LARGE to 4.0)),
+        abilities = listOf(
+            AbilityDef(
+                id = "pike_thrust", kind = "melee_strike", range = 1.6, windupTicks = 8, recoverTicks = 6, cooldownTicks = 24,
+                damage = DamageDef(DamageType.PIERCE, 14.0), bonus = mapOf(UnitTag.LARGE to 5.0), animation = "thrust",
+                utility = defaultUtility, params = MeleeParams,
+            ),
+        ),
+        animations = animations, deathTicks = DEFAULT_DEATH_TICKS,
+    )
+
+    val troll = UnitDef(
+        id = "troll", model = "troll", tags = setOf(UnitTag.LARGE), cost = 60,
+        hp = 600.0, radius = 1.2, speed = 2.2,
+        armor = mapOf(DamageType.HACK to 0.3, DamageType.PIERCE to 0.7, DamageType.CRUSH to 0.1),
+        preferredRange = null, targeting = TargetingDef(emptyMap()),
+        abilities = listOf(
+            AbilityDef(
+                id = "troll_smash", kind = "cleave_knockback", range = 1.5, windupTicks = 14, recoverTicks = 10, cooldownTicks = 50,
+                damage = DamageDef(DamageType.CRUSH, 30.0), bonus = emptyMap(), animation = "smash",
+                utility = UtilityDef(base = 1.0, perExtraTarget = 0.5),
+                params = CleaveParams(arcDegrees = 120.0, maxTargets = 5, knockback = KnockbackDef(distance = 3.0, height = 1.5, ticks = 8)),
+            ),
+        ),
+        animations = animations, deathTicks = 40,
+    )
+
+    /** Sorted by id, as MatchDefinition requires. */
+    val allUnits: List<UnitDef> = listOf(archer, footman, pikeman, troll)
+
+    val flatSmall = ArenaDef(
+        id = "flat-small", sizeX = 64, sizeZ = 40, floorY = 64,
+        floorBlock = "grass_block", borderBlock = "stone_bricks", borderHeight = 2,
+        deployZones = mapOf(
+            Team.RED to CellRect(minX = 2, maxX = 18, minZ = 2, maxZ = 37),
+            Team.BLUE to CellRect(minX = 45, maxX = 61, minZ = 2, maxZ = 37),
+        ),
+    )
+
+    /** 1 footman against 1 footman, face to face across the arena. */
+    fun duel(maxTicks: Int = 6000): MatchDefinition = definition(
+        id = "duel",
+        maxTicks = maxTicks,
+        red = listOf(ArmyEntry("footman", atX = 10.5, atZ = 20.5, count = 1, rows = 1, spacing = 1.0)),
+        blue = listOf(ArmyEntry("footman", atX = 53.5, atZ = 20.5, count = 1, rows = 1, spacing = 1.0)),
+    )
+
+    /** 10 against 10 of mixed types: 4 footmen, 3 archers, 2 pikemen and a troll per side, mirrored. */
+    fun mixed(maxTicks: Int = 6000): MatchDefinition = definition(
+        id = "mixed",
+        maxTicks = maxTicks,
+        red = listOf(
+            ArmyEntry("footman", atX = 14.0, atZ = 12.0, count = 4, rows = 2, spacing = 1.0),
+            ArmyEntry("archer", atX = 8.0, atZ = 20.0, count = 3, rows = 1, spacing = 1.0),
+            ArmyEntry("pikeman", atX = 14.0, atZ = 28.0, count = 2, rows = 1, spacing = 1.0),
+            ArmyEntry("troll", atX = 12.0, atZ = 20.0, count = 1, rows = 1, spacing = 1.0),
+        ),
+        blue = listOf(
+            ArmyEntry("footman", atX = 50.0, atZ = 12.0, count = 4, rows = 2, spacing = 1.0),
+            ArmyEntry("archer", atX = 56.0, atZ = 20.0, count = 3, rows = 1, spacing = 1.0),
+            ArmyEntry("pikeman", atX = 50.0, atZ = 28.0, count = 2, rows = 1, spacing = 1.0),
+            ArmyEntry("troll", atX = 52.0, atZ = 20.0, count = 1, rows = 1, spacing = 1.0),
+        ),
+    )
+
+    fun definition(id: String, maxTicks: Int, red: List<ArmyEntry>, blue: List<ArmyEntry>, arena: ArenaDef = flatSmall) = MatchDefinition(
+        arena = arena,
+        unitTypes = allUnits,
+        scenario = ScenarioDef(
+            id = id, arenaId = arena.id, seed = 1L, maxTicks = maxTicks,
+            armies = mapOf(Team.RED to red, Team.BLUE to blue),
+        ),
+    )
+}

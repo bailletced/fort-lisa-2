@@ -9,13 +9,13 @@ dependencyAnalysis {
     issues { all { onAny { severity("fail") } } }
 }
 
-val docCheck by tasks.registering(Exec::class) {
+val docCheck = tasks.register<Exec>("docCheck") {
     group = "verification"
     description = "Feature pages cite only classes that exist (scripts/doc-check.sh)."
     commandLine("bash", "scripts/doc-check.sh")
 }
 
-val infraLint by tasks.registering(Exec::class) {
+val infraLint = tasks.register<Exec>("infraLint") {
     group = "verification"
     description = "shellcheck, hadolint, actionlint, gitleaks (scripts/lint-infra.sh)."
     commandLine("bash", "scripts/lint-infra.sh")

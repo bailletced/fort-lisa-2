@@ -4,11 +4,16 @@ config:
   validation: true
 
 style:
-  MaxLineLength:
-    maxLineLength: 140   # long spec references in comments; ktlint keeps code readable
+  UnusedParameter:
+    # Until stream D: the C5 signatures of contracts.md have TODO bodies. Stream D removes this exclusion.
+    excludes: ['**/battle/application/src/main/**']
   ForbiddenComment:
     active: true         # TODO/FIXME must not be merged, except TODO("stream X") stubs (call, not comment)
 
 complexity:
+  LongParameterList:
+    # World and Projectile constructors are fixed by contracts.md C1b.
+    excludes: ['**/battle/domain/src/main/kotlin/fortlisa/battle/domain/core/**']
   TooManyFunctions:
-    thresholdInObjects: 15   # EngineMath mirrors the math API of engine.md §3.3 (13 members)
+    allowedFunctionsPerObject: 14   # EngineMath mirrors the math API of engine.md §3.3 (13 members)
+
