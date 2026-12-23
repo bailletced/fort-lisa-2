@@ -61,3 +61,9 @@ export function toJsonl(lines: readonly unknown[]): string {
 export function minimalIndex(): TraceIndex {
     return new TraceIndex(parseTrace(readText(MINIMAL_URL)));
 }
+
+/** The value, or a failed test if it is missing. */
+export function defined<T>(value: T | undefined): T {
+    if (value === undefined) throw new Error("expected a value");
+    return value;
+}
