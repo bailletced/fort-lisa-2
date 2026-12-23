@@ -10,3 +10,6 @@ exclude:
     paths:
       - visualizer/node_modules
       - build
+# The IDE import downloads source archives that dependency verification does not list; it runs lenient here only,
+# every Gradle build of the CI stays strict (ADR 0020).
+bootstrap: printf '\norg.gradle.dependency.verification=lenient\n' >> gradle.properties
