@@ -44,6 +44,7 @@ dependencies {
     "api"(lib("minestom"))
     "integrationTestImplementation"(lib("minestom-testing"))
     "integrationTestImplementation"(platform(lib("junit-bom")))
+    // kotlin("test") picks its JUnit 5 variant only for the `test` compilation: here it must be named.
     "integrationTestImplementation"(kotlin("test-junit5"))
     "integrationTestRuntimeOnly"(lib("junit-jupiter"))
     "integrationTestRuntimeOnly"(lib("junit-platform-launcher"))

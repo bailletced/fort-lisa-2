@@ -25,9 +25,9 @@ import kotlin.test.assertTrue
  * ADR 0015 measurement: 200 models of 8 bones seen by one player, under a synthetic load (stream F's RenderDriver
  * and stress-100v100 are not merged yet). A measured tick is the renderer calls (C4 order) plus the Minestom tick,
  * which runs WSEE's animation tasks and hands the bone packets to the connection. The test connection keeps packets
- * as objects, so their encoding is measured apart. The `WSEE_BENCH` line is what ADR 0015 quotes: the median of
- * [RUNS] runs, as ADR 0013 does. The gate checks that the work happened and a loose bound on the mean only: the
- * p99 depends on the machine's load.
+ * as objects, so their encoding is measured apart (median of [RUNS] passes). The `WSEE_BENCH` line is what
+ * ADR 0015 quotes: the median of [RUNS] runs, as ADR 0013 does. The gate checks that the work happened and a loose
+ * bound on the mean only: the p99 depends on the machine's load.
  */
 @EnvTest
 internal class WseeRendererPerfTest {
@@ -36,20 +36,31 @@ internal class WseeRendererPerfTest {
         val scene = WseeScene(env, packDir)
         val viewer = scene.connect()
         var tick = 0
-        repeat(WARMUP_TICKS) { scene.play(tick, armyAt(tick), hitsAt(tick)).also { tick++ } }
+        repeat(WARMUP_TICKS) {
+            scene.play(tick, armyAt(tick), hitsAt(tick))
+            tick++
+        }
 
-        val runs = List(RUNS) { measureRun(scene, firstTick = tick).also { tick += MEASURED_TICKS } }
+        val runs = List(RUNS) {
+            val run = measureRun(scene, firstTick = tick)
+            tick += MEASURED_TICKS
+            run
+        }
         // One collector per tick: the test connection copies its whole list on every packet it records.
         val packets = List(PACKET_SAMPLE_TICKS) {
-            viewer.received(ServerPacket::class.java) { scene.play(tick, armyAt(tick), hitsAt(tick)).also { tick++ } }
+            val received = viewer.received(ServerPacket::class.java) { scene.play(tick, armyAt(tick), hitsAt(tick)) }
+            tick++
+            received
         }.flatten()
         val kinds = packets.groupingBy { it.javaClass.simpleName }.eachCount().entries.sortedByDescending { it.value }
             .joinToString(",") { "${it.key}:${it.value / PACKET_SAMPLE_TICKS}" }
         val metadataPerTick = packets.count { it is EntityMetaDataPacket } / PACKET_SAMPLE_TICKS
         val bytesPerTick = packets.sumOf(::encodedSize) / PACKET_SAMPLE_TICKS // also warms the encoder up
-        val encodeStart = System.nanoTime()
-        packets.forEach(::encodedSize)
-        val encodeMs = (System.nanoTime() - encodeStart) / NANOS_PER_MS / PACKET_SAMPLE_TICKS
+        val encodeMs = List(RUNS) {
+            val encodeStart = System.nanoTime()
+            packets.forEach(::encodedSize)
+            (System.nanoTime() - encodeStart) / NANOS_PER_MS / PACKET_SAMPLE_TICKS
+        }.sorted()[RUNS / 2]
 
         fun median(measure: (Run) -> Double) = runs.map(measure).sorted()[RUNS / 2]
         val meanMs = median(Run::meanMs)
@@ -65,7 +76,9 @@ internal class WseeRendererPerfTest {
         // Every model is still in the world (one entity per bone, plus the root), with the viewer.
         assertEquals(UNITS * (SpikeUnits.BONES + 1) + 1, scene.instance.entities.size)
         assertTrue(metadataPerTick >= MIN_METADATA_PER_TICK, "bone metadata packets per tick: $metadataPerTick")
-        assertTrue(meanMs < MAX_MEAN_MS, "mean tick $meanMs ms")
+        // CI runners are slower and shared: the bound there only catches a regression of an order of magnitude.
+        val maxMeanMs = if (System.getenv("CI") == "true") MAX_MEAN_MS_CI else MAX_MEAN_MS
+        assertTrue(meanMs < maxMeanMs, "mean tick $meanMs ms")
     }
 
     private fun measureRun(scene: WseeScene, firstTick: Int): Run {
@@ -175,5 +188,6 @@ internal class WseeRendererPerfTest {
         const val NO_COMPRESSION = -1
         const val MIN_METADATA_PER_TICK = UNITS // each model moves at least one bone per tick, most move all eight
         const val MAX_MEAN_MS = 10.0
+        const val MAX_MEAN_MS_CI = 20.0
     }
 }

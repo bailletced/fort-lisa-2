@@ -44,6 +44,13 @@ internal object SpikeUnits {
         animations = AnimationSet(idle = "idle", move = "walk", death = "death"), deathTicks = 30,
     )
 
+    /** A unit of the spike's values shown with [model], whose attack plays [attackClip]. */
+    fun unitDef(model: String, attackClip: String) = spikeSoldier.copy(
+        id = model,
+        model = model,
+        abilities = spikeSoldier.abilities.map { it.copy(animation = attackClip) },
+    )
+
     /** A unit walking since tick 0; tests derive the other states with `copy(...)`. */
     fun view(id: Int, x: Double, z: Double) = UnitView(
         id = id, team = Team.RED, type = TYPE, x = x, y = FLOOR_Y + 1.0, z = z, yaw = 0.0,

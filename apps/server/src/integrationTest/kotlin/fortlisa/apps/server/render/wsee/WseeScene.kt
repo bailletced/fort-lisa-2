@@ -2,6 +2,7 @@ package fortlisa.apps.server.render.wsee
 
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.UnitView
+import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.Player
 import net.minestom.server.instance.Instance
@@ -13,20 +14,26 @@ import net.worldseed.multipart.model_bones.BoneEntity
 import java.nio.file.Path
 
 /**
- * The setup every WSEE test repeats: the spike model converted into [packDir], a flat instance, a [WseeRenderer]
- * behind the C4 test driver, and the clips that have completed, in order.
+ * The setup every WSEE test repeats: the models of [bbmodelDir] converted into [packDir], a flat instance, a
+ * [WseeRenderer] behind the C4 test driver for [unitDefs], and the clips that have completed, in order.
  */
-internal class WseeScene(private val env: Env, packDir: Path) {
+internal class WseeScene(
+    private val env: Env,
+    packDir: Path,
+    bbmodelDir: Path = SpikeUnits.bbmodelDir,
+    unitDefs: Map<String, UnitDef> = mapOf(SpikeUnits.TYPE to SpikeUnits.spikeSoldier),
+) {
     val instance: Instance
     val renderer: WseeRenderer
     val driver: SpikeRenderDriver
     val completedClips = mutableListOf<String>()
+    private val players = mutableListOf<Player>()
 
     init {
-        WseeModelPack.load(SpikeUnits.bbmodelDir, packDir)
+        WseeModelPack.load(bbmodelDir, packDir)
         instance = env.createFlatInstance()
         renderer = WseeRenderer(instance)
-        driver = SpikeRenderDriver(renderer, mapOf(SpikeUnits.TYPE to SpikeUnits.spikeSoldier))
+        driver = SpikeRenderDriver(renderer, unitDefs)
         env.process().eventHandler().addListener(AnimationCompleteEvent::class.java) { event ->
             completedClips += event.animation()
         }
@@ -37,6 +44,7 @@ internal class WseeScene(private val env: Env, packDir: Path) {
         val connection = env.createConnection()
         val player = connection.connect(instance, Pos(0.0, SpikeUnits.FLOOR_Y + 1.0, VIEWER_Z))
         if (watch) renderer.addViewer(player)
+        players += player
         return SceneViewer(connection, player)
     }
 
@@ -46,8 +54,14 @@ internal class WseeScene(private val env: Env, packDir: Path) {
         tickServer()
     }
 
-    /** Minestom's tick alone: WSEE's animation tasks, entity ticks, packets to the viewers. */
-    fun tickServer() = env.tick()
+    /**
+     * Minestom's tick alone: WSEE's animation tasks, entity ticks, packets to the viewers. The test players answer
+     * every keep-alive, as a client would: otherwise Minestom starts kicking them after 15 s and the load changes.
+     */
+    fun tickServer() {
+        players.forEach { it.refreshAnswerKeepAlive(true) }
+        env.tick()
+    }
 
     /** Plays [units] from [firstTick] until [clip] completes; returns the next tick. */
     fun playUntilCompleted(clip: String, firstTick: Int, units: List<UnitView>): Int {
@@ -68,7 +82,7 @@ internal class WseeScene(private val env: Env, packDir: Path) {
     }
 }
 
-internal class SceneViewer(val connection: TestConnection, val player: Player) {
+internal class SceneViewer(private val connection: TestConnection, val player: Player) {
     /** The packets of [type] this viewer receives while [action] runs. */
     fun <T : ServerPacket> received(type: Class<T>, action: () -> Unit): List<T> {
         val collector = connection.trackIncoming(type)
