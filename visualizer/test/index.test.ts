@@ -67,15 +67,13 @@ describe("TraceIndex", () => {
             [2, "Removed"],
             [2, "MatchEnded"],
         ]);
-        expect(index.events.map((e) => e.order)).toEqual([...index.events.keys()]);
     });
 
-    it("lists the unit ids", () => {
-        expect(index.unitIds).toEqual([1, 2]);
-    });
-
-    it("gives the debug line of a tick and knows the trace has some", () => {
+    it("knows the trace has debug lines", () => {
         expect(index.hasDebug).toBe(true);
+    });
+
+    it("gives the debug line of a tick, and nothing for a tick without one", () => {
         expect(index.debugAt(1)?.steering).toHaveLength(2);
         expect(index.debugAt(2)).toBeUndefined();
     });

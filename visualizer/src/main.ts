@@ -1,8 +1,10 @@
-// Entry point: wires the loader, the scene and the panels to the current session.
+// Entry point: wires the loader, the scene and the panels to the current trace session.
+// Section names in the comments of src/ (Chargement, Arène, Unités, Journal…) are the rows of
+// the acceptance table in docs/visualizer.md §Fonctionnalités du jalon 1.
 
 import "./style.css";
 import { SceneView } from "./scene/view";
-import { Session } from "./session";
+import { TraceSession } from "./traceSession";
 import { byId } from "./ui/dom";
 import { EventLogUi } from "./ui/eventLog";
 import { InspectorUi } from "./ui/inspector";
@@ -12,7 +14,7 @@ import { TimelineUi } from "./ui/timeline";
 
 const viewport = byId("viewport", HTMLElement);
 const view = new SceneView(viewport);
-let session: Session | null = null;
+let session: TraceSession | null = null;
 
 const panels = {
     timeline: new TimelineUi({
@@ -33,7 +35,10 @@ const panels = {
 
 const follow = byId("follow", HTMLInputElement);
 follow.addEventListener("change", () => session?.setFollowing(follow.checked));
-byId("top-view", HTMLButtonElement).addEventListener("click", () => session?.topView());
+byId("top-view", HTMLButtonElement).addEventListener("click", () => {
+    follow.checked = false;
+    session?.topView();
+});
 view.onClick((raycaster) => {
     if (session === null) return;
     session.select(session.pick(raycaster));
@@ -41,7 +46,7 @@ view.onClick((raycaster) => {
 
 new Loader(document.body, (trace, fileName) => {
     session?.dispose();
-    session = new Session(trace, fileName, view, panels);
+    session = new TraceSession(trace, fileName, view, panels);
     session.setFollowing(follow.checked);
     byId("drop-hint", HTMLDivElement).hidden = true;
 });

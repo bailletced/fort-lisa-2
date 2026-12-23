@@ -7,10 +7,14 @@ export function rotationY(yaw: number): number {
     return -yaw;
 }
 
-/** Display pose of a unit or projectile, in engine coordinates (feet for a unit). */
-export interface Pose {
+/** A position in engine coordinates. */
+export interface Point {
     readonly x: number;
     readonly y: number;
     readonly z: number;
+}
+
+/** Display pose of a unit: the position of its feet and where it looks. */
+export interface Pose extends Point {
     readonly yaw: number;
 }

@@ -1,4 +1,4 @@
-// Projectiles (docs/visualizer.md §Projectiles): spheres of radius 0.15 with a trail.
+// Projectiles (docs/visualizer.md §Projectiles): spheres of PROJECTILE_RADIUS with a trail.
 
 import {
     Group,
@@ -13,7 +13,7 @@ import { SegmentBatch } from "./segments";
 
 const PROJECTILE_COLOR = 0xffe08a;
 
-export class ProjectilesView {
+export class ProjectilesRenderer {
     readonly group = new Group();
     private readonly spheres: InstancedMesh;
     private readonly trails = new SegmentBatch(

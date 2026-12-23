@@ -5,7 +5,7 @@
 import type { DebugLine } from "../trace/types";
 import type { DisplayUnit } from "./units";
 
-/** Steering vectors are in blocks per tick; drawn × 20, they show one second of motion. */
+/** Steering vectors are in blocks per tick: scaled by the tick rate, they show one second of motion. */
 export const STEERING_SCALE = 20;
 const CIRCLE_SEGMENTS = 32;
 /** Circles float a little above the floor so that they are not hidden by it. */
@@ -18,7 +18,7 @@ function middle(unit: DisplayUnit): [number, number, number] {
 }
 
 function alive(unit: DisplayUnit): boolean {
-    return unit.tuple[7] !== "dead";
+    return unit.state !== "dead";
 }
 
 export interface TargetLinks {
@@ -32,8 +32,7 @@ export function targetLinks(units: readonly DisplayUnit[]): TargetLinks {
     const byId = new Map(units.map((unit) => [unit.id, unit]));
     const links: TargetLinks = { approach: [], windup: [] };
     for (const unit of units) {
-        const state = unit.tuple[7];
-        const targetId = unit.tuple[9];
+        const { state, targetId } = unit;
         if ((state !== "approach" && state !== "windup") || targetId === null) continue;
         const target = byId.get(targetId);
         if (target === undefined) continue;
@@ -60,7 +59,7 @@ export function rangeCircles(units: readonly DisplayUnit[]): Segments {
     for (const unit of units.filter(alive)) {
         for (const ability of unit.info.abilities) {
             const { x, y, z } = unit.pose;
-            circle(out, x, y + CIRCLE_LIFT, z, unit.radius + ability.range);
+            circle(out, x, y + CIRCLE_LIFT, z, unit.info.radius + ability.range);
         }
     }
     return out;
@@ -70,7 +69,7 @@ export function rangeCircles(units: readonly DisplayUnit[]): Segments {
 export function collisionCircles(units: readonly DisplayUnit[]): Segments {
     const out: Segments = [];
     for (const unit of units.filter(alive)) {
-        circle(out, unit.pose.x, unit.pose.y + CIRCLE_LIFT, unit.pose.z, unit.radius);
+        circle(out, unit.pose.x, unit.pose.y + CIRCLE_LIFT, unit.pose.z, unit.info.radius);
     }
     return out;
 }

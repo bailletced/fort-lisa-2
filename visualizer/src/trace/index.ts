@@ -8,15 +8,15 @@ import type {
     TickLine,
     Trace,
     TraceEvent,
-    UnitStateName,
+    UnitStateKind,
     UnitTuple,
     UnitTypeInfo,
 } from "./types";
 
 export interface StateChange {
     readonly t: number;
-    readonly from: UnitStateName;
-    readonly to: UnitStateName;
+    readonly from: UnitStateKind;
+    readonly to: UnitStateKind;
 }
 
 export interface Death {
@@ -25,10 +25,8 @@ export interface Death {
     readonly killerId: number | null;
 }
 
-/** One event and the tick that emitted it; `order` is its rank in the whole trace. */
 export interface TimedEvent {
     readonly t: number;
-    readonly order: number;
     readonly event: TraceEvent;
 }
 
@@ -60,14 +58,12 @@ export class TraceIndex {
     readonly events: readonly TimedEvent[];
     /** The `Died` events, for the markers of the timeline. */
     readonly deaths: readonly Death[];
-    /** Every unit id that appears in a tick, sorted. */
-    readonly unitIds: readonly number[];
 
     private readonly ticks: readonly TickLine[];
     private readonly debug: ReadonlyMap<number, DebugLine>;
     private readonly stateChangesByUnit: ReadonlyMap<number, readonly StateChange[]>;
 
-    constructor(readonly trace: Trace) {
+    constructor(trace: Trace) {
         this.header = trace.header;
         this.ticks = trace.ticks;
         this.debug = trace.debug;
@@ -78,11 +74,9 @@ export class TraceIndex {
         const events: TimedEvent[] = [];
         const deaths: Death[] = [];
         const changes = new Map<number, StateChange[]>();
-        const ids = new Set<number>();
         for (const line of trace.ticks) {
-            for (const unit of line.u) ids.add(unit[0]);
             for (const event of line.e) {
-                events.push({ t: line.t, order: events.length, event });
+                events.push({ t: line.t, event });
                 if (event[0] === "Died")
                     deaths.push({ t: line.t, unitId: event[1], killerId: event[2] });
                 if (event[0] === "StateChanged") {
@@ -95,10 +89,8 @@ export class TraceIndex {
         this.events = events;
         this.deaths = deaths;
         this.stateChangesByUnit = changes;
-        this.unitIds = [...ids].sort((a, b) => a - b);
     }
 
-    /** Clamps any number to a tick of the trace. */
     clamp(t: number): number {
         return Math.min(this.lastTick, Math.max(this.firstTick, Math.round(t)));
     }
@@ -115,12 +107,10 @@ export class TraceIndex {
         return findById(this.tick(t).u, id);
     }
 
-    /** The tuple of projectile `id` at tick `t`, or `undefined`. */
     projectileAt(t: number, id: number): ProjectileTuple | undefined {
         return findById(this.tick(t).p, id);
     }
 
-    /** The `debug` line of tick `t`, if the trace has one. */
     debugAt(t: number): DebugLine | undefined {
         return this.debug.get(t);
     }
@@ -130,7 +120,6 @@ export class TraceIndex {
         return this.stateChangesByUnit.get(id) ?? [];
     }
 
-    /** The type of a unit as the header describes it. */
     unitType(type: string): UnitTypeInfo {
         const info = this.header.unitTypes.get(type);
         if (info === undefined) throw new RangeError(`unit type "${type}" is not in the header`);

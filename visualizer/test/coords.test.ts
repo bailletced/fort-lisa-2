@@ -23,10 +23,6 @@ describe("engine frame in Three.js (engine.md §1)", () => {
         expect(direction.z).toBeCloseTo(dz);
         expect(Math.atan2(direction.z, direction.x)).toBeCloseTo(Math.atan2(dz, dx));
     });
-
-    it("sets rotation.y = −yaw", () => {
-        expect(rotationY(0.7)).toBe(-0.7);
-    });
 });
 
 describe("display interpolation", () => {

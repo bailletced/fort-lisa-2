@@ -3,6 +3,7 @@
 
 import { Group, type Raycaster } from "three";
 import { logEntries } from "./model/events";
+import { hashLabel, traceSummary } from "./model/labels";
 import { decisionOf, unitFields } from "./model/inspector";
 import { LayerState } from "./model/layers";
 import { Playback, type Speed } from "./model/playback";
@@ -16,11 +17,11 @@ import { ScoresLayer } from "./scene/layers/scores";
 import { SteeringLayer } from "./scene/layers/steering";
 import { TargetingLayer } from "./scene/layers/targeting";
 import { UnwalkableLayer } from "./scene/layers/unwalkable";
-import { ProjectilesView } from "./scene/projectiles";
-import { UnitsView } from "./scene/units";
+import { ProjectilesRenderer } from "./scene/projectiles";
+import { UnitsRenderer } from "./scene/units";
 import type { SceneView } from "./scene/view";
 import { TraceIndex } from "./trace/index";
-import type { Trace } from "./trace/types";
+import type { ArenaDef, Trace } from "./trace/types";
 import type { EventLogUi } from "./ui/eventLog";
 import type { InspectorUi } from "./ui/inspector";
 import type { LayersPanel } from "./ui/layersPanel";
@@ -28,7 +29,7 @@ import type { TimelineUi } from "./ui/timeline";
 
 /** Events listed in the log: enough to scroll back a few seconds of a 100v100 battle. */
 const LOG_LIMIT = 300;
-/** While playing, the inspector and the log are rebuilt at most this often (the hash every tick). */
+/** While playing, the inspector and the log are rebuilt at most this often. */
 const PANEL_REFRESH_MS = 100;
 
 export interface Panels {
@@ -40,13 +41,13 @@ export interface Panels {
     readonly info: HTMLElement;
 }
 
-export class Session {
+export class TraceSession {
     private readonly index: TraceIndex;
     private readonly playback: Playback;
     private readonly layers: LayerState;
     private readonly root = new Group();
-    private readonly unitsView: UnitsView;
-    private readonly projectilesView: ProjectilesView;
+    private readonly unitsRenderer: UnitsRenderer;
+    private readonly projectilesRenderer: ProjectilesRenderer;
     private readonly sceneLayers: readonly SceneLayer[];
     private selected: number | null = null;
     private following = false;
@@ -65,36 +66,18 @@ export class Session {
         // A reduce, not Math.max(...): a long trace has more ticks than a call has arguments.
         const most = (count: (line: Trace["ticks"][number]) => number): number =>
             trace.ticks.reduce((max, line) => Math.max(max, count(line)), 1);
-        this.unitsView = new UnitsView(most((line) => line.u.length));
-        this.projectilesView = new ProjectilesView(most((line) => line.p.length));
-        const arena = trace.header.arena;
+        this.unitsRenderer = new UnitsRenderer(most((line) => line.u.length));
+        this.projectilesRenderer = new ProjectilesRenderer(most((line) => line.p.length));
         this.sceneLayers = [
             new TargetingLayer(),
             new RangeLayer(),
             new CollisionLayer(),
-            new UnwalkableLayer(arena),
+            new UnwalkableLayer(trace.header.arena),
             new SteeringLayer(),
             new ScoresLayer(),
         ];
-        this.root.add(buildArena(arena), this.unitsView.group, this.projectilesView.group);
-        for (const layer of this.sceneLayers) this.root.add(layer.object);
-        view.scene.add(this.root);
-        view.overview(arena);
-
-        const { header } = trace;
-        const debug = this.index.hasDebug ? "debug" : "no debug lines";
-        panels.info.textContent = `${fileName} · ${header.scenario.id} · seed ${String(header.seed)} · engine ${header.engineVersion} · ${debug}`;
-        panels.timeline.reset(
-            this.index.firstTick,
-            this.index.lastTick,
-            this.index.deaths,
-            (tick) => {
-                this.seek(tick);
-            },
-        );
-        panels.layers.render(this.layers, () => {
-            this.draw();
-        });
+        this.buildScene(trace.header.arena);
+        this.initPanels(trace, fileName);
         this.draw();
         this.refreshPanels();
     }
@@ -134,9 +117,8 @@ export class Session {
         this.refreshInspector();
     }
 
-    /** The unit under the ray, if any. */
     pick(raycaster: Raycaster): number | undefined {
-        return this.unitsView.pick(raycaster);
+        return this.unitsRenderer.pick(raycaster);
     }
 
     setFollowing(following: boolean): void {
@@ -144,7 +126,9 @@ export class Session {
         if (!following) this.view.follow(undefined);
     }
 
+    /** The top view; it stops following, which would move the camera away from it. */
     topView(): void {
+        this.setFollowing(false);
         this.view.topView(this.index.header.arena);
     }
 
@@ -160,11 +144,34 @@ export class Session {
         disposeTree(this.root);
     }
 
+    private buildScene(arena: ArenaDef): void {
+        this.root.add(buildArena(arena), this.unitsRenderer.group, this.projectilesRenderer.group);
+        for (const layer of this.sceneLayers) this.root.add(layer.object);
+        this.view.scene.add(this.root);
+        this.view.overview(arena);
+    }
+
+    private initPanels(trace: Trace, fileName: string): void {
+        const { firstTick, lastTick, deaths, hasDebug } = this.index;
+        this.panels.info.textContent = traceSummary(
+            fileName,
+            trace.header,
+            hasDebug,
+            trace.warnings,
+        );
+        this.panels.timeline.reset(firstTick, lastTick, deaths, (tick) => {
+            this.seek(tick);
+        });
+        this.panels.layers.render(this.layers, () => {
+            this.draw();
+        });
+    }
+
     private draw(): void {
         const { tick, fraction } = this.playback;
         this.units = displayUnits(this.index, tick, fraction);
-        this.unitsView.update(this.units, this.view.camera, this.selected);
-        this.projectilesView.update(displayProjectiles(this.index, tick, fraction));
+        this.unitsRenderer.update(this.units, this.view.camera, this.selected);
+        this.projectilesRenderer.update(displayProjectiles(this.index, tick, fraction));
         const frame = { units: this.units, debug: this.index.debugAt(tick) };
         for (const layer of this.sceneLayers) {
             layer.object.visible = this.layers.isOn(layer.id);
@@ -175,13 +182,11 @@ export class Session {
         }
     }
 
-    private refreshPanels(tickChanged = true): void {
+    /** The hash every tick; the inspector and the log at most every `PANEL_REFRESH_MS` in play. */
+    private refreshPanels(): void {
         const tick = this.playback.tick;
         this.panels.timeline.render({ tick, playing: this.playback.playing });
-        if (tickChanged) {
-            const line = this.index.tick(tick);
-            this.panels.hash.textContent = `t ${String(tick)} · ${line.phase} · h ${line.h}`;
-        }
+        this.panels.hash.textContent = hashLabel(this.index.tick(tick));
         const now = performance.now();
         if (this.playback.playing && now - this.lastPanelRefresh < PANEL_REFRESH_MS) return;
         this.lastPanelRefresh = now;

@@ -2,7 +2,7 @@
 // §Fonctionnalités: ×0.25 to ×8, ±1 tick, jump to a tick). No DOM, no clock: the caller feeds
 // the elapsed time, which keeps it testable.
 
-/** Engine rate: 20 ticks per second (docs/engine.md §2). */
+/** Duration of a tick at the engine rate (docs/engine.md §2). */
 export const TICK_MS = 50;
 
 export const SPEEDS = [0.25, 0.5, 1, 2, 4, 8] as const;
@@ -41,7 +41,7 @@ export class Playback {
         return this.elapsedMs / TICK_MS;
     }
 
-    /** Advances by a frame of `frameMs` milliseconds; returns whether the tick changed. */
+    /** Returns whether the tick changed. */
     advance(frameMs: number): boolean {
         if (!this.playingValue) return false;
         const before = this.current;

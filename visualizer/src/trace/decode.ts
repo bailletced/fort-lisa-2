@@ -80,10 +80,6 @@ function record(value: unknown, path: string, keys: readonly string[]): Fields {
     return fields;
 }
 
-function field(fields: Fields, key: string): unknown {
-    return fields[key];
-}
-
 function num(value: unknown, path: string): number {
     if (typeof value !== "number") fail(path, `must be a number, not ${describe(value)}`);
     return value;
@@ -161,36 +157,36 @@ function sameJson(a: unknown, b: unknown): boolean {
 function zone(value: unknown, path: string): Zone {
     const f = record(value, path, ["minX", "maxX", "minZ", "maxZ"]);
     return {
-        minX: int(field(f, "minX"), at(path, "minX")),
-        maxX: int(field(f, "maxX"), at(path, "maxX")),
-        minZ: int(field(f, "minZ"), at(path, "minZ")),
-        maxZ: int(field(f, "maxZ"), at(path, "maxZ")),
+        minX: int(f["minX"], at(path, "minX")),
+        maxX: int(f["maxX"], at(path, "maxX")),
+        minZ: int(f["minZ"], at(path, "minZ")),
+        maxZ: int(f["maxZ"], at(path, "maxZ")),
     };
 }
 
 function arena(value: unknown, path: string): ArenaDef {
     const f = record(value, path, ["id", "size", "floorY", "floorBlock", "border", "deployZones"]);
     const sizePath = at(path, "size");
-    const size = record(field(f, "size"), sizePath, ["x", "z"]);
+    const size = record(f["size"], sizePath, ["x", "z"]);
     const borderPath = at(path, "border");
-    const border = record(field(f, "border"), borderPath, ["block", "height"]);
+    const border = record(f["border"], borderPath, ["block", "height"]);
     const zonesPath = at(path, "deployZones");
-    const zones = record(field(f, "deployZones"), zonesPath, ["red", "blue"]);
+    const zones = record(f["deployZones"], zonesPath, ["red", "blue"]);
     return {
-        id: str(field(f, "id"), at(path, "id")),
+        id: str(f["id"], at(path, "id")),
         size: {
-            x: int(field(size, "x"), at(sizePath, "x")),
-            z: int(field(size, "z"), at(sizePath, "z")),
+            x: int(size["x"], at(sizePath, "x")),
+            z: int(size["z"], at(sizePath, "z")),
         },
-        floorY: int(field(f, "floorY"), at(path, "floorY")),
-        floorBlock: str(field(f, "floorBlock"), at(path, "floorBlock")),
+        floorY: int(f["floorY"], at(path, "floorY")),
+        floorBlock: str(f["floorBlock"], at(path, "floorBlock")),
         border: {
-            block: str(field(border, "block"), at(borderPath, "block")),
-            height: int(field(border, "height"), at(borderPath, "height")),
+            block: str(border["block"], at(borderPath, "block")),
+            height: int(border["height"], at(borderPath, "height")),
         },
         deployZones: {
-            red: zone(field(zones, "red"), at(zonesPath, "red")),
-            blue: zone(field(zones, "blue"), at(zonesPath, "blue")),
+            red: zone(zones["red"], at(zonesPath, "red")),
+            blue: zone(zones["blue"], at(zonesPath, "blue")),
         },
     };
 }
@@ -198,35 +194,33 @@ function arena(value: unknown, path: string): ArenaDef {
 function ability(value: unknown, path: string): AbilityInfo {
     const f = record(value, path, ["id", "kind", "range"]);
     return {
-        id: str(field(f, "id"), at(path, "id")),
-        kind: oneOf(field(f, "kind"), at(path, "kind"), ABILITY_KINDS),
-        range: num(field(f, "range"), at(path, "range")),
+        id: str(f["id"], at(path, "id")),
+        kind: oneOf(f["kind"], at(path, "kind"), ABILITY_KINDS),
+        range: num(f["range"], at(path, "range")),
     };
 }
 
 function unitType(value: unknown, path: string): UnitTypeInfo {
     const f = record(value, path, ["radius", "maxHp", "tags", "preferredRange", "abilities"]);
     const tagsPath = at(path, "tags");
-    const tags = list(field(f, "tags"), tagsPath).map((tag, i) =>
-        oneOf(tag, item(tagsPath, i), TAGS),
-    );
+    const tags = list(f["tags"], tagsPath).map((tag, i) => oneOf(tag, item(tagsPath, i), TAGS));
     if (new Set(tags).size !== tags.length) fail(tagsPath, "must not repeat a tag");
     const abilitiesPath = at(path, "abilities");
-    const abilities = list(field(f, "abilities"), abilitiesPath);
+    const abilities = list(f["abilities"], abilitiesPath);
     if (abilities.length === 0) fail(abilitiesPath, "must have at least 1 item");
     const rangePath = at(path, "preferredRange");
     return {
-        radius: num(field(f, "radius"), at(path, "radius")),
-        maxHp: num(field(f, "maxHp"), at(path, "maxHp")),
+        radius: num(f["radius"], at(path, "radius")),
+        maxHp: num(f["maxHp"], at(path, "maxHp")),
         tags,
-        preferredRange: nullable(field(f, "preferredRange"), (v) => num(v, rangePath)),
+        preferredRange: nullable(f["preferredRange"], (v) => num(v, rangePath)),
         abilities: abilities.map((a, i) => ability(a, item(abilitiesPath, i))),
     };
 }
 
 function header(f: Fields): HeaderLine {
-    const scenario = record(field(f, "scenario"), "scenario", ["id", "sha256"]);
-    const typesValue = field(f, "unitTypes");
+    const scenario = record(f["scenario"], "scenario", ["id", "sha256"]);
+    const typesValue = f["unitTypes"];
     if (typeof typesValue !== "object" || typesValue === null || Array.isArray(typesValue)) {
         fail("unitTypes", `must be an object, not ${describe(typesValue)}`);
     }
@@ -234,26 +228,26 @@ function header(f: Fields): HeaderLine {
     for (const [id, info] of Object.entries(typesValue)) {
         unitTypes.set(id, unitType(info, at("unitTypes", id)));
     }
-    if (!sameJson(field(f, "schema"), TUPLE_SCHEMA)) {
+    if (!sameJson(f["schema"], TUPLE_SCHEMA)) {
         fail("schema", `must be exactly ${JSON.stringify(TUPLE_SCHEMA)}`);
     }
-    if (field(f, "format") !== 1) fail("format", "must be 1");
+    if (f["format"] !== 1) fail("format", "must be 1");
     return {
         type: "header",
         format: 1,
-        engineVersion: str(field(f, "engineVersion"), "engineVersion"),
-        seed: int(field(f, "seed"), "seed"),
-        firstTick: int(field(f, "firstTick"), "firstTick", 0),
+        engineVersion: str(f["engineVersion"], "engineVersion"),
+        seed: int(f["seed"], "seed"),
+        firstTick: int(f["firstTick"], "firstTick", 0),
         scenario: {
-            id: str(field(scenario, "id"), "scenario.id"),
+            id: str(scenario["id"], "scenario.id"),
             sha256: matching(
-                field(scenario, "sha256"),
+                scenario["sha256"],
                 "scenario.sha256",
                 /^[0-9a-f]{64}$/,
                 "64 hexadecimal digits",
             ),
         },
-        arena: arena(field(f, "arena"), "arena"),
+        arena: arena(f["arena"], "arena"),
         unitTypes,
         schema: TUPLE_SCHEMA,
     };
@@ -360,12 +354,12 @@ function event(value: unknown, path: string): TraceEvent {
 function tick(f: Fields): TickLine {
     return {
         type: "tick",
-        t: int(field(f, "t"), "t", 0),
-        phase: oneOf(field(f, "phase"), "phase", PHASES),
-        h: matching(field(f, "h"), "h", /^[0-9a-f]{16}$/, "16 hexadecimal digits"),
-        u: list(field(f, "u"), "u").map((v, i) => unit(v, item("u", i))),
-        p: list(field(f, "p"), "p").map((v, i) => projectile(v, item("p", i))),
-        e: list(field(f, "e"), "e").map((v, i) => event(v, item("e", i))),
+        t: int(f["t"], "t", 0),
+        phase: oneOf(f["phase"], "phase", PHASES),
+        h: matching(f["h"], "h", /^[0-9a-f]{16}$/, "16 hexadecimal digits"),
+        u: list(f["u"], "u").map((v, i) => unit(v, item("u", i))),
+        p: list(f["p"], "p").map((v, i) => projectile(v, item("p", i))),
+        e: list(f["e"], "e").map((v, i) => event(v, item("e", i))),
     };
 }
 
@@ -406,38 +400,36 @@ function steering(value: unknown, path: string): Steering {
 function debug(f: Fields): DebugLine {
     return {
         type: "debug",
-        t: int(field(f, "t"), "t", 0),
-        decisions: list(field(f, "decisions"), "decisions").map((v, i) =>
+        t: int(f["t"], "t", 0),
+        decisions: list(f["decisions"], "decisions").map((v, i) =>
             decision(v, item("decisions", i)),
         ),
-        steering: list(field(f, "steering"), "steering").map((v, i) =>
-            steering(v, item("steering", i)),
-        ),
+        steering: list(f["steering"], "steering").map((v, i) => steering(v, item("steering", i))),
     };
 }
 
 function teamStats(value: unknown, path: string): TeamStats {
     const f = record(value, path, ["survivors", "damageDealt", "kills"]);
     const damagePath = at(path, "damageDealt");
-    const damageDealt = num(field(f, "damageDealt"), damagePath);
+    const damageDealt = num(f["damageDealt"], damagePath);
     if (damageDealt < 0) fail(damagePath, `must be at least 0, not ${String(damageDealt)}`);
     return {
-        survivors: int(field(f, "survivors"), at(path, "survivors"), 0),
+        survivors: int(f["survivors"], at(path, "survivors"), 0),
         damageDealt,
-        kills: int(field(f, "kills"), at(path, "kills"), 0),
+        kills: int(f["kills"], at(path, "kills"), 0),
     };
 }
 
 function end(f: Fields): EndLine {
-    const stats = record(field(f, "stats"), "stats", ["red", "blue"]);
+    const stats = record(f["stats"], "stats", ["red", "blue"]);
     return {
         type: "end",
-        t: int(field(f, "t"), "t", 0),
-        winner: nullable(field(f, "winner"), (winner) => oneOf(winner, "winner", TEAMS)),
-        reason: oneOf(field(f, "reason"), "reason", END_REASONS),
+        t: int(f["t"], "t", 0),
+        winner: nullable(f["winner"], (winner) => oneOf(winner, "winner", TEAMS)),
+        reason: oneOf(f["reason"], "reason", END_REASONS),
         stats: {
-            red: teamStats(field(stats, "red"), "stats.red"),
-            blue: teamStats(field(stats, "blue"), "stats.blue"),
+            red: teamStats(stats["red"], "stats.red"),
+            blue: teamStats(stats["blue"], "stats.blue"),
         },
     };
 }
@@ -461,7 +453,7 @@ const LINE_KEYS = {
 
 const LINE_TYPES = Object.keys(LINE_KEYS) as readonly (keyof typeof LINE_KEYS)[];
 
-/** Decodes one line of a trace, or throws a [SchemaError] naming the faulty value. */
+/** Decodes one line of a trace, or throws a {@link SchemaError} naming the faulty value. */
 export function decodeLine(value: unknown): TraceLine {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
         fail("", `must be an object, not ${describe(value)}`);

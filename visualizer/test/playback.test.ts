@@ -58,7 +58,7 @@ describe("Playback", () => {
         expect(playback.tick).toBe(5);
     });
 
-    it("stops at the last tick, and plays again from the start", () => {
+    it("stops at the last tick", () => {
         const playback = new Playback(0, 3);
         playback.play();
 
@@ -67,10 +67,24 @@ describe("Playback", () => {
         expect(playback.tick).toBe(3);
         expect(playback.playing).toBe(false);
         expect(playback.fraction).toBe(0);
+    });
+
+    it("plays again from the start once at the last tick", () => {
+        const playback = new Playback(0, 3);
+        playback.seek(3);
+
         playback.togglePlay();
+
         expect(playback.tick).toBe(0);
         expect(playback.playing).toBe(true);
+    });
+
+    it("pauses when toggled while playing", () => {
+        const playback = new Playback(0, 3);
+        playback.play();
+
         playback.togglePlay();
+
         expect(playback.playing).toBe(false);
     });
 

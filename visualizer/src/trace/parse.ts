@@ -3,7 +3,7 @@
 // its line, so that a human can open the file at that line.
 
 import { decodeLine, SchemaError } from "./decode";
-import type { DebugLine, EndLine, HeaderLine, TickLine, Trace } from "./types";
+import type { DebugLine, EndLine, HeaderLine, TickLine, Trace, TraceLine } from "./types";
 
 /** A trace that cannot be read. `line` is 1-based, `null` when the fault is the whole file. */
 export class TraceFormatError extends Error {
@@ -47,7 +47,7 @@ export async function readTrace(bytes: Uint8Array<ArrayBuffer>): Promise<Trace> 
     return parseTrace(text);
 }
 
-function decodeAt(lineNumber: number, text: string): ReturnType<typeof decodeLine> {
+function decodeAt(lineNumber: number, text: string): TraceLine {
     let value: unknown;
     try {
         value = JSON.parse(text);
@@ -95,70 +95,125 @@ function requireKnownTypes(
     });
 }
 
+/** Ticks follow each other without gap, from `header.firstTick`. */
+function requireNextTick(lineNumber: number, line: TickLine, expected: number): void {
+    if (line.t !== expected) {
+        throw new TraceFormatError(
+            lineNumber,
+            `tick ${String(line.t)} where tick ${String(expected)} was expected`,
+        );
+    }
+}
+
+/** A debug line comes right after the tick line of the same tick. */
+function requireDebugAfterItsTick(
+    lineNumber: number,
+    line: DebugLine,
+    previous: TraceLine | undefined,
+): void {
+    if (previous?.type !== "tick" || previous.t !== line.t) {
+        throw new TraceFormatError(
+            lineNumber,
+            `debug line of tick ${String(line.t)} must follow the tick line of tick ${String(line.t)}`,
+        );
+    }
+}
+
+/** The end line closes the last tick written. */
+function requireEndOfLastTick(
+    lineNumber: number,
+    line: EndLine,
+    lastTick: number | undefined,
+): void {
+    if (lastTick !== line.t) {
+        throw new TraceFormatError(
+            lineNumber,
+            `end line of tick ${String(line.t)} must follow tick ${String(line.t)}`,
+        );
+    }
+}
+
+/** Accumulates the lines of a trace while checking their order. */
+class TraceBuilder {
+    private header: HeaderLine | null = null;
+    private readonly ticks: TickLine[] = [];
+    private readonly debug = new Map<number, DebugLine>();
+    private end: EndLine | null = null;
+    private previous: TraceLine | undefined;
+
+    add(lineNumber: number, line: TraceLine): void {
+        if (this.end !== null) {
+            throw new TraceFormatError(lineNumber, "no line may follow the end line");
+        }
+        if (line.type === "header") {
+            if (this.header !== null) throw new TraceFormatError(lineNumber, "a second header");
+            this.header = line;
+        } else if (this.header === null) {
+            throw new TraceFormatError(lineNumber, "the first line must be the header");
+        } else {
+            this.addBody(lineNumber, line, this.header);
+        }
+        this.previous = line;
+    }
+
+    private addBody(
+        lineNumber: number,
+        line: TickLine | DebugLine | EndLine,
+        header: HeaderLine,
+    ): void {
+        const lastTick = this.ticks.at(-1)?.t;
+        switch (line.type) {
+            case "tick":
+                requireNextTick(
+                    lineNumber,
+                    line,
+                    lastTick === undefined ? header.firstTick : lastTick + 1,
+                );
+                requireSortedIds(lineNumber, "u", line.u);
+                requireSortedIds(lineNumber, "p", line.p);
+                requireKnownTypes(lineNumber, line, header.unitTypes);
+                this.ticks.push(line);
+                break;
+            case "debug":
+                requireDebugAfterItsTick(lineNumber, line, this.previous);
+                this.debug.set(line.t, line);
+                break;
+            case "end":
+                requireEndOfLastTick(lineNumber, line, lastTick);
+                this.end = line;
+                break;
+        }
+    }
+
+    build(): Trace {
+        if (this.header === null || this.ticks.length === 0) {
+            throw new TraceFormatError(null, "no tick recorded: the trace has no tick line");
+        }
+        const warnings = Number.isSafeInteger(this.header.seed)
+            ? []
+            : [
+                  `unsafe seed: ${String(this.header.seed)} is beyond 2^53 and was rounded on reading`,
+              ];
+        return {
+            header: this.header,
+            ticks: this.ticks,
+            debug: this.debug,
+            end: this.end,
+            warnings,
+        };
+    }
+}
+
 /** Parses the text of a trace: header, then each tick and its optional debug line, then end. */
 export function parseTrace(text: string): Trace {
     const lines = text.split("\n");
     if (lines.at(-1) === "") lines.pop();
     if (lines.length === 0) throw new TraceFormatError(null, "the file is empty");
-
-    let header: HeaderLine | null = null;
-    const ticks: TickLine[] = [];
-    const debug = new Map<number, DebugLine>();
-    let end: EndLine | null = null;
-    let previousType: string | null = null;
-
-    for (const [index, text] of lines.entries()) {
+    const builder = new TraceBuilder();
+    for (const [index, line] of lines.entries()) {
         const lineNumber = index + 1;
-        if (text.trim() === "") throw new TraceFormatError(lineNumber, "empty line");
-        if (end !== null) throw new TraceFormatError(lineNumber, "no line may follow the end line");
-        const line = decodeAt(lineNumber, text);
-        if (header === null && line.type !== "header") {
-            throw new TraceFormatError(lineNumber, "the first line must be the header");
-        }
-        const lastTick = ticks.at(-1);
-        switch (line.type) {
-            case "header":
-                if (header !== null) throw new TraceFormatError(lineNumber, "a second header");
-                header = line;
-                break;
-            case "tick": {
-                const expected = lastTick === undefined ? (header?.firstTick ?? 0) : lastTick.t + 1;
-                if (line.t !== expected) {
-                    throw new TraceFormatError(
-                        lineNumber,
-                        `tick ${String(line.t)} where tick ${String(expected)} was expected`,
-                    );
-                }
-                requireSortedIds(lineNumber, "u", line.u);
-                requireKnownTypes(lineNumber, line, header?.unitTypes ?? new Map());
-                requireSortedIds(lineNumber, "p", line.p);
-                ticks.push(line);
-                break;
-            }
-            case "debug":
-                if (previousType !== "tick" || lastTick?.t !== line.t) {
-                    throw new TraceFormatError(
-                        lineNumber,
-                        `debug line of tick ${String(line.t)} must follow the tick line of tick ${String(line.t)}`,
-                    );
-                }
-                debug.set(line.t, line);
-                break;
-            case "end":
-                if (lastTick?.t !== line.t) {
-                    throw new TraceFormatError(
-                        lineNumber,
-                        `end line of tick ${String(line.t)} must follow tick ${String(line.t)}`,
-                    );
-                }
-                end = line;
-                break;
-        }
-        previousType = line.type;
+        if (line.trim() === "") throw new TraceFormatError(lineNumber, "empty line");
+        builder.add(lineNumber, decodeAt(lineNumber, line));
     }
-
-    if (header === null || ticks.length === 0) {
-        throw new TraceFormatError(null, "the trace has no tick line");
-    }
-    return { header, ticks, debug, end };
+    return builder.build();
 }

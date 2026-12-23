@@ -16,7 +16,7 @@
       "severity": "error",
       "from": {
         "orphan": true,
-        "pathNot": ["^src/main\\.ts$", "^src/vite-env\\.d\\.ts$", "^test/.+\\.test\\.ts$"]
+        "pathNot": ["^src/main\\.ts$", "^test/.+\\.test\\.ts$"]
       },
       "to": {}
     },
@@ -36,7 +36,7 @@
         "path": "^src/trace/"
       },
       "to": {
-        "path": "^(src/(model|scene|ui)/|src/main\\.ts$|node_modules/three/)"
+        "path": "^(src/(model|scene|ui)/|src/(main|traceSession)\\.ts$|node_modules/three/)"
       }
     },
     {
@@ -47,7 +47,7 @@
         "path": "^src/model/"
       },
       "to": {
-        "path": "^(src/(scene|ui)/|src/main\\.ts$|node_modules/three/)"
+        "path": "^(src/(scene|ui)/|src/(main|traceSession)\\.ts$|node_modules/three/)"
       }
     },
     {
@@ -58,7 +58,7 @@
         "path": "^src/scene/"
       },
       "to": {
-        "path": "^(src/ui/|src/main\\.ts$)"
+        "path": "^(src/ui/|src/(main|traceSession)\\.ts$)"
       }
     },
     {
@@ -69,7 +69,7 @@
         "path": "^src/ui/"
       },
       "to": {
-        "path": "^(src/scene/|src/main\\.ts$|node_modules/three/)"
+        "path": "^(src/scene/|src/(main|traceSession)\\.ts$|node_modules/three/)"
       }
     },
     {

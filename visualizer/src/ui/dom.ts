@@ -7,7 +7,6 @@ export function byId<T extends HTMLElement>(id: string, type: new () => T): T {
     return element;
 }
 
-/** Creates an element with its text and class. */
 export function create<K extends keyof HTMLElementTagNameMap>(
     tag: K,
     text = "",

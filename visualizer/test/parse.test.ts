@@ -88,6 +88,16 @@ describe("parseTrace on the fixtures", () => {
         expect(trace.end?.winner).toBe("red");
     });
 
+    it("reads a seed beyond 2^53 with a warning instead of refusing the trace", () => {
+        const text = readText(MINIMAL_URL).replace('"seed":1,', '"seed":18446744073709551615,');
+
+        const trace = parseTrace(text);
+
+        expect(trace.warnings).toHaveLength(1);
+        expect(trace.warnings[0]).toContain("unsafe seed");
+        expect(parseTrace(readText(MINIMAL_URL)).warnings).toEqual([]);
+    });
+
     it("reads a trace stopped before its end line", () => {
         const lines = minimalLines().slice(0, -1);
 
@@ -361,9 +371,9 @@ describe("the line order is checked", () => {
 
     it("refuses an empty file and a trace without tick, without line number", () => {
         expect(errorOf(() => parseTrace(""))).toMatchObject({ line: null });
-        expect(errorOf(() => parseTrace(toJsonl(minimalLines().slice(0, 1))))).toMatchObject({
-            line: null,
-        });
+        const headerOnly = errorOf(() => parseTrace(toJsonl(minimalLines().slice(0, 1))));
+        expect(headerOnly).toMatchObject({ line: null });
+        expect(headerOnly.reason).toContain("no tick recorded");
     });
 });
 

@@ -13,12 +13,15 @@ import {
     WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { topViewDistance } from "../model/camera";
 import type { Pose } from "../model/coords";
 import type { ArenaDef } from "../trace/types";
 import { floorTop } from "./arena";
 
 /** A pointer that moved less than this between press and release clicked rather than dragged. */
 const CLICK_TOLERANCE_PX = 4;
+/** Room left around the arena in the top view. */
+const TOP_VIEW_MARGIN = 1.05;
 
 export class SceneView {
     readonly scene = new Scene();
@@ -66,11 +69,10 @@ export class SceneView {
     topView(arena: ArenaDef): void {
         const { x, z } = arena.size;
         const top = floorTop(arena);
-        const distance =
-            Math.max(x, z / this.camera.aspect) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+        const distance = topViewDistance(x, z, this.camera.aspect, this.camera.fov);
         this.controls.target.set(x / 2, top, z / 2);
-        // A tiny offset along −Z keeps OrbitControls' up vector well defined.
-        this.camera.position.set(x / 2, top + distance * 1.05, z / 2 + 0.001);
+        // A tiny offset along +Z keeps OrbitControls' up vector defined and puts −Z at the top.
+        this.camera.position.set(x / 2, top + distance * TOP_VIEW_MARGIN, z / 2 + 0.001);
         this.followed = null;
     }
 
@@ -105,11 +107,10 @@ export class SceneView {
         canvas.addEventListener("pointerup", (event) => {
             const start = down;
             down = null;
-            if (
-                start === null ||
-                start.distanceTo(new Vector2(event.clientX, event.clientY)) > CLICK_TOLERANCE_PX
-            )
-                return;
+            const clicked =
+                start !== null &&
+                start.distanceTo(new Vector2(event.clientX, event.clientY)) <= CLICK_TOLERANCE_PX;
+            if (!clicked) return;
             const rect = canvas.getBoundingClientRect();
             const pointer = new Vector2(
                 ((event.clientX - rect.left) / rect.width) * 2 - 1,

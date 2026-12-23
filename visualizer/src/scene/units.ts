@@ -23,13 +23,25 @@ import {
 } from "three";
 import { rotationY } from "../model/coords";
 import { bodyColor, hpFraction, STATE_LABELS, type DisplayUnit } from "../model/units";
-import { UNIT_STATES, type UnitStateName } from "../trace/types";
+import { UNIT_STATES, type UnitStateKind } from "../trace/types";
 import { textTexture } from "./text";
 
 const ARROW_LENGTH = 0.45;
 const BAR_WIDTH = 1;
 const BAR_HEIGHT = 0.12;
 const LABEL_HEIGHT = 0.28;
+/** Height of the arrow on the body, as a share of the body's height. */
+const ARROW_HEIGHT_SHARE = 0.6;
+/** Gap between the top of the body and the hit-point bar. */
+const BAR_LIFT = 0.35;
+/** Gap between the hit-point bar and the state label. */
+const LABEL_LIFT = 0.3;
+/** Smallest drawn share of an empty bar. */
+const MIN_BAR_SHARE = 1e-4;
+/** How far the bar fill sits in front of its background, to avoid z-fighting. */
+const BAR_FILL_OFFSET = 0.01;
+const SELECTION_LIFT = 0.03;
+const SELECTION_MARGIN = 0.1;
 const HP_COLOR = 0x46c84a;
 const BAR_BACK_COLOR = 0x202020;
 const SELECTION_COLOR = 0xffd84a;
@@ -46,13 +58,13 @@ function instanced(
     return mesh;
 }
 
-export class UnitsView {
+export class UnitsRenderer {
     readonly group = new Group();
     private readonly bodies: InstancedMesh;
     private readonly arrows: InstancedMesh;
     private readonly barBacks: InstancedMesh;
     private readonly barFills: InstancedMesh;
-    private readonly labels: ReadonlyMap<UnitStateName, InstancedMesh>;
+    private readonly labels: ReadonlyMap<UnitStateKind, InstancedMesh>;
     private readonly selection: Mesh;
     /** Instance index of `bodies` → unit id, for picking. */
     private ids: number[] = [];
@@ -63,10 +75,13 @@ export class UnitsView {
     private readonly right = new Vector3();
     private readonly toward = new Vector3();
     private readonly scale = new Vector3();
+    private readonly unitScale = new Vector3(1, 1, 1);
+    private readonly facing = new Quaternion();
+    private readonly labelCounts = new Map<UnitStateKind, number>();
     private readonly position = new Vector3();
 
     constructor(capacity: number) {
-        // Built 1 wide and 2 high, then scaled per unit to 2r × height.
+        // Built 1 wide and 2 high (radius 0.5, straight part 1), then scaled per unit to 2r × height.
         this.bodies = instanced(
             new CapsuleGeometry(0.5, 1, 4, 12),
             new MeshLambertMaterial(),
@@ -82,7 +97,7 @@ export class UnitsView {
             new MeshBasicMaterial({ color: HP_COLOR }),
             capacity,
         );
-        const labels = new Map<UnitStateName, InstancedMesh>();
+        const labels = new Map<UnitStateKind, InstancedMesh>();
         for (const state of UNIT_STATES) {
             const { texture, aspect } = textTexture(STATE_LABELS[state]);
             const material = new MeshBasicMaterial({ map: texture, transparent: true });
@@ -111,67 +126,19 @@ export class UnitsView {
     }
 
     update(units: readonly DisplayUnit[], camera: Camera, selectedId: number | null): void {
-        const facing: Quaternion = camera.quaternion;
-        this.right.set(1, 0, 0).applyQuaternion(facing);
-        this.toward.set(0, 0, 1).applyQuaternion(facing);
-        const labelCounts = new Map<UnitStateName, number>();
-        this.ids = [];
+        this.facing.copy(camera.quaternion);
+        this.right.set(1, 0, 0).applyQuaternion(this.facing);
+        this.toward.set(0, 0, 1).applyQuaternion(this.facing);
+        this.labelCounts.clear();
+        this.ids = units.map((unit) => unit.id);
         this.selection.visible = false;
 
         units.forEach((unit, i) => {
-            const { x, y, z, yaw } = unit.pose;
-            const state = unit.tuple[7];
-            this.ids.push(unit.id);
-
-            this.dummy.position.set(x, y + unit.height / 2, z);
-            this.dummy.rotation.set(0, rotationY(yaw), 0);
-            this.dummy.scale.set(2 * unit.radius, unit.height / 2, 2 * unit.radius);
-            this.dummy.updateMatrix();
-            this.bodies.setMatrixAt(i, this.dummy.matrix);
-            this.bodies.setColorAt(i, this.color.setHex(bodyColor(unit.tuple)));
-
-            const reach = unit.radius + ARROW_LENGTH / 2;
-            this.dummy.position.set(
-                x + Math.cos(yaw) * reach,
-                y + unit.height * 0.6,
-                z + Math.sin(yaw) * reach,
-            );
-            this.dummy.scale.set(1, 1, 1);
-            this.dummy.updateMatrix();
-            this.arrows.setMatrixAt(i, this.dummy.matrix);
-
-            const barY = y + unit.height + 0.35;
-            this.position.set(x, barY, z);
-            this.barBacks.setMatrixAt(
-                i,
-                this.matrix.compose(this.position, facing, this.scale.set(1, 1, 1)),
-            );
-            const share = Math.max(hpFraction(unit.tuple[8], unit.maxHp), 1e-4);
-            // Shifted left so that it empties from the right, and a hair towards the camera.
-            this.position
-                .addScaledVector(this.right, ((share - 1) * BAR_WIDTH) / 2)
-                .addScaledVector(this.toward, 0.01);
-            this.barFills.setMatrixAt(
-                i,
-                this.matrix.compose(this.position, facing, this.scale.set(share, 1, 1)),
-            );
-
-            const label = this.labels.get(state);
-            if (label !== undefined) {
-                const slot = labelCounts.get(state) ?? 0;
-                this.position.set(x, barY + 0.3, z);
-                label.setMatrixAt(
-                    slot,
-                    this.matrix.compose(this.position, facing, this.scale.set(1, 1, 1)),
-                );
-                labelCounts.set(state, slot + 1);
-            }
-
-            if (unit.id === selectedId) {
-                this.selection.visible = true;
-                this.selection.position.set(x, y + 0.03, z);
-                this.selection.scale.setScalar(unit.radius + 0.1);
-            }
+            this.placeBody(unit, i);
+            this.placeArrow(unit, i);
+            this.placeBar(unit, i);
+            this.placeLabel(unit);
+            if (unit.id === selectedId) this.placeSelection(unit);
         });
 
         for (const mesh of [this.bodies, this.arrows, this.barBacks, this.barFills]) {
@@ -180,15 +147,79 @@ export class UnitsView {
         }
         if (this.bodies.instanceColor !== null) this.bodies.instanceColor.needsUpdate = true;
         for (const [state, mesh] of this.labels) {
-            mesh.count = labelCounts.get(state) ?? 0;
+            mesh.count = this.labelCounts.get(state) ?? 0;
             mesh.instanceMatrix.needsUpdate = true;
         }
     }
 
     /** The id of the unit under the ray, if any. */
     pick(raycaster: Raycaster): number | undefined {
+        // The instances moved since the last pick: the cached bounding sphere would miss them.
         this.bodies.computeBoundingSphere();
         const [hit] = raycaster.intersectObject(this.bodies, false);
         return hit?.instanceId === undefined ? undefined : this.ids[hit.instanceId];
+    }
+
+    private placeBody(unit: DisplayUnit, i: number): void {
+        const { x, y, z, yaw } = unit.pose;
+        const radius = unit.info.radius;
+        this.dummy.position.set(x, y + unit.height / 2, z);
+        this.dummy.rotation.set(0, rotationY(yaw), 0);
+        this.dummy.scale.set(2 * radius, unit.height / 2, 2 * radius);
+        this.dummy.updateMatrix();
+        this.bodies.setMatrixAt(i, this.dummy.matrix);
+        this.bodies.setColorAt(i, this.color.setHex(bodyColor(unit)));
+    }
+
+    /** Must follow `placeBody`: the arrow keeps the body's rotation, only its place and scale change. */
+    private placeArrow(unit: DisplayUnit, i: number): void {
+        const { x, y, z, yaw } = unit.pose;
+        const reach = unit.info.radius + ARROW_LENGTH / 2;
+        this.dummy.position.set(
+            x + Math.cos(yaw) * reach,
+            y + unit.height * ARROW_HEIGHT_SHARE,
+            z + Math.sin(yaw) * reach,
+        );
+        this.dummy.scale.set(1, 1, 1);
+        this.dummy.updateMatrix();
+        this.arrows.setMatrixAt(i, this.dummy.matrix);
+    }
+
+    private placeBar(unit: DisplayUnit, i: number): void {
+        const { x, y, z } = unit.pose;
+        this.position.set(x, y + unit.height + BAR_LIFT, z);
+        this.unitScale.set(1, 1, 1);
+        this.barBacks.setMatrixAt(
+            i,
+            this.matrix.compose(this.position, this.facing, this.unitScale),
+        );
+        // A zero scale makes a singular matrix; an empty bar is drawn as a sliver instead.
+        const share = Math.max(hpFraction(unit.hp, unit.info.maxHp), MIN_BAR_SHARE);
+        // Shifted left so that it empties from the right, and a hair towards the camera.
+        this.position
+            .addScaledVector(this.right, ((share - 1) * BAR_WIDTH) / 2)
+            .addScaledVector(this.toward, BAR_FILL_OFFSET);
+        this.barFills.setMatrixAt(
+            i,
+            this.matrix.compose(this.position, this.facing, this.scale.set(share, 1, 1)),
+        );
+    }
+
+    private placeLabel(unit: DisplayUnit): void {
+        const label = this.labels.get(unit.state);
+        if (label === undefined) return;
+        const slot = this.labelCounts.get(unit.state) ?? 0;
+        const { x, y, z } = unit.pose;
+        this.position.set(x, y + unit.height + BAR_LIFT + LABEL_LIFT, z);
+        this.unitScale.set(1, 1, 1);
+        label.setMatrixAt(slot, this.matrix.compose(this.position, this.facing, this.unitScale));
+        this.labelCounts.set(unit.state, slot + 1);
+    }
+
+    private placeSelection(unit: DisplayUnit): void {
+        const { x, y, z } = unit.pose;
+        this.selection.visible = true;
+        this.selection.position.set(x, y + SELECTION_LIFT, z);
+        this.selection.scale.setScalar(unit.info.radius + SELECTION_MARGIN);
     }
 }

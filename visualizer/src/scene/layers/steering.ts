@@ -1,4 +1,5 @@
-// Steering of the `debug` line: desired velocity (green) and separation (magenta), × 20.
+// Steering of the `debug` line: desired velocity (green) and separation (magenta), scaled by
+// STEERING_SCALE.
 
 import { Group, LineBasicMaterial } from "three";
 import { steeringVectors } from "../../model/overlays";

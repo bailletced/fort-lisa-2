@@ -4,6 +4,7 @@
 import type { TimedEvent } from "../trace/index";
 import { EVENT_NAMES, type EventName } from "../trace/types";
 import { formatEvent, type EventFilter } from "../model/events";
+import { parseUnitFilter } from "../model/labels";
 import { byId, create } from "./dom";
 
 export class EventLogUi {
@@ -15,17 +16,15 @@ export class EventLogUi {
         onFilter: () => void,
         private readonly onJump: (tick: number) => void,
     ) {
-        this.type.append(create("option", "all types"));
-        this.type.options[0]?.setAttribute("value", "");
+        this.type.append(new Option("all types", ""));
         for (const name of EVENT_NAMES) this.type.append(create("option", name));
         this.unit.addEventListener("input", onFilter);
         this.type.addEventListener("change", onFilter);
     }
 
     get filter(): EventFilter {
-        const unitId = Number.parseInt(this.unit.value, 10);
         const type: EventName | undefined = EVENT_NAMES.find((name) => name === this.type.value);
-        return { unitId: Number.isNaN(unitId) ? null : unitId, type: type ?? null };
+        return { unitId: parseUnitFilter(this.unit.value), type: type ?? null };
     }
 
     render(entries: readonly TimedEvent[], tick: number): void {

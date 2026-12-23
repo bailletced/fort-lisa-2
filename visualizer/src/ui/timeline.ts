@@ -2,6 +2,7 @@
 // (arrow keys), jump to a tick, `Died` markers on the bar.
 
 import type { Death } from "../trace/index";
+import { markerPercent } from "../model/labels";
 import { SPEEDS, type Speed } from "../model/playback";
 import { byId, create } from "./dom";
 
@@ -88,10 +89,9 @@ export class TimelineUi {
         }
         this.total.textContent = `/ ${String(lastTick)}`;
         this.markers.replaceChildren();
-        const span = Math.max(lastTick - firstTick, 1);
         for (const death of deaths) {
             const marker = create("button", "", "marker");
-            marker.style.left = `${String(((death.t - firstTick) / span) * 100)}%`;
+            marker.style.left = `${String(markerPercent(death.t, firstTick, lastTick))}%`;
             marker.title = `Died #${String(death.unitId)} at tick ${String(death.t)}`;
             marker.addEventListener("click", () => {
                 onMarker(death.t);

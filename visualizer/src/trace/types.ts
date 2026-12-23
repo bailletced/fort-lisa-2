@@ -3,7 +3,7 @@
 // changes what the engine wrote.
 
 export const TEAMS = ["red", "blue"] as const;
-type Team = (typeof TEAMS)[number];
+export type Team = (typeof TEAMS)[number];
 
 export const UNIT_STATES = [
     "idle",
@@ -13,13 +13,13 @@ export const UNIT_STATES = [
     "knocked_back",
     "dead",
 ] as const;
-export type UnitStateName = (typeof UNIT_STATES)[number];
+export type UnitStateKind = (typeof UNIT_STATES)[number];
 
 export const PHASES = ["deploy", "battle", "ended"] as const;
-type Phase = (typeof PHASES)[number];
+type MatchPhase = (typeof PHASES)[number];
 
 export const TAGS = ["infantry", "ranged", "large"] as const;
-type Tag = (typeof TAGS)[number];
+type UnitTag = (typeof TAGS)[number];
 
 export const ABILITY_KINDS = ["melee_strike", "ranged_shot", "cleave_knockback"] as const;
 type AbilityKind = (typeof ABILITY_KINDS)[number];
@@ -57,7 +57,7 @@ export type UnitTuple = readonly [
     y: number,
     z: number,
     yaw: number,
-    state: UnitStateName,
+    state: UnitStateKind,
     hp: number,
     targetId: number | null,
     animation: string,
@@ -76,7 +76,7 @@ export type ProjectileTuple = readonly [
 export type TraceEvent =
     | readonly ["BattleStarted"]
     | readonly ["UnitSpawned", unitId: number]
-    | readonly ["StateChanged", unitId: number, from: UnitStateName, to: UnitStateName]
+    | readonly ["StateChanged", unitId: number, from: UnitStateKind, to: UnitStateKind]
     | readonly ["AttackStarted", unitId: number, targetId: number, abilityId: string]
     | readonly ["ProjectileLaunched", projectileId: number, ownerId: number, targetId: number]
     | readonly ["ProjectileExpired", projectileId: number]
@@ -142,7 +142,7 @@ export interface AbilityInfo {
 export interface UnitTypeInfo {
     readonly radius: number;
     readonly maxHp: number;
-    readonly tags: readonly Tag[];
+    readonly tags: readonly UnitTag[];
     readonly preferredRange: number | null;
     readonly abilities: readonly AbilityInfo[];
 }
@@ -163,7 +163,7 @@ export interface HeaderLine {
 export interface TickLine {
     readonly type: "tick";
     readonly t: number;
-    readonly phase: Phase;
+    readonly phase: MatchPhase;
     readonly h: string;
     readonly u: readonly UnitTuple[];
     readonly p: readonly ProjectileTuple[];
@@ -221,4 +221,6 @@ export interface Trace {
     readonly debug: ReadonlyMap<number, DebugLine>;
     /** `null` when the recording was stopped before the end (`stopTrace`). */
     readonly end: EndLine | null;
+    /** What is readable but suspect, such as a seed that JavaScript numbers cannot hold exactly. */
+    readonly warnings: readonly string[];
 }
