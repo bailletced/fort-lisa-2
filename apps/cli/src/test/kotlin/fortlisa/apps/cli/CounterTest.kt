@@ -4,14 +4,12 @@ import fortlisa.battle.application.fixtures.RecordingTraceSink
 import fortlisa.battle.application.usecase.RunBattle
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.infra.content.YamlContentCatalog
-import org.junit.jupiter.api.Disabled
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** docs/test-strategy.md, named test: the counters wanted by the J1 balance. */
-@Disabled("needs stream C: balancing of data/units/ in j1/c-balance (docs/roadmap.md §Équilibrage)")
 class CounterTest {
     private val catalog = YamlContentCatalog(Path.of("data"))
 
