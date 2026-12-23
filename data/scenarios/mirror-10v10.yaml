@@ -1,0 +1,11 @@
+# 6 footman + 4 archer per side; blue mirrors red along x (x -> 64 - x).
+id: mirror-10v10
+arena: flat-small
+seed: 1
+armies:
+  red:
+    - { unit: footman, at: [14.0, 20.0], count: 6, rows: 2, spacing: 1.0 }   # ranks at x = 14.5, 13.5
+    - { unit: archer, at: [11.0, 20.0], count: 4, rows: 1, spacing: 1.0 }    # rank at x = 11
+  blue:
+    - { unit: footman, at: [50.0, 20.0], count: 6, rows: 2, spacing: 1.0 }   # ranks at x = 49.5, 50.5
+    - { unit: archer, at: [53.0, 20.0], count: 4, rows: 1, spacing: 1.0 }    # rank at x = 53

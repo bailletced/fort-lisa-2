@@ -1,0 +1,380 @@
+package fortlisa.battle.infra.content
+
+import fortlisa.battle.application.reader.ContentException
+import fortlisa.battle.domain.api.DamageType
+import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.api.UnitTag
+import fortlisa.battle.domain.def.AbilityDef
+import fortlisa.battle.domain.def.AnimationSet
+import fortlisa.battle.domain.def.ArenaDef
+import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.CleaveParams
+import fortlisa.battle.domain.def.DamageDef
+import fortlisa.battle.domain.def.KnockbackDef
+import fortlisa.battle.domain.def.MeleeParams
+import fortlisa.battle.domain.def.RangedParams
+import fortlisa.battle.domain.def.ScenarioDef
+import fortlisa.battle.domain.def.TargetingDef
+import fortlisa.battle.domain.def.UnitDef
+import fortlisa.battle.domain.def.UtilityDef
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.writeBytes
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+/** YAML → definitions (data-formats.md §Unité, §Arène, §Scénario), and the strict cases StrictYamlTest omits. */
+class YamlContentCatalogTest {
+    @TempDir
+    lateinit var root: Path
+
+    private fun catalog() = YamlContentCatalog(
+        root,
+        ModelValidator(root.resolve("models"), requireModels = false, warn = {}),
+    )
+
+    private fun failure(vararg overrides: Pair<String, String>): ContentException {
+        ContentFiles.write(root, *overrides)
+        return assertFailsWith<ContentException> { catalog().resolve("duel") }
+    }
+
+    @Test
+    fun `a cleave unit is read with every value of its file`() {
+        ContentFiles.write(root)
+
+        val troll = catalog().resolve("duel").definition.unitTypes.single { it.id == "troll" }
+
+        val expected = UnitDef(
+            id = "troll", model = "troll", tags = setOf(UnitTag.LARGE), cost = 60,
+            hp = 600.0, radius = 1.2, speed = 2.2,
+            armor = mapOf(DamageType.HACK to 0.3, DamageType.PIERCE to 0.7, DamageType.CRUSH to 0.1),
+            preferredRange = null, targeting = TargetingDef(emptyMap()),
+            abilities = listOf(
+                AbilityDef(
+                    id = "troll_smash", kind = "cleave_knockback", range = 1.5,
+                    windupTicks = 14, recoverTicks = 10, cooldownTicks = 50,
+                    damage = DamageDef(DamageType.CRUSH, 30.0), bonus = emptyMap(), animation = "smash",
+                    utility = UtilityDef(base = 1.0, perExtraTarget = 0.5),
+                    params = CleaveParams(arcDegrees = 120.0, maxTargets = 5, knockback = KnockbackDef(3.0, 1.5, 8)),
+                ),
+            ),
+            animations = AnimationSet(idle = "idle", move = "walk", death = "death"), deathTicks = 40,
+        )
+        assertEquals(expected, troll)
+    }
+
+    @Test
+    fun `absent optional keys take the defaults of data-formats md`() {
+        val minimal = """
+            id: footman
+            model: footman
+            cost: 10
+            hp: 120
+            radius: 0.4
+            speed: 4.0
+            animations: { idle: idle, move: walk, death: death }
+            abilities:
+              - { id: sword_slash, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,
+                  cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: slash }
+        """.trimIndent()
+        ContentFiles.write(root, "units/footman.yaml" to minimal)
+
+        val footman = catalog().resolve("duel").definition.unitTypes.single { it.id == "footman" }
+
+        assertEquals(emptySet(), footman.tags)
+        assertEquals(emptyMap(), footman.armor)
+        assertEquals(null, footman.preferredRange)
+        assertEquals(TargetingDef(emptyMap()), footman.targeting)
+        assertEquals(30, footman.deathTicks)
+        val ability = footman.abilities.single()
+        assertEquals(emptyMap(), ability.bonus)
+        assertEquals(UtilityDef(base = 1.0, perExtraTarget = 0.0), ability.utility)
+        assertEquals(MeleeParams, ability.params)
+    }
+
+    @Test
+    fun `a ranged unit reads its projectile, preferred range, targeting and bonus`() {
+        val archer = """
+            id: archer
+            model: archer
+            tags: [ranged, infantry]
+            cost: 12
+            hp: 70
+            radius: 0.35
+            speed: 4.2
+            preferredRange: 9.0
+            targeting: { preferTags: { large: 4.0, infantry: 1.0 } }
+            animations: { idle: idle, move: walk, death: death }
+            abilities:
+              - { id: bow_shot, kind: ranged_shot, range: 10.0, windupTicks: 12, recoverTicks: 8,
+                  cooldownTicks: 30, damage: { type: pierce, base: 14 }, bonus: { large: 2.0 }, animation: shoot,
+                  projectile: { speed: 20.0 } }
+        """.trimIndent()
+        ContentFiles.write(root, "units/archer.yaml" to archer)
+
+        val unitTypes = catalog().resolve("duel").definition.unitTypes
+        val read = unitTypes.single { it.id == "archer" }
+
+        assertEquals(listOf("archer", "footman", "troll"), unitTypes.map { it.id })
+        // Sets and maps follow the declaration order of the enums, not the file order.
+        assertEquals(listOf(UnitTag.INFANTRY, UnitTag.RANGED), read.tags.toList())
+        assertEquals(listOf(UnitTag.INFANTRY, UnitTag.LARGE), read.targeting.preferTags.keys.toList())
+        assertEquals(mapOf(UnitTag.INFANTRY to 1.0, UnitTag.LARGE to 4.0), read.targeting.preferTags)
+        assertEquals(9.0, read.preferredRange)
+        assertEquals(mapOf(UnitTag.LARGE to 2.0), read.abilities.single().bonus)
+        assertEquals(RangedParams(projectileSpeed = 20.0), read.abilities.single().params)
+    }
+
+    @Test
+    fun `the arena and the scenario are read with their defaults`() {
+        ContentFiles.write(root)
+
+        val definition = catalog().resolve("duel").definition
+
+        val zones = mapOf(Team.RED to CellRect(2, 18, 2, 37), Team.BLUE to CellRect(45, 61, 2, 37))
+        assertEquals(ArenaDef("flat-small", 64, 40, 64, "grass_block", "stone_bricks", 2, zones), definition.arena)
+        val armies = mapOf(
+            Team.RED to listOf(ArmyEntry("footman", 12.0, 20.0, count = 3, rows = 1, spacing = 1.0)),
+            Team.BLUE to listOf(ArmyEntry("troll", 52.0, 20.0, count = 1, rows = 1, spacing = 1.0)),
+        )
+        assertEquals(ScenarioDef("duel", "flat-small", seed = 1, maxTicks = 6000, armies = armies), definition.scenario)
+    }
+
+    @Test
+    fun `scenario ids are the scenario files, sorted`() {
+        ContentFiles.write(
+            root,
+            "scenarios/zulu.yaml" to ContentFiles.DUEL.replace("id: duel", "id: zulu"),
+            "scenarios/alpha.yaml" to ContentFiles.DUEL.replace("id: duel", "id: alpha"),
+            "scenarios/notes.txt" to "not content",
+        )
+
+        assertEquals(listOf("alpha", "duel", "zulu"), catalog().scenarioIds())
+    }
+
+    @Test
+    fun `an unknown scenario names its expected file`() {
+        ContentFiles.write(root)
+
+        val error = assertFailsWith<ContentException> { catalog().resolve("nowhere") }
+
+        assertEquals("scenarios/nowhere.yaml", error.file)
+    }
+
+    @Test
+    fun `a scenario id that is not a plain id never reaches the file system`() {
+        ContentFiles.write(root)
+
+        val error = assertFailsWith<ContentException> { catalog().resolve("../units/footman") }
+
+        assertEquals(null, error.key)
+        assertTrue("unknown scenario" in error.message.orEmpty())
+    }
+
+    @Test
+    fun `a missing scenarios directory is an error`() {
+        ContentFiles.write(root)
+        root.resolve("scenarios/duel.yaml").deleteExisting()
+        root.resolve("scenarios").deleteExisting()
+
+        val error = assertFailsWith<ContentException> { catalog().scenarioIds() }
+
+        assertEquals("scenarios", error.file)
+    }
+
+    @Test
+    fun `a missing required key is named`() {
+        val error = failure("units/footman.yaml" to ContentFiles.FOOTMAN.replace("hp: 120\n", ""))
+
+        assertEquals("units/footman.yaml", error.file)
+        assertEquals("hp", error.key)
+    }
+
+    @Test
+    fun `a value of the wrong type is named`() {
+        val error = failure("units/footman.yaml" to ContentFiles.FOOTMAN.replace("cost: 10", "cost: 10.5"))
+
+        assertEquals("cost", error.key)
+    }
+
+    @Test
+    fun `a number written as text that Kotlin would parse is still rejected`() {
+        val error = failure("units/footman.yaml" to ContentFiles.FOOTMAN.replace("hp: 120", "hp: NaN"))
+
+        assertEquals("hp", error.key)
+    }
+
+    @Test
+    fun `a key of another kind is forbidden`() {
+        val footman = ContentFiles.FOOTMAN.replace("animation: slash", "animation: slash, projectile: { speed: 20.0 }")
+
+        val error = failure("units/footman.yaml" to footman)
+
+        assertEquals("abilities[0].projectile", error.key)
+        assertTrue("ranged_shot" in error.message.orEmpty())
+    }
+
+    @Test
+    fun `a key required by the kind is named when absent`() {
+        val error = failure("units/troll.yaml" to ContentFiles.TROLL.replace("arc: 120, ", ""))
+
+        assertEquals("abilities[0].arc", error.key)
+    }
+
+    @Test
+    fun `a cooldown shorter than the windup is out of bounds`() {
+        val error = failure(
+            "units/footman.yaml" to ContentFiles.FOOTMAN.replace("cooldownTicks: 20", "cooldownTicks: 7"),
+        )
+
+        assertEquals("abilities[0].cooldownTicks", error.key)
+    }
+
+    @Test
+    fun `a preferred range not below the smallest ability range is out of bounds`() {
+        val error = failure("units/footman.yaml" to ContentFiles.FOOTMAN + "\npreferredRange: 0.6")
+
+        assertEquals("preferredRange", error.key)
+    }
+
+    @Test
+    fun `an armor of 1 or more is out of bounds`() {
+        val error = failure("units/footman.yaml" to ContentFiles.FOOTMAN.replace("crush: 0.1", "crush: 1.0"))
+
+        assertEquals("armor.crush", error.key)
+    }
+
+    @Test
+    fun `two abilities with the same id are rejected`() {
+        val second = "\n  - { id: sword_slash, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,\n" +
+            "      cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: slash }"
+
+        val error = failure("units/footman.yaml" to ContentFiles.FOOTMAN + second)
+
+        assertEquals("abilities[1].id", error.key)
+    }
+
+    @Test
+    fun `a unit without abilities is rejected`() {
+        val footman = ContentFiles.FOOTMAN.substringBefore("abilities:") + "abilities: []"
+
+        val error = failure("units/footman.yaml" to footman)
+
+        assertEquals("abilities", error.key)
+    }
+
+    @Test
+    fun `a file whose id differs from its name is rejected`() {
+        val error = failure("units/footman.yaml" to ContentFiles.FOOTMAN.replace("id: footman", "id: soldier"))
+
+        assertEquals("units/footman.yaml", error.file)
+        assertEquals("id", error.key)
+    }
+
+    @Test
+    fun `an id outside its pattern is rejected`() {
+        val error = failure("units/footman.yaml" to ContentFiles.FOOTMAN.replace("id: footman", "id: Footman"))
+
+        assertEquals("id", error.key)
+    }
+
+    @Test
+    fun `overlapping deploy zones are rejected`() {
+        val error = failure("arenas/flat-small.yaml" to ContentFiles.FLAT_SMALL.replace("minX: 45", "minX: 18"))
+
+        assertEquals("arenas/flat-small.yaml", error.file)
+        assertEquals("deployZones", error.key)
+    }
+
+    @Test
+    fun `a deploy zone on the border ring is out of bounds`() {
+        // size.x = 64: the ring is column 63, so maxX ≤ size − 2 = 62.
+        val error = failure("arenas/flat-small.yaml" to ContentFiles.FLAT_SMALL.replace("maxX: 61", "maxX: 63"))
+
+        assertEquals("deployZones.blue.maxX", error.key)
+    }
+
+    @Test
+    fun `a block id with its namespace is rejected`() {
+        val arena = ContentFiles.FLAT_SMALL.replace("floorBlock: grass_block", "floorBlock: minecraft:grass_block")
+
+        val error = failure("arenas/flat-small.yaml" to arena)
+
+        assertEquals("floorBlock", error.key)
+    }
+
+    @Test
+    fun `more rows than units is out of bounds`() {
+        val error = failure("scenarios/duel.yaml" to ContentFiles.DUEL.replace("rows: 1", "rows: 4"))
+
+        assertEquals("armies.red[0].rows", error.key)
+    }
+
+    @Test
+    fun `a position needs exactly two coordinates`() {
+        val error = failure(
+            "scenarios/duel.yaml" to ContentFiles.DUEL.replace("at: [52.0, 20.0]", "at: [52.0, 65.0, 20.0]"),
+        )
+
+        assertEquals("armies.blue[0].at", error.key)
+    }
+
+    @Test
+    fun `an army without entries is rejected`() {
+        val scenario = ContentFiles.DUEL.substringBefore("  blue:") + "  blue: []"
+
+        val error = failure("scenarios/duel.yaml" to scenario)
+
+        assertEquals("armies.blue", error.key)
+    }
+
+    @Test
+    fun `a duplicate key is a YAML error naming the file`() {
+        val error = failure("units/footman.yaml" to ContentFiles.FOOTMAN + "\ncost: 11")
+
+        assertEquals("units/footman.yaml", error.file)
+    }
+
+    @Test
+    fun `a file that is not a mapping is rejected`() {
+        val error = failure("arenas/flat-small.yaml" to "- just\n- a list")
+
+        assertEquals("arenas/flat-small.yaml", error.file)
+    }
+
+    @Test
+    fun `a unit file is checked even when no scenario uses it`() {
+        val error = failure(
+            "units/pikeman.yaml" to ContentFiles.FOOTMAN.replace("id: footman", "id: pikeman") + "\nmorale: 3",
+        )
+
+        assertEquals("units/pikeman.yaml", error.file)
+        assertEquals("morale", error.key)
+    }
+
+    @Test
+    fun `every unit goes through the model validator`() {
+        ContentFiles.write(root)
+        val strict = YamlContentCatalog(root, ModelValidator(root.resolve("models"), requireModels = true, warn = {}))
+
+        val error = assertFailsWith<ContentException> { strict.resolve("duel") }
+
+        assertEquals("units/footman.yaml", error.file)
+        assertEquals("model", error.key)
+    }
+
+    @Test
+    fun `a file that is not valid UTF-8 is rejected`() {
+        ContentFiles.write(root)
+        root.resolve("units/troll.yaml").writeBytes(ContentFiles.TROLL.toByteArray() + byteArrayOf(0xC3.toByte()))
+
+        val error = assertFailsWith<ContentException> { catalog().resolve("duel") }
+
+        assertEquals("units/troll.yaml", error.file)
+        assertTrue("UTF-8" in error.message.orEmpty(), error.message)
+    }
+}

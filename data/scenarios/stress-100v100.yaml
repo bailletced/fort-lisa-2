@@ -1,0 +1,14 @@
+# Performance (ADR 0013): 60 footman + 40 archer per side, red centred on x = 16, blue mirrored on
+# x = 112 (sizeX - 16). Five ranks one block apart: footman at x = 18, 17, 16 and archers at x = 15, 14
+# (red); 20 files centred on z = 40.
+id: stress-100v100
+arena: flat-large
+seed: 1
+maxTicks: 72000
+armies:
+  red:
+    - { unit: footman, at: [17.0, 40.0], count: 60, rows: 3, spacing: 1.0 }
+    - { unit: archer, at: [14.5, 40.0], count: 40, rows: 2, spacing: 1.0 }
+  blue:
+    - { unit: footman, at: [111.0, 40.0], count: 60, rows: 3, spacing: 1.0 }
+    - { unit: archer, at: [113.5, 40.0], count: 40, rows: 2, spacing: 1.0 }

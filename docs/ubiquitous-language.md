@@ -60,6 +60,8 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Verdict | `Verdict`, `Diverged`, `FingerprintMismatch` | Résultat de la vérification d'un replay | `Result`, `Status` |
 | Empreinte | `Fingerprints` | SHA-256 de l'arène, du scénario et du contenu | `Checksum` |
 | Contenu | `ContentCatalog` | Unités, arènes, scénarios de `data/` | `Config` |
+| Erreur de contenu | `ContentException` | Problème de chargement de `data/`, qui nomme le fichier et la clé en cause | `ParseError` |
+| Validation des modèles | `ModelValidator` | Vérifie qu'un `.bbmodel` contient les clips d'une unité, assez longs pour chaque windup | — |
 | Renderer | `UnitRenderer` | Affichage des unités dans Minestom | `View` |
 
 ## Méthode
