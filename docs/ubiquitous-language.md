@@ -47,6 +47,10 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Système | `…System`, `TickSystem` | Étape d'un tick qui fait évoluer le monde (une par phase 2 à 8) | `Handler`, `Processor` |
 | Collecteur de debug | `DebugCollector`, `RecordingDebugCollector` | Reçoit les traces de décision et de steering d'un tick, en mode debug | `Logger` |
 | Requête spatiale | `SpatialQuery` | Recherche des unités vivantes proches d'un point | `Index`, `Lookup` |
+| Grille spatiale | `UniformGrid`, `GridSpatialQuery` | Unités rangées par cases carrées, reconstruite à chaque tick : accélère la requête spatiale sans en changer les résultats | `Quadtree` |
+| Photo | `photo` | Positions copiées au début de la phase 6, puis avant chaque itération de collision ; les calculs la lisent pendant que les unités bougent | `Snapshot` |
+| Collisions | `Collisions` | Écartement des unités vivantes qui se chevauchent, après l'intégration | `Physics` |
+| Arène ASCII | `asciiArena`, `AsciiArena` | Arène dessinée en texte (`.` praticable, `#` non), pour les tests | — |
 | Réglage | `Tuning` | Constantes nommées d'engine.md | `Config`, `Settings` |
 | Générateur aléatoire | `Rng` | xoshiro256** à graine, seule source d'aléa du moteur | `Random` |
 | Maths du moteur | `EngineMath` | Seule porte vers les fonctions mathématiques (StrictMath) | `MathUtils` |
