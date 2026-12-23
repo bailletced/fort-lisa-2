@@ -31,12 +31,12 @@ internal class ReplayScriptTest {
     }
 
     @Test
-    fun `an unknown command type fails when the replay is loaded`() {
+    fun `a replay ReplayFormat cannot play fails when it is loaded`() {
         val error = assertThrows<IllegalArgumentException> {
             ReplayScript(replay(commands = listOf(RecordedCommand(tick = 0, playerId = 0, type = "PlaceUnit"))))
         }
 
-        assertEquals("unknown command type 'PlaceUnit' at tick 0", error.message)
+        assertEquals("commands[0].type: unknown command type 'PlaceUnit'", error.message)
     }
 
     @Test
@@ -97,7 +97,10 @@ internal class ReplayScriptTest {
     private fun expected(endTick: Int, finalHash: Long, hashes: Map<Int, Long>) =
         Expected(endTick = endTick, winner = null, reason = EndReason.TIMEOUT, finalHash = finalHash, hashes = hashes)
 
-    private fun replay(expected: Expected? = null, commands: List<RecordedCommand> = emptyList()) = Replay(
+    private fun replay(
+        expected: Expected? = null,
+        commands: List<RecordedCommand> = listOf(RecordedCommand(tick = 0, playerId = 0, type = "StartBattle")),
+    ) = Replay(
         format = 1,
         engineVersion = "0.1.0",
         seed = 1,

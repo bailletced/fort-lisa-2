@@ -2,13 +2,18 @@ package fortlisa.apps.server.command
 
 import fortlisa.apps.server.FortLisaServer
 import fortlisa.apps.server.RecordingSender
+import fortlisa.apps.server.RecordingTraceFiles
 import fortlisa.battle.infra.content.YamlContentCatalog
+import fortlisa.battle.infra.trace.JsonReplayReader
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The player commands of architecture.md §Serveur, as a player types them: what they answer and what they ask the
@@ -69,22 +74,43 @@ internal class ServerCommandsTest {
     }
 
     @Test
-    fun `without the trace and replay adapters, trace and replay commands say they are unavailable`(env: Env) {
-        server(env)
+    fun `replay play plans the replay's scenario and seed, with the replay`(env: Env) {
+        val server = server(env)
+        val sender = RecordingSender()
+        val golden = "data/goldens/mixed-20v20.replay.json"
+
+        env.process().command().execute(sender, "replay play $golden")
+
+        val plan = server.matchRunner.currentPlan
+        assertEquals("mixed-20v20", plan?.scenarioId)
+        assertEquals(JsonReplayReader().read(golden), plan?.replay)
+        assertEquals(plan?.replay?.seed, plan?.seed)
+        assertEquals(listOf("replaying $golden (mixed-20v20, seed ${plan?.seed})"), sender.messages)
+    }
+
+    @Test
+    fun `a replay that cannot be read answers the reader's error and plans nothing`(env: Env, @TempDir dir: Path) {
+        val server = server(env)
+        val sender = RecordingSender()
+        val broken = dir.resolve("broken.replay.json").also { it.writeText("{") }
+
+        env.process().command().execute(sender, "replay play $broken")
+
+        assertNull(server.matchRunner.currentPlan)
+        assertTrue(sender.messages.single().startsWith("ERROR $broken"), sender.messages.single())
+    }
+
+    @Test
+    fun `trace record on opens a trace file named after the loaded scenario`(env: Env) {
+        val traceFiles = RecordingTraceFiles()
+        server(env, traceFiles)
         val sender = RecordingSender()
         env.process().command().execute(sender, "scenario load mixed-20v20")
 
         env.process().command().execute(sender, "trace record on")
-        env.process().command().execute(sender, "replay play data/goldens/mixed-20v20.replay.json")
 
-        assertEquals(
-            listOf(
-                "ERROR trace: traces cannot be written yet (no TraceSink is wired into the server)",
-                "ERROR data/goldens/mixed-20v20.replay.json: " +
-                    "replays cannot be read yet (no ReplayReader is wired into the server)",
-            ),
-            sender.messages.drop(1),
-        )
+        assertEquals(1, traceFiles.sinks.size)
+        assertEquals(listOf("loading mixed-20v20"), sender.messages) // the runner announces the file at the next tick
     }
 
     @Test
@@ -99,5 +125,6 @@ internal class ServerCommandsTest {
 
     private val contentCatalog = YamlContentCatalog(Path.of("data"))
 
-    private fun server(env: Env) = FortLisaServer(env.process(), contentCatalog, engineVersion = "test")
+    private fun server(env: Env, traceFiles: RecordingTraceFiles = RecordingTraceFiles()) =
+        FortLisaServer(env.process(), contentCatalog, "test", JsonReplayReader(), traceFiles)
 }

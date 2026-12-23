@@ -3,6 +3,7 @@ package fortlisa.apps.server.runner
 import fortlisa.battle.application.replay.Expected
 import fortlisa.battle.application.replay.RecordedCommand
 import fortlisa.battle.application.replay.Replay
+import fortlisa.battle.application.replay.ReplayFormat
 import fortlisa.battle.domain.api.Command
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.StartBattle
@@ -12,23 +13,25 @@ import fortlisa.battle.domain.api.TickOutput
  * `/replay play` (architecture.md §Serveur): the replay's commands, submitted at their tick (engine.md §2: a command
  * recorded at tick t is submitted just before the step() that produces tick t), and its expected hashes, compared as
  * VerifyReplay does (contracts.md C5). Only the first divergence is reported, as `DIVERGED tick=… expected=… actual=…`.
+ * The commands must be playable as ReplayFormat defines it; otherwise IllegalArgumentException.
  */
 class ReplayScript(replay: Replay) {
-    private val commands: List<RecordedCommand> = replay.commands.sortedBy { it.tick }
+    private val commands: List<RecordedCommand> = replay.commands
     private var nextCommand = 0
     private val expected = replay.expected
     private val reachedHashes = mutableMapOf<Int, Long>()
     private var diverged = false
 
     init {
-        commands.forEach(::commandOf) // an unknown command type fails at load time, not mid-battle
+        // A replay that cannot be played fails when it is loaded, not mid-battle.
+        ReplayFormat.problemOf(commands)?.let { throw IllegalArgumentException("${it.key}: ${it.message}") }
     }
 
     /** The commands to submit before the step() that produces [tick]. */
     fun commandsFor(tick: Int): List<Command> {
         val due = mutableListOf<Command>()
         while (nextCommand < commands.size && commands[nextCommand].tick <= tick) {
-            due += commandOf(commands[nextCommand])
+            due += StartBattle(commands[nextCommand].playerId) // the only type ReplayFormat accepts
             nextCommand += 1
         }
         return due
@@ -72,15 +75,6 @@ class ReplayScript(replay: Replay) {
         diverged = true
         val actual = reachedHashes[tick] ?: 0L
         return listOf("DIVERGED tick=$tick expected=${hex(expectedHash)} actual=${hex(actual)}")
-    }
-
-    private fun commandOf(recorded: RecordedCommand): Command = when (recorded.type) {
-        START_BATTLE -> StartBattle(recorded.playerId)
-        else -> throw IllegalArgumentException("unknown command type '${recorded.type}' at tick ${recorded.tick}")
-    }
-
-    private companion object {
-        const val START_BATTLE = "StartBattle"
     }
 }
 

@@ -1,10 +1,13 @@
 package fortlisa.apps.server
 
+import fortlisa.apps.server.runner.JsonlTraceFiles
 import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.battle.infra.content.YamlContentCatalog
+import fortlisa.battle.infra.trace.JsonReplayReader
 import net.minestom.server.Auth
 import net.minestom.server.MinecraftServer
 import java.nio.file.Path
+import java.time.Clock
 
 /**
  * `./gradlew :apps:server:run`: the local offline server (docs/tooling.md §Tâches Gradle). System properties:
@@ -15,12 +18,13 @@ import java.nio.file.Path
  */
 fun main() {
     val minecraftServer = MinecraftServer.init(Auth.Offline())
-    // The JSONL TraceSink and JSON ReplayReader of battle:infra-trace are not wired yet: /trace and /replay say so.
     val contentCatalog = YamlContentCatalog(Path.of(System.getProperty("fortlisa.data", "data")))
     val server = FortLisaServer(
         process = MinecraftServer.process(),
         contentCatalog = contentCatalog,
         engineVersion = System.getProperty("fortlisa.version", "dev"),
+        replayReader = JsonReplayReader(),
+        traceFiles = JsonlTraceFiles(Path.of("run", "traces"), Clock.systemDefaultZone()),
     )
     val startup = contentCatalog.resolve(System.getProperty("fortlisa.scenario", "mixed-20v20"))
     server.matchRunner.replaceSession(SessionPlan(startup, startup.definition.scenario.seed))

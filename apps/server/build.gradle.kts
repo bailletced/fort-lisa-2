@@ -30,6 +30,9 @@ val integrationTestTask = tasks.register<Test>("integrationTest") {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// Kover depends on every Test task it instruments, which would pull integrationTest into `check`.
+kover { currentProject { instrumentation { disabledForTestTasks.add(integrationTestTask.name) } } }
+
 // The engine version recorded in traces and replays is gradle.properties' `version` (docs/data-formats.md §Empreintes).
 val engineVersion = version.toString()
 tasks.named<JavaExec>("run") { systemProperty("fortlisa.version", engineVersion) }
@@ -40,6 +43,7 @@ dependencies {
     implementation(project(":battle:domain"))
     implementation(project(":battle:application"))
     implementation(project(":battle:infra-content"))
+    implementation(project(":battle:infra-trace"))
     implementation(libs.minestom)
     implementation(libs.slf4j.api)
     runtimeOnly(libs.logback.classic)
@@ -47,6 +51,8 @@ dependencies {
     "integrationTestImplementation"(project(":battle:domain"))
     "integrationTestImplementation"(project(":battle:application"))
     "integrationTestImplementation"(project(":battle:infra-content"))
+    "integrationTestImplementation"(project(":battle:infra-trace"))
+    "integrationTestImplementation"(testFixtures(project(":battle:application")))
     "integrationTestImplementation"(libs.minestom)
     "integrationTestImplementation"(libs.minestom.testing)
     "integrationTestImplementation"(platform(libs.junit.bom))

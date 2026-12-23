@@ -1,11 +1,10 @@
 package fortlisa.apps.server
 
-import fortlisa.apps.server.runner.TraceFile
 import fortlisa.battle.infra.content.YamlContentCatalog
+import fortlisa.battle.infra.trace.JsonReplayReader
 import net.minestom.server.coordinate.Pos
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import java.util.Locale
@@ -20,14 +19,14 @@ import kotlin.test.assertTrue
 @EnvTest
 internal class ServerPerfTest {
     @Test
-    @Disabled("needs stream D: MatchSession body")
     fun `stress-100v100 runs at 20 TPS with the placeholder renderer`(env: Env) {
-        val trace = RecordingTraceSink(keepOutputs = false) // tells when the battle ends
+        val traceFiles = RecordingTraceFiles(keepOutputs = false) // its trace tells when the battle ends
         val server = FortLisaServer(
             env.process(),
             YamlContentCatalog(Path.of("data")),
             engineVersion = "test",
-            traceFiles = { TraceFile("memory", trace) },
+            replayReader = JsonReplayReader(),
+            traceFiles = traceFiles,
         )
         env.createConnection().connect(server.instance, Pos(64.0, 90.0, 40.0)) // flat-large seen from above
         val sender = RecordingSender()
@@ -35,6 +34,7 @@ internal class ServerPerfTest {
             env.process().command().execute(sender, command)
         }
         env.tick()
+        val trace = traceFiles.sinks.single()
 
         val tickNanos = LongArray(MAX_TICKS)
         var played = 0

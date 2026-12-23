@@ -29,8 +29,8 @@ class FortLisaServer(
     process: ServerProcess,
     contentCatalog: ContentCatalog,
     engineVersion: String,
-    replayReader: ReplayReader? = null,
-    traceFiles: TraceFiles? = null,
+    replayReader: ReplayReader,
+    traceFiles: TraceFiles,
     rendererFactory: (InstanceContainer) -> UnitRenderer = ::PlaceholderRenderer,
 ) {
     val instance: InstanceContainer = process.instance().createInstanceContainer()
