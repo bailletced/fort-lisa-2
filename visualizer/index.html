@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>fort-lisa visualizer</title>
+    </head>
+    <body>
+        <div id="app">
+            <header id="toolbar">
+                <label class="button"
+                    >Open trace<input id="file-input" type="file" accept=".jsonl,.gz"
+                /></label>
+                <span id="trace-info">No trace loaded</span>
+                <span id="hash" title="State hash of the current tick">h —</span>
+                <button id="top-view" type="button">Top view</button>
+                <label><input id="follow" type="checkbox" /> Follow selected</label>
+            </header>
+            <main id="viewport">
+                <div id="drop-hint">
+                    Drop a <code>.jsonl</code> or <code>.jsonl.gz</code> trace here<br />
+                    <small
+                        >./gradlew :apps:cli:run --args="run --scenario mixed-20v20 --trace
+                        run/traces/mixed.jsonl.gz --debug"</small
+                    >
+                </div>
+                <div id="error" role="alert" hidden></div>
+            </main>
+            <aside id="side">
+                <section>
+                    <h2>Layers</h2>
+                    <div id="layer-list"></div>
+                </section>
+                <section>
+                    <h2>Inspector</h2>
+                    <div id="inspector-body"><p class="hint">Click a unit.</p></div>
+                </section>
+                <section id="log">
+                    <h2>Events</h2>
+                    <div class="filters">
+                        <input id="log-unit" type="number" min="1" placeholder="unit id" />
+                        <select id="log-type"></select>
+                    </div>
+                    <ol id="log-list"></ol>
+                </section>
+            </aside>
+            <footer id="timeline">
+                <button id="play" type="button">Play</button>
+                <button id="step-back" type="button" title="Previous tick (←)">−1</button>
+                <button id="step-forward" type="button" title="Next tick (→)">+1</button>
+                <select id="speed" title="Speed"></select>
+                <div id="track">
+                    <input id="scrub" type="range" min="0" max="0" value="0" />
+                    <div id="markers"></div>
+                </div>
+                <label>tick <input id="tick-input" type="number" value="0" /></label>
+                <span id="tick-total"></span>
+            </footer>
+        </div>
+        <script type="module" src="/src/main.ts"></script>
+    </body>
+</html>
