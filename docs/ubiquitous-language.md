@@ -38,13 +38,19 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Arène | `ArenaDef` | Terrain de bataille et zones de déploiement | `Map`, `World` (réservé à l'état interne) |
 | Zone de déploiement | `deployZones` | Rectangle de cases où une équipe place ses unités | `Spawn` |
 | Scénario | `ScenarioDef` | Arène, graine, armées et durée maximale | `Level`, `Preset` |
-| Formation | `rows`, `spacing` | Disposition en rangs d'une entrée d'armée | — |
+| Formation | `Formation`, `rows`, `spacing` | Disposition en rangs d'une entrée d'armée ; chaque unité y reçoit une `Position` (`x`, `z`) | — |
 | Commande | `Command` | Seule entrée extérieure du moteur (J1 : `StartBattle`) | `Action`, `Input` |
 | Tick | `tick` | Pas de simulation (1/20 s) ; seule unité de temps | `Frame` |
 | Graine effective | `seed` | Graine du scénario, ou valeur de `--seed` si elle est fournie | — |
-| Hash d'état | `stateHash`, `h` | Empreinte de l'état complet à un tick | `Checksum` |
+| Hash d'état | `stateHash`, `h`, `StateHash` | Empreinte de l'état complet à un tick | `Checksum` |
+| Monde | `World` | État interne complet de la simulation, lu et écrit par les systèmes | `State`, `Context` |
+| Système | `…System`, `TickSystem` | Étape d'un tick qui fait évoluer le monde (une par phase 2 à 8) | `Handler`, `Processor` |
+| Requête spatiale | `SpatialQuery` | Recherche des unités vivantes proches d'un point | `Index`, `Lookup` |
+| Réglage | `Tuning` | Constantes nommées d'engine.md | `Config`, `Settings` |
+| Générateur aléatoire | `Rng` | xoshiro256** à graine, seule source d'aléa du moteur | `Random` |
+| Maths du moteur | `EngineMath` | Seule porte vers les fonctions mathématiques (StrictMath) | `MathUtils` |
 | Événement de domaine | `BattleEvent` | Fait passé, émis pendant un tick | `Message` |
-| Règle | `…Rule` | Invariant nommé comme une phrase (`UnitsDeployInsideTheirZoneRule`) | `Validator` |
+| Règle | `…Rule`, `MatchDefinitionRule` | Invariant nommé comme une phrase (`UnitsDeployInsideTheirZoneRule`) | `Validator` |
 | Session | `MatchSession` | Une partie en cours avec sa trace et son replay | `Runner` (réservé au serveur) |
 | Replay | `Replay` | Entrées d'une partie, qui suffisent à la reproduire | `Recording` |
 | Trace | `TraceSink`, fichier JSONL | Sorties d'une partie tick par tick | `Log` |

@@ -25,6 +25,9 @@ fort-lisa/
 
 - **Groupe** `dev.fortlisa`. La version est dans `gradle.properties` (`version=0.1.0`), qui contient aussi `requireModels=false`.
 - **Versions :** J0 déclare dans `gradle/libs.versions.toml` **toutes** les bibliothèques du tableau ci-dessous, chacune sur sa dernière version stable (seule exception : detekt 2 en alpha, [ADR 0019](decisions/0019-analyse-statique.md)), et consigne ces choix dans l'ADR 0014. Le JDK est celui qu'exige Minestom : **25** (vérifié le 2026-12-23 sur Minestom `2026.12.17a-26.4.1`), en toolchain Gradle pour tous les modules.
+- **Une dépendance n'est déclarée que par le module qui l'utilise** : le tableau est un plafond, `buildHealth` refuse une dépendance déclarée mais inutilisée. Chaque stream ajoute les siennes avec le code qui s'en sert.
+- **Vérification :** `gradle/verification-metadata.xml` liste la somme sha256 de chaque artefact. Après un ajout ou une montée de version : `./gradlew --write-verification-metadata sha256 check pitest`, dans la même PR `build: …`.
+- **Auto-correction du formatage :** `./gradlew detektMain detektTest -PdetektAutoCorrect`.
 - `battle/domain` publie des **testFixtures** (plugin `java-test-fixtures`) : `fortlisa.battle.domain.fixtures.TestDefinitions` (`duel()`, `mixed()`), écrits par J0.
 - `battle/application` publie des **testFixtures** : les fakes des ports (`InMemoryContentCatalog`, `RecordingTraceSink`, `InMemoryReplayStore`), écrits par D.
 
@@ -50,13 +53,13 @@ Toute dépendance hors de cette liste demande un ADR. Le graphe Gradle **est** l
 
 | Module | Principal | Tests |
 |---|---|---|
-| `:battle:domain` | stdlib Kotlin | JUnit 5, kotlin-test |
-| `:battle:application` | `:battle:domain` | JUnit 5, kotlin-test, testFixtures du domaine |
-| `:battle:infra-content` | `:battle:application`, `:battle:domain`, kotlinx-serialization-core et json, kaml | JUnit 5, kotlin-test, testFixtures de `:battle:domain` |
-| `:battle:infra-trace` | `:battle:application`, `:battle:domain`, kotlinx-serialization-json | JUnit 5, kotlin-test, json-schema-validator (networknt), testFixtures de `:battle:domain` |
-| `:apps:cli` | les quatre modules `battle`, clikt | JUnit 5, kotlin-test, testFixtures de `:battle:application` |
-| `:apps:server` | les quatre modules `battle`, Minestom, slf4j + logback ; WSEE via `apps/server/wsee.gradle.kts` (stream G) | JUnit 5, kotlin-test, `net.minestom:testing`, testFixtures de `:battle:application` |
-| `:architecture-tests` | — | Konsist, JUnit 5, `gradleTestKit()` |
+| `:battle:domain` | stdlib Kotlin | JUnit 6, kotlin-test |
+| `:battle:application` | `:battle:domain` | JUnit 6, kotlin-test, testFixtures du domaine |
+| `:battle:infra-content` | `:battle:application`, `:battle:domain`, kotlinx-serialization-core et json, kaml | JUnit 6, kotlin-test, testFixtures de `:battle:domain` |
+| `:battle:infra-trace` | `:battle:application`, `:battle:domain`, kotlinx-serialization-json | JUnit 6, kotlin-test, json-schema-validator (networknt), testFixtures de `:battle:domain` |
+| `:apps:cli` | les quatre modules `battle`, clikt | JUnit 6, kotlin-test, testFixtures de `:battle:application` |
+| `:apps:server` | les quatre modules `battle`, Minestom, slf4j + logback ; WSEE via `apps/server/wsee.gradle.kts` (stream G) | JUnit 6, kotlin-test, `net.minestom:testing`, testFixtures de `:battle:application` |
+| `:architecture-tests` | — | Konsist, JUnit 6, `gradleTestKit()` |
 | outillage (`build-logic`) | detekt 2 + wrapper ktlint (`detekt-rules-ktlint-wrapper`), Kover, `info.solidsoft.pitest`, `com.autonomousapps.dependency-analysis` | — |
 | `visualizer/` | three, Vite, TypeScript strict | Vitest, ajv ; lint : ESLint, typescript-eslint, Prettier, knip, dependency-cruiser |
 

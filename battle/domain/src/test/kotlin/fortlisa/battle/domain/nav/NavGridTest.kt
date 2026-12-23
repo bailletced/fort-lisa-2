@@ -55,7 +55,8 @@ class NavGridTest {
 
     @Test
     fun `a blocked square inside the bounding box but farther than the radius does not block`() {
-        val cells = Array(9) { NavCell(walkable = it != 8, floorY = 64.0, cost = 10, clearance = 1.0) } // (2, 2) blocked
+        // Only (2, 2) is blocked.
+        val cells = Array(9) { NavCell(walkable = it != 8, floorY = 64.0, cost = 10, clearance = 1.0) }
         val grid = NavGrid(3, 3, cells)
 
         assertTrue(grid.isValid(1.7, 1.7, 0.4)) // 0.42 from the corner of (2, 2)

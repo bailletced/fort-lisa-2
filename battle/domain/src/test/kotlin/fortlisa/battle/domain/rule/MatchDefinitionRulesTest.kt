@@ -14,7 +14,8 @@ class MatchDefinitionRulesTest {
     // flat-small: red zone x ∈ [2, 19), z ∈ [2, 38) (bounds of the cells included).
     private fun redFootmanAt(x: Double, z: Double, blue: List<ArmyEntry> = emptyList()): MatchDefinition =
         TestDefinitions.definition(
-            "zone", 100,
+            "zone",
+            100,
             red = listOf(ArmyEntry("footman", atX = x, atZ = z, count = 1, rows = 1, spacing = 1.0)),
             blue = blue,
         )
@@ -47,10 +48,15 @@ class MatchDefinitionRulesTest {
         val base = redFootmanAt(10.0, 10.0)
         val noZones = base.copy(arena = base.arena.copy(deployZones = emptyMap()))
 
-        val error = assertFailsWith<InvalidMatchDefinition> { MatchDefinitionRules.checkAll(noZones, NavGrid.flat(noZones.arena)) }
+        val error = assertFailsWith<InvalidMatchDefinition> {
+            MatchDefinitionRules.checkAll(
+                noZones,
+                NavGrid.flat(noZones.arena),
+            )
+        }
         assertEquals("no deploy zone for the red army", error.message)
-        val blueOnlyZone = base.copy(arena = base.arena.copy(deployZones = base.arena.deployZones - Team.BLUE))
-        assertEquals(null, violation(blueOnlyZone))
+        val redZoneOnly = base.arena.copy(deployZones = base.arena.deployZones - Team.BLUE)
+        assertEquals(null, violation(base.copy(arena = redZoneOnly)))
     }
 
     @Test
@@ -69,7 +75,8 @@ class MatchDefinitionRulesTest {
     fun `a unit too close to the border for its radius is refused`() {
         // A troll (radius 1.2) at x = 2.1 is 1.1 from the ring square [0, 1).
         val definition = TestDefinitions.definition(
-            "border", 100,
+            "border",
+            100,
             red = listOf(ArmyEntry("troll", atX = 2.1, atZ = 10.0, count = 1, rows = 1, spacing = 1.0)),
             blue = emptyList(),
         )

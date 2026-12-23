@@ -1,0 +1,38 @@
+# Visualizer build and tests (docs/visualizer.md), in the dev image. Skipped until stream E creates visualizer/.
+name: visualizer
+
+on:
+  pull_request:
+    paths:
+      - "visualizer/**"
+      - "battle/infra-trace/src/**"
+
+permissions: {}
+
+jobs:
+  image:
+    uses: ./.github/workflows/dev-image.yml
+    permissions:
+      contents: read
+      packages: write
+
+  visualizer:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ${{ needs.image.outputs.ref }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        working-directory: visualizer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: hashFiles('visualizer/package.json') != ''
+        run: npm ci && npm run lint && npm run build && npm test

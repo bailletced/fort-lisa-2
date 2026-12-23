@@ -19,7 +19,7 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | [0011](0011-noms-generiques.md) | Noms d'unités génériques, univers plus tard | Acceptée |
 | [0012](0012-langues.md) | Docs en français, code en anglais | Acceptée |
 | [0013](0013-cible-100v100.md) | Cible de performance du jalon 1 : 100v100 | Acceptée |
-| 0014 | Versions retenues (à écrire en J0) | À venir |
+| [0014](0014-versions-retenues.md) | Versions retenues (JDK 25, Kotlin 2.5, detekt 2 alpha) | Acceptée |
 | 0015 | Verdict du spike WSEE (stream G) | À venir |
 | [0016](0016-clean-architecture-ddd.md) | Clean architecture et DDD, un module par couche | Acceptée |
 | [0017](0017-methode-de-travail.md) | Méthode de travail : XP, revue automatique, tests par comportement | Acceptée |

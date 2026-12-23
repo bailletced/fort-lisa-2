@@ -1,0 +1,12 @@
+# Qodana JVM Community (ADR 0019): IntelliJ inspections, no baseline, nothing tolerated.
+version: "1.0"
+linter: jetbrains/qodana-jvm-community:2026.3
+projectJDK: "25"
+failThreshold: 0
+profile:
+  name: qodana.recommended
+exclude:
+  - name: All
+    paths:
+      - visualizer/node_modules
+      - build

@@ -37,6 +37,8 @@ class ForbiddenApiMetaTest {
         val root = File(".").canonicalFile
         root.copyRecursively(copy) { _, e -> throw e }
         copy.walkTopDown().filter { it.isDirectory && it.name in SKIPPED }.toList().forEach { it.deleteRecursively() }
+        // The nested build's daemon must not outlive the test: memory is shared with the outer build.
+        File(copy, "gradle.properties").appendText(NESTED_BUILD_PROPERTIES)
         val target = File(copy, "battle/domain/src/main/kotlin/fortlisa/battle/domain/math")
         for ((name, source) in offenders) {
             File(target, "$name.kt").writeText(
@@ -61,5 +63,11 @@ class ForbiddenApiMetaTest {
     private companion object {
         val SKIPPED = setOf("build", ".gradle", ".kotlin", ".git", "node_modules")
         const val OUTPUT_TAIL = 4000
+        val NESTED_BUILD_PROPERTIES =
+            """
+
+            org.gradle.daemon.idletimeout=10000
+            org.gradle.parallel=false
+            """.trimIndent() + "\n"
     }
 }
