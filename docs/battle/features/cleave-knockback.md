@@ -1,0 +1,45 @@
+# Coup en arc et projection (`cleave_knockback`)
+
+> Contexte : battle · Statut : implémentée · Jalon : J1
+
+## But
+
+Le troll balaie un arc devant lui : il touche plusieurs ennemis, les plus proches d'abord, et projette les survivants,
+ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'infanterie groupée.
+
+## Règles
+
+- Direction de frappe : vers la cible principale vivante, sinon selon le `yaw` (aussi quand leurs centres sont
+  confondus) (`CleaveKnockbackKind`, engine.md §6.3).
+- Cibles : ennemis vivants à `edge ≤ range` dont l'angle avec la direction de frappe est ≤ `arc / 2` ; un ennemi sur le
+  centre de l'attaquant est dans l'arc. Triées par `edge` puis id, au plus `maxTargets`. Pas de tir ami.
+- Pour chaque cible, dans cet ordre : dégâts (§7) ; si elle survit, projection à `distance / ticks` par tick, depuis
+  l'attaquant (ou selon la direction de frappe si les centres sont confondus), et passage en `KNOCKED_BACK`.
+- La projection annule un windup, sans impact ni remboursement de recharge, et redémarre une projection en cours
+  (`AbilitySystem`, `DecisionSystem`, §5.5). Elle se termine quand `elapsed == totalTicks` (avancé par le mouvement).
+- Utilité : N = ennemis autres que la cible que l'impact toucherait maintenant, plafonné à `maxTargets − 1` (§5.3).
+
+## Contrat observable
+
+- Phase 4, par cible : `Damaged`, puis pour un survivant `KnockedBack(unitId, sourceId, dirX, dirZ, distance, ticks)` et
+  `StateChanged(→KNOCKED_BACK)` ; enfin `StateChanged(→RECOVER)` de l'attaquant.
+- Clés YAML : `kind: cleave_knockback`, `arc`, `maxTargets`, `knockback.distance`, `.height`, `.ticks`,
+  `utility.perExtraTarget`.
+
+## Points d'entrée
+
+| Rôle | Classe |
+|---|---|
+| Kind | `CleaveKnockbackKind` |
+| Mouvement imposé | `KnockbackMotion` |
+| Fin de projection | `DecisionSystem` |
+
+## Tests de référence
+
+- Unit/Domain : `CleaveKnockbackKindTest` (`a cleave keeps the maxTargets nearest, the lowest id first on equal edges`,
+  `survivors are knocked back away from the attacker, the slain are not`), `AbilitySystemTest` (`a unit knocked back
+  earlier in the tick loses its windup without refund`).
+
+## Décisions
+
+- Les cibles sont gardées triées par insertion dans un tampon réutilisé : aucune allocation par impact hors événements.
