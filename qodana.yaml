@@ -1,4 +1,5 @@
 # Qodana JVM Community (ADR 0019): IntelliJ inspections, no baseline, nothing tolerated.
+# Every exclusion below is recorded in ADR 0020.
 version: "1.0"
 linter: jetbrains/qodana-jvm-community:2026.3
 projectJDK: "25"
@@ -10,3 +11,15 @@ exclude:
     paths:
       - visualizer/node_modules
       - build
+  # Public contract API (C4, C5) is consumed by later streams and across modules; dead code is caught at the right
+  # granularity by detekt (private symbols), dependency-analysis (modules) and knip (visualizer).
+  - name: UnusedSymbol
+  # Its fix iterates elements through an Iterator: the engine's hot loop iterates by index (conventions skill).
+  - name: ReplaceManualRangeWithIndicesCalls
+    paths:
+      - battle/domain/src/main
+  # Repository management in settings scripts is Gradle's recommended setup, still marked @Incubating.
+  - name: UnstableApiUsage
+    paths:
+      - settings.gradle.kts
+      - build-logic/settings.gradle.kts
