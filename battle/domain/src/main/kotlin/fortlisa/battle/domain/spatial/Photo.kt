@@ -5,7 +5,7 @@ import fortlisa.battle.domain.math.EngineMath
 
 /**
  * Positions of every unit of world.units, copied at one instant (engine.md §8) and indexed by a [UniformGrid] for
- * neighbour queries. Index p is the unit at world.units[p]: indices ascend with ids. Reused from photo to photo;
+ * neighbour queries. Index p is the unit at `world.units[p]`: indices ascend with ids. Reused from photo to photo;
  * the grid is sized on the first photo (later arenas of another size stay correct, buckets only clamp).
  */
 class Photo {

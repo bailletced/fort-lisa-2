@@ -12,7 +12,7 @@ class UniformGrid(sizeX: Int, sizeZ: Int) {
     private val cols = EngineMath.max(1.0, EngineMath.ceil(sizeX / CELL_SIZE)).toInt()
     private val rows = EngineMath.max(1.0, EngineMath.ceil(sizeZ / CELL_SIZE)).toInt()
 
-    /** Bucket b holds entries[bucketStart[b] until bucketStart[b + 1]]. */
+    /** Bucket b holds `entries[bucketStart[b] until bucketStart[b + 1]]`. */
     private val bucketStart = IntArray(cols * rows + 1)
     private val cursor = IntArray(cols * rows)
     private var bucketOf = IntArray(0)
