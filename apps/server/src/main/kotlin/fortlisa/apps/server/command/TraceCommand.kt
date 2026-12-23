@@ -1,19 +1,19 @@
 package fortlisa.apps.server.command
 
+import fortlisa.apps.server.ChatLines
 import fortlisa.apps.server.runner.MatchRunner
-import fortlisa.apps.server.runner.TraceFiles
 import net.minestom.server.command.builder.Command
 import net.minestom.server.command.builder.arguments.ArgumentType
 
 /**
  * `/trace record <on|off>`: session.startTrace(...) to a new trace file, or closes it (architecture.md §Serveur). The
- * session is touched by the tick task only; the runner announces the file in the chat.
+ * tick task opens the file, named after the session it records, and announces it in the chat.
  */
-class TraceCommand(traceFiles: TraceFiles, matchRunner: MatchRunner) : Command("trace") {
+class TraceCommand(matchRunner: MatchRunner) : Command("trace") {
     init {
         addSyntax({ sender, _ ->
-            val plan = matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(NO_SCENARIO)
-            matchRunner.startTrace(traceFiles.open(plan.scenarioId))
+            matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(ChatLines.NO_SCENARIO)
+            matchRunner.startTrace()
         }, ArgumentType.Literal("record"), ArgumentType.Literal("on"))
         addSyntax({ sender, _ ->
             matchRunner.stopTrace()

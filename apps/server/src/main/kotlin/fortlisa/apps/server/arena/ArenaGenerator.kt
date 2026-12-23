@@ -12,31 +12,21 @@ import net.minestom.server.instance.block.Block
 object ArenaGenerator {
     /** Throws IllegalArgumentException for a block id Minecraft does not know (CLAUDE.md rule 7). */
     fun generate(instance: Instance, arena: ArenaDef) {
-        val floor = blockOf(arena.floorBlock, arena)
-        val border = blockOf(arena.borderBlock, arena)
-        fill(instance, arena) { y, onRing ->
-            when {
-                y == arena.floorY -> floor
-                onRing -> border
-                else -> null
-            }
-        }
+        fill(instance, arena, floor = blockOf(arena.floorBlock, arena), border = blockOf(arena.borderBlock, arena))
     }
 
     /** Puts air back wherever [generate] placed a block of this arena. */
     fun clear(instance: Instance, arena: ArenaDef) {
-        fill(instance, arena) { y, onRing -> if (y == arena.floorY || onRing) Block.AIR else null }
+        fill(instance, arena, floor = Block.AIR, border = Block.AIR)
     }
 
-    private inline fun fill(instance: Instance, arena: ArenaDef, blockAt: (y: Int, onRing: Boolean) -> Block?) {
+    private fun fill(instance: Instance, arena: ArenaDef, floor: Block, border: Block) {
         for (x in 0 until arena.sizeX) {
             for (z in 0 until arena.sizeZ) {
+                instance.setBlock(x, arena.floorY, z, floor)
                 val onRing = x == 0 || z == 0 || x == arena.sizeX - 1 || z == arena.sizeZ - 1
-                val top = if (onRing) arena.floorY + arena.borderHeight else arena.floorY
-                for (y in arena.floorY..top) {
-                    val block = blockAt(y, onRing) ?: continue
-                    instance.setBlock(x, y, z, block)
-                }
+                if (!onRing) continue
+                for (y in arena.floorY + 1..arena.floorY + arena.borderHeight) instance.setBlock(x, y, z, border)
             }
         }
     }

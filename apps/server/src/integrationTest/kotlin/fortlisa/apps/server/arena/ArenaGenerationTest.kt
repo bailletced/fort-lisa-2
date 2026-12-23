@@ -34,8 +34,7 @@ internal class ArenaGenerationTest {
         ArenaGenerator.clear(instance, large)
         ArenaGenerator.generate(instance, small)
 
-        assertEquals(emptyList(), mismatches(instance, small))
-        assertEquals(Block.AIR, instance.getBlock(20, large.floorY, 15)) // floor of the large arena only
+        assertEquals(emptyList(), mismatches(instance, small, scanned = large)) // only air left of the large one
     }
 
     @Test
@@ -50,19 +49,23 @@ internal class ArenaGenerationTest {
     }
 
     /**
-     * Every position whose block differs from the ArenaDef, scanned one block beyond the arena on each side and from
-     * the floor to one block above the border.
+     * Every position whose block differs from [arena], scanned over the volume of [scanned] and of [arena], one block
+     * beyond on each side, from the lower floor to one block above the higher border.
      */
-    private fun mismatches(instance: Instance, arena: ArenaDef): List<String> {
-        for (chunkX in Math.floorDiv(-1, CHUNK_SIZE)..arena.sizeX / CHUNK_SIZE) {
-            for (chunkZ in Math.floorDiv(-1, CHUNK_SIZE)..arena.sizeZ / CHUNK_SIZE) {
+    private fun mismatches(instance: Instance, arena: ArenaDef, scanned: ArenaDef = arena): List<String> {
+        val maxX = maxOf(arena.sizeX, scanned.sizeX)
+        val maxZ = maxOf(arena.sizeZ, scanned.sizeZ)
+        val minY = minOf(arena.floorY, scanned.floorY)
+        val maxY = maxOf(arena.floorY + arena.borderHeight, scanned.floorY + scanned.borderHeight) + 1
+        for (chunkX in Math.floorDiv(-1, CHUNK_SIZE)..maxX / CHUNK_SIZE) {
+            for (chunkZ in Math.floorDiv(-1, CHUNK_SIZE)..maxZ / CHUNK_SIZE) {
                 instance.loadChunk(chunkX, chunkZ).join() // reading an unloaded chunk fails
             }
         }
         val found = mutableListOf<String>()
-        for (x in -1..arena.sizeX) {
-            for (z in -1..arena.sizeZ) {
-                for (y in arena.floorY..arena.floorY + arena.borderHeight + 1) {
+        for (x in -1..maxX) {
+            for (z in -1..maxZ) {
+                for (y in minY..maxY) {
                     val expected = expectedBlock(arena, x, y, z)
                     val actual = instance.getBlock(x, y, z)
                     if (actual.compare(expected)) continue
@@ -79,7 +82,10 @@ internal class ArenaGenerationTest {
         val onRing = inside && (x == 0 || z == 0 || x == arena.sizeX - 1 || z == arena.sizeZ - 1)
         return when {
             inside && y == arena.floorY -> checkNotNull(Block.fromKey(arena.floorBlock))
-            onRing && y <= arena.floorY + arena.borderHeight -> checkNotNull(Block.fromKey(arena.borderBlock))
+
+            onRing && y in arena.floorY + 1..arena.floorY + arena.borderHeight ->
+                checkNotNull(Block.fromKey(arena.borderBlock))
+
             else -> Block.AIR
         }
     }

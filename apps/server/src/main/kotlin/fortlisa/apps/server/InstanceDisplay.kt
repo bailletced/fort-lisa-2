@@ -1,18 +1,19 @@
 package fortlisa.apps.server
 
 import fortlisa.apps.server.arena.ArenaGenerator
-import fortlisa.apps.server.debug.NavDebugView
+import fortlisa.apps.server.debug.NavDebugOverlay
 import fortlisa.apps.server.runner.MatchRunnerListener
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.instance.Instance
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /** What the instance shows around the units: the arena of the session, the debug particles, the chat lines. */
-class InstanceDisplay(private val instance: Instance, val navDebugView: NavDebugView) : MatchRunnerListener {
+class InstanceDisplay(private val instance: Instance, val navDebugOverlay: NavDebugOverlay) : MatchRunnerListener {
     private var arena: ArenaDef? = null
 
     /** Where a player appears: above the arena's red edge, looking across it; somewhere sensible before any arena. */
@@ -27,13 +28,13 @@ class InstanceDisplay(private val instance: Instance, val navDebugView: NavDebug
         arena?.let { ArenaGenerator.clear(instance, it) }
         ArenaGenerator.generate(instance, next)
         arena = next
-        navDebugView.show(next)
+        navDebugOverlay.show(next)
+        // Players who join from now on appear in front of it; those already here fly where they are.
         spawnPosition = Pos(-SPAWN_BACK, next.floorY + SPAWN_HEIGHT, next.sizeZ / 2.0, FACING_PLUS_X, SPAWN_PITCH)
-        instance.players.forEach { it.teleport(spawnPosition) }
     }
 
-    override fun ticked(output: TickOutput, definition: MatchDefinition) {
-        navDebugView.draw(output, definition)
+    override fun ticked(output: TickOutput, unitTypes: Map<String, UnitDef>) {
+        navDebugOverlay.draw(output, unitTypes)
     }
 
     override fun announce(message: String) {

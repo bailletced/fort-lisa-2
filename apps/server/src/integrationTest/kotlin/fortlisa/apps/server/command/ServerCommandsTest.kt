@@ -1,9 +1,7 @@
 package fortlisa.apps.server.command
 
-import fortlisa.apps.server.FortLisaServer
-import fortlisa.apps.server.RecordingSender
-import fortlisa.apps.server.RecordingTraceFiles
-import fortlisa.battle.infra.content.YamlContentCatalog
+import fortlisa.apps.server.ChatLines
+import fortlisa.apps.server.ServerHarness
 import fortlisa.battle.infra.trace.JsonReplayReader
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
@@ -16,115 +14,100 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The player commands of architecture.md §Serveur, as a player types them: what they answer and what they ask the
- * MatchRunner for. Nothing here ticks: what the tick does with the requests is MatchRunnerTest's subject.
+ * The player commands of architecture.md §Serveur, typed by a connected player: what they answer and what they ask
+ * the MatchRunner for. What the tick task does with the requests is MatchRunnerTest's subject.
  */
 @EnvTest
 internal class ServerCommandsTest {
     @Test
     fun `scenario load plans a session with the scenario's own seed`(env: Env) {
-        val server = server(env)
-        val sender = RecordingSender()
+        val harness = ServerHarness(env)
 
-        env.process().command().execute(sender, "scenario load mixed-20v20")
+        harness.type("scenario load mixed-20v20")
+        harness.tick()
 
-        val plan = server.matchRunner.currentPlan
+        val plan = harness.server.matchRunner.currentPlan
         assertEquals("mixed-20v20", plan?.scenarioId)
-        assertEquals(contentCatalog.resolve("mixed-20v20").definition.scenario.seed, plan?.seed)
-        assertEquals(listOf("loading mixed-20v20"), sender.messages)
+        assertEquals(harness.contentCatalog.resolve("mixed-20v20").definition.scenario.seed, plan?.seed)
+        assertEquals("loading mixed-20v20", harness.chatLines().first())
     }
 
     @Test
     fun `an unknown scenario answers the loader's error and plans nothing`(env: Env) {
-        val server = server(env)
-        val sender = RecordingSender()
+        val harness = ServerHarness(env)
 
-        env.process().command().execute(sender, "scenario load no-such-scenario")
+        harness.type("scenario load no-such-scenario")
+        harness.tick()
 
-        assertNull(server.matchRunner.currentPlan)
+        assertNull(harness.server.matchRunner.currentPlan)
         assertEquals(
             listOf("ERROR scenarios/no-such-scenario.yaml: unknown scenario 'no-such-scenario'"),
-            sender.messages,
+            harness.chatLines(),
         )
     }
 
     @Test
     fun `battle and trace commands without a scenario say that none is loaded`(env: Env) {
-        server(env)
-        val sender = RecordingSender()
+        val harness = ServerHarness(env)
 
-        for (command in listOf("battle start", "battle reset", "trace record on")) {
-            env.process().command().execute(sender, command)
-        }
+        harness.type("battle start", "battle reset", "trace record on")
+        harness.tick()
 
-        assertEquals(List(3) { NO_SCENARIO }, sender.messages)
+        assertEquals(List(3) { ChatLines.NO_SCENARIO }, harness.chatLines())
     }
 
     @Test
     fun `battle reset plans the same definition and seed, without the replay`(env: Env) {
-        val server = server(env)
-        val sender = RecordingSender()
-        env.process().command().execute(sender, "scenario load pikemen-vs-troll")
-        val loaded = server.matchRunner.currentPlan
+        val harness = ServerHarness(env)
+        harness.type("replay play $GOLDEN")
+        harness.tick()
+        val replayed = harness.server.matchRunner.currentPlan
 
-        env.process().command().execute(sender, "battle reset")
+        harness.type("battle reset")
+        harness.tick()
 
-        assertEquals(loaded, server.matchRunner.currentPlan)
-        assertEquals("resetting pikemen-vs-troll", sender.messages.last())
+        assertEquals(replayed?.copy(replay = null), harness.server.matchRunner.currentPlan)
+        assertTrue("resetting mixed-20v20" in harness.chatLines())
     }
 
     @Test
     fun `replay play plans the replay's scenario and seed, with the replay`(env: Env) {
-        val server = server(env)
-        val sender = RecordingSender()
-        val golden = "data/goldens/mixed-20v20.replay.json"
+        val harness = ServerHarness(env)
 
-        env.process().command().execute(sender, "replay play $golden")
+        harness.type("replay play $GOLDEN")
+        harness.tick()
 
-        val plan = server.matchRunner.currentPlan
+        val replay = JsonReplayReader().read(GOLDEN)
+        val plan = harness.server.matchRunner.currentPlan
         assertEquals("mixed-20v20", plan?.scenarioId)
-        assertEquals(JsonReplayReader().read(golden), plan?.replay)
-        assertEquals(plan?.replay?.seed, plan?.seed)
-        assertEquals(listOf("replaying $golden (mixed-20v20, seed ${plan?.seed})"), sender.messages)
+        assertEquals(replay, plan?.replay)
+        assertEquals(replay.seed, plan?.seed)
+        assertEquals("replaying $GOLDEN (mixed-20v20, seed ${replay.seed})", harness.chatLines().first())
     }
 
     @Test
     fun `a replay that cannot be read answers the reader's error and plans nothing`(env: Env, @TempDir dir: Path) {
-        val server = server(env)
-        val sender = RecordingSender()
+        val harness = ServerHarness(env)
         val broken = dir.resolve("broken.replay.json").also { it.writeText("{") }
 
-        env.process().command().execute(sender, "replay play $broken")
+        harness.type("replay play $broken")
+        harness.tick()
 
-        assertNull(server.matchRunner.currentPlan)
-        assertTrue(sender.messages.single().startsWith("ERROR $broken"), sender.messages.single())
+        assertNull(harness.server.matchRunner.currentPlan)
+        assertTrue(harness.chatLines().single().startsWith("ERROR $broken"), harness.chatLines().single())
     }
 
     @Test
-    fun `trace record on opens a trace file named after the loaded scenario`(env: Env) {
-        val traceFiles = RecordingTraceFiles()
-        server(env, traceFiles)
-        val sender = RecordingSender()
-        env.process().command().execute(sender, "scenario load mixed-20v20")
+    fun `debug nav answers its new state, on then off`(env: Env) {
+        val harness = ServerHarness(env)
 
-        env.process().command().execute(sender, "trace record on")
+        harness.type("debug nav", "debug nav")
+        harness.tick()
 
-        assertEquals(1, traceFiles.sinks.size)
-        assertEquals(listOf("loading mixed-20v20"), sender.messages) // the runner announces the file at the next tick
+        assertEquals(listOf("debug nav on", "debug nav off"), harness.chatLines())
     }
 
-    @Test
-    fun `debug nav toggles the engine's particles`(env: Env) {
-        server(env)
-        val sender = RecordingSender()
-
-        repeat(times = 2) { env.process().command().execute(sender, "debug nav") }
-
-        assertEquals(listOf("debug nav on", "debug nav off"), sender.messages)
+    private companion object {
+        const val GOLDEN = "data/goldens/mixed-20v20.replay.json"
     }
-
-    private val contentCatalog = YamlContentCatalog(Path.of("data"))
-
-    private fun server(env: Env, traceFiles: RecordingTraceFiles = RecordingTraceFiles()) =
-        FortLisaServer(env.process(), contentCatalog, "test", JsonReplayReader(), traceFiles)
 }

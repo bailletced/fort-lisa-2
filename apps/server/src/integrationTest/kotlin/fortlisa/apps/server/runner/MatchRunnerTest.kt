@@ -1,128 +1,165 @@
 package fortlisa.apps.server.runner
 
-import fortlisa.apps.server.FortLisaServer
-import fortlisa.apps.server.RecordingSender
+import fortlisa.apps.server.ChatLines
 import fortlisa.apps.server.RecordingTraceFiles
+import fortlisa.apps.server.ServerHarness
 import fortlisa.battle.application.fixtures.RecordingTraceSink
 import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.domain.api.BattleStarted
-import fortlisa.battle.domain.api.EndReason
 import fortlisa.battle.domain.api.MatchPhase
-import fortlisa.battle.domain.api.StartBattle
-import fortlisa.battle.infra.content.YamlContentCatalog
 import fortlisa.battle.infra.trace.JsonReplayReader
+import fortlisa.battle.infra.trace.JsonReplayWriter
 import net.minestom.server.entity.EntityType
-import net.minestom.server.instance.Instance
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
-import java.time.Duration
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlin.io.path.exists
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The tick task of architecture.md §Serveur, driven like a player would: requests are left by commands, and the
- * scheduler runs the task (env.tick()); the session is observed through the trace it writes.
+ * The tick task of architecture.md §Serveur, driven by a connected player: commands are typed, the scheduler runs the
+ * task, and the session is observed through the chat and the trace it writes.
  */
 @EnvTest
 internal class MatchRunnerTest {
-    private val contentCatalog = YamlContentCatalog(Path.of("data"))
-
     @Test
     fun `commands left before a tick are applied at that tick, and the session's units appear`(env: Env) {
         val traceFiles = RecordingTraceFiles()
-        val server = server(env, traceFiles)
+        val harness = ServerHarness(env, traceFiles)
 
-        execute(env, "scenario load mixed-20v20", "trace record on", "battle start")
-        env.tick()
+        harness.type("scenario load mixed-20v20", "trace record on", "battle start")
+        harness.tickUntil { traceFiles.sinks.singleOrNull()?.ticks?.isNotEmpty() == true }
 
         val trace = traceFiles.sinks.single()
         assertEquals(0, trace.header?.firstTick)
-        assertEquals(listOf(0), trace.ticks)
-        assertEquals(MatchPhase.BATTLE, trace.outputs.single().phase)
-        assertTrue(BattleStarted in trace.outputs.single().events)
-        assertEquals(40, unitDisplays(server.instance)) // mixed-20v20: 20 red + 20 blue
+        assertEquals(0, trace.ticks.first())
+        assertEquals(MatchPhase.BATTLE, trace.outputs.first().phase)
+        assertTrue(BattleStarted in trace.outputs.first().events)
+        assertEquals(40, unitDisplays(harness)) // mixed-20v20: 20 red + 20 blue
+        assertTrue("SCENARIO mixed-20v20 seed=1" in harness.chatLines(), harness.chatLines().toString())
+        assertTrue("TRACE memory:mixed-20v20" in harness.chatLines(), harness.chatLines().toString())
     }
 
     @Test
     fun `a new session closes the old trace without an end line, and shows only its own units`(env: Env) {
         val traceFiles = RecordingTraceFiles()
-        val server = server(env, traceFiles)
-        execute(env, "scenario load mixed-20v20", "trace record on", "battle start")
-        repeat(times = 3) { env.tick() }
+        val harness = ServerHarness(env, traceFiles)
+        harness.type("scenario load mixed-20v20", "trace record on", "battle start")
+        harness.tickUntil { traceFiles.sinks.singleOrNull()?.ticks?.size == 3 }
 
-        execute(env, "battle reset", "trace record on")
-        env.tick()
+        harness.type("battle reset", "trace record on")
+        harness.tickUntil { traceFiles.sinks.size == 2 && traceFiles.sinks[1].ticks.isNotEmpty() }
 
         val (oldTrace, newTrace) = traceFiles.sinks
         assertEquals(listOf(0, 1, 2), oldTrace.ticks)
         assertEquals(null, oldTrace.end)
         assertTrue(oldTrace.closed)
         // The reset session starts over at tick 0, in DEPLOY: StartBattle belonged to the old one.
-        assertEquals(listOf(0), newTrace.ticks)
-        assertEquals(MatchPhase.DEPLOY, newTrace.outputs.single().phase)
-        assertEquals(40, unitDisplays(server.instance))
+        assertEquals(0, newTrace.ticks.first())
+        assertEquals(MatchPhase.DEPLOY, newTrace.outputs.first().phase)
+        assertEquals(40, unitDisplays(harness))
     }
 
     @Test
-    fun `an ended battle is no longer stepped, and a trace asked for afterwards is closed at once`(env: Env) {
-        val server = server(env, RecordingTraceFiles())
-        val runner = server.matchRunner
-        val trace = RecordingTraceSink()
-        runner.replaceSession(SessionPlan(withMaxTicks(contentCatalog.resolve("mixed-20v20"), maxTicks = 3), seed = 1))
-        runner.startTrace(TraceFile("memory", trace))
-        runner.submit(StartBattle(0))
-        repeat(times = 10) { env.tick() }
+    fun `trace record off closes the trace without an end line, and later ticks are not recorded`(env: Env) {
+        val traceFiles = RecordingTraceFiles()
+        val harness = ServerHarness(env, traceFiles)
+        harness.type("scenario load mixed-20v20", "trace record on", "battle start")
+        harness.tickUntil { traceFiles.sinks.singleOrNull()?.ticks?.size == 2 }
 
-        val late = RecordingTraceSink()
-        runner.startTrace(TraceFile("memory", late))
-        env.tick()
-
-        // engine.md §9: TIMEOUT at battleStartTick + maxTicks − 1 = 0 + 3 − 1
-        assertEquals(listOf(0, 1, 2), trace.ticks)
-        assertEquals(EndReason.TIMEOUT, trace.end?.result?.reason)
-        assertEquals(listOf<RecordingTraceSink.Call>(RecordingTraceSink.Call.Close), late.calls)
-    }
-
-    @Test
-    fun `a replayed golden reaches every expected hash at its tick, and its end`(env: Env) {
-        val traceFiles = RecordingTraceFiles(keepOutputs = false)
-        server(env, traceFiles)
-        val golden = "data/goldens/pikemen-vs-troll.replay.json"
-        val expected = checkNotNull(JsonReplayReader().read(golden).expected)
-
-        execute(env, "replay play $golden", "trace record on")
-        val ended = env.tickWhile(
-            { traceFiles.sinks.single().closed.not() },
-            Duration.ofMinutes(BATTLE_TIMEOUT_MINUTES),
-        )
+        harness.type("trace record off")
+        harness.tick(times = 5)
 
         val trace = traceFiles.sinks.single()
-        val hashByTick = trace.ticks.zip(trace.hashes).toMap()
-        assertTrue(ended, "the replayed battle did not end in time")
-        assertEquals(expected.hashes, expected.hashes.keys.associateWith { hashByTick[it] })
-        assertEquals(expected.endTick, trace.ticks.last())
-        assertEquals(expected.finalHash, trace.hashes.last())
+        assertEquals(listOf(0, 1), trace.ticks.take(2))
+        assertTrue(trace.ticks.size <= 3, "ticks recorded after the stop: ${trace.ticks}") // the stop lands next tick
+        assertEquals(RecordingTraceSink.Call.Close, trace.calls.last())
+        assertEquals(null, trace.end)
     }
 
-    private fun execute(env: Env, vararg commands: String) {
-        val sender = RecordingSender()
-        for (command in commands) env.process().command().execute(sender, command)
+    @Test
+    fun `a trace file is named after the session, announced, and written`(env: Env, @TempDir dir: Path) {
+        val clock = Clock.fixed(Instant.parse("2026-12-23T21:05:00.123Z"), ZoneOffset.UTC)
+        val harness = ServerHarness(env, JsonlTraceFiles(dir, clock))
+
+        harness.type("scenario load mixed-20v20", "trace record on")
+        harness.tickUntil { harness.chatLines().any { it.startsWith("TRACE") } }
+
+        val file = dir.resolve("mixed-20v20-20261223-210500-123.jsonl.gz")
+        assertTrue("TRACE $file" in harness.chatLines(), harness.chatLines().toString())
+        assertTrue(file.exists())
     }
 
-    private fun unitDisplays(instance: Instance) = instance.entities.count { it.entityType == EntityType.BLOCK_DISPLAY }
+    @Test
+    fun `an ended battle gives its result, is no longer stepped, and records no late trace`(env: Env) {
+        val traceFiles = RecordingTraceFiles()
+        val harness = ServerHarness(env, traceFiles)
+        val scenario = withMaxTicks(harness.contentCatalog.resolve("mixed-20v20"), maxTicks = 3)
+        harness.server.matchRunner.replaceSession(SessionPlan(scenario, seed = 1))
+        harness.type("trace record on", "battle start")
+        harness.tickUntil { harness.chatLines().any { it.startsWith("RESULT") } }
+
+        harness.type("trace record on")
+        harness.tick(times = 5)
+
+        // engine.md §9: TIMEOUT at battleStartTick + maxTicks − 1 = 0 + 3 − 1
+        val trace = traceFiles.sinks.single()
+        assertEquals(listOf(0, 1, 2), trace.ticks)
+        assertTrue(harness.chatLines().any { it.startsWith("RESULT winner=draw reason=timeout tick=2 hash=") })
+        assertEquals("TRACE not recorded: the battle has ended", harness.chatLines().last())
+    }
+
+    @Test
+    fun `a replayed golden ends with REPLAY OK and its expected hash`(env: Env) {
+        val harness = ServerHarness(env)
+        val expected = checkNotNull(JsonReplayReader().read(GOLDEN).expected)
+
+        harness.type("replay play $GOLDEN")
+        harness.tickUntil { harness.chatLines().any { it.startsWith("RESULT") } }
+
+        assertTrue("SCENARIO pikemen-vs-troll seed=1 (replay)" in harness.chatLines(), harness.chatLines().toString())
+        val replayOk = "REPLAY OK tick=${expected.endTick} hash=${ChatLines.hex(expected.finalHash)}"
+        assertTrue(replayOk in harness.chatLines(), harness.chatLines().toString())
+    }
+
+    @Test
+    fun `a replay with one changed hash reports DIVERGED at that tick`(env: Env, @TempDir dir: Path) {
+        val harness = ServerHarness(env)
+        val golden = JsonReplayReader().read(GOLDEN)
+        val expected = checkNotNull(golden.expected)
+        val changed = dir.resolve("changed.replay.json").toString()
+        val realHash = expected.hashes.getValue(TICK_100)
+        JsonReplayWriter().write(
+            changed,
+            golden.copy(expected = expected.copy(hashes = expected.hashes + (TICK_100 to 1L))),
+        )
+
+        harness.type("replay play $changed")
+        harness.tickUntil { harness.chatLines().any { it.startsWith("RESULT") } }
+
+        val diverged = "DIVERGED tick=100 expected=0000000000000001 actual=${ChatLines.hex(realHash)}"
+        assertEquals(
+            listOf(diverged),
+            harness.chatLines().filter { it.startsWith("DIVERGED") || it.startsWith("REPLAY") },
+        )
+    }
+
+    private fun unitDisplays(harness: ServerHarness) =
+        harness.server.instance.entities.count { it.entityType == EntityType.BLOCK_DISPLAY }
 
     private fun withMaxTicks(scenario: ResolvedScenario, maxTicks: Int): ResolvedScenario {
         val definition = scenario.definition
         return scenario.copy(definition = definition.copy(scenario = definition.scenario.copy(maxTicks = maxTicks)))
     }
 
-    private fun server(env: Env, traceFiles: RecordingTraceFiles) =
-        FortLisaServer(env.process(), contentCatalog, ENGINE_VERSION, JsonReplayReader(), traceFiles)
-
     private companion object {
-        const val ENGINE_VERSION = "test"
-        const val BATTLE_TIMEOUT_MINUTES = 5L
+        const val GOLDEN = "data/goldens/pikemen-vs-troll.replay.json"
+        const val TICK_100 = 100
     }
 }

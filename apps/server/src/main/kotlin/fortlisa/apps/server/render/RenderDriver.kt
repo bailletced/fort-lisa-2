@@ -4,44 +4,48 @@ import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.UnitDef
 
 /**
- * The only caller of a [UnitRenderer] (contracts.md C4). It remembers which unit ids are shown, so that the renderer
- * only ever sees spawn → update… → despawn for each id.
+ * The only caller of a [UnitRenderer] (contracts.md C4): for each id the renderer sees spawn, then updates, then one
+ * despawn. TickOutput.units is sorted by id (C1), so the ids shown at the previous tick, kept sorted, are merged with
+ * the new ones in one pass: no set, no boxing, no allocation once the arrays have grown to the army size.
  */
 class RenderDriver(private val renderer: UnitRenderer) {
-    private val shownIds = LinkedHashSet<Int>()
-    private val presentIds = HashSet<Int>()
-    private val vanishedIds = ArrayList<Int>()
+    private var shownIds = IntArray(INITIAL_CAPACITY)
+    private var shownCount = 0
+    private var nextShownIds = IntArray(INITIAL_CAPACITY)
+    private var vanishedIds = IntArray(INITIAL_CAPACITY)
 
     /** C4, in order: spawn the new units, forward each event, update every unit by id, despawn the vanished ids. */
     fun apply(output: TickOutput, unitTypes: Map<String, UnitDef>) {
-        for (unit in output.units) {
-            if (shownIds.add(unit.id)) renderer.spawn(unit, unitTypes.getValue(unit.type))
+        val units = output.units
+        if (nextShownIds.size < units.size) nextShownIds = IntArray(units.size)
+        if (vanishedIds.size < shownCount) vanishedIds = IntArray(shownCount)
+        var vanishedCount = 0
+        var shown = 0
+        for (i in units.indices) {
+            val unit = units[i]
+            while (shown < shownCount && shownIds[shown] < unit.id) vanishedIds[vanishedCount++] = shownIds[shown++]
+            if (shown < shownCount && shownIds[shown] == unit.id) {
+                shown++
+            } else {
+                renderer.spawn(unit, unitTypes.getValue(unit.type))
+            }
+            nextShownIds[i] = unit.id
         }
-        for (event in output.events) renderer.onEvent(event)
-        presentIds.clear()
-        for (unit in output.units) {
-            renderer.update(unit)
-            presentIds.add(unit.id)
-        }
-        despawnVanished()
+        while (shown < shownCount) vanishedIds[vanishedCount++] = shownIds[shown++]
+        for (i in output.events.indices) renderer.onEvent(output.events[i])
+        for (i in units.indices) renderer.update(units[i])
+        for (i in 0 until vanishedCount) renderer.despawn(vanishedIds[i])
+        nextShownIds = shownIds.also { shownIds = nextShownIds }
+        shownCount = units.size
     }
 
     /** Forgets every shown id, then clears the renderer: the next [apply] spawns every unit again. */
     fun reset() {
-        shownIds.clear()
+        shownCount = 0
         renderer.clear()
     }
 
-    private fun despawnVanished() {
-        if (shownIds.size == presentIds.size) return // every shown id is still present
-        vanishedIds.clear()
-        for (unitId in shownIds) {
-            if (unitId !in presentIds) vanishedIds.add(unitId)
-        }
-        vanishedIds.sort()
-        for (unitId in vanishedIds) {
-            shownIds.remove(unitId)
-            renderer.despawn(unitId)
-        }
+    private companion object {
+        const val INITIAL_CAPACITY = 256
     }
 }

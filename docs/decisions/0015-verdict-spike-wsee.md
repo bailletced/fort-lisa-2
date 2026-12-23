@@ -37,6 +37,8 @@ Le tick complet reste donc au plus à **~1,7 + 1,4 ≈ 3,1 ms** en moyenne pour 
 
 Limites : charge synthétique (voir plus haut) ; `TestConnection` garde les paquets en objets (encodage mesuré à part, pas de réseau) ; un seul joueur ; aucun client réel n'a affiché le pack. **À refaire** quand F aura fusionné : la même mesure avec son `RenderDriver` sur `stress-100v100`, puis basculer ces tests sur `RenderDriver` et supprimer `SpikeRenderDriver`.
 
+**Refait par F sur `stress-100v100`** (`ServerPerfTest`, `MatchRunner` + `RenderDriver`, les 4 modèles du stream H, un spectateur, 100 ticks de chauffe puis la bataille entière, 1 013 ticks) : moyenne 1,31 ms, p99 5,6 ms, max 11,5 ms ; `PlaceholderRenderer` dans les mêmes conditions : 0,21 / 0,51 / 2,9 ms. Les tests de comportement de `render/wsee` passent désormais par `RenderDriver`, et `SpikeRenderDriver` est supprimé.
+
 **Modèles réels :** les 4 modèles du stream H (`assets/models/*.bbmodel`) passent par `WseeModelPack`, apparaissent avec une entité par os qui porte des cubes plus la racine (9 pour `footman`, 8 pour les autres) et jouent leur clip d'attaque jusqu'au bout (test `the four models of stream H convert, spawn one entity per displayed bone and play their clips`). Leur groupe `root`, sans cube, ne gêne pas l'armor stand racine de WSEE, qui porte le même nom : le groupe ne crée pas d'entité. La mesure de performance reste faite avec le modèle du spike.
 
 ### Compatibilité avec la version épinglée

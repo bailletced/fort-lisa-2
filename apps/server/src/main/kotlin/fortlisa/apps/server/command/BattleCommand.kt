@@ -1,5 +1,6 @@
 package fortlisa.apps.server.command
 
+import fortlisa.apps.server.ChatLines
 import fortlisa.apps.server.runner.MatchRunner
 import fortlisa.battle.domain.api.StartBattle
 import net.minestom.server.command.builder.Command
@@ -12,12 +13,12 @@ import net.minestom.server.command.builder.arguments.ArgumentType
 class BattleCommand(matchRunner: MatchRunner) : Command("battle") {
     init {
         addSyntax({ sender, _ ->
-            matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(NO_SCENARIO)
+            matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(ChatLines.NO_SCENARIO)
             matchRunner.submit(StartBattle(PLAYER_ID))
             sender.sendMessage("battle starting")
         }, ArgumentType.Literal("start"))
         addSyntax({ sender, _ ->
-            val plan = matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(NO_SCENARIO)
+            val plan = matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(ChatLines.NO_SCENARIO)
             matchRunner.replaceSession(plan.reset())
             sender.sendMessage("resetting ${plan.scenarioId}")
         }, ArgumentType.Literal("reset"))
@@ -27,5 +28,3 @@ class BattleCommand(matchRunner: MatchRunner) : Command("battle") {
         const val PLAYER_ID = 0
     }
 }
-
-internal const val NO_SCENARIO = "ERROR no scenario loaded: /scenario load <id>"

@@ -36,7 +36,6 @@ kover { currentProject { instrumentation { disabledForTestTasks.add(integrationT
 // The engine version recorded in traces and replays is gradle.properties' `version` (docs/data-formats.md §Empreintes).
 val engineVersion = version.toString()
 tasks.named<JavaExec>("run") { systemProperty("fortlisa.version", engineVersion) }
-integrationTestTask.configure { systemProperty("fortlisa.version", engineVersion) }
 
 dependencies {
     // An application module: nothing compiles against it, so every dependency is `implementation` (buildHealth).

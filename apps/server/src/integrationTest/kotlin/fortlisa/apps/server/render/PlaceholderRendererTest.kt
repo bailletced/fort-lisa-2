@@ -11,6 +11,7 @@ import net.minestom.server.entity.EntityType
 import net.minestom.server.entity.metadata.display.BlockDisplayMeta
 import net.minestom.server.instance.Instance
 import net.minestom.server.instance.block.Block
+import net.minestom.server.network.packet.server.play.EntityPositionSyncPacket
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
@@ -61,6 +62,32 @@ internal class PlaceholderRendererTest {
 
         // yaw π/2 looks toward +Z: mcYaw = 90 − 90 = 0
         assertEquals(Pos(12.0, 41.0, 11.0, 0f, 0f), displays(instance).single().position)
+    }
+
+    @Test
+    fun `an unchanged unit sends no packet, a moved one sends its position`(env: Env) {
+        val instance = arenaInstance(env)
+        val connection = env.createConnection()
+        val player = connection.connect(instance, Pos(10.5, 70.0, 5.0))
+        val renderer = PlaceholderRenderer(instance)
+        val still = view(id = 1)
+        renderer.spawn(still, unitDef("footman"))
+        repeat(times = 2) { env.tick() }
+        check(player in displays(instance).single().viewers) { "the player must view the unit" }
+
+        // Minestom also resynchronises every entity every 20 ticks: 6 ticks after the spawn stay clear of it.
+        val unchanged = connection.trackIncoming(EntityPositionSyncPacket::class.java)
+        repeat(times = 3) {
+            renderer.update(still)
+            env.tick()
+        }
+        val afterUnchanged = unchanged.collect().size // a collector stops tracking once collected
+        val moved = connection.trackIncoming(EntityPositionSyncPacket::class.java)
+        renderer.update(still.copy(x = still.x + 0.2))
+        env.tick()
+
+        assertEquals(0, afterUnchanged)
+        assertEquals(1, moved.collect().size)
     }
 
     @Test

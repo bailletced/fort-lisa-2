@@ -16,7 +16,7 @@ fort-lisa/
     infra-trace/     :battle:infra-trace     fortlisa.battle.infra.trace
   apps/
     cli/             :apps:cli               fortlisa.apps.cli
-    server/          :apps:server            fortlisa.apps.server, .render, .render.wsee
+    server/          :apps:server            fortlisa.apps.server, .arena, .command, .debug, .render, .render.wsee, .runner
   architecture-tests/ :architecture-tests    fortlisa.architecture
   visualizer/        app Vite (hors Gradle)
   scripts/           dc, ci-run, bbview.mjs, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, hooks/
@@ -80,6 +80,12 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `verify <f.replay.json>…` | `VerifyReplay` | par fichier : `OK <f>`, `WARN <f> engineVersion=<a>→<b>` (puis le verdict), `DIVERGED <f> tick=<n> expected=<hex> actual=<hex>` ou `FINGERPRINT_MISMATCH <f> <arena\|scenario\|content>` ; 1 si au moins un échec |
 | `golden <scenario-id>` | `RunBattle`, puis écrit `data/goldens/<id>.replay.json` | `GOLDEN <f> endTick=<n> hash=<hex>` ; 0 |
 | `bench --scenario <id> [--ticks 3600] [--warmup 3] [--runs 5]` | moteur seul, sans trace | `BENCH scenario=<id> ticks=<joués> ms_per_tick_median=<x>` ; 1 si moins de 1 000 ticks ont été joués |
+
+## Serveur (`:apps:server`)
+
+`make server` (ou `./gradlew :apps:server:run`) : serveur hors ligne sur le port 25565, qui charge `mixed-20v20` au démarrage (propriété `fortlisa.scenario`). Il convertit `assets/models/*.bbmodel` une fois avec `WseeModelPack` vers `run/wsee/` ; avec `requireModels=true` chaque unité est un modèle WSEE, sinon une unité sans `.bbmodel` reste un bloc de laine (`FallbackRenderer`, [ADR 0015](decisions/0015-verdict-spike-wsee.md)).
+
+**Pack de ressources, étape manuelle jusqu'à J2** (le serveur ne le sert pas encore) : copier `run/wsee/resourcepack/` dans `resourcepacks/fortlisa/` du client Minecraft 26.4.1, y ajouter un `pack.mcmeta` (`{"pack": {"pack_format": <format de 26.4.1>, "description": "fort-lisa"}}`, WSEE n'en écrit pas), puis l'activer. Sans lui, les os des modèles s'affichent comme des items manquants. Le journal du serveur rappelle le chemin au démarrage.
 
 ## Tâches Gradle
 

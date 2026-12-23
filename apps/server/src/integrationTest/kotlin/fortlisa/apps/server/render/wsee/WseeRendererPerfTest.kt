@@ -89,7 +89,7 @@ internal class WseeRendererPerfTest {
             val tick = firstTick + slot
             val output = SpikeUnits.output(tick, armyAt(tick), hitsAt(tick))
             val start = System.nanoTime()
-            scene.driver.apply(output)
+            scene.driver.apply(output, scene.unitDefs)
             val applied = System.nanoTime()
             scene.tickServer()
             tickNanos[slot] = System.nanoTime() - start

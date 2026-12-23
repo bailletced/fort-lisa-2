@@ -1,5 +1,6 @@
 package fortlisa.apps.server.command
 
+import fortlisa.apps.server.ChatLines
 import fortlisa.apps.server.runner.MatchRunner
 import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.battle.application.reader.ContentCatalog
@@ -18,14 +19,10 @@ class ScenarioCommand(contentCatalog: ContentCatalog, matchRunner: MatchRunner) 
             val resolved = try {
                 contentCatalog.resolve(context.get(scenarioId))
             } catch (error: ContentException) {
-                sender.sendMessage(errorLine(error))
-                return@addSyntax
+                return@addSyntax sender.sendMessage(ChatLines.error(error))
             }
             matchRunner.replaceSession(SessionPlan(resolved, resolved.definition.scenario.seed))
             sender.sendMessage("loading ${resolved.definition.scenario.id}")
         }, ArgumentType.Literal("load"), scenarioId)
     }
 }
-
-/** The CLI's error line, `ERROR <file>: <message>` (docs/tooling.md §CLI); the loader's message names the file. */
-internal fun errorLine(error: ContentException): String = "ERROR ${error.message}"

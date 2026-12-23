@@ -8,7 +8,8 @@ import java.time.format.DateTimeFormatter
 
 /**
  * The trace files of `/trace record on`: `<directory>/<scenario>-<timestamp>.jsonl.gz` (architecture.md §Serveur:
- * `run/traces/`), written by JsonlTraceSink, which creates the file with the header line.
+ * `run/traces/`), written by JsonlTraceSink, which creates the file with the header line. The timestamp has
+ * milliseconds: two traces of one scenario started in the same second get two files.
  */
 class JsonlTraceFiles(private val directory: Path, private val clock: Clock) : TraceFiles {
     override fun open(scenarioId: String): TraceFile {
@@ -18,6 +19,6 @@ class JsonlTraceFiles(private val directory: Path, private val clock: Clock) : T
     }
 
     private companion object {
-        val TIMESTAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
+        val TIMESTAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS")
     }
 }

@@ -1,5 +1,6 @@
 package fortlisa.apps.server.command
 
+import fortlisa.apps.server.ChatLines
 import fortlisa.apps.server.runner.MatchRunner
 import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.battle.application.reader.ContentCatalog
@@ -10,7 +11,8 @@ import net.minestom.server.command.builder.arguments.ArgumentType
 
 /**
  * `/replay play <file>`: a new session from the replay, whose commands are submitted at their tick and whose expected
- * hashes are compared, `DIVERGED tick=…` going to the chat (architecture.md §Serveur).
+ * hashes are compared, `DIVERGED tick=…` going to the chat (architecture.md §Serveur). The reader refuses a replay
+ * that ReplayFormat cannot play, with a ContentException.
  */
 class ReplayCommand(contentCatalog: ContentCatalog, replayReader: ReplayReader, matchRunner: MatchRunner) :
     Command("replay") {
@@ -22,13 +24,9 @@ class ReplayCommand(contentCatalog: ContentCatalog, replayReader: ReplayReader, 
                 val replay = replayReader.read(location)
                 SessionPlan(contentCatalog.resolve(replay.scenarioId), replay.seed, replay)
             } catch (error: ContentException) {
-                return@addSyntax sender.sendMessage(errorLine(error))
+                return@addSyntax sender.sendMessage(ChatLines.error(error))
             }
-            try {
-                matchRunner.replaceSession(plan)
-            } catch (error: IllegalArgumentException) {
-                return@addSyntax sender.sendMessage("ERROR $location: ${error.message}")
-            }
+            matchRunner.replaceSession(plan)
             sender.sendMessage("replaying $location (${plan.scenarioId}, seed ${plan.seed})")
         }, ArgumentType.Literal("play"), file)
     }

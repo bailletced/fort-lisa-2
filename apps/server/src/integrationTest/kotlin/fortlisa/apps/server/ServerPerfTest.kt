@@ -1,46 +1,50 @@
 package fortlisa.apps.server
 
-import fortlisa.battle.infra.content.YamlContentCatalog
-import fortlisa.battle.infra.trace.JsonReplayReader
-import net.minestom.server.coordinate.Pos
+import fortlisa.apps.server.render.wsee.WseeModelPack
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.util.Locale
 import kotlin.test.assertTrue
 
 /**
- * ADR 0013, ServerPerfTest: `stress-100v100` in the Env with PlaceholderRenderer, up to 3 600 ticks (at least 1 000).
- * Each measure is a whole server tick (env.tick()): the MatchRunner task plus the entity ticks and the packets to one
- * viewer, a superset of the task alone, so the ADR thresholds hold a fortiori. The load tick (arena generation, 200
- * spawns) is not a battle tick and is left out. Same thresholds locally and on CI.
+ * ADR 0013, ServerPerfTest: `stress-100v100` through MatchRunner and RenderDriver, up to 3 600 ticks (at least
+ * 1 000), with PlaceholderRenderer, and with the WSEE models of stream H (the ADR 0015 follow-up). Each measure is a
+ * whole server tick (the MatchRunner task, the entity ticks and WSEE's animation tasks, the packets queued for one
+ * viewer): a superset of the task alone, so the ADR thresholds hold a fortiori. The test connection keeps the packets
+ * as objects: their encoding and the network are not measured. A first session warms the JIT up for [WARMUP_TICKS],
+ * then `/battle reset` starts the measured battle, played to its end (at least 1 000 ticks, C's precondition).
  */
 @EnvTest
 internal class ServerPerfTest {
     @Test
     fun `stress-100v100 runs at 20 TPS with the placeholder renderer`(env: Env) {
-        val traceFiles = RecordingTraceFiles(keepOutputs = false) // its trace tells when the battle ends
-        val server = FortLisaServer(
-            env.process(),
-            YamlContentCatalog(Path.of("data")),
-            engineVersion = "test",
-            replayReader = JsonReplayReader(),
-            traceFiles = traceFiles,
-        )
-        env.createConnection().connect(server.instance, Pos(64.0, 90.0, 40.0)) // flat-large seen from above
-        val sender = RecordingSender()
-        for (command in listOf("scenario load stress-100v100", "trace record on", "battle start")) {
-            env.process().command().execute(sender, command)
-        }
-        env.tick()
+        val traceFiles = RecordingTraceFiles(keepOutputs = false)
+        measure(ServerHarness(env, traceFiles), traceFiles, renderer = "placeholder")
+    }
+
+    @Test
+    fun `stress-100v100 runs at 20 TPS with the WSEE models`(env: Env, @TempDir packDir: Path) {
+        WseeModelPack.load(Path.of("assets/models"), packDir)
+        val traceFiles = RecordingTraceFiles(keepOutputs = false)
+        measure(ServerHarness(env, traceFiles, hasModel = { true }), traceFiles, renderer = "wsee")
+    }
+
+    private fun measure(harness: ServerHarness, traceFiles: RecordingTraceFiles, renderer: String) {
+        harness.type("scenario load stress-100v100", "battle start")
+        harness.tick(times = WARMUP_TICKS)
+        // The measured battle: its trace tells when it ends.
+        harness.type("battle reset", "trace record on", "battle start")
+        harness.tickUntil { traceFiles.sinks.singleOrNull()?.ticks?.isNotEmpty() == true }
         val trace = traceFiles.sinks.single()
 
         val tickNanos = LongArray(MAX_TICKS)
         var played = 0
         while (played < MAX_TICKS && !trace.closed) {
             val start = System.nanoTime()
-            env.tick()
+            harness.tick()
             tickNanos[played++] = System.nanoTime() - start
         }
 
@@ -48,7 +52,7 @@ internal class ServerPerfTest {
         val meanMs = measured.average() / NANOS_PER_MS
         val p99Ms = measured[played * PERCENT_99 / 100] / NANOS_PER_MS
         println(
-            "SERVER_BENCH scenario=stress-100v100 ticks=$played mean_ms=${meanMs.ms()} " +
+            "SERVER_BENCH scenario=stress-100v100 renderer=$renderer ticks=$played mean_ms=${meanMs.ms()} " +
                 "p50_ms=${(measured[played / 2] / NANOS_PER_MS).ms()} p99_ms=${p99Ms.ms()} " +
                 "max_ms=${(measured.last() / NANOS_PER_MS).ms()}",
         )
@@ -60,6 +64,7 @@ internal class ServerPerfTest {
     private fun Double.ms() = String.format(Locale.ROOT, "%.2f", this)
 
     private companion object {
+        const val WARMUP_TICKS = 100
         const val MAX_TICKS = 3600
         const val MIN_TICKS = 1000
         const val PERCENT_99 = 99

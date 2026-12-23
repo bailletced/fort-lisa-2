@@ -38,8 +38,14 @@ class PlaceholderRenderer(private val instance: Instance) : UnitRenderer {
         displays[unit.id] = display
     }
 
+    /** Teleports only when the position or the yaw changed: a still unit sends no packet. */
     override fun update(unit: UnitView) {
-        displays.getValue(unit.id).teleport(unit.position())
+        val display = displays.getValue(unit.id)
+        val shown = display.position
+        val yaw = mcYaw(unit.yaw)
+        val moved = shown.x() != unit.x || shown.y() != unit.y || shown.z() != unit.z
+        if (!moved && shown.yaw() == yaw) return
+        display.teleport(Pos(unit.x, unit.y, unit.z, yaw, 0f))
     }
 
     /** Placeholders have no clips: events change nothing. */
@@ -54,8 +60,11 @@ class PlaceholderRenderer(private val instance: Instance) : UnitRenderer {
         displays.clear()
     }
 
-    /** engine.md §1: y is the feet; mcYaw = toDegrees(yaw) − 90. */
-    private fun UnitView.position() = Pos(x, y, z, (Math.toDegrees(yaw) - MINECRAFT_YAW_OFFSET).toFloat(), 0f)
+    /** engine.md §1: y is the feet. */
+    private fun UnitView.position() = Pos(x, y, z, mcYaw(yaw), 0f)
+
+    /** engine.md §1: mcYaw = toDegrees(yaw) − 90. */
+    private fun mcYaw(yaw: Double): Float = (Math.toDegrees(yaw) - MINECRAFT_YAW_OFFSET).toFloat()
 
     private companion object {
         const val HEIGHT = 1.8
