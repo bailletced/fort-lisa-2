@@ -22,6 +22,13 @@ class BruteForceSpatialQueryTest {
     }
 
     @Test
+    fun `distance counts both axes`() {
+        val diagonal = unitAt(1, 1.5).apply { z = 1.5 } // 2.12 from the origin
+
+        assertEquals(emptyList(), BruteForceSpatialQuery(listOf(diagonal)).near(0.0, 0.0, 2.0).map { it.id })
+    }
+
+    @Test
     fun `the result is a reused buffer`() {
         val query = BruteForceSpatialQuery(listOf(unitAt(1, 0.0), unitAt(2, 5.0)))
         val first = query.near(0.0, 0.0, 1.0)

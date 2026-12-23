@@ -52,22 +52,18 @@ object StateHash {
 
     private fun byte(h: Long, b: Int): Long = (h xor (b and BYTE_MASK).toLong()) * PRIME
 
-    private fun int(h: Long, v: Int): Long {
-        var acc = h
-        for (shift in 0 until Int.SIZE_BITS step Byte.SIZE_BITS) acc = byte(acc, v ushr shift)
-        return acc
-    }
+    /** Little-endian: lowest byte first. Unrolled, as it runs for every field of every unit every tick. */
+    private fun int(h: Long, v: Int): Long = byte(byte(byte(byte(h, v), v ushr B1), v ushr B2), v ushr B3)
 
-    private fun long(h: Long, v: Long): Long {
-        var acc = h
-        for (shift in 0 until Long.SIZE_BITS step Byte.SIZE_BITS) acc = byte(acc, (v ushr shift).toInt())
-        return acc
-    }
+    private fun long(h: Long, v: Long): Long = int(int(h, v.toInt()), (v ushr Int.SIZE_BITS).toInt())
 
     /** −0.0 is normalised to 0.0 so that equal positions hash equally. */
     private fun double(h: Long, v: Double): Long = long(h, (if (v == 0.0) 0.0 else v).toRawBits())
 
     private const val BYTE_MASK = 0xff
+    private const val B1 = 8
+    private const val B2 = 16
+    private const val B3 = 24
     private const val HEX_RADIX = 16
     private const val HEX_DIGITS = 16
 }

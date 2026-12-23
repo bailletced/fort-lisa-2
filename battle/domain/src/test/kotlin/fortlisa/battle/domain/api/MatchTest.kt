@@ -102,6 +102,15 @@ class MatchTest {
     }
 
     @Test
+    fun `three ticks of deployment give the frozen hash`() {
+        // Frozen with an independent Python implementation: tick 2, every unit with stateTicks = 3, Rng(1) untouched.
+        val match = Match(TestDefinitions.duel(), seed = 1)
+        repeat(3) { match.step() }
+
+        assertEquals(0xd53442874ae36e44uL.toLong(), match.stateHash)
+    }
+
+    @Test
     fun `the hash moves with the tick even when nothing else does`() {
         val match = Match(TestDefinitions.duel(), seed = 1)
 

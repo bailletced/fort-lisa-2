@@ -26,6 +26,8 @@ class NavGridTest {
         assertEquals(1.5, grid.cell(3, 2).clearance)
         assertEquals(1.5, grid.cell(4, 5).clearance)
         assertEquals(2.5, grid.cell(4, 3).clearance)
+        assertEquals(0.5, grid.cell(8, 3).clearance)
+        assertEquals(0.5, grid.cell(4, 6).clearance)
         assertEquals(0.0, grid.cell(0, 0).clearance)
     }
 
@@ -41,6 +43,26 @@ class NavGridTest {
     }
 
     @Test
+    fun `squares beyond the grid block like walls`() {
+        val open = NavGrid(3, 3, Array(9) { NavCell(true, 64.0, 10, 1.0) })
+
+        assertTrue(open.isValid(2.5, 1.5, 0.4))
+        assertFalse(open.isValid(2.7, 1.5, 0.4)) // 0.3 from the square at i = 3
+        assertFalse(open.isValid(1.5, 2.7, 0.4)) // 0.3 from the square at j = 3
+        assertFalse(open.isValid(0.3, 1.5, 0.4)) // 0.3 from the square at i = -1
+        assertFalse(open.isValid(1.5, 0.3, 0.4))
+    }
+
+    @Test
+    fun `a blocked square inside the bounding box but farther than the radius does not block`() {
+        val cells = Array(9) { NavCell(walkable = it != 8, floorY = 64.0, cost = 10, clearance = 1.0) } // (2, 2) blocked
+        val grid = NavGrid(3, 3, cells)
+
+        assertTrue(grid.isValid(1.7, 1.7, 0.4)) // 0.42 from the corner of (2, 2)
+        assertFalse(grid.isValid(1.8, 1.8, 0.4)) // 0.28
+    }
+
+    @Test
     fun `outside the grid nothing is valid`() {
         assertFalse(grid.isValid(-0.5, 4.0, 0.1))
         assertFalse(grid.isValid(4.0, 12.0, 0.1))
@@ -52,6 +74,8 @@ class NavGridTest {
         assertFailsWith<IllegalArgumentException> { grid.cell(10, 0) }
         assertFailsWith<IllegalArgumentException> { grid.cell(0, -1) }
         assertFailsWith<IllegalArgumentException> { NavGrid(2, 2, arrayOf(grid.cell(0, 0))) }
+        assertEquals(3, NavGrid(2, 3, Array(6) { grid.cell(0, 0) }).sizeZ)
+        assertEquals(grid.cell(9, 7), NavCell(false, 64.0, 10, 0.0))
     }
 
     @Test

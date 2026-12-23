@@ -19,6 +19,10 @@ configure<PitestPluginExtension> {
     junit5PluginVersion.set(libs.findVersion("pitest-junit5").get().requiredVersion)
     targetClasses.set(listOf("$modulePackage.*"))
     excludedClasses.set(exclusions)
+    // Bytecode noise, not behaviour (config/pitest/README.md): Kotlin null-check intrinsics, property accessors and
+    // the members a data class generates.
+    avoidCallsTo.set(listOf("kotlin.jvm.internal"))
+    excludedMethods.set(listOf("get*", "component*", "copy", "copy\$default", "equals", "hashCode", "toString"))
     mutationThreshold.set(90)
     timestampedReports.set(false)
     failWhenNoMutations.set(false)
