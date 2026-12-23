@@ -17,6 +17,7 @@ La règle 10 de CLAUDE.md et l'[ADR 0019](0019-analyse-statique.md) interdisent 
 | Dependency verification | `trusted-artifacts` : `*-sources.jar`, `*-javadoc.jar`, sources de Gradle (`gradle:gradle`) | `gradle/verification-metadata.xml` | Téléchargés par l'import IDE (Qodana, IntelliJ), jamais exécutés | — |
 | Qodana `UnusedSymbol` | exclue | tout le dépôt | L'API publique des contrats (C4, C5) n'est utilisée que par les streams suivants et entre modules ; le code mort est déjà traqué par detekt (privés), dependency-analysis (modules) et knip (visualiseur) | — |
 | Qodana `ReplaceManualRangeWithIndicesCalls` | exclue | `battle/domain/src/main` | Son correctif itère par `Iterator` : la boucle chaude itère par index | — |
+| Qodana `DestructuringDeclaration` | exclue | tout le dépôt | La déstructuration d'une data class est positionnelle : sur les types larges (traces, replays, décisions) elle cache quel champ est lequel ; un accès nommé reste lisible et résiste à l'ajout d'un champ | — |
 | Qodana `UnstableApiUsage` | exclue | `settings.gradle.kts` des deux builds | La gestion des dépôts dans les scripts de settings est la configuration recommandée par Gradle, encore marquée `@Incubating` | quand Gradle la stabilise |
 | Qodana `exclude`, gitleaks `allowlist` | dossiers exclus | `build/`, `.gradle/`, `.kotlin/`, `node_modules/` | Sorties de build et caches, pas des sources | — |
 | PIT | `fortlisa.battle.application.*` exclu | `:battle:application` | Rien à muter avant D | stream D la retire |
