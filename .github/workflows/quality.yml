@@ -29,6 +29,9 @@ jobs:
           use-caches: false
           post-pr-comment: false
           upload-result: false
+          # PR mode first analyses the base revision, which cannot see a fix the PR brings to the build itself:
+          # analyse the checked-out code only (no baseline either way, ADR 0019).
+          pr-mode: false
           args: --baseline,none
 
   codeql:
