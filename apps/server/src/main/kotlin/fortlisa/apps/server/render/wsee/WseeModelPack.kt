@@ -18,5 +18,5 @@ object WseeModelPack {
     }
 
     /** WSEE names a model after its path relative to the converted directory. */
-    fun modelId(model: String): String = "$model.bbmodel"
+    internal fun modelId(model: String): String = "$model.bbmodel"
 }

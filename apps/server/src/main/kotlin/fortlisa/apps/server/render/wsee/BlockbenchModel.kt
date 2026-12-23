@@ -18,7 +18,7 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
 /**
  * WSEE 13.0.4 sends the root armor stand's equipment packet to every new viewer without a null check. Since
  * Minestom 2026.12 that packet is null for an entity without equipment, and the player connection throws
- * (ADR 0015). Sending one empty slot restores what Minestom 26.2 sent: every slot empty.
+ * (ADR 0015). Sending one empty slot restores what Minestom 2026.07.22-26.2 sent: every slot empty.
  */
 private class EmptyEquipmentRootBone(model: GenericModel) : RootBoneEntity(model) {
     override fun getEquipmentsPacket(): EntityEquipmentPacket =

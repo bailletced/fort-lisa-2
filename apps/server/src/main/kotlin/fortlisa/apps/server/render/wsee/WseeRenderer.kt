@@ -16,6 +16,10 @@ import net.worldseed.multipart.animations.AnimationHandlerImpl
  * Renders each unit as a WSEE model (ADR 0006, spike of stream G, verdict in ADR 0015). Write-only: it reads
  * [UnitView]s and events, and nothing flows back to the engine. The models must have been converted by
  * [WseeModelPack.load] first.
+ *
+ * Not thread-safe: every call, [addViewer] and [removeViewer] included, comes from the MatchRunner tick task.
+ * Minestom's join and disconnect events only post a request to its queue, and a disconnect must end in
+ * [removeViewer].
  */
 class WseeRenderer(private val instance: Instance) : UnitRenderer {
     private val shownUnits = mutableMapOf<Int, ShownUnit>()
@@ -32,25 +36,23 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
 
     override fun spawn(unit: UnitView, def: UnitDef) {
         check(unit.id !in shownUnits) { "unit ${unit.id} is already shown" }
+        val position = unit.position()
         val model = BlockbenchModel(WseeModelPack.modelId(def.model))
-        model.init(instance, unit.position())
+        model.init(instance, position)
         viewers.forEach(model::addViewer)
-        val shownUnit = ShownUnit(model, AnimationHandlerImpl(model), def.animations)
+        val shownUnit = ShownUnit(model, AnimationHandlerImpl(model), def.animations, position)
         shownUnit.play(unit.animation, unit.animationStartTick)
         shownUnits[unit.id] = shownUnit
     }
 
     override fun update(unit: UnitView) {
         val shownUnit = shownUnits.getValue(unit.id)
-        val position = unit.position()
-        shownUnit.model.setPosition(position)
-        shownUnit.model.setGlobalRotation(position.yaw.toDouble())
+        shownUnit.moveTo(unit.position())
         shownUnit.play(unit.animation, unit.animationStartTick)
     }
 
-    /** contracts.md C4: the `hit` clip plays on Damaged. */
     override fun onEvent(event: BattleEvent) {
-        if (event is Damaged) shownUnits[event.targetId]?.playOnce(HIT_CLIP)
+        if (event is Damaged) shownUnits.getValue(event.targetId).playOnce(HIT_CLIP)
     }
 
     override fun despawn(unitId: Int) {
@@ -62,15 +64,30 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
         shownUnits.clear()
     }
 
+    /** engine.md §1: mcYaw = toDegrees(yaw) − 90; y is the feet. */
+    private fun UnitView.position(): Pos = Pos(x, y, z, (Math.toDegrees(yaw) - MINECRAFT_YAW_OFFSET).toFloat(), 0f)
+
     private class ShownUnit(
         val model: BlockbenchModel,
         private val animationHandler: AnimationHandler,
         private val animations: AnimationSet,
+        private var position: Pos,
     ) {
         private var clip: String? = null
         private var clipStartTick = Int.MIN_VALUE
 
-        /** engine.md §5.6: a new clip, or the same clip with a new start tick, restarts the animation. */
+        /** A unit standing still sends nothing: WSEE would move every bone again. */
+        fun moveTo(newPosition: Pos) {
+            if (newPosition == position) return
+            position = newPosition
+            model.setPosition(newPosition)
+            model.setGlobalRotation(newPosition.yaw.toDouble())
+        }
+
+        /**
+         * engine.md §5.6 sets a new animationStartTick on every state entry, so a new clip or a new start tick
+         * restarts the animation.
+         */
         fun play(animation: String, animationStartTick: Int) {
             if (animation == clip && animationStartTick == clipStartTick) return
             clip = animation
@@ -84,7 +101,12 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
                     playOnce(animation)
                 }
 
-                else -> playOnce(animation)
+                else -> {
+                    // An ability clip plays in WINDUP and RECOVER, where the unit stands still: when `hit`
+                    // interrupts it, WSEE falls back to the loop, which must then be idle, not the walk cycle.
+                    animationHandler.playRepeat(animations.idle)
+                    playOnce(animation)
+                }
             }
         }
 
@@ -95,9 +117,6 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
             model.destroy()
         }
     }
-
-    /** engine.md §1: mcYaw = toDegrees(yaw) − 90; y is the feet. */
-    private fun UnitView.position(): Pos = Pos(x, y, z, (Math.toDegrees(yaw) - MINECRAFT_YAW_OFFSET).toFloat(), 0f)
 
     private companion object {
         const val HIT_CLIP = "hit"
