@@ -33,7 +33,7 @@ Technical facts come from the code (for `implémentée`) or the normative docs (
 ## Check before handing back
 
 Every name cited must exist (`bash scripts/doc-check.sh` checks the entry-point table; CI too):
-- a type: `grep -rnE "(class|interface|object|typealias) +<Name>\b" battle apps --include=*.kt` (same pattern as `doc-check.sh`);
+- a type: `grep -rnE "(class|interface|object|typealias) +<Name>\b" battle apps --include='*.kt'` (same pattern as `doc-check.sh`);
 - a member: grep it in the type's file;
 - an event: its class in `fortlisa.battle.domain.api`.
 

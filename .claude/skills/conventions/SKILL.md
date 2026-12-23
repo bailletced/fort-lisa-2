@@ -16,19 +16,7 @@ description: Load it before writing, changing, designing or reviewing any Kotlin
 
 ## Conventions
 
-- **Rules:** one class per invariant, named as a sentence, suffix `Rule`, in `rule/`, with `fun check(definition: MatchDefinition, nav: NavGrid)` (rules that need no grid ignore `nav`). The rule name is a literal, not reflection (`simpleName!!` would trip detekt, and suppression is forbidden):
-
-  ```kotlin
-  class UnitsDeployInsideTheirZoneRule {
-      fun check(definition: MatchDefinition, nav: NavGrid) {
-          for ((team, entries) in definition.scenario.armies) {
-              val zone = definition.arena.deployZones.getValue(team)
-              val outside = entries.firstOrNull { !zone.containsFormationOf(it) } ?: continue
-              throw InvalidMatchDefinition(rule = "UnitsDeployInsideTheirZoneRule", message = "${outside.unit} deploys outside the $team zone")
-          }
-      }
-  }
-  ```
+- **Rules:** one class per invariant, named as a sentence, suffix `Rule`, in `rule/`, implementing `MatchDefinitionRule` (rules that need no grid ignore `nav`) and listed in `MatchDefinitionRules`, in the order of engine.md §4. Model to follow: `UnitsDeployInsideTheirZoneRule`. The rule name is a literal, not reflection (`simpleName!!` would trip detekt, and suppression is forbidden).
   Dynamic behaviour (anything that depends on the tick) is a system, not a rule.
 - **Value classes:** `@JvmInline value class` when a primitive carries domain meaning in a new internal API. Not in contract types (C1/C2) without a `contract:` PR. In the hot loop, avoid them as nullable or generic types: they get boxed there.
 - **Hot loop (phases 2–8):** 200 units × 20 ticks/s leaves no room for garbage (ADR 0013). No allocation per unit per tick: no `map`/`filter` chains, no boxing, no lambdas capturing per unit; reuse buffers owned by the system (as `SpatialQuery.near` does); iterate by index.
@@ -54,7 +42,7 @@ The code samples show shape, not API: the real signatures are in `docs/contracts
 ## Adding a bounded context (J5+)
 
 Every place that lists contexts must learn the new one, or the checks will silently skip it:
-- build: `settings.gradle.kts`, PIT targets in `build-logic`;
+- build: `settings.gradle.kts`, `id("fortlisa.pitest")` in the build script of its domain and application modules (PIT targets derive from the module path), `kover(project(…))` lines in the root `build.gradle.kts`;
 - guardrails: Konsist layer rules in `:architecture-tests`; search roots (`battle apps`) of `scripts/doc-check.sh`, of the greps in the `feature-doc` and `test-strategy` skills, and of the exit criteria of `docs/roadmap.md`;
 - docs: dependency table of `docs/tooling.md`, context table of `docs/architecture.md`, a new section of `docs/ubiquitous-language.md`, the reading table of `CLAUDE.md`;
 - agent files: `paths` of `.claude/rules/kotlin-code.md`, `domain-determinism.md`, `features.md`; `.claude/skills/auto-review/reviewers.md`; the description of this skill.
