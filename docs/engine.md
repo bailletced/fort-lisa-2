@@ -1,0 +1,233 @@
+# Le moteur de simulation (normatif)
+
+Le moteur est le **domaine** du contexte `battle` : module `:battle:domain`, package `fortlisa.battle.domain`. Les types sont dans [contracts.md](contracts.md) et les formats dans [data-formats.md](data-formats.md). Chaque *constante* citée ici a sa valeur dans `fortlisa.battle.domain.tuning.Tuning`. Changer une constante change les goldens.
+
+## 1. Repère
+
+- **Plan :** `x`, `z` en blocs (`Double`). L'arène occupe `[0, sizeX) × [0, sizeZ)` en coordonnées monde.
+- **Cases :** la case `(i, j)` couvre `[i, i+1) × [j, j+1)`. Un point appartient à la case `(floor(x), floor(z))`.
+- **Hauteur :** le bloc de sol est à `y = floorY`. Les pieds des unités sont à `floorY + 1.0`, plus le décalage de projection (§8). Toute `y` publiée est celle des pieds.
+- **`yaw` :** en radians, dans `(−π, π]`. `yaw = atan2(dz, dx)` : 0 regarde vers +X, π/2 vers +Z.
+  - Minecraft : `mcYaw = toDegrees(yaw) − 90`.
+  - Three.js : `mesh.rotation.y = −yaw`.
+- **Distance bord à bord** : `edge(A, B) = dist(centres) − rA − rB`. C'est l'unité de toutes les portées.
+- **Position valide** pour un rayon r : la case du centre est praticable, et la distance du centre au carré de toute case non praticable est ≥ r.
+- **Vivant :** une unité est vivante si `hp > 0` (`UnitState.alive`). Dès que `hp ≤ 0`, elle est morte pour toutes les règles : ciblage, impacts, décisions, collisions, fin de partie, et ce **même avant** que la phase 7 la passe en `DEAD`.
+
+## 2. Temps, tick, commandes
+
+- Tick fixe de 20 Hz (constante `TICKS_PER_SECOND`), l'index de tick est le seul temps. `speed / 20` = blocs par tick.
+- Un nouveau `Match` a `tick = −1` et `phase = DEPLOY`, et ses unités existent déjà (§4).
+- `submit` place une commande dans une file pour le tick `tick + 1`. `StartBattle` hors `DEPLOY` est ignorée, sans événement.
+
+Ordre de `step()`, immuable (les classes sont listées dans [contracts.md C1b](contracts.md#c1b--noyau-interne-fortlisabattledomaincore)) :
+
+Les phases 2 à 8 ne s'exécutent que si `phase == BATTLE` **après** la phase 1 : elles tournent donc dès le tick où `StartBattle` est appliquée.
+
+| # | Phase | En DEPLOY |
+|---|---|---|
+| 0 | `world.events` vidée ; `tick += 1` ; `stateTicks += 1` pour chaque unité | oui |
+| 1 | Commandes du tick, dans l'ordre de soumission. `StartBattle` fait passer en `BATTLE`, fixe `battleStartTick = tick` et émet `BattleStarted`. Au tick 0, `UnitSpawned` est émis pour chaque unité, par id, **avant** les commandes. | oui |
+| 2 | `SpatialSystem` : reconstruit `world.spatial` | non |
+| 3 | `DecisionSystem` (§5) | non |
+| 4 | `AbilitySystem` : recharges `−1` (minimum 0) pour chaque unité vivante, par id, puis impacts (§6) | non |
+| 5 | `ProjectileSystem` (§6.2) | non |
+| 6 | `MovementSystem` (§8) | non |
+| 7 | `DeathSystem` : unités `hp ≤ 0` et non `DEAD` → `DEAD` (par id) ; retraits (§5.5) | non |
+| 8 | `EndSystem` (§9) | non |
+| 9 | Hash (§3.4), puis `TickOutput` | oui |
+
+- **Ordre des événements :** par phase ; dans une phase, selon l'ordre de traitement : l'unité qui agit par id croissant (en phase 5, le projectile par id). Pour une même unité : `StateChanged(→WINDUP)` puis `AttackStarted` ; à l'impact, les événements de l'impact (dans l'ordre des cibles, §6.3) puis `StateChanged(→RECOVER)`. Phase 7 : un seul passage par id ; une unité émet `StateChanged(→DEAD)` puis `Died`, ou bien `Removed`.
+- **Replays :** une commande enregistrée `{tick: t}` est soumise juste avant le `step()` qui produit le tick t.
+
+## 3. Déterminisme
+
+### 3.1 Règle
+Mêmes entrées (graine effective, arène, contenu, scénario, commandes, version) ⇒ même hash à chaque tick, sur toute JVM.
+
+### 3.2 API interdites dans `:battle:domain` (liste canonique)
+
+| Interdit | Remplacer par |
+|---|---|
+| `kotlin.math.*`, `java.lang.Math.*`, `java.lang.StrictMath.*` (en dehors d'`EngineMath`) | `EngineMath` |
+| `kotlin.random.*`, `java.util.Random`, `ThreadLocalRandom`, `Math.random` | `world.rng` |
+| `java.time.*`, `System.currentTimeMillis`, `System.nanoTime` | l'index de tick |
+| `java.io.*`, `java.nio.*`, `kotlin.io.*` (y compris `println`) | — |
+| `java.lang.Thread`, `java.util.concurrent.*`, `kotlinx.coroutines.*` | — (tout parallélisme futur fera l'objet d'un ADR) |
+| `java.util.HashMap`, `java.util.HashSet`, `hashMapOf`, `hashSetOf` | `mutableMapOf`/`mutableSetOf` (ordre d'insertion), ou des listes triées |
+| `net.minestom.*`, `kotlinx.serialization.*`, et tout `fortlisa.*` hors `fortlisa.battle.domain` | — |
+
+**Mise en œuvre** (J0) :
+- `detektMain`, avec résolution de types, branché sur `check` :
+  - `ForbiddenImport` sur les packages du tableau ;
+  - `ForbiddenMethodCall` sur `kotlin.io.println`, `kotlin.io.print`, `java.lang.Math.*`, `java.lang.StrictMath.*` (exclu de `EngineMath.kt`), `java.lang.System.*`, `java.lang.Thread.*`, `java.util.HashMap.<init>`, `java.util.HashSet.<init>`, `kotlin.collections.hashMapOf`, `kotlin.collections.hashSetOf` ;
+- un test Konsist textuel qui interdit l'expression régulière `\b(Math|StrictMath|System|Thread)\.|\bprint(ln)?\(|\b(HashMap|HashSet)(<[^>]*>)?\(` dans les sources du domaine, sauf dans `EngineMath.kt`. Le `\b` évite de signaler `EngineMath.` ;
+- `ForbiddenApiMetaTest` vérifie trois cas : `import kotlin.math.sqrt`, `Math.sqrt(2.0)` sans import, et `HashMap<Int, Int>()`.
+
+### 3.3 `EngineMath` et `Rng`
+- `fortlisa.battle.domain.math.EngineMath` : `PI`, `sqrt`, `sin`, `cos`, `atan2`, `hypot`, `abs`, `min`, `max`, `floor`, `ceil`, `clamp(v, lo, hi)`, `toDegrees`. Tout s'appuie sur `StrictMath`.
+- `fortlisa.battle.domain.random.Rng` : xoshiro256**. L'état initial est formé de 4 sorties successives de SplitMix64 sur la graine. Valeurs de contrôle (tests `RngTest`, `HashTest`) : SplitMix64(0) → première sortie `0xe220a8397b1dcdaf` ; FNV-1a 64 d'une entrée vide → `0xcbf29ce484222325`. J0 fige aussi les 3 premiers `nextLong()` de `Rng(0)`, vérifiés contre l'implémentation de référence en C de xoshiro256** (prng.di.unimi.it).
+  - `nextDouble() = (nextLong() ushr 11) * 2^-53`.
+  - `nextInt(bound) = ((nextLong() ushr 32) * bound ushr 32).toInt()`.
+  - Aucun système de J1 n'est obligé de l'utiliser. Son état fait tout de même partie du hash.
+
+### 3.4 Hash d'état
+FNV-1a 64 bits (offset `0xcbf29ce484222325`, prime `0x100000001b3`), calculé sur les octets **little-endian** de :
+
+```
+tick:Int, phase.ordinal:Int, units.size:Int,
+pour chaque unité (par id) :
+  id:Int, team.ordinal:Int, x, z, y, yaw, vx, vz, hp : Double(*),
+  state.ordinal:Int, stateTicks:Int, targetId:Int(−1), pendingAbility:Int(−1),
+  cooldowns[i]:Int (ordre de def.abilities), knockback.elapsed:Int(−1)
+projectiles.size:Int,
+pour chaque projectile (par id) : id:Int, ownerId:Int, targetId:Int, x, y, z : Double(*), ticksRemaining:Int
+rng : 4 × Long
+```
+
+- (*) Un double est encodé par `toRawBits()`, après normalisation de `−0.0` en `0.0`.
+- **Forme texte :** 16 chiffres hexadécimaux en minuscules, valeur non signée, complétée par des zéros à gauche.
+
+## 4. Création du match (constructeur de `Match`)
+
+- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`.
+  - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe ;
+  - `UnitsStartOnValidPositionsRule` : chaque position doit être valide (§1) ;
+  - `ScenarioUnitsExistRule` : chaque `unit` doit être dans `unitTypes`.
+- **Ids :** à partir de 1 : l'armée rouge, entrée après entrée dans l'ordre du fichier, puis l'armée bleue. Dans une entrée, on suit l'ordre de formation. Les projectiles ont leur propre séquence, qui commence aussi à 1.
+- **Formation** d'une entrée (`at = [atX, atZ]`, `n`, `rows = r`, `spacing = s`) :
+  - les rangs sont perpendiculaires à la direction de marche ; le rang 0 est le premier rang, face à l'ennemi ;
+  - `cols = ceil(n / r)` ; l'unité k (en partant de 0) a `row = k / cols` (division entière) et `col = k % cols` ;
+  - `z = atZ + (col − (cols − 1) / 2.0) · s` ;
+  - `x = atX + f · ((r − 1) / 2.0 − row) · s`, avec `f = +1` pour le rouge et `−1` pour le bleu.
+- **État initial :** `yaw` = 0 (rouge) ou π (bleu) ; `IDLE`, `stateTicks = 0`, `hp = def.hp`, recharges à 0, `intent` en `HOLD`, `targetId`, `pendingAbility`, `knockback`, `killerId` à `null`, `animation = animations.idle`, `animationStartTick = 0`, `y = floorY + 1`, `vx = vz = 0`.
+
+## 5. IA (stream A : `DecisionSystem`, `DeathSystem`)
+
+### 5.1 Qui décide
+Seules les unités vivantes en `IDLE` ou en `APPROACH` décident. Elles le font si `(tick + id) % DECISION_PERIOD == 0` (constante, 5), **ou** si leur cible est nulle ou morte. En `WINDUP`, `RECOVER` et `KNOCKED_BACK`, `targetId` et `pendingAbility` restent figés.
+
+### 5.2 Choix de cible
+- **Candidats :** ennemis vivants. Au J1, la perception couvre toute l'arène.
+- **Règle :** le score le plus bas l'emporte ; à égalité, l'id le plus petit.
+  ```
+  score(e) = edge(self, e) − (e.id == targetId ? HYSTERESIS : 0) − Σ_{tag ∈ e.tags} preferTags[tag]
+  ```
+  `HYSTERESIS` vaut 2.0.
+
+### 5.3 Choix de capacité (après la cible)
+- Pour chaque capacité dont la recharge est à 0 : `utility = base + perExtraTarget × N`. N est le nombre d'ennemis, autres que la cible, que l'impact toucherait s'il avait lieu maintenant. N vaut 0 pour les kinds sans zone.
+- La plus haute utilité l'emporte ; à égalité, la première dans `def.abilities`. Si toutes sont en recharge, on prend celle dont la recharge restante est la plus courte (à égalité, la première).
+- Sans cible : `pendingAbility = null`, et aucune capacité n'est choisie. Pour un kind à zone, N est plafonné à `maxTargets − 1`.
+- Si `world.debug` existe, on enregistre une `DecisionTrace`.
+
+### 5.4 Déroulé de la phase 3 pour une unité vivante (par id)
+1. **Transition temporelle :** `RECOVER` avec `stateTicks == recoverTicks`, ou `KNOCKED_BACK` avec `knockback.elapsed == totalTicks`. Si l'une a lieu, on s'arrête là pour ce tick.
+2. **Décision**, si §5.1 l'autorise. Si elle provoque `IDLE↔APPROACH`, on s'arrête là.
+3. **Engagement :** en `APPROACH`, si la cible est vivante, que `edge ≤ range(pendingAbility)` et que sa recharge est à 0, on passe en `WINDUP`.
+4. On met à jour l'intent selon l'état final (§5.5). Cette étape s'exécute **toujours**, même après un arrêt anticipé aux étapes 1 ou 2.
+
+Il y a donc **au plus une transition par unité et par tick** en phase 3.
+
+### 5.5 Transitions
+
+| De | Condition | Vers | Effets |
+|---|---|---|---|
+| `IDLE` | décision avec cible | `APPROACH` | — |
+| `APPROACH` | décision sans cible | `IDLE` | `targetId = null`, `pendingAbility = null` |
+| `APPROACH` | engagement (§5.4 étape 3) | `WINDUP` | `cooldowns[i] = cooldownTicks` ; `yaw` vers la cible ; `AttackStarted` |
+| `WINDUP` | `stateTicks == windupTicks` (phase 4) | `RECOVER` | d'abord l'impact (§6), si l'attaquant est vivant ; ensuite `enterState(RECOVER)`, même si l'attaquant est mort |
+| `RECOVER` | `stateTicks == recoverTicks` | `APPROACH` si la cible est vivante, sinon `IDLE` | — |
+| tout état vivant | touché par un knockback (phase 4) | `KNOCKED_BACK` (aussi depuis `KNOCKED_BACK` : il redémarre) | windup annulé, sans impact ni remboursement de recharge |
+| `KNOCKED_BACK` | `elapsed == totalTicks` | `APPROACH` si la cible est vivante, sinon `IDLE` | `knockback = null` |
+| non `DEAD` avec `hp ≤ 0` | phase 7 | `DEAD` | `Died(id, killerId)` ; `knockback = null` ; `y = floorY + 1` |
+| `DEAD` | `stateTicks == deathTicks` (phase 7) | retirée de `units` | `Removed` |
+
+**Intent selon l'état :**
+
+| État | Intent |
+|---|---|
+| `APPROACH` | `APPROACH` vers la position **courante** de la cible, avec `targetRadius = cible.radius` et `stopDistance = preferredRange ?: (range × STOP_FACTOR)` (constante, 0.9) de `pendingAbility` |
+| `IDLE` | `SEPARATE_ONLY` |
+| `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `DEAD` | `HOLD` |
+
+Au J1, une unité à distance ne recule jamais : pas de *kiting*.
+
+### 5.6 Animations (posées par `World.enterState`)
+
+| État | Clip | `animationStartTick` |
+|---|---|---|
+| `IDLE`, `KNOCKED_BACK` | `animations.idle` | tick de l'entrée |
+| `APPROACH` | `animations.move` | tick de l'entrée |
+| `WINDUP` | `abilities[pendingAbility].animation` | tick de l'entrée |
+| `RECOVER` | inchangé (le clip d'attaque continue) | inchangé |
+| `DEAD` | `animations.death` | tick de l'entrée |
+
+## 6. Kinds de capacité (stream A, `fortlisa.battle.domain.combat.kinds`)
+
+Une classe par kind : `MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`. En phase 4, les unités sont traitées par id.
+
+Ces règles valent pour tous les kinds :
+- l'impact a lieu en phase 4, quand `stateTicks == windupTicks` ;
+- si l'attaquant n'est plus vivant, il n'y a pas d'impact ;
+- un projectile déjà lancé continue même si son tireur meurt.
+
+### 6.1 `melee_strike`
+Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.5), on applique les dégâts (§7). Sinon, l'attaque manque, sans événement.
+
+### 6.2 `ranged_shot`
+- **À l'impact**, si la cible est vivante : projectile créé en `(x, y + SHOT_HEIGHT, z)` (constante, 1.2), avec `ticksRemaining = max(1, ceil(edge / projectileSpeed × 20))`, et émission de `ProjectileLaunched`.
+- **En phase 5**, pour chaque projectile par id :
+  - si la cible n'est plus vivante : on le retire et on émet `ProjectileExpired` ;
+  - sinon, il avance de la fraction `1 / ticksRemaining` vers `(cible.x, cible.y + HIT_HEIGHT, cible.z)` (constante, 1.0), puis `ticksRemaining −= 1` ;
+  - à 0 : on applique les dégâts, avec `sourceId = ownerId`, puis on le retire.
+
+### 6.3 `cleave_knockback`
+- **Direction de frappe :** vers la cible principale si elle est vivante, sinon selon le `yaw`.
+- **Cibles :** ennemis vivants tels que `edge ≤ range` et dont l'angle avec la direction de frappe est ≤ `arcDegrees / 2`. L'angle vaut `abs(atan2(cross, dot))` entre la direction de frappe et `cible − attaquant` ; si les centres sont confondus, la cible est dans l'arc. On les trie par `edge`, puis par id, et on garde les `maxTargets` premiers. Pas de tir ami.
+- **Pour chaque cible, dans cet ordre :**
+  - dégâts (§7) ;
+  - si elle reste vivante : `knockback = KnockbackMotion(dir, perTick = distance / ticks, height, ticks, elapsed = 0)`, avec `dir = normalize(cible − attaquant)`, ou la direction de frappe si les centres sont confondus ; puis émission de `KnockedBack` et `enterState(KNOCKED_BACK)`. Sinon, rien de plus.
+
+## 7. Dégâts
+
+- `dmg = base × (1 − (armor[type] ?: 0)) × Π_{tag ∈ cible.tags} (bonus[tag] ?: 1)`. Les tags sont parcourus dans l'ordre de déclaration de `UnitTag`, ici et pour la somme du §5.2. PV en `Double`, sans arrondi.
+- On applique `hp −= dmg`, puis on émet `Damaged(sourceId, targetId, dmg, type, hpAfter)`.
+- Si `hp` passe de > 0 à ≤ 0 : `killerId = sourceId`.
+- Une cible déjà morte (`hp ≤ 0`) ne reçoit plus de dégâts.
+
+## 8. Déplacements (stream B : `SpatialSystem`, `MovementSystem`, `fortlisa.battle.domain.nav`)
+
+Convention : `normalize((0, 0)) = (0, 0)`. Constantes : `SEP_MARGIN = 0.3`, `SEP_WEIGHT = 0.5`, `ARRIVE_ZONE = 1.0`, `COLLISION_ITERATIONS = 2`.
+
+Au début de la phase 6, on photographie les positions de toutes les unités. Les étapes 1 à 3 lisent cette photo ; l'étape 4 intègre ensuite les unités l'une après l'autre.
+
+**Pour chaque unité vivante, par id :**
+0. **Si `knockback != null`** : on saute les étapes 1 à 4, on pose `vx = vz = 0` sans toucher au `yaw`, et on applique seulement l'étape 5.
+1. **Vitesse désirée :**
+   - `HOLD` : 0, sans séparation ;
+   - `SEPARATE_ONLY` : 0, plus la séparation ;
+   - `APPROACH` : `d = dist − r − targetRadius` ; `v = (speed/20) × clamp((d − stopDistance) / ARRIVE_ZONE, 0, 1)` ; vitesse = `normalize(cible − centre) × v`, plus la séparation.
+2. **Séparation :** en sommant les alliés par id croissant, pour chaque allié vivant tel que `dist < r + rA + SEP_MARGIN`, on ajoute `normalize(p − pA) × (1 − dist / (r + rA + SEP_MARGIN))`. Si les centres sont confondus : `(+1, 0)` pour l'id le plus grand, `(−1, 0)` pour l'autre. La somme est multipliée par `SEP_WEIGHT × speed/20`.
+3. **Plafond :** `|vel| ≤ speed/20`. On stocke `vx`, `vz`. Si `|vel| > YAW_EPSILON` (constante, 1e-6) : `yaw = atan2(vz, vx)`. Si `world.debug` existe, on enregistre une `SteeringTrace` (`desired` = vitesse de l'étape 1 avant séparation et plafond ; `separation` = somme pondérée de l'étape 2).
+4. **Intégration :** on tente `p + vel`. Si la position n'est pas valide, on essaie `(x + vx, z)`, puis `(x, z + vz)`, puis on reste sur place.
+5. **Knockback actif :** on tente `p + dir × perTick` (même repli), puis `elapsed += 1`, et `y = floorY + 1 + 4·height·t·(1 − t)` avec `t = elapsed / totalTicks`.
+
+**Collisions,** `COLLISION_ITERATIONS` fois :
+- on photographie les positions ;
+- sur cette photo, on trouve les paires (i < j, par id) d'unités vivantes qui se chevauchent (`dist < ri + rj`) ;
+- pour chaque paire, dans l'ordre lexicographique (i, j), avec `o = ri + rj − dist`, `mi = ri²`, `mj = rj²`, on accumule `−o·mj/(mi+mj)` pour i et `+o·mi/(mi+mj)` pour j, le long de l'axe i→j. Si les centres sont confondus, l'axe est +X ;
+- on applique ensuite la somme accumulée de chaque unité, par id, avec le repli de l'étape 4.
+- Le résultat doit être identique, bit pour bit (`toRawBits`), à un parcours exhaustif des paires dans cet ordre. B peut construire son propre index en phase 6, tant que l'ordre d'accumulation est respecté.
+
+**Grille** (`NavGrid`, J1) : la couronne `i ∈ {0, sizeX−1}` ou `j ∈ {0, sizeZ−1}` est non praticable, le reste praticable. `NavCell(walkable, floorY: Double, cost: Int = 10, clearance: Double)`, où `clearance` est la distance du centre de la case au carré non praticable le plus proche (c'est une aide au calcul, la règle reste celle du §1). Relief, table des blocs et A* arrivent **à partir de J3**.
+
+## 9. Fin de partie (`EndSystem`, phase 8, écrit par J0)
+
+- Une équipe sans unité vivante : `winner` = l'autre équipe (`null` si les deux sont vides), `reason = ELIMINATION`.
+- Sinon, si `tick − battleStartTick == maxTicks − 1` : `winner = null`, `reason = TIMEOUT`. Les ticks passés en DEPLOY ne comptent pas.
+- Dans les deux cas : `world.phase = ENDED`, `MatchEnded`, `world.result = MatchResult(winner, tick, reason)`. `Match.result` relaie `world.result`.
+
+## 10. Performance
+
+Les seuils sont fixés dans l'[ADR 0013](decisions/0013-cible-100v100.md).

@@ -1,0 +1,330 @@
+# Contrats (normatif)
+
+Source de vérité des types partagés entre modules. J0 les transcrit en Kotlin avec une **sémantique identique** (J0 peut ajouter des valeurs initiales, des `private set` ou reformater, mais ne change aucun nom, type ni comportement), corps compris quand ils sont donnés, et laisse des `TODO("stream X")` ailleurs. Ensuite, toute modification passe par une PR `contract: …` qui met à jour ce fichier et le code dans le même commit.
+
+**Fichiers contrats :**
+- `battle/domain/src/main/kotlin/fortlisa/battle/domain/{api,def,core}/**` (C1, C1b, C2)
+- `battle/domain/src/main/kotlin/fortlisa/battle/domain/nav/NavGrid.kt` : **signatures** seulement (C1b). J0 implémente `flat`, `cell` et `isValid` ; B en est ensuite propriétaire (optimisation, relief à J3)
+- `battle/application/src/main/kotlin/fortlisa/battle/application/{reader,port,replay,session,usecase}/**` (C5 : signatures seulement, les corps appartiennent à D)
+- `apps/server/src/main/kotlin/fortlisa/apps/server/render/UnitRenderer.kt` (C4)
+- `battle/infra-trace/src/main/resources/trace-v1.schema.json` (C3)
+
+Le stream E (visualiseur) n'a besoin que de C3.
+
+---
+
+## C1 — API publique du moteur (`fortlisa.battle.domain.api`)
+
+```kotlin
+package fortlisa.battle.domain.api
+
+enum class Team { RED, BLUE }                       // JSON/YAML : "red", "blue"
+enum class MatchPhase { DEPLOY, BATTLE, ENDED }     // "deploy", "battle", "ended"
+enum class UnitStateKind { IDLE, APPROACH, WINDUP, RECOVER, KNOCKED_BACK, DEAD }   // "idle" … "knocked_back", "dead"
+enum class DamageType { HACK, PIERCE, CRUSH }       // "hack", "pierce", "crush"
+enum class UnitTag { INFANTRY, RANGED, LARGE }      // "infantry", "ranged", "large" — ensemble fermé
+enum class EndReason { ELIMINATION, TIMEOUT }       // "elimination", "timeout"
+// Égalité = winner null, écrit `null` en JSON ; le mot "draw" n'apparaît que dans la ligne RESULT du CLI.
+
+sealed interface Command { val playerId: Int }
+data class StartBattle(override val playerId: Int) : Command      // ignorée hors DEPLOY
+
+/** Lecture seule d'une partie : ce que voient la couche application et les apps. */
+interface MatchView {
+    val tick: Int                 // -1 avant le premier step()
+    val phase: MatchPhase
+    val battleStartTick: Int?     // tick où StartBattle a été appliquée
+    val stateHash: Long           // 0 avant le premier step()
+    val result: MatchResult?      // = world.result après le dernier step()
+}
+
+/** Agrégat racine. Le constructeur valide la définition (engine.md §4) et lève InvalidMatchDefinition. */
+class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : MatchView {
+    fun submit(command: Command)  // appliquée au step suivant, dans l'ordre de soumission
+    fun step(): TickOutput        // IllegalStateException si phase == ENDED
+}
+
+class InvalidMatchDefinition(val rule: String, message: String) : RuntimeException(message)   // rule = nom de la classe de règle
+
+data class MatchResult(val winner: Team?, val endTick: Int, val reason: EndReason)
+
+data class TickOutput(
+    val tick: Int,
+    val phase: MatchPhase,
+    val units: List<UnitView>,             // triée par id ; inclut les DEAD jusqu'à leur retrait
+    val projectiles: List<ProjectileView>, // triée par id
+    val events: List<BattleEvent>,         // ordre d'émission (engine.md §2)
+    val stateHash: Long,
+    val debug: DebugInfo?,                 // non nul ssi Match(debug = true)
+)   // TickOutput et ses listes sont des objets neufs à chaque tick : le consommateur peut les conserver
+
+data class UnitView(
+    val id: Int, val team: Team, val type: String,
+    val x: Double, val y: Double, val z: Double, val yaw: Double,
+    val state: UnitStateKind, val hp: Double, val maxHp: Double,
+    val targetId: Int?, val animation: String, val animationStartTick: Int,
+)
+data class ProjectileView(val id: Int, val ownerId: Int, val targetId: Int,
+                          val x: Double, val y: Double, val z: Double)
+
+/** Événements de domaine. Noms JSON = noms des classes. */
+sealed interface BattleEvent
+data object BattleStarted : BattleEvent
+data class UnitSpawned(val unitId: Int) : BattleEvent
+data class StateChanged(val unitId: Int, val from: UnitStateKind, val to: UnitStateKind) : BattleEvent
+data class AttackStarted(val unitId: Int, val targetId: Int, val abilityId: String) : BattleEvent
+data class ProjectileLaunched(val projectileId: Int, val ownerId: Int, val targetId: Int) : BattleEvent
+data class ProjectileExpired(val projectileId: Int) : BattleEvent
+data class Damaged(val sourceId: Int, val targetId: Int, val amount: Double,
+                   val type: DamageType, val hpAfter: Double) : BattleEvent
+data class KnockedBack(val unitId: Int, val sourceId: Int, val dirX: Double, val dirZ: Double,
+                       val distance: Double, val ticks: Int) : BattleEvent
+data class Died(val unitId: Int, val killerId: Int?) : BattleEvent
+data class Removed(val unitId: Int) : BattleEvent
+data class MatchEnded(val winner: Team?, val reason: EndReason) : BattleEvent
+
+data class DebugInfo(val decisions: List<DecisionTrace>, val steering: List<SteeringTrace>)
+data class DecisionTrace(val unitId: Int, val chosenTargetId: Int?, val topCandidates: List<ScoredId>,  // ≤ 3, score croissant puis id
+                         val chosenAbilityId: String?, val abilityUtilities: List<ScoredAbility>)   // capacités prêtes seulement, ordre de def.abilities
+data class ScoredId(val id: Int, val score: Double)
+data class ScoredAbility(val abilityId: String, val utility: Double)
+data class SteeringTrace(val unitId: Int, val desiredX: Double, val desiredZ: Double,
+                         val separationX: Double, val separationZ: Double)   // blocs/tick
+```
+
+## C2 — Définitions (`fortlisa.battle.domain.def`)
+
+Les `Map` ne servent qu'à la recherche. Pour itérer, on passe par des listes triées.
+
+```kotlin
+package fortlisa.battle.domain.def
+
+data class MatchDefinition(val arena: ArenaDef, val unitTypes: List<UnitDef>,   // triée par id
+                           val scenario: ScenarioDef)
+data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: Int,
+                    val floorBlock: String, val borderBlock: String, val borderHeight: Int,
+                    val deployZones: Map<Team, CellRect>)
+data class CellRect(val minX: Int, val maxX: Int, val minZ: Int, val maxZ: Int)   // bornes incluses
+data class UnitDef(
+    val id: String, val model: String, val tags: Set<UnitTag>, val cost: Int,
+    val hp: Double, val radius: Double, val speed: Double,         // speed en blocs/s
+    val armor: Map<DamageType, Double>, val preferredRange: Double?,
+    val targeting: TargetingDef, val abilities: List<AbilityDef>,  // ordre significatif
+    val animations: AnimationSet, val deathTicks: Int,
+)
+data class TargetingDef(val preferTags: Map<UnitTag, Double>)
+data class AnimationSet(val idle: String, val move: String, val death: String)
+data class AbilityDef(
+    val id: String, val kind: String, val range: Double,
+    val windupTicks: Int, val recoverTicks: Int, val cooldownTicks: Int,
+    val damage: DamageDef, val bonus: Map<UnitTag, Double>, val animation: String,
+    val utility: UtilityDef, val params: KindParams,
+)
+data class DamageDef(val type: DamageType, val base: Double)
+data class UtilityDef(val base: Double, val perExtraTarget: Double)
+sealed interface KindParams
+data object MeleeParams : KindParams
+data class RangedParams(val projectileSpeed: Double) : KindParams
+data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
+data class KnockbackDef(val distance: Double, val height: Double, val ticks: Int)
+data class ScenarioDef(val id: String, val arenaId: String, val seed: Long, val maxTicks: Int,
+                       val armies: Map<Team, List<ArmyEntry>>)
+data class ArmyEntry(val unit: String, val atX: Double, val atZ: Double,
+                     val count: Int, val rows: Int, val spacing: Double)
+```
+
+## C1b — Noyau interne (`fortlisa.battle.domain.core`)
+
+C'est la frontière entre les streams A et B, écrite par J0.
+
+```kotlin
+package fortlisa.battle.domain.core
+
+class UnitState(val id: Int, val team: Team, val def: UnitDef) {
+    // initialisées à la création du match (engine.md §4)
+    var x: Double; var z: Double; var y: Double; var yaw: Double
+    var vx: Double; var vz: Double
+    var hp: Double
+    var state: UnitStateKind; var stateTicks: Int
+    var targetId: Int?; var pendingAbility: Int?          // index dans def.abilities
+    val cooldowns: IntArray
+    var knockback: KnockbackMotion?
+    val intent: MovementIntent                            // modifié sur place (pas d'allocation par tick)
+    var animation: String; var animationStartTick: Int
+    var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
+    val alive: Boolean get() = hp > 0.0
+}
+data class KnockbackMotion(val dirX: Double, val dirZ: Double, val perTick: Double,
+                           val height: Double, val totalTicks: Int, var elapsed: Int)
+/** Produit par A (phase 3), consommé par B (phase 6). Un par unité, modifié sur place. */
+class MovementIntent(var mode: Mode = Mode.HOLD, var targetX: Double = 0.0, var targetZ: Double = 0.0,
+                     var targetRadius: Double = 0.0, var stopDistance: Double = 0.0) {
+    enum class Mode { HOLD, SEPARATE_ONLY, APPROACH }
+    fun hold() { mode = Mode.HOLD }
+    fun separateOnly() { mode = Mode.SEPARATE_ONLY }
+    fun approach(x: Double, z: Double, radius: Double, stop: Double) {
+        mode = Mode.APPROACH; targetX = x; targetZ = z; targetRadius = radius; stopDistance = stop }
+}
+class Projectile(val id: Int, val ownerId: Int, val ownerTeam: Team, val ownerDef: UnitDef,   // survit au retrait du tireur
+                 val targetId: Int, val abilityIndex: Int,
+                 var x: Double, var y: Double, var z: Double, var ticksRemaining: Int)
+
+interface SpatialQuery {
+    /** Unités vivantes dont le centre est à < radius de (x, z), triées par id. L'appelant ajoute sa marge
+     *  (rayons des cibles, au plus 3.0) pour ne rien manquer d'une portée bord à bord testée avec ≤.
+     *  Renvoie un tampon réutilisé à l'appel suivant : l'appelant ne le conserve pas. */
+    fun near(x: Double, z: Double, radius: Double): List<UnitState>
+}
+interface DebugCollector {
+    fun decision(trace: DecisionTrace)
+    fun steering(trace: SteeringTrace)
+}
+
+class World(
+    val definition: MatchDefinition,
+    val units: MutableList<UnitState>,          // triée par id
+    val projectiles: MutableList<Projectile>,   // triée par id
+    val nav: NavGrid,                           // fortlisa.battle.domain.nav (signatures ci-dessous, corps : B)
+    var spatial: SpatialQuery,
+    val rng: Rng,                               // fortlisa.battle.domain.random
+    val events: MutableList<BattleEvent>,       // vidée en phase 0
+    val debug: DebugCollector?,                 // non nul ssi debug
+    var tick: Int, var phase: MatchPhase, var battleStartTick: Int?,
+    var result: MatchResult?,                   // posé par EndSystem (engine.md §9)
+) {
+    fun unit(id: Int): UnitState?
+    fun nextProjectileId(): Int
+    /** Seule façon de changer d'état : stateTicks = 0, animation (engine.md §5.6), StateChanged. Autorise from == to. */
+    fun enterState(u: UnitState, to: UnitStateKind)
+}
+
+fun interface TickSystem { fun run(world: World) }
+
+/** Utilisée par Match, et par les tests qui veulent une grille non plate. Applique engine.md §4 (validation comprise). */
+object WorldFactory {
+    fun create(definition: MatchDefinition, seed: Long, debug: Boolean,
+               nav: NavGrid = NavGrid.flat(definition.arena)): World
+}
+```
+
+```kotlin
+package fortlisa.battle.domain.nav      // signatures : J0 ; corps : B
+
+data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int, val clearance: Double)
+class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // index = j * sizeX + i
+    fun cell(i: Int, j: Int): NavCell
+    fun isValid(x: Double, z: Double, radius: Double): Boolean           // engine.md §1, « Position valide »
+    companion object { fun flat(arena: ArenaDef): NavGrid }              // engine.md §8, « Grille »
+}
+```
+
+**Systèmes**, créés par J0 sous forme de stubs (corps vide, sauf `EndSystem` qu'il implémente, pour que toute partie puisse finir), puis remplis par leur stream sans toucher `api` ni `core`. `Match` les instancie et les appelle dans cet ordre, et cet ordre est figé :
+
+| Phase | Classe | Stream |
+|---|---|---|
+| 2 | `fortlisa.battle.domain.spatial.SpatialSystem` | B |
+| 3 | `fortlisa.battle.domain.combat.DecisionSystem` | A |
+| 4 | `fortlisa.battle.domain.combat.AbilitySystem` | A |
+| 5 | `fortlisa.battle.domain.combat.ProjectileSystem` | A |
+| 6 | `fortlisa.battle.domain.movement.MovementSystem` | B |
+| 7 | `fortlisa.battle.domain.combat.DeathSystem` | A |
+| 8 | `fortlisa.battle.domain.combat.EndSystem` | **J0** (implémenté entièrement, engine.md §9) |
+
+Les constantes de réglage vivent dans `fortlisa.battle.domain.tuning.Tuning`. Ce n'est pas un contrat : J0 le pré-remplit avec chaque constante d'[engine.md](engine.md).
+
+## C3 — Trace
+
+Schéma JSON `trace-v1.schema.json`, transcrit par J0 depuis [data-formats.md §Trace](data-formats.md#trace).
+
+## C4 — Rendu (`fortlisa.apps.server.render`)
+
+```kotlin
+interface UnitRenderer {
+    fun spawn(unit: UnitView, def: UnitDef)
+    fun update(unit: UnitView)
+    fun onEvent(event: BattleEvent)
+    fun despawn(unitId: Int)
+    fun clear()
+}
+```
+
+`RenderDriver` est la seule classe qui appelle un renderer. Pour chaque `TickOutput`, elle fait dans l'ordre :
+1. `spawn` des nouvelles unités ;
+2. `onEvent` pour chaque événement, dans l'ordre ;
+3. `update` de chaque unité, par id ;
+4. `despawn` des ids qui ont disparu de la sortie.
+
+`RenderDriver.reset()` vide l'ensemble des ids affichés, puis appelle `clear()`. Le clip `hit` est joué par le renderer quand il reçoit `Damaged`.
+
+## C5 — Couche application (`fortlisa.battle.application`)
+
+```kotlin
+package fortlisa.battle.application.reader
+interface ContentCatalog {                                   // implémenté par battle:infra-content
+    fun scenarioIds(): List<String>                          // triée
+    fun resolve(scenarioId: String): ResolvedScenario        // lève ContentException
+}
+data class ResolvedScenario(val definition: MatchDefinition, val fingerprints: Fingerprints)
+data class Fingerprints(val arenaSha256: String, val scenarioSha256: String, val contentSha256: String)
+class ContentException(val file: String, val key: String?, message: String) : RuntimeException(message)
+interface ReplayReader { fun read(location: String): Replay }                  // battle:infra-trace
+
+package fortlisa.battle.application.port
+interface ReplayWriter { fun write(location: String, replay: Replay) }        // battle:infra-trace
+interface TraceSink {                                                          // battle:infra-trace
+    fun header(header: TraceHeader)
+    fun tick(output: TickOutput)
+    fun end(result: MatchResult, stats: Map<Team, TeamStats>)
+    fun close()
+}
+data class TraceHeader(val engineVersion: String, val seed: Long, val scenarioId: String,
+                       val scenarioSha256: String, val definition: MatchDefinition, val firstTick: Int)
+data class TeamStats(val survivors: Int,        // unités vivantes à la fin
+                     val damageDealt: Double,   // somme des Damaged.amount infligés par l'équipe (surplus compris)
+                     val kills: Int)            // Died dont le killerId appartient à l'équipe
+
+package fortlisa.battle.application.replay
+data class Replay(val format: Int, val engineVersion: String, val seed: Long,
+                  val arenaId: String, val fingerprints: Fingerprints, val scenarioId: String,
+                  val commands: List<RecordedCommand>, val expected: Expected?)
+data class RecordedCommand(val tick: Int, val playerId: Int, val type: String)  // J1 : "StartBattle"
+data class Expected(val endTick: Int, val winner: Team?, val reason: EndReason,
+                    val finalHash: Long, val hashes: Map<Int, Long>)            // ticks 0, 100, 200…
+
+package fortlisa.battle.application.session
+/** Seule façon, hors tests du domaine, de faire tourner un Match : utilisée par le CLI et le serveur. */
+class MatchSession(scenario: ResolvedScenario, seed: Long, engineVersion: String,
+                   debug: Boolean = false, trace: TraceSink? = null) {
+    val match: MatchView                     // jamais l'agrégat lui-même
+    fun startTrace(sink: TraceSink)          // en cours de partie : header.firstTick = tick + 1 ; appelle d'abord stopTrace() ; sans effet après ENDED
+    fun stopTrace()                          // close() du sink actif, sans ligne `end` ; sans effet s'il n'y en a pas
+    fun submit(command: Command)             // enregistrée avec le tick d'application (tick + 1)
+    /** match.step() ; sink.tick(output) ; mémorise le hash des ticks multiples de 100 ;
+     *  si la phase devient ENDED : sink.end(result, stats) puis sink.close().
+     *  Les TeamStats sont accumulées depuis les événements, avec une table id → équipe (les unités retirées comptent). */
+    fun step(): TickOutput
+    fun toReplay(): Replay                   // expected rempli si phase == ENDED
+}
+
+package fortlisa.battle.application.usecase
+/** Soumet StartBattle(0) avant le premier step() (enregistrée au tick 0), puis joue jusqu'à ENDED. */
+class RunBattle(catalog: ContentCatalog, engineVersion: String) {
+    operator fun invoke(scenarioId: String, seedOverride: Long?, trace: TraceSink?, debug: Boolean): BattleReport
+}
+class ReplayBattle(catalog: ContentCatalog, engineVersion: String) {
+    operator fun invoke(replay: Replay, trace: TraceSink?, debug: Boolean): BattleReport
+}
+/** `expected == null` ⇒ IllegalArgumentException. Empreintes d'abord, dans l'ordre arena, scenario, content (la première différente est rapportée).
+ *  Puis rejoue jusqu'à ENDED : le premier tick de `expected.hashes` non atteint ou différent ⇒ Diverged(tick, expected, actual = 0 si non atteint) ;
+ *  sinon, si endTick ou finalHash diffère ⇒ Diverged(expected.endTick, expected.finalHash, hash obtenu à ce tick, ou 0 s'il n'a pas été atteint). */
+class VerifyReplay(catalog: ContentCatalog, engineVersion: String) {
+    operator fun invoke(replay: Replay): Verdict
+}
+data class BattleReport(val result: MatchResult, val finalHash: Long, val replay: Replay)
+sealed interface Verdict {
+    data object Ok : Verdict
+    data class FingerprintMismatch(val which: String) : Verdict   // "arena" | "scenario" | "content"
+    data class Diverged(val tick: Int, val expected: Long, val actual: Long) : Verdict
+    data class EngineVersionDiffers(val expected: String, val actual: String, val then: Verdict) : Verdict  // avertissement
+}
+```

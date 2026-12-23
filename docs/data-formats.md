@@ -1,0 +1,306 @@
+# Formats de données (normatif)
+
+```
+data/
+  units/       footman.yaml  archer.yaml  pikeman.yaml  troll.yaml
+  arenas/      flat-small.yaml  flat-large.yaml
+  scenarios/   mirror-10v10.yaml  pikemen-vs-troll.yaml  archers-vs-troll.yaml
+               mixed-20v20.yaml  stress-100v100.yaml
+  goldens/     <scenario-id>.replay.json    (un par scénario)
+assets/
+  models/      <model>.bbmodel
+```
+
+## Règles communes
+
+- Le YAML est chargé par `:battle:infra-content` (`fortlisa.battle.infra.content`, kotlinx.serialization + kaml) en **mode strict**. Les cas suivants sont des erreurs de chargement, avec le fichier et la clé en cause :
+  - une clé inconnue ;
+  - une clé requise absente ;
+  - un type incorrect ;
+  - une valeur hors bornes ;
+  - une référence cassée (unité, arène) ;
+  - un tag ou un type de dégâts hors de l'ensemble fermé.
+- Les fichiers sont en UTF-8, avec des fins de ligne LF imposées par `.gitattributes`.
+- Le nom du fichier doit être égal à `id` + `.yaml`.
+- **Racine des données :** l'option `--data <dir>` du CLI, et la propriété `fortlisa.data` du serveur. Par défaut, `data` relatif au répertoire courant. `./gradlew :apps:cli:run`, `:apps:server:run` et la tâche `test` de `:apps:cli` et de `:battle:infra-content` s'exécutent avec `workingDir = rootDir`.
+- Une `InvalidMatchDefinition` levée par le constructeur de `Match` est convertie par le chargeur en `ContentException`, avec le fichier du scénario.
+- Le texte des énumérations est en minuscules : `red`, `pierce`, `large`… (voir [contracts.md](contracts.md)).
+
+## Unité (`data/units/<id>.yaml`)
+
+| Clé | Type | Unité | Requis / défaut | Bornes |
+|---|---|---|---|---|
+| `id` | string | — | requis | `[a-z_]+` |
+| `model` | string | — | requis | modèle dans `assets/models/` (voir *Validation des modèles*) |
+| `tags` | liste de tags | — | `[]` | `infantry`, `ranged`, `large` |
+| `cost` | int | points | requis | ≥ 1 |
+| `hp` | double | PV | requis | > 0 |
+| `radius` | double | blocs | requis | ]0, 3] |
+| `speed` | double | blocs/s | requis | ]0, 20] |
+| `armor` | map type → double | fraction | chaque type absent vaut 0 | [0, 1[ |
+| `preferredRange` | double | blocs, bord à bord | `null` | > 0 et < le plus petit `range` des capacités |
+| `targeting.preferTags` | map tag → double | blocs | `{}` | ≥ 0 |
+| `deathTicks` | int | ticks | `30` | ≥ 1 |
+| `animations.idle` / `.move` / `.death` | string | clip | requis | — |
+| `abilities` | liste | — | requis, au moins 1 | — |
+
+**Capacité** (élément de `abilities`) :
+
+| Clé | Type | Requis / défaut | Kinds concernés |
+|---|---|---|---|
+| `id` | string | requis, unique dans l'unité | tous |
+| `kind` | `melee_strike` \| `ranged_shot` \| `cleave_knockback` | requis | — |
+| `range` | double, en blocs bord à bord | requis, > 0 | tous |
+| `windupTicks`, `recoverTicks` | int | requis, ≥ 1 | tous |
+| `cooldownTicks` | int | requis, ≥ `windupTicks` | tous |
+| `damage.type`, `damage.base` | type, double > 0 | requis | tous |
+| `bonus` | map tag → double ≥ 0 | `{}` (chaque tag absent vaut ×1) | tous |
+| `animation` | string (clip) | requis | tous |
+| `utility.base`, `utility.perExtraTarget` | double, sans borne | `1.0`, `0.0` | tous |
+| `projectile.speed` | double, en blocs/s, > 0 | requis pour `ranged_shot`, interdit sinon | `ranged_shot` |
+| `arc`, `maxTargets` | double (degrés, ]0, 360]), int ≥ 1 | requis pour `cleave_knockback`, interdit sinon | `cleave_knockback` |
+| `knockback.distance`, `.height`, `.ticks` | double > 0, double ≥ 0, int ≥ 1 | requis pour `cleave_knockback`, interdit sinon | `cleave_knockback` |
+
+### Les 4 unités du jalon 1
+
+Ce sont des valeurs de départ. Seul le stream C modifie `data/units/**`. Un autre stream qui a besoin d'un réglage pour qu'un test de contre passe le demande dans sa PR.
+
+```yaml
+# data/units/footman.yaml
+id: footman
+model: footman
+tags: [infantry]
+cost: 10
+hp: 120
+radius: 0.4
+speed: 4.0
+armor: { hack: 0.2, pierce: 0.2, crush: 0.1 }
+animations: { idle: idle, move: walk, death: death }
+abilities:
+  - { id: sword_slash, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,
+      cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: slash }
+```
+
+```yaml
+# data/units/archer.yaml
+id: archer
+model: archer
+tags: [infantry, ranged]
+cost: 12
+hp: 70
+radius: 0.35
+speed: 4.2
+armor: { pierce: 0.1 }
+preferredRange: 9.0
+animations: { idle: idle, move: walk, death: death }
+abilities:
+  - { id: bow_shot, kind: ranged_shot, range: 10.0, windupTicks: 12, recoverTicks: 8,
+      cooldownTicks: 30, damage: { type: pierce, base: 14 }, animation: shoot,
+      projectile: { speed: 20.0 } }
+```
+
+```yaml
+# data/units/pikeman.yaml
+id: pikeman
+model: pikeman
+tags: [infantry]
+cost: 12
+hp: 110
+radius: 0.4
+speed: 3.6
+armor: { hack: 0.1, pierce: 0.3, crush: 0.1 }
+targeting: { preferTags: { large: 4.0 } }
+animations: { idle: idle, move: walk, death: death }
+abilities:
+  - { id: pike_thrust, kind: melee_strike, range: 1.6, windupTicks: 8, recoverTicks: 6,
+      cooldownTicks: 24, damage: { type: pierce, base: 14 }, bonus: { large: 5.0 },
+      animation: thrust }
+```
+
+```yaml
+# data/units/troll.yaml
+id: troll
+model: troll
+tags: [large]
+cost: 60
+hp: 600
+radius: 1.2
+speed: 2.2
+armor: { hack: 0.3, pierce: 0.7, crush: 0.1 }
+deathTicks: 40
+animations: { idle: idle, move: walk, death: death }
+abilities:
+  - { id: troll_smash, kind: cleave_knockback, range: 1.5, windupTicks: 14, recoverTicks: 10,
+      cooldownTicks: 50, damage: { type: crush, base: 30 }, animation: smash,
+      arc: 120, maxTargets: 5, knockback: { distance: 3.0, height: 1.5, ticks: 8 },
+      utility: { base: 1.0, perExtraTarget: 0.5 } }
+```
+
+### Validation des modèles
+
+Elle est faite par `fortlisa.battle.infra.content.ModelValidator`, qui lit le `.bbmodel` comme du JSON (champ `animations[].name` et `length` en secondes).
+- Si `assets/models/<model>.bbmodel` est **absent** : le contrôle est ignoré avec un avertissement, sauf si la propriété système `requireModels` vaut `true`. Gradle la transmet aux tests et à `:apps:server:run` depuis `gradle.properties`. Le stream H passe ce drapeau à `true` quand les 4 modèles sont livrés.
+- Si le fichier est présent, chaque clip référencé (`animations.*`, `abilities[].animation`, ainsi que `hit`) doit exister. Pour chaque capacité, `windupTicks ≤ length × 20` doit être vrai.
+
+## Arène (`data/arenas/<id>.yaml`)
+
+```yaml
+id: flat-small
+size: { x: 64, z: 40 }          # cases ; la bordure est INCLUSE (couronne extérieure)
+floorY: 64                      # le bloc de sol est à y=64, les pieds des unités à y=65
+floorBlock: grass_block
+border: { block: stone_bricks, height: 2 }   # blocs y=65..66 sur la couronne
+deployZones:                    # bornes incluses, en cases
+  red:  { minX: 2,  maxX: 18, minZ: 2, maxZ: 37 }
+  blue: { minX: 45, maxX: 61, minZ: 2, maxZ: 37 }
+```
+
+| Clé | Type | Requis / défaut | Bornes |
+|---|---|---|---|
+| `id` | string | requis | `[a-z0-9-]+` |
+| `size.x`, `size.z` | int | requis | 8..512 |
+| `floorY` | int | requis | −64..300 |
+| `floorBlock`, `border.block` | identifiant de bloc Minecraft sans `minecraft:` | requis | — |
+| `border.height` | int | `2` | 1..10 |
+| `deployZones.red`, `.blue` | `{minX, maxX, minZ, maxZ}` int | requis | `1 ≤ min ≤ max ≤ size−2`, les deux zones disjointes |
+
+La sémantique (repère, cases, validité) est définie dans [engine.md §1](engine.md#1-repère).
+
+## Scénario (`data/scenarios/<id>.yaml`)
+
+```yaml
+id: pikemen-vs-troll
+arena: flat-small
+seed: 1                          # graine par défaut
+maxTicks: 6000                   # défaut 6000 (5 min)
+armies:
+  red:
+    - { unit: pikeman, at: [12.0, 20.0], count: 5, rows: 1, spacing: 1.0 }   # rows défaut 1, spacing défaut 1.0
+  blue:
+    - { unit: troll, at: [52.0, 20.0] }                                      # count défaut 1
+```
+
+| Clé | Type | Requis / défaut | Bornes |
+|---|---|---|---|
+| `id` | string | requis | `[a-z0-9-]+` |
+| `arena` | id d'arène | requis | existe |
+| `seed` | long | requis | — |
+| `maxTicks` | int | `6000` | 1..72000 |
+| `armies.red`, `armies.blue` | liste d'entrées | requis, au moins 1 | — |
+| entrée `unit` | id d'unité | requis | existe |
+| entrée `at` | `[x, z]` double | requis | — |
+| entrée `count` | int | `1` | ≥ 1 |
+| entrée `rows` | int | `1` | 1..count |
+| entrée `spacing` | double | `1.0` | > 0 |
+
+`at` vaut `[x, z]`. Le placement en formation et l'attribution des ids sont définis dans [engine.md §4](engine.md#4-création-du-match-constructeur-de-match).
+
+**Arènes du jalon 1** (stream C) : `flat-small` (ci-dessus), et `flat-large` (`size` 128 × 80, `floorY` 64, zones rouge `{2, 30, 2, 77}` et bleue `{97, 125, 2, 77}`, mêmes blocs).
+
+**Scénarios du jalon 1** (stream C), sur l'arène `flat-small` sauf mention contraire :
+
+| id | Rouge | Bleu | Usage |
+|---|---|---|---|
+| `mirror-10v10` | 6 footman + 4 archer | identique, en miroir selon x | miroir, golden |
+| `pikemen-vs-troll` | 5 pikeman (60 pts) | 1 troll (60 pts) | contre, golden |
+| `archers-vs-troll` | 5 archer, `rows: 1, spacing: 0.8` (60 pts) | 1 troll | contre, golden |
+| `mixed-20v20` | 10 footman, 5 archer, 5 pikeman | 2 troll, 10 footman, 8 archer | golden |
+| `stress-100v100` | 60 footman, 40 archer, centrés en x = 16 | 60 footman, 40 archer, en miroir (x = 112, soit sizeX − 16) ; arène `flat-large`, `maxTicks: 72000` ; la bataille doit durer au moins 1 000 ticks (précondition de `benchCheck`, à la charge de C) | performance, golden |
+
+**Graine effective :** `seed` du scénario, sauf si `--seed` est passé au CLI. C'est la graine effective qui est enregistrée dans le replay et passée à `Match`.
+
+## Empreintes
+
+- **Arène, scénario :** SHA-256 des octets bruts du fichier.
+- **Contenu :** SHA-256 de la concaténation, pour chaque fichier de `data/units/*.yaml` trié par chemin, de `chemin + 0x00 + octets + 0x00`. Le chemin est relatif à la racine des données, avec des `/`, en UTF-8 (`units/footman.yaml`).
+- **`engineVersion`** : la propriété `version` de `gradle.properties`.
+
+## Replay (`*.replay.json`) : les entrées
+
+```json
+{
+  "format": 1,
+  "engineVersion": "0.1.0",
+  "seed": 1,
+  "arena":    { "id": "flat-small",       "sha256": "…" },
+  "scenario": { "id": "pikemen-vs-troll", "sha256": "…" },
+  "content":  { "sha256": "…" },
+  "commands": [ { "tick": 0, "playerId": 0, "type": "StartBattle" } ],
+  "expected": {
+    "endTick": 1834, "winner": "red", "reason": "elimination",
+    "finalHash": "00a3f1…",
+    "hashes": { "0": "…", "100": "…", "200": "…" }
+  }
+}
+```
+
+- `expected.winner` vaut `null` en cas d'égalité, comme dans toutes les sorties JSON.
+- `commands` est triée par `tick`, puis par ordre d'origine. Au J1, `playerId` vaut toujours 0.
+- `hashes` contient le hash des ticks 0, 100, 200… jusqu'au dernier multiple de 100 inférieur ou égal à `endTick`.
+- **Vérification :**
+  - une empreinte différente donne `FINGERPRINT_MISMATCH` (échec) ;
+  - un `engineVersion` différent donne un simple avertissement ;
+  - le premier hash différent donne `DIVERGED tick=<n>` (échec). Voir [tooling.md](tooling.md#cli-appscli).
+
+## Trace
+
+Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le schéma normatif est `battle/infra-trace/src/main/resources/trace-v1.schema.json`, écrit en J0 à partir de cette section.
+
+**Nombres :** les positions et le `yaw` sont arrondis à 3 décimales, les PV et les montants à 1 décimale, au plus proche avec la moitié vers le haut (`BigDecimal.valueOf(d).setScale(n, RoundingMode.HALF_UP)`). Tous les autres doubles (directions, distances, scores, vecteurs de debug, `damageDealt`) sont arrondis à 3 décimales de la même façon. La trace sert à l'affichage ; seule la valeur `h` fait foi pour le déterminisme. Une ligne `tick` est écrite **à chaque tick**, à partir de `header.firstTick` : 0 pour `cli`, et le tick suivant le démarrage pour `/trace record on` en cours de partie.
+
+**Ordre des lignes :** `header`, puis pour chaque tick une ligne `tick` éventuellement suivie de sa ligne `debug`, puis `end`. La ligne `end` manque si l'enregistrement a été arrêté avant la fin (`stopTrace`), et le schéma l'autorise.
+
+### Ligne `header`
+| Champ | Contenu |
+|---|---|
+| `type` | `"header"` |
+| `format` | `1` |
+| `engineVersion`, `seed` | voir replay |
+| `firstTick` | premier tick écrit |
+| `scenario` | `{ "id", "sha256" }` |
+| `arena` | l'`ArenaDef` sous la même forme que le YAML (`id`, `size`, `floorY`, `floorBlock`, `border`, `deployZones`) |
+| `unitTypes` | `{ "<id>": { "radius", "maxHp", "tags", "preferredRange" \| null, "abilities": [ { "id", "kind", "range" } ] } }` |
+| `schema` | Exactement `{"unit":["id","team","type","x","y","z","yaw","state","hp","targetId","animation","animationStartTick"],"projectile":["id","ownerId","targetId","x","y","z"]}`, en `const` dans le schéma JSON. Un lecteur refuse tout autre contenu. |
+
+### Ligne `tick`
+| Champ | Contenu |
+|---|---|
+| `type`, `t`, `phase`, `h` | `"tick"`, n° de tick, `"deploy"`\|`"battle"`\|`"ended"`, hash (16 caractères hexadécimaux) |
+| `u` | tableau de tuples d'unité, par id |
+| `p` | tableau de tuples de projectile, par id |
+| `e` | tableau de tuples d'événement, dans l'ordre d'émission |
+
+**Tuple d'unité** `u[i]` : `[id, team, type, x, y, z, yaw, state, hp, targetId|null, animation, animationStartTick]`
+
+**Tuple de projectile** `p[i]` : `[id, ownerId, targetId, x, y, z]`
+
+**Tuples d'événement** `e[i]`, avec le nom en premier élément :
+
+| Événement | Tuple |
+|---|---|
+| BattleStarted | `["BattleStarted"]` |
+| UnitSpawned | `["UnitSpawned", unitId]` |
+| StateChanged | `["StateChanged", unitId, from, to]` |
+| AttackStarted | `["AttackStarted", unitId, targetId, abilityId]` |
+| ProjectileLaunched | `["ProjectileLaunched", projectileId, ownerId, targetId]` |
+| ProjectileExpired | `["ProjectileExpired", projectileId]` |
+| Damaged | `["Damaged", sourceId, targetId, amount, type, hpAfter]` |
+| KnockedBack | `["KnockedBack", unitId, sourceId, dirX, dirZ, distance, ticks]` |
+| Died | `["Died", unitId, killerId\|null]` |
+| Removed | `["Removed", unitId]` |
+| MatchEnded | `["MatchEnded", winner\|null, reason]` |
+
+### Ligne `debug` (avec `--debug` : une ligne à chaque tick, même vide)
+```json
+{"type":"debug","t":212,
+ "decisions":[[unitId, chosenTargetId|null, [[candidateId, score], …3 meilleurs], chosenAbilityId|null, [[abilityId, utility], …]]],
+ "steering":[[unitId, desiredX, desiredZ, separationX, separationZ]]}
+```
+Les décisions ne concernent que les unités qui ont décidé à ce tick. Le steering couvre les unités vivantes qui ne sont pas en knockback. Ces données viennent de `TickOutput.debug` ([contracts.md C1](contracts.md#c1--api-publique-du-moteur-fortlisabattledomainapi)), avec des vecteurs en blocs par tick.
+
+### Ligne `end`
+`winner` vaut `null` en cas d'égalité.
+```json
+{"type":"end","t":1834,"winner":"red","reason":"elimination",
+ "stats":{"red":{"survivors":3,"damageDealt":2104.5,"kills":1},"blue":{"survivors":0,"damageDealt":388.0,"kills":2}}}
+```

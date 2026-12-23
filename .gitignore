@@ -1,0 +1,30 @@
+# Gradle / JVM
+.gradle/
+build/
+out/
+*.class
+.kotlin/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Visualizer
+visualizer/node_modules/
+visualizer/dist/
+
+# Runtime output
+run/
+traces/
+*.jsonl
+*.jsonl.gz
+!visualizer/test/fixtures/*.jsonl
+!battle/infra-trace/src/test/resources/fixtures/*.jsonl
+!visualizer/test/fixtures/*.jsonl.gz
+!battle/infra-trace/src/test/resources/fixtures/*.jsonl.gz
+
+# Agents
+.claude/settings.local.json
+.claude/worktrees/

@@ -1,0 +1,62 @@
+# Langage du domaine
+
+Le code nomme chaque concept comme ici : classes, propriétés, événements, clés YAML, commandes. Un concept absent de cette page s'y ajoute **avant** d'être nommé dans le code. La colonne « Dans le code » donne le nom anglais à utiliser.
+
+## Bataille (`battle`)
+
+| Terme | Dans le code | Définition | À éviter |
+|---|---|---|---|
+| Partie | `Match` | Agrégat racine : une bataille entre deux armées, de sa création à sa fin | `Game`, `Battle` (comme classe) |
+| Phase | `MatchPhase` | `DEPLOY` (avant le lancement), `BATTLE`, `ENDED` | `Status` |
+| Équipe | `Team` | `RED` ou `BLUE` | `Side`, `Faction` (réservé à l'univers, J6) |
+| Armée | `armies` | Unités d'une équipe, décrites par des entrées de scénario | `Squad` |
+| Unité | `UnitState` (état), `UnitView` (vue publiée), `UnitDef` (type) | Combattant autonome, représenté par un cercle | `Mob`, `Entity`, `Creature` |
+| Type d'unité | `UnitDef`, `type` | `footman`, `archer`, `pikeman`, `troll` au J1 | `Class`, `Kind` (réservé aux capacités) |
+| Tag | `UnitTag` | Catégorie utilisée par les bonus et le ciblage : `INFANTRY`, `RANGED`, `LARGE` | `Category` |
+| État d'unité | `UnitStateKind` | `IDLE`, `APPROACH`, `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `DEAD` | `Status` |
+| Vivant | `alive` | `hp > 0` | — |
+| Cible | `targetId` | Ennemi choisi par une décision | `Enemy`, `Focus` |
+| Décision | `DecisionSystem`, `DecisionTrace` | Choix de la cible et de la capacité, tous les 5 ticks ou quand la cible meurt | `Think` |
+| Capacité | `AbilityDef` | Kind paramétré en YAML (`pike_thrust`) | `Skill`, `Spell`, `Attack` |
+| Kind | `kind` | Comportement codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback` | `Type` |
+| Engagement | `APPROACH → WINDUP` | Début d'une attaque, quand la cible est à portée | — |
+| Windup | `windupTicks` | Délai entre le début d'une attaque et son impact | `Cast`, `Charge` |
+| Recover | `recoverTicks` | Délai après l'impact avant de pouvoir agir | `Cooldown` (c'est autre chose) |
+| Recharge | `cooldownTicks`, `cooldowns` | Délai avant de réutiliser une capacité, compté depuis l'engagement | — |
+| Impact | — | Moment où une capacité produit son effet (`stateTicks == windupTicks`) | `Hit` (réservé au clip) |
+| Dégâts | `Damaged`, `DamageType` | `HACK` (tranchant), `PIERCE` (perforant), `CRUSH` (contondant) | `Slash`, `Blunt` |
+| Armure | `armor` | Fraction de dégâts absorbée, par type | `Defense` |
+| Bonus | `bonus` | Multiplicateur de dégâts contre un tag | `Multiplier` |
+| Projection | `KnockedBack`, `KnockbackMotion` | Déplacement imposé par un coup | `Push`, `Stun` |
+| Projectile | `Projectile` | Tir guidé d'un `ranged_shot` | `Arrow`, `Bullet` |
+| Portée | `range`, `preferredRange` | Distance bord à bord | `Reach` |
+| Distance bord à bord | `edge` | Distance entre centres moins les deux rayons | — |
+| Intent | `MovementIntent` | Ce que le combat demande au mouvement : `HOLD`, `SEPARATE_ONLY`, `APPROACH` | `Order`, `Goal` |
+| Séparation | `separation` | Force qui écarte les alliés trop proches | `Avoidance` |
+| Grille de navigation | `NavGrid`, `NavCell` | Cases praticables et clearance, construites depuis l'arène | `Map`, `Mesh` |
+| Clearance | `clearance` | Distance d'une case au carré non praticable le plus proche | — |
+| Arène | `ArenaDef` | Terrain de bataille et zones de déploiement | `Map`, `World` (réservé à l'état interne) |
+| Zone de déploiement | `deployZones` | Rectangle de cases où une équipe place ses unités | `Spawn` |
+| Scénario | `ScenarioDef` | Arène, graine, armées et durée maximale | `Level`, `Preset` |
+| Formation | `rows`, `spacing` | Disposition en rangs d'une entrée d'armée | — |
+| Commande | `Command` | Seule entrée extérieure du moteur (J1 : `StartBattle`) | `Action`, `Input` |
+| Tick | `tick` | Pas de simulation (1/20 s) ; seule unité de temps | `Frame` |
+| Graine effective | `seed` | Graine du scénario, ou valeur de `--seed` si elle est fournie | — |
+| Hash d'état | `stateHash`, `h` | Empreinte de l'état complet à un tick | `Checksum` |
+| Événement de domaine | `BattleEvent` | Fait passé, émis pendant un tick | `Message` |
+| Règle | `…Rule` | Invariant nommé comme une phrase (`UnitsDeployInsideTheirZoneRule`) | `Validator` |
+| Session | `MatchSession` | Une partie en cours avec sa trace et son replay | `Runner` (réservé au serveur) |
+| Replay | `Replay` | Entrées d'une partie, qui suffisent à la reproduire | `Recording` |
+| Trace | `TraceSink`, fichier JSONL | Sorties d'une partie tick par tick | `Log` |
+| Golden | `data/goldens/` | Replay de référence vérifié en CI | `Snapshot` |
+| Empreinte | `Fingerprints` | SHA-256 de l'arène, du scénario et du contenu | `Checksum` |
+| Contenu | `ContentCatalog` | Unités, arènes, scénarios de `data/` | `Config` |
+| Renderer | `UnitRenderer` | Affichage des unités dans Minestom | `View` |
+
+## Méthode
+
+| Terme | Définition |
+|---|---|
+| Stream | Lot de travail parallélisable d'un jalon (J1 : A à H), avec sa branche et son périmètre d'écriture |
+| Contrat | Type ou format partagé entre modules ([contracts.md](contracts.md)), qui ne change que par une PR `contract:` |
+| Spike | Expérimentation limitée dans le temps, conclue par un ADR |
