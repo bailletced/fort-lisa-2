@@ -7,6 +7,10 @@ export default defineConfig({
         port: 5173,
         strictPort: true,
     },
+    build: {
+        // Three.js alone weighs about 600 kB minified; this local tool loads it once.
+        chunkSizeWarningLimit: 800,
+    },
     test: {
         include: ["test/**/*.test.ts"],
         environment: "node",
