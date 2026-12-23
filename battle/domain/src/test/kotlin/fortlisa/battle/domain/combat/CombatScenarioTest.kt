@@ -14,7 +14,6 @@ import fortlisa.battle.domain.api.StateChanged
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitStateKind
-import org.junit.jupiter.api.Disabled
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -58,7 +57,8 @@ class CombatScenarioTest {
 
     @Test
     fun `a dead unit stays on the field for deathTicks, then is removed`() {
-        // footmen 1 and 3 duel in reach; 2 and 4 are far apart, so the match goes on after 3 falls
+        // footmen 1 and 3 duel in reach; 2 and 4 start far away, so the match goes on after 3 falls
+        // (2 may walk in and land the killing blow: the killer does not matter here)
         val match = CombatWorlds.match(
             red("footman", 10.0, 10.0),
             red("footman", 5.0, 35.0),
@@ -67,14 +67,13 @@ class CombatScenarioTest {
         )
         val outputs = playOut(match, maxTicks = 300)
 
-        val died = outputs.first { o -> Died(3, 1) in o.events }.tick
+        val died = outputs.first { o -> o.events.any { it is Died && it.unitId == 3 } }.tick
         assertTrue(outputs[died + 29].units.any { it.id == 3 && it.state == UnitStateKind.DEAD })
         assertEquals(listOf(Removed(3)), outputs[died + 30].events.filterIsInstance<Removed>())
         assertTrue(outputs[died + 30].units.none { it.id == 3 })
     }
 
     @Test
-    @Disabled("needs stream B: MovementSystem advances knockback.elapsed, which ends KNOCKED_BACK")
     fun `a footman knocked back by a troll comes back to the fight once the knockback is over`() {
         val outputs = playOut(CombatWorlds.match(red("troll", 10.0, 10.0), blue("footman", 12.0, 10.0)), maxTicks = 200)
 

@@ -1,6 +1,10 @@
 package fortlisa.battle.domain.nav
 
 import fortlisa.battle.domain.fixtures.TestDefinitions
+import fortlisa.battle.domain.fixtures.asciiArena
+import fortlisa.battle.domain.random.Rng
+import kotlin.math.floor
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -104,5 +108,71 @@ class NavGridTest {
         cells[0] = NavCell(false, 64.0, 10, 0.0)
 
         assertTrue(own.cell(0, 0).walkable)
+    }
+
+    @Test
+    fun `isValid agrees with the definition of a valid position everywhere, obstacles included`() {
+        val nav = asciiArena(
+            """
+            # # # # # # # # # # # #
+            # . . . . . . . . . . #
+            # . . # # . . . . . . #
+            # . . # . . . . # . . #
+            # . . . . . . . . . . #
+            # . . . . . # . . . . #
+            # . . . . . . . . . . #
+            # # # # # # # # # # # #
+            """,
+        ).nav
+        val rng = Rng(7L)
+        repeat(20_000) {
+            val x = rng.nextDouble() * 13.0 - 0.5
+            val z = rng.nextDouble() * 9.0 - 0.5
+            val radius = rng.nextDouble() * 3.0
+
+            assertEquals(byDefinition(nav, x, z, radius), nav.isValid(x, z, radius), "($x, $z, r = $radius)")
+        }
+    }
+
+    @Test
+    fun `a disc that touches the far corner of its own clear cell is judged square by square`() {
+        // (3, 3) has clearance 2.5; from (3.875, 3.875) the ring square at i = 6 is 2.125 away.
+        val nav = NavGrid.flat(TestDefinitions.flatSmall.copy(sizeX = 7, sizeZ = 7))
+
+        assertTrue(nav.isValid(3.875, 3.875, 2.125))
+        assertFalse(nav.isValid(3.875, 3.875, 2.126))
+        assertTrue(nav.isValid(3.5, 3.5, 1.7))
+    }
+
+    @Test
+    fun `on a grid taller than wide, the fast path reads the clearance of the right cell`() {
+        // (2.5, 7.5) is 0.5 from the square beyond x = 3; the cell (1, 1) would have room for 0.7.
+        val tall = NavGrid(3, 12, Array(36) { NavCell(walkable = true, floorY = 64.0, cost = 10, clearance = 1.5) })
+
+        assertFalse(tall.isValid(2.5, 7.5, 0.7))
+        assertTrue(tall.isValid(1.5, 7.5, 0.7))
+    }
+
+    @Test
+    fun `isValid trusts the walkability of the cells, not their declared clearance`() {
+        // Every cell claims a clearance of 9, but (2, 2) is blocked and the grid edge is near.
+        val cells = Array(25) { NavCell(walkable = it != 12, floorY = 64.0, cost = 10, clearance = 9.0) }
+        val grid = NavGrid(5, 5, cells)
+
+        assertFalse(grid.isValid(1.5, 1.5, 0.8)) // 0.71 from the corner of (2, 2)
+        assertFalse(grid.isValid(0.5, 3.5, 0.6)) // 0.5 from the square beyond x = 0
+        assertTrue(grid.isValid(0.6, 0.6, 0.6))
+    }
+
+    /** engine.md §1, square by square: the centre's cell is walkable and no blocked square is closer than r. */
+    private fun byDefinition(nav: NavGrid, x: Double, z: Double, radius: Double): Boolean {
+        fun walkable(i: Int, j: Int) = i in 0 until nav.sizeX && j in 0 until nav.sizeZ && nav.cell(i, j).walkable
+        fun blocksDisc(i: Int, j: Int): Boolean {
+            val dx = maxOf(i - x, x - (i + 1), 0.0)
+            val dz = maxOf(j - z, z - (j + 1), 0.0)
+            return !walkable(i, j) && sqrt(dx * dx + dz * dz) < radius
+        }
+        val squares = (-4..nav.sizeZ + 3).flatMap { j -> (-4..nav.sizeX + 3).map { i -> i to j } }
+        return walkable(floor(x).toInt(), floor(z).toInt()) && squares.none { (i, j) -> blocksDisc(i, j) }
     }
 }
