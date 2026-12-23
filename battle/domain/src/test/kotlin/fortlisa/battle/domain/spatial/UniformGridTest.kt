@@ -39,14 +39,16 @@ class UniformGridTest {
     @Test
     fun `points far apart are not listed by a small query around one of them`() {
         val grid = UniformGrid(100, 100)
-        val xs = doubleArrayOf(0.5, 30.5, 99.5, 99.5)
-        val zs = doubleArrayOf(0.5, 0.5, 0.5, 99.5)
-        grid.rebuild(xs, zs, booleanArrayOf(true, true, true, true), 4)
+        val xs = doubleArrayOf(0.5, 30.5, 99.5, 99.5, 0.5, 0.5)
+        val zs = doubleArrayOf(0.5, 0.5, 0.5, 99.5, 30.5, 99.5)
+        grid.rebuild(xs, zs, BooleanArray(6) { true }, 6)
 
         assertEquals(listOf(0), candidates(grid, 0.5, 0.5, 0.5))
         assertEquals(listOf(1), candidates(grid, 30.5, 0.5, 0.5))
         assertEquals(listOf(2), candidates(grid, 99.5, 0.5, 0.5))
         assertEquals(listOf(3), candidates(grid, 99.5, 99.5, 0.5))
+        assertEquals(listOf(4), candidates(grid, 0.5, 30.5, 0.5))
+        assertEquals(listOf(5), candidates(grid, 0.5, 99.5, 0.5))
     }
 
     @Test
