@@ -11,7 +11,7 @@
         "sha256": "a83c164dae9fb1de08291b9c3378f200158476d1d394f395fda2ee6ccae8ff65"
     },
     "content": {
-        "sha256": "fa02aeff401eb56d8d8b422e812c2f8f79fb92a9d7550183b5e6ecc50b985b4a"
+        "sha256": "22dfea64e34fe3d423ae6a031dc5e98429c26abf778eb6135c54df32c8edb3e2"
     },
     "commands": [
         {
@@ -21,22 +21,25 @@
         }
     ],
     "expected": {
-        "endTick": 1013,
-        "winner": null,
+        "endTick": 1311,
+        "winner": "blue",
         "reason": "elimination",
-        "finalHash": "7f24a23e17a51c17",
+        "finalHash": "ca75679bfc748719",
         "hashes": {
-            "0": "cd6aad81e93f0e22",
-            "100": "468e6bb1f74fa595",
-            "200": "4ecab03190d1c3a0",
-            "300": "a4b89a395dbc3741",
-            "400": "31bbe2824ccb35e7",
-            "500": "fddd84bf41d9cc28",
-            "600": "9140b47877c67d8b",
-            "700": "9cc5971afaedb66a",
-            "800": "3845172267280175",
-            "900": "b078957231d034eb",
-            "1000": "b51cf49eb468b495"
+            "0": "be267c62c25a29ee",
+            "100": "4f220203e23abb89",
+            "200": "a416c081fabd1cf4",
+            "300": "585fbe8a4e46d2c5",
+            "400": "bfc14b7deb2018e9",
+            "500": "b00484bc8a0b0cc2",
+            "600": "5e44b4a02836cff5",
+            "700": "204122347689f91a",
+            "800": "7bf0e7eadf2cb9eb",
+            "900": "2ec1c0b7bbfcdf6b",
+            "1000": "659174b9cf3a419f",
+            "1100": "6e70fd48e0970be3",
+            "1200": "82337fef2ade9bf8",
+            "1300": "437e93d110b26bd9"
         }
     }
 }

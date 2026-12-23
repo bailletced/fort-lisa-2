@@ -2,7 +2,7 @@ id: footman
 model: footman
 tags: [infantry]
 cost: 10
-hp: 120
+hp: 160
 radius: 0.4
 speed: 4.0
 armor: { hack: 0.2, pierce: 0.2, crush: 0.1 }
