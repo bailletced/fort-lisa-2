@@ -22,7 +22,7 @@ class RunBattle(private val catalog: ContentCatalog, private val engineVersion: 
     }
 }
 
-/** Plays the recorded commands of [replay] on the current content, with its seed; fingerprints are not checked. */
+/** Plays the recorded commands of a replay on the current content, with its seed; fingerprints are not checked. */
 class ReplayBattle(private val catalog: ContentCatalog, private val engineVersion: String) {
     operator fun invoke(replay: Replay, trace: TraceSink?, debug: Boolean): BattleReport {
         val session = MatchSession(catalog.resolve(replay.scenarioId), replay.seed, engineVersion, debug, trace)
