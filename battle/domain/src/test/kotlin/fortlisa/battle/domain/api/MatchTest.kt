@@ -45,7 +45,14 @@ class MatchTest {
         val output = match.step()
 
         // The first decisions of the battle follow in the same tick (engine.md §2, phase 3).
-        assertEquals(BattleStarted, output.events.first())
+        assertEquals(
+            listOf(
+                BattleStarted,
+                StateChanged(1, UnitStateKind.IDLE, UnitStateKind.APPROACH),
+                StateChanged(2, UnitStateKind.IDLE, UnitStateKind.APPROACH),
+            ),
+            output.events,
+        )
         assertEquals(MatchPhase.BATTLE, output.phase)
         assertEquals(1, match.battleStartTick)
     }
@@ -57,7 +64,16 @@ class MatchTest {
 
         val output = match.step()
 
-        assertEquals(listOf(UnitSpawned(1), UnitSpawned(2), BattleStarted), output.events.take(3))
+        assertEquals(
+            listOf(
+                UnitSpawned(1),
+                UnitSpawned(2),
+                BattleStarted,
+                StateChanged(1, UnitStateKind.IDLE, UnitStateKind.APPROACH),
+                StateChanged(2, UnitStateKind.IDLE, UnitStateKind.APPROACH),
+            ),
+            output.events,
+        )
         assertEquals(0, match.battleStartTick)
     }
 

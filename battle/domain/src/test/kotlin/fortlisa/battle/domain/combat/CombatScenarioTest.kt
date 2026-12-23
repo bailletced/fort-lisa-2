@@ -50,7 +50,8 @@ class CombatScenarioTest {
         )
         // launched in phase 4 of tick 13, the arrow flies in phase 5 of the same tick: it lands at 13 + 6 − 1
         assertEquals(18, damageTicks(outputs, sourceId = 1).first())
-        // 70 / 12.6 → the 6th arrow kills; engagements every 30 ticks: 151 + 12 + 5 = 168
+        // 70 / 12.6 → the 6th arrow kills; engagements every 30 ticks, the 6th at 1 + 5 × 30 = 151:
+        // engagement 151 + windupTicks 12 + flight 6 − 1 = 168
         assertEquals(MatchResult(null, 168, EndReason.ELIMINATION), match.result)
         assertEquals(listOf(Died(1, 2), Died(2, 1)), outputs.last().events.filterIsInstance<Died>())
     }

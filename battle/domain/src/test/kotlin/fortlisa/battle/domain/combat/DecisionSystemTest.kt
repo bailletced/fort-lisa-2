@@ -26,6 +26,16 @@ class DecisionSystemTest {
     )
     private val withDuelist = TestDefinitions.allUnits + duelist
 
+    /** Two abilities that differ in range, windup and cooldown: a short jab, then a long lunge. */
+    private val lancer = TestDefinitions.footman.copy(
+        id = "lancer",
+        radius = 0.5,
+        abilities = listOf(
+            TestDefinitions.footman.abilities[0].copy(id = "jab", range = 0.5),
+            TestDefinitions.pikeman.abilities[0].copy(id = "lunge", range = 1.5, windupTicks = 12, cooldownTicks = 40),
+        ),
+    )
+
     @Test
     fun `an idle unit targets the nearest living enemy and starts approaching`() {
         val world = CombatWorlds.world(
@@ -115,7 +125,7 @@ class DecisionSystemTest {
                 ),
             ),
         )
-        // footman: 1.2 − 1 = 0.2; archer: edge 3.5 − 0.75 = 2.75, score 2.75 − 1 − 1.5 = 0.25; one tag short of winning
+        // footman: 1.2 − 1 = 0.2; archer: edge 3.5 − 0.75 = 2.75, score 2.75 − 1 − 1.5 = 0.25: 0.05 too far to win
         val world = CombatWorlds.world(
             red("picky", 10.0, 10.0),
             blue("footman", 12.0, 10.0),
@@ -264,6 +274,52 @@ class DecisionSystemTest {
             world.events.take(2),
         )
         assertEquals(MovementIntent.Mode.HOLD, unit.intent.mode)
+    }
+
+    @Test
+    fun `engagement uses the range and cooldown of the pending ability`() {
+        // edge = 2.5 − 0.5 − 0.5 = 1.5: in reach of the lunge (1.5), not of the jab (0.5)
+        val lunging = CombatWorlds.world(
+            red("lancer", 10.0, 10.0),
+            blue("duelist", 12.5, 10.0),
+            unitTypes = withDuelist + lancer,
+        )
+        val unit = approaching(lunging.units[0], targetId = 2).apply { pendingAbility = 1 }
+        lunging.tick = 3
+
+        decisions.run(lunging)
+
+        assertEquals(UnitStateKind.WINDUP, unit.state)
+        assertEquals(listOf(0, 40), unit.cooldowns.toList())
+        assertEquals("thrust", unit.animation)
+        assertEquals(AttackStarted(1, 2, "lunge"), lunging.events[1])
+
+        val jabbing = CombatWorlds.world(
+            red("lancer", 10.0, 10.0),
+            blue("duelist", 12.5, 10.0),
+            unitTypes = withDuelist + lancer,
+        )
+        approaching(jabbing.units[0], targetId = 2)
+        jabbing.tick = 3
+
+        decisions.run(jabbing)
+
+        assertEquals(UnitStateKind.APPROACH, jabbing.units[0].state)
+    }
+
+    @Test
+    fun `an approaching unit stops short of the range of its pending ability`() {
+        val world = CombatWorlds.world(
+            red("lancer", 10.0, 10.0),
+            blue("duelist", 20.0, 10.0),
+            unitTypes = withDuelist + lancer,
+        )
+        val unit = approaching(world.units[0], targetId = 2).apply { pendingAbility = 1 }
+        world.tick = 3
+
+        decisions.run(world)
+
+        assertEquals(1.5 * 0.9, unit.intent.stopDistance) // range of the lunge × STOP_FACTOR
     }
 
     @Test

@@ -14,6 +14,16 @@ import kotlin.test.assertTrue
 class AbilitySystemTest {
     private val abilities = AbilitySystem()
 
+    /** Two abilities that differ in range, windup and cooldown: a short jab, then a long lunge. */
+    private val lancer = TestDefinitions.footman.copy(
+        id = "lancer",
+        radius = 0.5,
+        abilities = listOf(
+            TestDefinitions.footman.abilities[0].copy(id = "jab", range = 0.5),
+            TestDefinitions.pikeman.abilities[0].copy(id = "lunge", range = 1.5, windupTicks = 12, cooldownTicks = 40),
+        ),
+    )
+
     @Test
     fun `cooldowns of living units go down by one and stop at zero`() {
         val world = CombatWorlds.world(
@@ -55,6 +65,25 @@ class AbilitySystemTest {
             world.events,
         )
         assertEquals("slash" to 0, attacker.animation to attacker.animationStartTick)
+    }
+
+    @Test
+    fun `the impact waits for the windupTicks of the pending ability`() {
+        val world = CombatWorlds.world(
+            red("lancer", 10.0, 10.0),
+            blue("footman", 12.4, 10.0),
+            unitTypes = TestDefinitions.allUnits + lancer,
+        )
+        windingUp(world.units[0], targetId = 2, stateTicks = 8).pendingAbility = 1
+
+        abilities.run(world)
+        assertTrue(world.events.isEmpty()) // 8 is the jab's windup, not the lunge's
+
+        world.units[0].stateTicks = 12
+        abilities.run(world)
+
+        // lunge (pike thrust) against footman armor: 14 × (1 − 0.2)
+        assertEquals(Damaged(1, 2, 14.0 * (1 - 0.2), DamageType.PIERCE, 120.0 - 14.0 * (1 - 0.2)), world.events.first())
     }
 
     @Test

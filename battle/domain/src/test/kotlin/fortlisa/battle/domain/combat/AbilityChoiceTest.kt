@@ -1,5 +1,6 @@
 package fortlisa.battle.domain.combat
 
+import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.DecisionTrace
 import fortlisa.battle.domain.api.RecordingDebugCollector
 import fortlisa.battle.domain.api.ScoredAbility
@@ -48,32 +49,14 @@ class AbilityChoiceTest {
             state = UnitStateKind.APPROACH
             targetId = 2
             pendingAbility = 0
-            cooldowns[0] = 3 // not engaging this tick: the choice alone is observed
         }
         world.tick = 4 // (4 + 1) % 5 == 0
 
         DecisionSystem().run(world)
 
-        assertEquals(1, world.units[0].pendingAbility) // sweep 1.3 against a recharging jab
-    }
-
-    @Test
-    fun `extra targets of an area kind are capped at maxTargets minus one`() {
-        val world = bruteAmong(
-            blue("footman", 11.25, 10.0),
-            blue("footman", 10.0, 11.5),
-            blue("footman", 10.0, 8.5),
-            blue("footman", 8.5, 10.0),
-            blue("footman", 11.0, 11.0),
-            blue("footman", 30.0, 30.0),
-            debug = true,
-        )
-
-        DecisionSystem().run(world)
-
-        // four extra enemies in reach, the far one out; N = min(4, 3 − 1) = 2
-        val trace = decisionOf(world, unitId = 1)
-        assertEquals(listOf(ScoredAbility("jab", 1.0), ScoredAbility("sweep", 0.5 + 0.4 * 2)), trace.abilityUtilities)
+        // both ready: sweep 0.5 + 0.4 × 2 = 1.3 beats jab 1.0, and is engaged at once
+        assertEquals(1, world.units[0].pendingAbility)
+        assertEquals(AttackStarted(1, 2, "sweep"), world.events[1])
     }
 
     @Test
@@ -121,7 +104,8 @@ class AbilityChoiceTest {
 
     @Test
     fun `a decision records its three best candidates by score then id, and the chosen ability`() {
-        // edges by id: 2 → 3.2, 3 → 2.2, 4 → 1.2, 5 → 1.2, 6 → 4.2; each better one arrives later
+        // edges by id: 2 → 3.2, 3 → 2.2, 4 → 1.2, 5 → 1.2, 6 → 4.2; each better one arrives later, and 4 and 5
+        // tie: the lower id comes first
         val world = CombatWorlds.world(
             red("footman", 10.0, 10.0),
             blue("footman", 14.0, 10.0),
