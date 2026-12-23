@@ -1,0 +1,326 @@
+package fortlisa.apps.server.render.wsee
+
+import fortlisa.battle.domain.api.DamageType
+import fortlisa.battle.domain.api.Damaged
+import fortlisa.battle.domain.api.UnitStateKind
+import net.minestom.server.coordinate.Pos
+import net.minestom.server.entity.EquipmentSlot
+import net.minestom.server.item.ItemStack
+import net.minestom.server.network.packet.server.ServerPacket
+import net.minestom.server.network.packet.server.play.EntityEquipmentPacket
+import net.minestom.server.network.packet.server.play.EntityHeadLookPacket
+import net.minestom.server.network.packet.server.play.EntityMetaDataPacket
+import net.minestom.server.network.packet.server.play.EntityPositionAndRotationPacket
+import net.minestom.server.network.packet.server.play.EntityPositionPacket
+import net.minestom.server.network.packet.server.play.EntityRotationPacket
+import net.minestom.server.network.packet.server.play.EntityTeleportPacket
+import net.minestom.server.network.packet.server.play.SpawnEntityPacket
+import net.minestom.testing.Env
+import net.minestom.testing.EnvTest
+import net.worldseed.multipart.model_bones.BoneEntity
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.math.PI
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+/** Integration/Server: the spike model driven through C4 (stream G deliverable, ADR 0015). */
+@EnvTest
+internal class WseeRendererTest {
+    private val walker = SpikeUnits.view(id = 1, x = 0.5, z = 0.5)
+
+    @Test
+    fun `a spawned unit shows one entity per bone of its model, plus the root`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+
+        scene.play(0, listOf(walker))
+
+        assertEquals(SpikeUnits.BONES + 1, scene.instance.entities.size)
+    }
+
+    @Test
+    fun `a walking unit sends bone transforms to its viewers on every tick`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        val viewer = scene.connect()
+        for (tick in 0..BLEND_IN_TICKS) scene.play(tick, listOf(walker))
+
+        val packetsPerTick = (BLEND_IN_TICKS + 1..BLEND_IN_TICKS + 10).map { tick ->
+            viewer.received(EntityMetaDataPacket::class.java) {
+                scene.play(tick, listOf(walker.copy(x = 0.5 + tick * 0.2)))
+            }.size
+        }
+
+        // The walk cycle rotates the four limbs: their display transforms change on every tick.
+        assertTrue(packetsPerTick.all { it >= 4 }, "bone metadata packets per tick: $packetsPerTick")
+    }
+
+    @Test
+    fun `an update moves the root to the unit position and turns every bone to its yaw`(
+        env: Env,
+        @TempDir packDir: Path,
+    ) {
+        val scene = WseeScene(env, packDir)
+        scene.play(0, listOf(walker))
+
+        scene.play(1, listOf(walker.copy(x = 3.25, z = 1.5, yaw = 0.3)))
+
+        // engine.md §1: mcYaw = toDegrees(yaw) − 90. WSEE leaves the root's yaw at 0 and turns each bone instead; a
+        // Blockbench model looks along −Z, a Minecraft one along +Z, hence the extra half-turn.
+        assertEquals(listOf(Pos(3.25, SpikeUnits.FLOOR_Y + 1.0, 1.5)), scene.bones("root").map { it.position })
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, scene.displayedBones().map { it.position.yaw })
+    }
+
+    @Test
+    fun `a unit spawned facing pi shows every bone turned to its yaw`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+
+        scene.play(0, listOf(walker.copy(state = UnitStateKind.IDLE, animation = "idle", yaw = PI)))
+
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(PI) }, scene.displayedBones().map { it.position.yaw })
+    }
+
+    @Test
+    fun `a unit walking straight turns no bone after its first tick`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        val viewer = scene.connect()
+        scene.play(0, listOf(walker))
+
+        val rotations = viewer.received(EntityRotationPacket::class.java) {
+            for (tick in 1..5) scene.play(tick, listOf(walker.copy(x = 0.5 + tick * 0.2)))
+        }
+
+        assertEquals(emptyList(), rotations)
+    }
+
+    @Test
+    fun `a unit standing still sends no position, rotation or head-look packet`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        val viewer = scene.connect()
+        val idle = walker.copy(state = UnitStateKind.IDLE, animation = "idle", yaw = 1.0)
+        scene.play(0, listOf(idle))
+
+        val packets = viewer.received(ServerPacket::class.java) { for (tick in 1..5) scene.play(tick, listOf(idle)) }
+
+        val moves = packets.filter {
+            it is EntityPositionPacket || it is EntityPositionAndRotationPacket || it is EntityTeleportPacket ||
+                it is EntityRotationPacket || it is EntityHeadLookPacket
+        }
+        assertEquals(emptyList(), moves)
+    }
+
+    @Test
+    fun `the attack clip starts with the windup and plays to its end`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        scene.play(0, listOf(walker))
+
+        val windup = walker.copy(state = UnitStateKind.WINDUP, animation = "slash", animationStartTick = 1)
+        for (tick in 1..SpikeUnits.SLASH_TICKS + 2) scene.play(tick, listOf(windup))
+
+        assertEquals(listOf("slash"), scene.completedClips)
+    }
+
+    @Test
+    fun `the same clip with a new start tick plays again from its start`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        val first = walker.copy(state = UnitStateKind.WINDUP, animation = "slash", animationStartTick = 0)
+        val second = first.copy(animationStartTick = 5)
+
+        for (tick in 0..4) scene.play(tick, listOf(first))
+        for (tick in 5..SpikeUnits.SLASH_TICKS + 2) scene.play(tick, listOf(second))
+        val completedBeforeTheFirstEnd = scene.completedClips.toList()
+        for (tick in SpikeUnits.SLASH_TICKS + 3..SpikeUnits.SLASH_TICKS + 7) scene.play(tick, listOf(second))
+
+        // Without the restart, `slash` would have completed by tick 17; restarted at tick 5, it ends near tick 20.
+        assertEquals(emptyList(), completedBeforeTheFirstEnd)
+        assertEquals(listOf("slash"), scene.completedClips)
+    }
+
+    @Test
+    fun `a damaged unit plays its hit clip`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        val idle = walker.copy(state = UnitStateKind.IDLE, animation = "idle")
+        scene.play(0, listOf(idle))
+
+        scene.play(1, listOf(idle), listOf(damaged(targetId = 1)))
+        for (tick in 2..SpikeUnits.HIT_TICKS + 3) scene.play(tick, listOf(idle))
+
+        assertEquals(listOf("hit"), scene.completedClips)
+    }
+
+    @Test
+    fun `a hit during an attack falls back to idle, not to the walk cycle`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        val viewer = scene.connect()
+        for (tick in 0..3) scene.play(tick, listOf(walker.copy(animationStartTick = 0)))
+        val windup = walker.copy(state = UnitStateKind.WINDUP, animation = "slash", animationStartTick = 4)
+        scene.play(4, listOf(windup))
+        scene.play(5, listOf(windup), listOf(damaged(targetId = 1)))
+        var tick = scene.playUntilCompleted("hit", firstTick = 6, listOf(windup))
+
+        val legIds = (scene.bones("leg_left") + scene.bones("leg_right")).map { it.entityId }.toSet()
+        val bodyIds = scene.bones("body").map { it.entityId }.toSet()
+        val packets = viewer.received(EntityMetaDataPacket::class.java) {
+            repeat(times = 5) { scene.play(tick++, listOf(windup)) }
+        }
+
+        // Only `walk` moves the legs, and only `idle` moves the body alone: once `hit` hands back to the loop, the
+        // body keeps breathing and the legs stay still.
+        assertEquals(emptyList(), packets.filter { it.entityId in legIds })
+        assertTrue(packets.any { it.entityId in bodyIds }, "no body transform: idle did not resume")
+    }
+
+    @Test
+    fun `once death completes the unit keeps its last pose, without walking again`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        val viewer = scene.connect()
+        for (tick in 0..3) scene.play(tick, listOf(walker))
+        val dead = walker.copy(state = UnitStateKind.DEAD, animation = "death", animationStartTick = 4)
+        var tick = scene.playUntilCompleted("death", firstTick = 4, listOf(dead))
+
+        val packets = viewer.received(EntityMetaDataPacket::class.java) {
+            repeat(times = 5) { scene.play(tick++, listOf(dead)) }
+        }
+
+        // No transform at all: the client keeps the last frame drawn, and no loop takes over.
+        assertEquals(emptyList(), packets)
+    }
+
+    @Test
+    fun `a viewer added after the spawn receives every model`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        scene.play(0, listOf(walker, SpikeUnits.view(id = 2, x = 3.5, z = 0.5)))
+        val viewer = scene.connect(watch = false)
+
+        val spawns = viewer.received(SpawnEntityPacket::class.java) { scene.renderer.addViewer(viewer.player) }
+
+        assertEquals(2 * (SpikeUnits.BONES + 1), spawns.size)
+    }
+
+    @Test
+    fun `a removed viewer receives no more bone transforms`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        val viewer = scene.connect()
+        scene.play(0, listOf(walker))
+
+        scene.renderer.removeViewer(viewer.player)
+        val packets = viewer.received(EntityMetaDataPacket::class.java) {
+            for (tick in 1..5) scene.play(tick, listOf(walker.copy(x = 0.5 + tick * 0.2)))
+        }
+
+        assertEquals(emptyList(), packets)
+    }
+
+    @Test
+    fun `the root reaches a viewer with one empty equipment slot, not a null packet (EmptyEquipmentRootBone)`(
+        env: Env,
+        @TempDir packDir: Path,
+    ) {
+        val scene = WseeScene(env, packDir)
+        val viewer = scene.connect()
+
+        val equipment = viewer.received(EntityEquipmentPacket::class.java) { scene.play(0, listOf(walker)) }
+
+        assertEquals(listOf(mapOf(EquipmentSlot.HELMET to ItemStack.AIR)), equipment.map { it.equipments })
+    }
+
+    @Test
+    fun `a damage on a unit that is not shown fails loudly`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        scene.play(0, listOf(walker))
+
+        assertFailsWith<IllegalStateException> { scene.renderer.onEvent(damaged(targetId = 2)) }
+    }
+
+    @Test
+    fun `despawning a unit that is not shown fails loudly`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+
+        assertFailsWith<IllegalStateException> { scene.renderer.despawn(1) }
+    }
+
+    @Test
+    fun `spawning a unit that is already shown fails loudly`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        scene.renderer.spawn(walker, SpikeUnits.spikeSoldier)
+
+        assertFailsWith<IllegalStateException> { scene.renderer.spawn(walker, SpikeUnits.spikeSoldier) }
+    }
+
+    @Test
+    fun `the four models of stream H convert, spawn one entity per displayed bone and play their clips`(
+        env: Env,
+        @TempDir packDir: Path,
+    ) {
+        // Each attack clip, from data-formats.md §Les 4 unités; a `root` group holds every model's bones.
+        val attackClips = mapOf("archer" to "shoot", "footman" to "slash", "pikeman" to "thrust", "troll" to "smash")
+        val unitDefs = attackClips.mapValues { (model, clip) -> SpikeUnits.unitDef(model, attackClip = clip) }
+        val scene = WseeScene(env, packDir, bbmodelDir = Path.of("assets/models"), unitDefs = unitDefs)
+        val units = attackClips.keys.mapIndexed { index, model ->
+            SpikeUnits.view(id = index + 1, x = index * 4.0, z = 0.5).copy(type = model)
+        }
+        scene.play(0, units)
+        val entitiesByModel = scene.instance.entities.filterIsInstance<BoneEntity>()
+            .groupingBy { it.model.id.removeSuffix(".bbmodel") }.eachCount()
+
+        val attacks = units.map { it.copy(state = UnitStateKind.WINDUP, animation = attackClips.getValue(it.type)) }
+        for (tick in 1..MAX_ATTACK_TICKS) scene.play(tick, attacks)
+
+        // Bones holding cubes get a display, plus one root armor stand per model; the `root` group holds no cube.
+        val expected = mapOf("archer" to 7 + 1, "footman" to 8 + 1, "pikeman" to 7 + 1, "troll" to 7 + 1)
+        assertEquals(expected, entitiesByModel.toSortedMap())
+        assertEquals(attackClips.values.sorted(), scene.completedClips.sorted())
+    }
+
+    @Test
+    fun `a despawned unit takes its bones with it`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        scene.play(0, listOf(walker))
+
+        scene.renderer.despawn(1)
+        scene.tickServer()
+
+        assertEquals(0, scene.instance.entities.size)
+    }
+
+    @Test
+    fun `a unit whose model was not converted fails to spawn, naming the model`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+
+        val failure = assertFailsWith<IllegalStateException> {
+            scene.renderer.spawn(walker, SpikeUnits.unitDef("ghost", attackClip = "slash"))
+        }
+
+        assertTrue("ghost" in failure.message.orEmpty(), "message: ${failure.message}")
+        assertEquals(0, scene.instance.entities.size)
+    }
+
+    @Test
+    fun `clear removes every model from the instance`(env: Env, @TempDir packDir: Path) {
+        val scene = WseeScene(env, packDir)
+        scene.play(0, listOf(walker, SpikeUnits.view(id = 2, x = 3.5, z = 0.5)))
+
+        scene.driver.reset()
+        scene.play(1, emptyList())
+
+        assertEquals(0, scene.instance.entities.size)
+    }
+
+    /** WSEE's display yaw: half a turn past mcYaw (engine.md §1), which Minestom keeps in [−180, 180). */
+    private fun boneYaw(yaw: Double): Float {
+        val degrees = (180.0 + Math.toDegrees(yaw) - 90.0 + 360.0) % 360.0
+        return (if (degrees >= 180.0) degrees - 360.0 else degrees).toFloat()
+    }
+
+    private fun WseeScene.displayedBones() =
+        instance.entities.filterIsInstance<BoneEntity>().filter { bone -> bone.name != "root" }
+
+    private fun damaged(targetId: Int) =
+        Damaged(sourceId = 9, targetId = targetId, amount = 16.0, type = DamageType.HACK, hpAfter = 104.0)
+
+    private companion object {
+        const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (WseeRenderer.BLEND_TICKS), plus 2 of margin
+        const val MAX_ATTACK_TICKS = 40 // longer than every attack clip of stream H (≤ 1.2 s)
+    }
+}
