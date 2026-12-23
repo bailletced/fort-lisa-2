@@ -19,7 +19,7 @@ fort-lisa/
     server/          :apps:server            fortlisa.apps.server, .render, .render.wsee
   architecture-tests/ :architecture-tests    fortlisa.architecture
   visualizer/        app Vite (hors Gradle)
-  scripts/           dc, ci-run, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, hooks/
+  scripts/           dc, ci-run, bbview.mjs, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, hooks/
   data/  assets/  docs/  .claude/  .github/workflows/
 ```
 
@@ -46,6 +46,10 @@ Toutes les commandes de ce document (`./gradlew …`, `npm …`) s'exécutent **
 - `docker/dev/Dockerfile` : base `eclipse-temurin:25-jdk-noble` et Node 22 (copié depuis `node:22-bookworm-slim`), toutes deux épinglées par digest ; shellcheck, hadolint, actionlint, gitleaks en versions épinglées ; `ENV FORTLISA_CONTAINER=1`, `GRADLE_USER_HOME=/cache/gradle`, `npm_config_cache=/cache/npm`. Pas d'utilisateur figé dans l'image : `compose.yaml` lance les services avec l'UID et le GID de l'hôte (`HOST_UID`, `HOST_GID`, posés par `scripts/dc`), pour que les fichiers créés appartiennent à l'utilisateur.
 - `compose.yaml` : le dépôt est monté sur `/workspace` ; volumes du cache Gradle (un par projet compose : les verrous de Gradle ne traversent pas les conteneurs), `fortlisa-npm-cache` (partagé), et `node_modules` du visualiseur (propre au projet compose). Le nom du projet compose dérive du dossier : chaque worktree a ses conteneurs.
 - `settings.gradle.kts` échoue avec « Run Gradle in the dev container: scripts/dc ./gradlew … (ADR 0018) » si `FORTLISA_CONTAINER` ≠ `1`, sauf si la propriété système `idea.sync.active` vaut `true` (synchronisation de l'IDE).
+
+## Modèles Blockbench ([ADR 0021](decisions/0021-rendu-blockbench-devtools.md))
+
+`node scripts/bbview.mjs render assets/models/footman.bbmodel --anim slash --time 0.4 --out /tmp/f.png` rend un modèle dans le vrai Blockbench (sur l'hôte, hors Docker), à n'importe quel instant d'un clip ; `frames` découpe un clip en images, `eval` donne l'API JavaScript de Blockbench pour construire ou modifier un modèle, `save` l'écrit.
 
 ## Dépendances autorisées
 
