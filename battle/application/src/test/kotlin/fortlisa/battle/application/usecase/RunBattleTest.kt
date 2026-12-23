@@ -30,7 +30,8 @@ class RunBattleTest {
         val report = RunBattle(catalog, "0.1.0")("duel", seedOverride = null, trace = sink, debug = false)
 
         val outputs = sink.outputs
-        assertEquals(BattleStarted, outputs.first().events.last())
+        assertEquals(MatchPhase.BATTLE, outputs.first().phase)
+        assertTrue(BattleStarted in outputs.first().events)
         assertEquals(MatchPhase.ENDED, outputs.last().phase)
         assertEquals(MatchResult(winner = null, endTick = 4, reason = EndReason.TIMEOUT), report.result)
         assertEquals(outputs.last().stateHash, report.finalHash)
