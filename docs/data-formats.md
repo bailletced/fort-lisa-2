@@ -71,7 +71,7 @@ id: footman
 model: footman
 tags: [infantry]
 cost: 10
-hp: 120
+hp: 160
 radius: 0.4
 speed: 4.0
 armor: { hack: 0.2, pierce: 0.2, crush: 0.1 }
@@ -95,7 +95,7 @@ preferredRange: 9.0
 animations: { idle: idle, move: walk, death: death }
 abilities:
   - { id: bow_shot, kind: ranged_shot, range: 10.0, windupTicks: 12, recoverTicks: 8,
-      cooldownTicks: 30, damage: { type: pierce, base: 14 }, animation: shoot,
+      cooldownTicks: 40, damage: { type: pierce, base: 12 }, animation: shoot,
       projectile: { speed: 20.0 } }
 ```
 
@@ -131,7 +131,7 @@ deathTicks: 40
 animations: { idle: idle, move: walk, death: death }
 abilities:
   - { id: troll_smash, kind: cleave_knockback, range: 1.5, windupTicks: 14, recoverTicks: 10,
-      cooldownTicks: 50, damage: { type: crush, base: 30 }, animation: smash,
+      cooldownTicks: 50, damage: { type: crush, base: 36 }, animation: smash,
       arc: 120, maxTargets: 5, knockback: { distance: 3.0, height: 1.5, ticks: 8 },
       utility: { base: 1.0, perExtraTarget: 0.5 } }
 ```
