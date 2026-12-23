@@ -23,3 +23,5 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | 0015 | Verdict du spike WSEE (stream G) | À venir |
 | [0016](0016-clean-architecture-ddd.md) | Clean architecture et DDD, un module par couche | Acceptée |
 | [0017](0017-methode-de-travail.md) | Méthode de travail : XP, revue automatique, tests par comportement | Acceptée |
+| [0018](0018-docker.md) | Tout s'exécute dans Docker (image `dev`, `scripts/dc`) | Acceptée |
+| [0019](0019-analyse-statique.md) | Outillage d'analyse statique, sans baseline | Acceptée |

@@ -4,8 +4,10 @@
 
 ```
 fort-lisa/
-  settings.gradle.kts  build.gradle.kts  gradle.properties  gradle/libs.versions.toml
-  build-logic/                      conventions Gradle (plugins kotlin, detekt, kover, pitest)
+  settings.gradle.kts  build.gradle.kts  gradle.properties  gradle/{libs.versions.toml,verification-metadata.xml}
+  compose.yaml  Makefile  qodana.yaml
+  docker/dev/Dockerfile             image de tout l'outillage (ADR 0018)
+  build-logic/                      conventions Gradle (plugins kotlin, detekt, kover, pitest, dependency-analysis)
   config/detekt/{detekt.yml,domain.yml}  config/pitest/
   battle/
     domain/          :battle:domain          fortlisa.battle.domain.{api,def,core,rule,math,random,hash,tuning,combat,movement,spatial,nav}
@@ -17,14 +19,30 @@ fort-lisa/
     server/          :apps:server            fortlisa.apps.server, .render, .render.wsee
   architecture-tests/ :architecture-tests    fortlisa.architecture
   visualizer/        app Vite (hors Gradle)
-  scripts/           doc-check.sh, check-env.sh
+  scripts/           dc, doc-check.sh, check-env.sh, lint-infra.sh, hooks/
   data/  assets/  docs/  .claude/  .github/workflows/
 ```
 
 - **Groupe** `dev.fortlisa`. La version est dans `gradle.properties` (`version=0.1.0`), qui contient aussi `requireModels=false`.
-- **Versions :** J0 déclare dans `gradle/libs.versions.toml` **toutes** les bibliothèques du tableau ci-dessous, chacune sur sa dernière version stable, et consigne ces choix dans l'ADR 0014. Le JDK est celui qu'exige Minestom (la machine de développement a le JDK 21 : vérifier).
+- **Versions :** J0 déclare dans `gradle/libs.versions.toml` **toutes** les bibliothèques du tableau ci-dessous, chacune sur sa dernière version stable (seule exception : detekt 2 en alpha, [ADR 0019](decisions/0019-analyse-statique.md)), et consigne ces choix dans l'ADR 0014. Le JDK est celui qu'exige Minestom : **25** (vérifié le 2026-12-23 sur Minestom `2026.12.17a-26.4.1`), en toolchain Gradle pour tous les modules.
 - `battle/domain` publie des **testFixtures** (plugin `java-test-fixtures`) : `fortlisa.battle.domain.fixtures.TestDefinitions` (`duel()`, `mixed()`), écrits par J0.
 - `battle/application` publie des **testFixtures** : les fakes des ports (`InMemoryContentCatalog`, `RecordingTraceSink`, `InMemoryReplayStore`), écrits par D.
+
+## Docker ([ADR 0018](decisions/0018-docker.md))
+
+Toutes les commandes de ce document (`./gradlew …`, `npm …`) s'exécutent **dans le conteneur `dev`**. Depuis l'hôte :
+
+| Commande hôte | Effet |
+|---|---|
+| `scripts/dc <cmd…>` | exécute `<cmd>` dans le service `dev` (démarré au besoin, gardé allumé), dans le dossier qui correspond au dossier courant ; sans TTY si l'entrée n'est pas un terminal |
+| `make check` · `make qa` · `make test` | `scripts/dc ./gradlew check` (resp. `qa`, `test`) |
+| `make server` | service `server` : `./gradlew :apps:server:run`, port `${FORTLISA_MC_PORT:-25565}` |
+| `make viz` | service `viz` : `npm run dev -- --host 0.0.0.0` dans `visualizer/`, port `${FORTLISA_VIZ_PORT:-5173}` |
+| `make shell` · `make down` · `make image` | shell dans `dev` ; arrêt des services ; reconstruction de l'image |
+
+- `docker/dev/Dockerfile` : base `eclipse-temurin:25-jdk-noble` et Node 22 (copié depuis `node:22-bookworm-slim`), toutes deux épinglées par digest ; shellcheck, hadolint, actionlint, gitleaks en versions épinglées ; `ENV FORTLISA_CONTAINER=1`, `GRADLE_USER_HOME=/cache/gradle`, `npm_config_cache=/cache/npm`. Pas d'utilisateur figé dans l'image : `compose.yaml` lance les services avec l'UID et le GID de l'hôte (`HOST_UID`, `HOST_GID`, posés par `scripts/dc`), pour que les fichiers créés appartiennent à l'utilisateur.
+- `compose.yaml` : le dépôt est monté sur `/workspace` ; volumes `fortlisa-gradle-cache` (nommé, partagé entre worktrees), `fortlisa-npm-cache`, et `node_modules` du visualiseur (propre au projet compose). Le nom du projet compose dérive du dossier : chaque worktree a ses conteneurs.
+- `settings.gradle.kts` échoue avec « Run Gradle in the dev container: scripts/dc ./gradlew … (ADR 0018) » si `FORTLISA_CONTAINER` ≠ `1`, sauf si la propriété système `idea.sync.active` vaut `true` (synchronisation de l'IDE).
 
 ## Dépendances autorisées
 
@@ -39,8 +57,8 @@ Toute dépendance hors de cette liste demande un ADR. Le graphe Gradle **est** l
 | `:apps:cli` | les quatre modules `battle`, clikt | JUnit 5, kotlin-test, testFixtures de `:battle:application` |
 | `:apps:server` | les quatre modules `battle`, Minestom, slf4j + logback ; WSEE via `apps/server/wsee.gradle.kts` (stream G) | JUnit 5, kotlin-test, `net.minestom:testing`, testFixtures de `:battle:application` |
 | `:architecture-tests` | — | Konsist, JUnit 5, `gradleTestKit()` |
-| outillage (`build-logic`) | detekt + detekt-formatting, Kover, `info.solidsoft.pitest` | — |
-| `visualizer/` | three, Vite, TypeScript strict | Vitest, ajv |
+| outillage (`build-logic`) | detekt 2 + wrapper ktlint (`detekt-rules-ktlint-wrapper`), Kover, `info.solidsoft.pitest`, `com.autonomousapps.dependency-analysis` | — |
+| `visualizer/` | three, Vite, TypeScript strict | Vitest, ajv ; lint : ESLint, typescript-eslint, Prettier, knip, dependency-cruiser |
 
 Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito) : voir [test-strategy.md](test-strategy.md#doublures).
 
@@ -61,7 +79,7 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | Tâche | Contenu | Dans `check` |
 |---|---|---|
 | `test` | tests de chaque module | oui |
-| `detektMain` (avec résolution de types) | règles générales et formatage ; `domain.yml` en plus sur `:battle:domain` | oui |
+| `detektMain`, `detektTest` (avec résolution de types) | règles générales et formatage ; `domain.yml` en plus sur le `main` de `:battle:domain` | oui |
 | `:architecture-tests:test` | Konsist et `ForbiddenApiMetaTest` | oui |
 | `docCheck` | `scripts/doc-check.sh` : chaque page `docs/*/features/*.md` a une section « Points d'entrée », et chaque identifiant entre backticks commençant par une majuscule dans cette section (nom de classe seul, sans membre) existe dans les sources | oui |
 | `:apps:cli:verifyGoldens` | `verify data/goldens/*.replay.json` (réussit s'il n'y en a aucun) | oui |
@@ -70,17 +88,20 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `:apps:server:integrationTest` | tests d'intégration et de performance du serveur | non |
 | `pitest` (`:battle:domain`, `:battle:application`) | mutation testing des tests unitaires ([test-strategy.md](test-strategy.md#mutation-testing)) | non |
 | `koverXmlReport` | couverture | non |
-| `qa` | `detektMain`, `:architecture-tests:test`, `docCheck` (l'analyse statique seule, rapide) | — |
+| `buildHealth` | dependency-analysis : échoue sur toute dépendance inutilisée, non déclarée ou dans la mauvaise configuration | oui |
+| `infraLint` | `scripts/lint-infra.sh` : shellcheck sur `scripts/**`, hadolint sur `docker/**/Dockerfile`, actionlint sur `.github/workflows/`, gitleaks sur le dépôt (`--no-git`) | oui |
+| `qa` | `detektMain`, `detektTest`, `:architecture-tests:test`, `docCheck`, `buildHealth`, `infraLint` (l'analyse statique seule, rapide) | — |
 | `:apps:server:run` | serveur local hors ligne, port 25565 | — |
 
 ## CI (GitHub Actions, `ubuntu-latest`, `CI=true`)
 
-J0 crée ces trois workflows. Une étape dont la tâche n'existe pas encore est sautée (`if: hashFiles(...)`).
+J0 crée ces workflows. Une étape dont la tâche n'existe pas encore est sautée (`if: hashFiles(...)`). Les jobs Gradle et npm tournent dans l'image `dev` (`container:`), publiée par le job `image` sur `ghcr.io/<owner>/<repo>/dev:<sha256 de docker/dev/>` (construite seulement si l'étiquette n'existe pas). Les actions sont épinglées par SHA de commit, chaque workflow déclare des `permissions` minimales (zizmor le vérifie).
 
-| Workflow | Déclencheur | Jobs (en parallèle) |
+| Workflow | Déclencheur | Jobs (en parallèle après `image`) |
 |---|---|---|
-| `ci.yml` | push, PR | `qa` (`./gradlew qa`) · `test` (`./gradlew test :apps:cli:verifyGoldens koverXmlReport`, rapport de couverture en artefact) · `dependency-review` (`actions/dependency-review-action`, sur les PR ; sauté si le dépôt est privé sans GitHub Advanced Security) |
+| `ci.yml` | push, PR | `qa` (`./gradlew qa`) · `test` (`./gradlew test :apps:cli:verifyGoldens koverXmlReport`, rapport de couverture en artefact) · `dependency-review` (`actions/dependency-review-action`, sur les PR) |
+| `quality.yml` | PR, push sur `main` | `qodana` (Qodana JVM Community, `qodana.yaml`, aucun problème toléré) · `codeql` (`java-kotlin`, build manuel `./gradlew assemble` dans l'image) · `zizmor` (workflows) · `lychee` (hors ligne : liens et ancres des `.md`) · `trivy` (`trivy fs`, vulnérabilités des dépendances, sévérité HIGH et plus) |
 | `integration.yml` | PR | `server` (`:apps:server:integrationTest`) · `bench` (`:apps:cli:benchCheck`) · `mutation` (`pitest`, bloquant au seuil de l'[ADR 0017](decisions/0017-methode-de-travail.md)) ; les rapports sont publiés en artefacts |
-| `visualizer.yml` | PR qui touche `visualizer/**` ou `battle/infra-trace/src/**` | `npm ci && npm run build && npm test` |
+| `visualizer.yml` | PR qui touche `visualizer/**` ou `battle/infra-trace/src/**` | `npm ci && npm run lint && npm run build && npm test` |
 
 Sur `main`, un job `metrics` de `ci.yml` lance `pitest` et `:apps:cli:benchCheck`, puis publie un artefact `qa-metrics.json` (couverture, score de mutation, temps du bench).

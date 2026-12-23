@@ -15,7 +15,7 @@ A review launches up to 8 agents per round, up to 3 rounds. In an interactive se
 
 Reviewers run nothing; the orchestrator runs tests and QA before every round and passes the results.
 
-- Run the tests of the touched modules (`./gradlew :<module>:test`), then `./gradlew qa`; the whole `./gradlew check` if a contract file, `Tuning`, `data/` or a golden changed; plus every other Definition of Done command that applies (`:apps:server:integrationTest`, `npm run build && npm test` in `visualizer/`, `:<module>:pitest` with its score). Fix until green; note commands and results.
+- Run the tests of the touched modules (`./gradlew :<module>:test`), then `./gradlew qa`; the whole `./gradlew check` if a contract file, `Tuning`, `data/` or a golden changed; plus every other Definition of Done command that applies (`:apps:server:integrationTest`, `npm run lint && npm run build && npm test` in `visualizer/`, `:<module>:pitest` with its score). Fix until green; note commands and results.
 - Gather the request (or the stream row of `docs/roadmap.md`) and the decisions already made with the user — without them a reviewer re-litigates them every round.
 - If the work creates a feature or changes its purpose, a rule, its observable contract or an entry point: write/update its page with the `feature-doc` skill **before** producing the diff, so the Documentation reviewer judges it.
 - Write the full diff to `build/review/diff.patch` (gitignored): `git diff $(git merge-base main HEAD)` (committed and uncommitted work, counted once), plus `git diff --no-index /dev/null <file>` for each untracked new file (exit code 1 is normal there).

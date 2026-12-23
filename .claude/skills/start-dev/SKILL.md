@@ -15,7 +15,7 @@ The point of this procedure is that every piece of work starts from the spec, st
 
 ## 2. Set up
 
-- Check the environment: `bash scripts/check-env.sh` (also run by the SessionStart hook).
+- Check the environment: `bash scripts/check-env.sh` (also run by the SessionStart hook). Every Gradle/npm command below runs in the `dev` container: `scripts/dc <command>` from the host (ADR 0018).
 - Branch: `j0/foundations` for J0, `j<n>/<letter>-<slug>` for a stream, `fix/<slug>` or `feat/<slug>` otherwise, from an up-to-date `main`. Interactive: create it only if the user agrees. Delegated: create it in your own git worktree (`CLAUDE.md` §Workflow), so parallel streams never share a working tree.
 - `./gradlew check` must be green before you start; if it is not, report it rather than fix it — it is not your bug to hide. Before J0 has created `./gradlew`, a missing command is N/A (`CLAUDE.md`, Bootstrap).
 

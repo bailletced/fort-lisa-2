@@ -9,6 +9,10 @@ visualizer replays traces. Milestone J1 = TABS-like sandbox, 100v100.
 Docs in French (`docs/`); code, comments, commits, PRs, agent files in English.
 Root package `fortlisa`, Gradle group `dev.fortlisa`.
 
+**Everything runs in Docker** (ADR 0018): every `./gradlew …` or `npm …` in the docs runs in the
+`dev` container. From the host, prefix it with `scripts/dc` (`scripts/dc ./gradlew check`), or use
+the `Makefile` (`make check`). Gradle refuses to run outside the container.
+
 ## Start here
 
 Starting any work → load the `start-dev` skill. Always read this file and
@@ -64,7 +68,7 @@ Path-scoped rules in `.claude/rules/` load automatically.
 
 1. `./gradlew check` green (tests, detekt, Konsist, doc-check, goldens).
 2. `apps/server/**` touched ⇒ `./gradlew :apps:server:integrationTest` green.
-3. `visualizer/**` touched ⇒ `npm run build && npm test` green in `visualizer/`.
+3. `visualizer/**` touched ⇒ `npm run lint && npm run build && npm test` green in `visualizer/`.
 4. Domain/application touched ⇒ `./gradlew :<module>:pitest` at the ADR 0017 threshold.
 5. A fixed bug is covered by a test or golden; a changed feature has its page updated.
 6. Goldens regenerated only per `docs/test-strategy.md` §Goldens — never to hide an
@@ -83,7 +87,8 @@ into `check` (or the listed task) in the same PR.
   questions under "Spec questions" and take the most conservative reading.
 - Extreme programming: small steps, each green and worth a commit. A bug starts with a
   failing test. Non-obvious design choices are explained (why, options rejected).
-- Commits: `type(scope): summary`, ≤ 72 chars, scopes in ADR 0017. Interactive session:
+- Commits: `type(scope): summary`, ≤ 72 chars, scopes in ADR 0017. No `Co-Authored-By` trailer
+  naming Claude (a hook refuses it). Interactive session:
   propose the message, the user commits. Delegated stream: work in your own git worktree,
   commit on the stream branch, open the PR with `gh` following `.claude/commands/pr.md`; never merge.
 - Branches: `j0/foundations`, `j1/<letter>-<slug>`, `feat/…`, `fix/…`, `contract/<slug>`, `build/<slug>`;
