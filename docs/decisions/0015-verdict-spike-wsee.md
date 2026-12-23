@@ -2,7 +2,7 @@
 
 **Statut :** Proposée (2026-12-23, stream G), en attente d'acceptation par l'humain.
 
-**En bref :** verdict positif sous conditions. 200 modèles à 8 os coûtent 1,3 à 1,7 ms par tick en moyenne et 3,0 à 4,2 ms au p99 (encodage à part, ~1,0 à 1,4 ms) contre un budget de 50 ms au p99 ; les 4 modèles du stream H passent. Une rupture avec Minestom 26.4.1 est contournée (`EmptyEquipmentRootBone`) ; restent un seul canal de clip unique, pas de positionnement dans un clip, un état global et un dépôt Maven auto-hébergé.
+**En bref :** verdict positif sous conditions. 200 modèles à 8 os coûtent 1,3 à 1,7 ms par tick en moyenne et 3,0 à 4,2 ms au p99 (encodage à part, ~0,9 à 1,4 ms) contre un budget de 50 ms au p99 ; les 4 modèles du stream H passent. Une rupture avec Minestom 26.4.1 est contournée (`EmptyEquipmentRootBone`) ; restent un seul canal de clip unique, pas de positionnement dans un clip, un état global et un dépôt Maven auto-hébergé.
 
 ## Contexte
 L'[ADR 0006](0006-rendu-unitrenderer-wsee.md) met le rendu derrière `UnitRenderer` et demande un spike sur WorldSeedEntityEngine (WSEE) : compatibilité avec la version épinglée (Minestom `2026.12.17a-26.4.1`, Minecraft 26.4.1, [ADR 0014](0014-versions-retenues.md)), coût par tick pour 200 modèles à 8 os, qualité de l'API. Le spike vit dans `apps/server/src/**/render/wsee/**` : `WseeRenderer`, `WseeModelPack`, et un pilote de test (`SpikeRenderDriver`, l'ordre de C4) en attendant le `RenderDriver` du stream F.
@@ -12,7 +12,7 @@ L'[ADR 0006](0006-rendu-unitrenderer-wsee.md) met le rendu derrière `UnitRender
 **Fonctionnement :** `PackBuilder.generate` lit les `.bbmodel` d'un dossier (le JSON de Blockbench, format générique accepté, structure `groups` du format 5 comprise) et écrit le pack de ressources (un modèle d'item par os, choisi par `custom_model_data` sur `magma_cream` via un `range_dispatch` dans `assets/minecraft/items/`) et les fichiers `model.geo.json` et `model.animation.json` lus à l'exécution. `ModelEngine.loadMappings` charge ces données. Un modèle est une sous-classe de `GenericModelImpl` : une entité `item_display` par os, passagère d'un armor stand racine. `AnimationHandlerImpl` planifie une tâche par modèle (début de tick) qui interpole les clips et n'envoie que les transformations qui changent. Le `yaw` ne passe pas par la racine, qui reste à 0 : chaque os est tourné (`setView`, deux paquets de rotation par os).
 
 ### Mesures
-`WseeRendererPerfTest` (`:apps:server:integrationTest`, `net.minestom:testing`). **Charge synthétique**, pas `stress-100v100` : le `RenderDriver` et la session du serveur (streams D et F) ne sont pas fusionnés, et la charge doit rester reproductible sans moteur. Elle est choisie plus dure qu'une vraie bataille :
+`WseeRendererPerfTest` (`:apps:server:integrationTest`, `net.minestom:testing`). **Charge synthétique**, pas `stress-100v100` : le `RenderDriver` et la session du serveur (streams D et F) ne sont pas fusionnés, et la charge doit rester reproductible sans moteur. Elle est plus dure qu'une vraie bataille sur un point, le `yaw` des marcheurs qui change à chaque tick (16 paquets par modèle et par tick), et plus légère sur un autre : au plus 150 unités bougent à la fois, et 50 restent sur place.
 - 200 modèles de 8 os (`spike_soldier.bbmodel`, ressource de test), vus par un joueur de test ;
 - ids 1 à 150 : cycle de 40 ticks décalé par id, 15 ticks de `slash` sur place (8 en WINDUP, 7 en RECOVER), puis 25 ticks de `walk` à 0,2 bloc par tick, en aller-retour sur 8 blocs ; leur `yaw` change à **chaque** tick ;
 - ids 151 à 200 : sur place, un `slash` tous les 20 ticks (8 en WINDUP, 12 en RECOVER), `yaw` fixe ;
@@ -20,16 +20,16 @@ L'[ADR 0006](0006-rendu-unitrenderer-wsee.md) met le rendu derrière `UnitRender
 
 Un tick mesuré = les appels C4 + `env.tick()` (tâches d'animation de WSEE, tick des entités, remise des paquets à la connexion). 200 ticks de chauffe, puis 5 séries de 1 000 ticks ; on garde la médiane des 5 séries, comme l'[ADR 0013](0013-cible-100v100.md). Percentiles au rang le plus proche. Le joueur de test répond aux keep-alive, comme un client : la charge ne change pas en cours de mesure. Conteneur `dev` (8 cœurs, JDK 25, tas de test de 512 Mo par défaut), machine partagée avec les builds d'autres streams.
 
-| Mesure (deux exécutions, machine calme, médiane de 5 séries chacune) | Valeur |
+| Mesure (trois exécutions, machine calme, médiane de 5 séries chacune ; plage sur les trois) | Valeur |
 |---|---|
-| Durée du tick, moyenne / médiane | 1,3 à 1,7 ms / 1,2 à 1,4 ms |
-| p95 / p99 / max | 1,9 à 2,7 ms / 3,0 à 4,2 ms / 4,4 à 15 ms |
-| dont appels du renderer (moyenne) | 0,28 à 0,35 ms |
-| Pauses GC sur 1 000 ticks (collecteurs stop-the-world seulement) | 32 à 42 ms |
+| Durée du tick (pilote + renderer + tick Minestom), moyenne / médiane | 1,3 à 1,7 ms / 1,2 à 1,4 ms |
+| p95 / p99 / max (médiane des 5 séries) | 1,9 à 2,7 ms / 3,0 à 4,2 ms / 3,8 à 15 ms |
+| dont pilote + renderer (moyenne) | 0,24 à 0,35 ms |
+| Pauses GC sur 1 000 ticks (collecteurs stop-the-world seulement) | 25 à 42 ms |
 | Entités | 1 801 : 200 × (8 os + 1 racine), plus le joueur |
 | Paquets par tick et par joueur | ~3 516 : ~1 200 `EntityRotation` et ~1 200 `EntityHeadLook` (le `yaw` des 150 marcheurs), ~1 020 métadonnées de transformation, ~90 positions |
 | Octets par tick et par joueur, non compressés | ~57 Ko, soit ~1,1 Mo/s |
-| Encodage de ces paquets, mesuré à part (médiane de 5 passes, encodeur chaud) | ~1,0 à 1,4 ms par tick |
+| Encodage de ces paquets, mesuré à part (médiane de 5 passes, encodeur chaud) | ~0,9 à 1,4 ms par tick |
 
 Le tick complet reste donc au plus à **~1,7 + 1,4 ≈ 3,1 ms** en moyenne pour un joueur, encodage compris. Minestom encode un paquet de spectateurs une seule fois (`CachedPacket`) puis le copie à chaque connexion : on s'attend à ce que l'encodage ne croisse pas avec le nombre de joueurs, contrairement aux octets et à leur copie ; c'est à vérifier quand F refera la mesure. Le budget de l'ADR 0013 (p99 < 50 ms) garde une large marge. Les versions précédentes de ce spike, mesurées avec une machine chargée (d'autres builds à 100–300 % CPU) et sans réponse aux keep-alive, allaient jusqu'à une moyenne de 7,0 ms et un p99 de 32 ms : `ServerPerfTest` (stream F) sera aussi sensible à cette contention.
 
@@ -77,6 +77,7 @@ Limites : charge synthétique (voir plus haut) ; `TestConnection` garde les paqu
 - Stream H : ses 4 modèles passent par `WseeModelPack` sans conversion (voir *Modèles réels*) ; éviter les noms d'os réservés ci-dessus (`head` excepté).
 - Stream F :
   - le serveur appelle `WseeModelPack.load` une fois au démarrage ;
+  - `WseeRenderer` exige `requireModels=true` : le `spawn` d'une unité dont le `.bbmodel` manque échoue avant toute entité, en nommant le modèle. Avec `requireModels=false`, F affiche cette unité avec `PlaceholderRenderer` ;
   - `WseeRenderer` n'est pas thread-safe : on ne l'appelle que depuis la tâche `MatchRunner` ; les écouteurs d'arrivée et de départ d'un joueur déposent une demande pour cette tâche ; un départ se termine par `removeViewer` ;
   - sous `MatchRunner`, WSEE prend un changement de clip avec un tick de retard : ses tâches d'animation tournent en début de tick, avant que la tâche du serveur n'appelle le renderer ;
   - la source `integrationTest` du spike s'efface devant la sienne (voir `wsee.gradle.kts`), qui doit garder la propriété `minestom.inside-test` et l'exclusion de `integrationTest` de Kover (sans elle, Kover fait exécuter ces tests par `check`) ;
