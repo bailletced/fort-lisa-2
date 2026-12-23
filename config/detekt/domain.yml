@@ -1,0 +1,122 @@
+# Extra rules for :battle:domain main sources: the forbidden-API list of docs/engine.md §3.2, plus the clock and
+# identity-hash APIs that §3.1 rules out.
+style:
+  ForbiddenImport:
+    active: true
+    forbiddenImports:
+      - value: 'kotlin.math.*'
+        reason: 'engine.md §3.2: use EngineMath'
+      - value: 'kotlin.random.*'
+        reason: 'engine.md §3.2: use world.rng'
+      - value: 'java.util.Random'
+        reason: 'engine.md §3.2: use world.rng'
+      - value: 'java.util.concurrent.*'
+        reason: 'engine.md §3.2: no parallelism in the engine'
+      - value: 'java.time.*'
+        reason: 'engine.md §3.2: time is the tick index'
+      - value: 'java.io.*'
+        reason: 'engine.md §3.2: the engine does no I/O'
+      - value: 'java.nio.*'
+        reason: 'engine.md §3.2: the engine does no I/O'
+      - value: 'kotlin.io.*'
+        reason: 'engine.md §3.2: the engine does no I/O'
+      - value: 'java.lang.Math'
+        reason: 'engine.md §3.2: use EngineMath (an aliased import would hide calls from the text guard)'
+      - value: 'java.lang.StrictMath'
+        reason: 'engine.md §3.2: only EngineMath calls StrictMath'
+      - value: 'java.lang.Thread'
+        reason: 'engine.md §3.2: no threads'
+      - value: 'kotlin.concurrent.*'
+        reason: 'engine.md §3.2: no parallelism in the engine'
+      - value: 'java.util.HashMap'
+        reason: 'engine.md §3.2: iteration order; use mutableMapOf or sorted lists'
+      - value: 'java.util.HashSet'
+        reason: 'engine.md §3.2: iteration order; use mutableSetOf or sorted lists'
+      - value: 'kotlin.system.*'
+        reason: 'engine.md §3.1: measureTimeMillis and friends read the clock'
+      - value: 'kotlin.time.*'
+        reason: 'engine.md §3.1: time sources read the clock'
+      - value: 'java.util.IdentityHashMap'
+        reason: 'engine.md §3.1: identity-hash iteration order'
+      - value: 'java.util.WeakHashMap'
+        reason: 'engine.md §3.1: identity-hash iteration order'
+      - value: 'kotlinx.coroutines.*'
+        reason: 'engine.md §3.2: no parallelism in the engine'
+      - value: 'kotlinx.serialization.*'
+        reason: 'engine.md §3.2: serialization belongs to infra'
+      - value: 'net.minestom.*'
+        reason: 'engine.md §3.2: the engine knows nothing of Minecraft'
+  ForbiddenMethodCall:
+    active: true
+    # The only place allowed to call StrictMath; DomainDeterminismTest guards the rest of that file.
+    excludes: ['**/math/EngineMath.kt']
+    methods:
+      - { value: 'kotlin.io.print', reason: 'engine.md §3.2: no I/O' }
+      - { value: 'kotlin.io.println', reason: 'engine.md §3.2: no I/O' }
+      - { value: 'kotlin.collections.hashMapOf', reason: 'engine.md §3.2: iteration order' }
+      - { value: 'kotlin.collections.hashSetOf', reason: 'engine.md §3.2: iteration order' }
+      - { value: 'kotlin.collections.toHashSet', reason: 'engine.md §3.2: iteration order' }
+      - { value: 'kotlin.collections.shuffled', reason: 'engine.md §3.2: hidden kotlin.random.Random.Default' }
+      - { value: 'kotlin.collections.shuffle', reason: 'engine.md §3.2: hidden kotlin.random.Random.Default' }
+      - { value: 'kotlin.collections.random', reason: 'engine.md §3.2: hidden kotlin.random.Random.Default' }
+      - { value: 'kotlin.collections.randomOrNull', reason: 'engine.md §3.2: hidden kotlin.random.Random.Default' }
+      - { value: 'kotlin.ranges.random', reason: 'engine.md §3.2: hidden kotlin.random.Random.Default' }
+      - { value: 'kotlin.ranges.randomOrNull', reason: 'engine.md §3.2: hidden kotlin.random.Random.Default' }
+      - { value: 'java.util.Collections.shuffle', reason: 'engine.md §3.2: hidden java.util.Random' }
+      - { value: 'java.util.UUID.randomUUID', reason: 'engine.md §3.2: not deterministic' }
+      - { value: 'java.util.HashMap.<init>', reason: 'engine.md §3.2: iteration order' }
+      - { value: 'java.util.HashSet.<init>', reason: 'engine.md §3.2: iteration order' }
+      - { value: 'java.lang.System.currentTimeMillis', reason: 'engine.md §3.2: time is the tick index' }
+      - { value: 'java.lang.System.nanoTime', reason: 'engine.md §3.2: time is the tick index' }
+      - { value: 'java.lang.System.getenv', reason: 'engine.md §3.2: no environment in the engine' }
+      - { value: 'java.lang.System.getProperty', reason: 'engine.md §3.2: no environment in the engine' }
+      - { value: 'java.lang.System.identityHashCode', reason: 'engine.md §3.2: not deterministic' }
+      - { value: 'java.lang.System.exit', reason: 'engine.md §3.2: no System' }
+      - { value: 'java.lang.System.arraycopy', reason: 'engine.md §3.2: no System (use copyInto)' }
+      - { value: 'java.lang.Thread.<init>', reason: 'engine.md §3.2: no threads' }
+      - { value: 'java.lang.Thread.start', reason: 'engine.md §3.2: no threads' }
+      - { value: 'java.lang.Thread.ofVirtual', reason: 'engine.md §3.2: no threads' }
+      - { value: 'java.lang.Thread.ofPlatform', reason: 'engine.md §3.2: no threads' }
+      - { value: 'java.lang.Thread.startVirtualThread', reason: 'engine.md §3.2: no threads' }
+      - { value: 'java.lang.Thread.sleep', reason: 'engine.md §3.2: no threads' }
+      - { value: 'java.lang.Thread.currentThread', reason: 'engine.md §3.2: no threads' }
+      - { value: 'java.lang.Math.random', reason: 'engine.md §3.2: use world.rng' }
+      - { value: 'java.lang.Math.sqrt', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.sin', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.cos', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.tan', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.atan2', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.hypot', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.pow', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.exp', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.log', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.abs', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.min', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.max', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.floor', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.ceil', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.round', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.signum', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.toDegrees', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.toRadians', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.asin', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.acos', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.atan', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.tanh', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.Math.cbrt', reason: 'engine.md §3.2: use EngineMath' }
+      - { value: 'java.lang.StrictMath.sqrt', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.sin', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.cos', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.atan2', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.hypot', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.abs', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.min', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.max', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.floor', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.ceil', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.pow', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+      - { value: 'java.lang.StrictMath.toDegrees', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+  ForbiddenSuppress:
+    active: true
+    # CLAUDE.md rule 10: the determinism rules cannot be switched off from the source.
+    rules: ['ForbiddenImport', 'ForbiddenMethodCall', 'ForbiddenSuppress']

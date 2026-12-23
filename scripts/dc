@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Run a command in the dev container (ADR 0018), in the directory matching the current one.
+# The container is started on demand and kept running so the Gradle daemon stays warm.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+if [[ "${FORTLISA_CONTAINER:-}" == 1 ]]; then exec "$@"; fi
+[[ $# -gt 0 ]] || { echo "usage: scripts/dc <command> [args…]" >&2; exit 2; }
+case "$PWD/" in
+  "$root"/*) rel="${PWD#"$root"}" ;;
+  *) rel="" ;;
+esac
+HOST_UID="$(id -u)"; HOST_GID="$(id -g)"
+export HOST_UID HOST_GID
+cd "$root"
+if ! grep -qx dev < <(docker compose ps --status running --services 2>/dev/null); then
+  docker compose up -d --wait dev >&2
+fi
+tty=(-T)
+[[ -t 0 && -t 1 ]] && tty=()
+exec docker compose exec "${tty[@]}" -w "/workspace$rel" dev "$@"

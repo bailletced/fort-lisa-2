@@ -1,0 +1,20 @@
+# General detekt rules for every Kotlin module (ADR 0019). Built upon detekt's defaults:
+# only deviations are listed here, each with its reason. No baseline, no suppression.
+config:
+  validation: true
+
+style:
+  UnusedParameter:
+    # ADR 0020, until stream D: the C5 signatures of contracts.md have TODO bodies. Stream D removes this.
+    excludes: ['**/battle/application/src/main/**']
+  ForbiddenComment:
+    active: true         # TODO/FIXME must not be merged, except TODO("stream X") stubs (call, not comment)
+
+complexity:
+  LongParameterList:
+    # ADR 0020: the World and Projectile constructors are fixed by contracts.md C1b.
+    excludes: ['**/domain/core/World.kt', '**/domain/core/Projectile.kt']
+  TooManyFunctions:
+    # Default test excludes, plus EngineMath, which carries the 12 functions of engine.md §3.3 (ADR 0020).
+    excludes: ['**/test/**', '**/testFixtures/**', '**/domain/math/EngineMath.kt']
+

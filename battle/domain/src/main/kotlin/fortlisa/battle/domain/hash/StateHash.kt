@@ -1,0 +1,72 @@
+package fortlisa.battle.domain.hash
+
+import fortlisa.battle.domain.core.World
+
+/** FNV-1a 64 over the little-endian bytes of the layout of engine.md §3.4. Allocates nothing. */
+object StateHash {
+    const val OFFSET_BASIS: Long = -0x340d631b7bdddcdbL // 0xcbf29ce484222325
+    const val PRIME: Long = 0x100000001b3L
+    private const val NONE = -1
+    private const val WORLD_RNG_WORDS = 4
+
+    fun of(world: World): Long {
+        var h = OFFSET_BASIS
+        h = mixInt(h, world.tick)
+        h = mixInt(h, world.phase.ordinal)
+        h = mixInt(h, world.units.size)
+        for (i in 0 until world.units.size) {
+            val u = world.units[i]
+            h = mixInt(h, u.id)
+            h = mixInt(h, u.team.ordinal)
+            h = mixDouble(h, u.x)
+            h = mixDouble(h, u.z)
+            h = mixDouble(h, u.y)
+            h = mixDouble(h, u.yaw)
+            h = mixDouble(h, u.vx)
+            h = mixDouble(h, u.vz)
+            h = mixDouble(h, u.hp)
+            h = mixInt(h, u.state.ordinal)
+            h = mixInt(h, u.stateTicks)
+            h = mixInt(h, u.targetId ?: NONE)
+            h = mixInt(h, u.pendingAbility ?: NONE)
+            for (c in u.cooldowns) h = mixInt(h, c)
+            h = mixInt(h, u.knockback?.elapsed ?: NONE)
+        }
+        h = mixInt(h, world.projectiles.size)
+        for (i in 0 until world.projectiles.size) {
+            val p = world.projectiles[i]
+            h = mixInt(h, p.id)
+            h = mixInt(h, p.ownerId)
+            h = mixInt(h, p.targetId)
+            h = mixDouble(h, p.x)
+            h = mixDouble(h, p.y)
+            h = mixDouble(h, p.z)
+            h = mixInt(h, p.ticksRemaining)
+        }
+        for (w in 0 until WORLD_RNG_WORDS) h = mixLong(h, world.rng.stateWord(w))
+        return h
+    }
+
+    /** 16 lowercase hex digits, unsigned, zero-padded (engine.md §3.4, "Forme texte"). */
+    fun toHex(hash: Long): String = hash.toULong().toString(HEX_RADIX).padStart(HEX_DIGITS, '0')
+
+    private fun mixByte(h: Long, b: Int): Long = (h xor (b and BYTE_MASK).toLong()) * PRIME
+
+    /** Little-endian: lowest byte first. Unrolled, as it runs for every field of every unit every tick. */
+    private fun mixInt(h: Long, v: Int): Long = mixByte(
+        mixByte(mixByte(mixByte(h, v), v ushr SHIFT_8), v ushr SHIFT_16),
+        v ushr SHIFT_24,
+    )
+
+    private fun mixLong(h: Long, v: Long): Long = mixInt(mixInt(h, v.toInt()), (v ushr Int.SIZE_BITS).toInt())
+
+    /** −0.0 is normalised to 0.0 so that equal positions hash equally. */
+    private fun mixDouble(h: Long, v: Double): Long = mixLong(h, (if (v == 0.0) 0.0 else v).toRawBits())
+
+    private const val BYTE_MASK = 0xff
+    private const val SHIFT_8 = 8
+    private const val SHIFT_16 = 16
+    private const val SHIFT_24 = 24
+    private const val HEX_RADIX = 16
+    private const val HEX_DIGITS = 16
+}

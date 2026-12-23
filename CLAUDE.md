@@ -27,7 +27,7 @@ Starting any work → load the `start-dev` skill. Always read this file and
 | D — application/headless | `docs/roadmap.md` §J1, `docs/data-formats.md` §Scénario/Empreintes/Replay/Trace, `docs/engine.md` §2–3.4, `docs/tooling.md` §CLI/§Tâches Gradle, `docs/test-strategy.md`, ADR 0013 |
 | E — visualizer | `docs/roadmap.md` §J1, `docs/visualizer.md`, `docs/data-formats.md` §Trace, `docs/engine.md` §1, §8 (Grille) |
 | F — server | `docs/roadmap.md` §J1, `docs/architecture.md` §Serveur, `docs/engine.md` §1–2, `docs/data-formats.md` §Règles communes/§Arène, `docs/tooling.md` §Dépendances/§Tâches Gradle, `docs/test-strategy.md`, ADR 0013 |
-| G — WSEE / H — models | `docs/roadmap.md` §J1, `docs/decisions/0006-*.md`, `docs/architecture.md` §Serveur, `docs/tooling.md` §Dépendances (G), `docs/data-formats.md` §Validation des modèles |
+| G — WSEE / H — models | `docs/roadmap.md` §J1, `docs/decisions/0006-*.md`, `docs/architecture.md` §Serveur, `docs/tooling.md` §Dépendances (G) and §Modèles Blockbench (`bbview`, to see a model), `docs/data-formats.md` §Validation des modèles |
 
 Why things are as they are: `docs/vision.md`, `docs/architecture.md`, `docs/decisions/`.
 Names: `docs/ubiquitous-language.md`. Feature maps: `docs/battle/features/`.

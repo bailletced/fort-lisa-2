@@ -1,0 +1,40 @@
+package fortlisa.battle.domain.tuning
+
+/** Every constant of docs/engine.md, under its name there. Changing one changes the goldens. */
+object Tuning {
+    /** engine.md §2. */
+    const val TICKS_PER_SECOND: Int = 20
+
+    /** engine.md §5.1: units decide when (tick + id) % DECISION_PERIOD == 0. */
+    const val DECISION_PERIOD: Int = 5
+
+    /** engine.md §5.2: score bonus of the current target, in blocks. */
+    const val HYSTERESIS: Double = 2.0
+
+    /** engine.md §5.5: stopDistance = range × STOP_FACTOR without preferredRange. */
+    const val STOP_FACTOR: Double = 0.9
+
+    /** engine.md §6.1: extra reach of a melee strike at impact, in blocks. */
+    const val MELEE_TOLERANCE: Double = 0.5
+
+    /** engine.md §6.2: projectile spawn height above the feet. */
+    const val SHOT_HEIGHT: Double = 1.2
+
+    /** engine.md §6.2: aimed height above the target's feet. */
+    const val HIT_HEIGHT: Double = 1.0
+
+    /** engine.md §8: separation reach beyond the two radii, in blocks. */
+    const val SEP_MARGIN: Double = 0.3
+
+    /** engine.md §8: weight of separation, as a fraction of speed per tick. */
+    const val SEP_WEIGHT: Double = 0.5
+
+    /** engine.md §8: distance over which an approaching unit slows down. */
+    const val ARRIVE_ZONE: Double = 1.0
+
+    /** engine.md §8. */
+    const val COLLISION_ITERATIONS: Int = 2
+
+    /** engine.md §8: below this speed the yaw is kept. */
+    const val YAW_EPSILON: Double = 1e-6
+}

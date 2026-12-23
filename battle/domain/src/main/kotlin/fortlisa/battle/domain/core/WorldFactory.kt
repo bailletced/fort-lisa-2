@@ -1,0 +1,56 @@
+package fortlisa.battle.domain.core
+
+import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.RecordingDebugCollector
+import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.math.EngineMath
+import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.random.Rng
+import fortlisa.battle.domain.rule.MatchDefinitionRules
+import fortlisa.battle.domain.spatial.BruteForceSpatialQuery
+import fortlisa.battle.domain.spatial.Formation
+
+/** Used by Match, and by tests that want a non-flat grid. Applies engine.md §4, validation included. */
+object WorldFactory {
+    fun create(
+        definition: MatchDefinition,
+        seed: Long,
+        debug: Boolean,
+        nav: NavGrid = NavGrid.flat(definition.arena),
+    ): World {
+        MatchDefinitionRules.checkAll(definition, nav)
+        val unitDefs = definition.unitTypes.associateBy { it.id }
+        val feetY = definition.arena.floorY + 1.0
+        val units = ArrayList<UnitState>()
+        var nextId = 1
+        for (team in Team.entries) { // red first, then blue (engine.md §4)
+            val yaw = if (team == Team.RED) 0.0 else EngineMath.PI
+            for (entry in definition.scenario.armies[team].orEmpty()) {
+                val def = unitDefs.getValue(entry.unit)
+                for (p in Formation.positions(entry, team)) {
+                    units += UnitState(nextId++, team, def).apply {
+                        x = p.x
+                        z = p.z
+                        y = feetY
+                        this.yaw = yaw
+                    }
+                }
+            }
+        }
+        return World(
+            definition = definition,
+            units = units,
+            projectiles = ArrayList(),
+            nav = nav,
+            spatial = BruteForceSpatialQuery(units),
+            rng = Rng(seed),
+            events = ArrayList(),
+            debug = if (debug) RecordingDebugCollector() else null,
+            tick = -1,
+            phase = MatchPhase.DEPLOY,
+            battleStartTick = null,
+            result = null,
+        )
+    }
+}

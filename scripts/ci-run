@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# CI: run a command in the dev image (ADR 0018) with the runner's UID, the workspace and a cacheable Gradle home.
+# DEV_IMAGE is the digest-pinned reference given by the dev-image workflow.
+set -euo pipefail
+: "${DEV_IMAGE:?DEV_IMAGE must name the dev image}"
+mkdir -p "$HOME/.cache/fortlisa-gradle"
+exec docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -e CI -v "$PWD:/workspace" -v "$HOME/.cache/fortlisa-gradle:/cache/gradle" \
+  -w "/workspace${CI_RUN_SUBDIR:+/$CI_RUN_SUBDIR}" \
+  "$DEV_IMAGE" "$@"

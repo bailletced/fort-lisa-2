@@ -1,0 +1,7 @@
+# gitleaks (ADR 0019): default rules; generated directories are not sources.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "build outputs and caches"
+paths = ['''(^|/)build/''', '''(^|/)\.gradle/''', '''(^|/)\.kotlin/''', '''node_modules/''']

@@ -1,0 +1,827 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fortlisa.dev/trace-v1.schema.json",
+  "title": "fort-lisa trace, format 1 (one JSON object per line; docs/data-formats.md \u00a7Trace)",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/header"
+    },
+    {
+      "$ref": "#/$defs/tick"
+    },
+    {
+      "$ref": "#/$defs/debug"
+    },
+    {
+      "$ref": "#/$defs/end"
+    }
+  ],
+  "$defs": {
+    "tickNumber": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "header": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "header"
+        },
+        "format": {
+          "const": 1
+        },
+        "engineVersion": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "firstTick": {
+          "$ref": "#/$defs/tickNumber"
+        },
+        "scenario": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "id",
+            "sha256"
+          ],
+          "additionalProperties": false
+        },
+        "arena": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "size": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "integer"
+                },
+                "z": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "z"
+              ],
+              "additionalProperties": false
+            },
+            "floorY": {
+              "type": "integer"
+            },
+            "floorBlock": {
+              "type": "string"
+            },
+            "border": {
+              "type": "object",
+              "properties": {
+                "block": {
+                  "type": "string"
+                },
+                "height": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "block",
+                "height"
+              ],
+              "additionalProperties": false
+            },
+            "deployZones": {
+              "type": "object",
+              "properties": {
+                "red": {
+                  "type": "object",
+                  "properties": {
+                    "minX": {
+                      "type": "integer"
+                    },
+                    "maxX": {
+                      "type": "integer"
+                    },
+                    "minZ": {
+                      "type": "integer"
+                    },
+                    "maxZ": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "minX",
+                    "maxX",
+                    "minZ",
+                    "maxZ"
+                  ],
+                  "additionalProperties": false
+                },
+                "blue": {
+                  "type": "object",
+                  "properties": {
+                    "minX": {
+                      "type": "integer"
+                    },
+                    "maxX": {
+                      "type": "integer"
+                    },
+                    "minZ": {
+                      "type": "integer"
+                    },
+                    "maxZ": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "minX",
+                    "maxX",
+                    "minZ",
+                    "maxZ"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "red",
+                "blue"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "size",
+            "floorY",
+            "floorBlock",
+            "border",
+            "deployZones"
+          ],
+          "additionalProperties": false
+        },
+        "unitTypes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "radius": {
+                "type": "number"
+              },
+              "maxHp": {
+                "type": "number"
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "infantry",
+                    "ranged",
+                    "large"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "preferredRange": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "abilities": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "enum": [
+                        "melee_strike",
+                        "ranged_shot",
+                        "cleave_knockback"
+                      ]
+                    },
+                    "range": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "kind",
+                    "range"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "radius",
+              "maxHp",
+              "tags",
+              "preferredRange",
+              "abilities"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "schema": {
+          "const": {
+            "unit": [
+              "id",
+              "team",
+              "type",
+              "x",
+              "y",
+              "z",
+              "yaw",
+              "state",
+              "hp",
+              "targetId",
+              "animation",
+              "animationStartTick"
+            ],
+            "projectile": [
+              "id",
+              "ownerId",
+              "targetId",
+              "x",
+              "y",
+              "z"
+            ]
+          }
+        }
+      },
+      "required": [
+        "type",
+        "format",
+        "engineVersion",
+        "seed",
+        "firstTick",
+        "scenario",
+        "arena",
+        "unitTypes",
+        "schema"
+      ],
+      "additionalProperties": false
+    },
+    "unit": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "enum": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "enum": [
+            "idle",
+            "approach",
+            "windup",
+            "recover",
+            "knocked_back",
+            "dead"
+          ]
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        }
+      ],
+      "items": false,
+      "minItems": 12
+    },
+    "projectile": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 6
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "BattleStarted"
+            }
+          ],
+          "items": false,
+          "minItems": 1
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "UnitSpawned"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ],
+          "items": false,
+          "minItems": 2
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "StateChanged"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "enum": [
+                "idle",
+                "approach",
+                "windup",
+                "recover",
+                "knocked_back",
+                "dead"
+              ]
+            },
+            {
+              "enum": [
+                "idle",
+                "approach",
+                "windup",
+                "recover",
+                "knocked_back",
+                "dead"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 4
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "AttackStarted"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "items": false,
+          "minItems": 4
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "ProjectileLaunched"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ],
+          "items": false,
+          "minItems": 4
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "ProjectileExpired"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ],
+          "items": false,
+          "minItems": 2
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "Damaged"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "number"
+            },
+            {
+              "enum": [
+                "hack",
+                "pierce",
+                "crush"
+              ]
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "items": false,
+          "minItems": 6
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "KnockedBack"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "items": false,
+          "minItems": 7
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "Died"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 3
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "Removed"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ],
+          "items": false,
+          "minItems": 2
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "MatchEnded"
+            },
+            {
+              "enum": [
+                "red",
+                "blue",
+                null
+              ]
+            },
+            {
+              "enum": [
+                "elimination",
+                "timeout"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 3
+        }
+      ]
+    },
+    "tick": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "tick"
+        },
+        "t": {
+          "$ref": "#/$defs/tickNumber"
+        },
+        "phase": {
+          "enum": [
+            "deploy",
+            "battle",
+            "ended"
+          ]
+        },
+        "h": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "u": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/unit"
+          }
+        },
+        "p": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/projectile"
+          }
+        },
+        "e": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "t",
+        "phase",
+        "h",
+        "u",
+        "p",
+        "e"
+      ],
+      "additionalProperties": false
+    },
+    "debug": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "debug"
+        },
+        "t": {
+          "$ref": "#/$defs/tickNumber"
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              {
+                "type": "array",
+                "maxItems": 3,
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2
+                }
+              },
+              {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2
+                }
+              }
+            ],
+            "items": false,
+            "minItems": 5
+          }
+        },
+        "steering": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 5
+          }
+        }
+      },
+      "required": [
+        "type",
+        "t",
+        "decisions",
+        "steering"
+      ],
+      "additionalProperties": false
+    },
+    "end": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "end"
+        },
+        "t": {
+          "$ref": "#/$defs/tickNumber"
+        },
+        "winner": {
+          "enum": [
+            "red",
+            "blue",
+            null
+          ]
+        },
+        "reason": {
+          "enum": [
+            "elimination",
+            "timeout"
+          ]
+        },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "red": {
+              "$ref": "#/$defs/teamStats"
+            },
+            "blue": {
+              "$ref": "#/$defs/teamStats"
+            }
+          },
+          "required": [
+            "red",
+            "blue"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "type",
+        "t",
+        "winner",
+        "reason",
+        "stats"
+      ],
+      "additionalProperties": false
+    },
+    "teamStats": {
+      "type": "object",
+      "properties": {
+        "survivors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "damageDealt": {
+          "type": "number",
+          "minimum": 0
+        },
+        "kills": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "survivors",
+        "damageDealt",
+        "kills"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,91 @@
+package fortlisa.battle.domain.rule
+
+import fortlisa.battle.domain.api.InvalidMatchDefinition
+import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.fixtures.TestDefinitions
+import fortlisa.battle.domain.nav.NavGrid
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class MatchDefinitionRulesTest {
+    // flat-small: red zone x ∈ [2, 19), z ∈ [2, 38) (bounds of the cells included).
+    private fun redFootmanAt(x: Double, z: Double, blue: List<ArmyEntry> = emptyList()): MatchDefinition =
+        TestDefinitions.definition(
+            "zone",
+            100,
+            red = listOf(ArmyEntry("footman", atX = x, atZ = z, count = 1, rows = 1, spacing = 1.0)),
+            blue = blue,
+        )
+
+    private fun violation(definition: MatchDefinition): String? = try {
+        MatchDefinitionRules.checkAll(definition, NavGrid.flat(definition.arena))
+        null
+    } catch (e: InvalidMatchDefinition) {
+        e.rule
+    }
+
+    @Test
+    fun `the zone includes its min bound and the far edge of its max cell, nothing beyond`() {
+        assertEquals(null, violation(redFootmanAt(2.0, 2.0)))
+        assertEquals(null, violation(redFootmanAt(18.99, 37.99)))
+        for ((x, z) in listOf(1.99 to 10.0, 19.0 to 10.0, 10.0 to 1.99, 10.0 to 38.0)) {
+            assertEquals("UnitsDeployInsideTheirZoneRule", violation(redFootmanAt(x, z)), "($x, $z)")
+        }
+    }
+
+    @Test
+    fun `a unit outside its zone and on the ring is reported by the zone rule, second in engine md 4`() {
+        assertEquals("UnitsDeployInsideTheirZoneRule", violation(redFootmanAt(0.5, 10.0)))
+    }
+
+    @Test
+    fun `blue is checked against its own zone`() {
+        val blueInRedZone = listOf(ArmyEntry("footman", atX = 10.0, atZ = 10.0, count = 1, rows = 1, spacing = 1.0))
+
+        assertEquals("UnitsDeployInsideTheirZoneRule", violation(redFootmanAt(10.0, 10.0, blue = blueInRedZone)))
+    }
+
+    @Test
+    fun `an army without zone is refused, an empty army needs none`() {
+        val base = redFootmanAt(10.0, 10.0)
+        val noZones = base.copy(arena = base.arena.copy(deployZones = emptyMap()))
+
+        val error = assertFailsWith<InvalidMatchDefinition> {
+            MatchDefinitionRules.checkAll(
+                noZones,
+                NavGrid.flat(noZones.arena),
+            )
+        }
+        assertEquals("no deploy zone for the red army", error.message)
+        val redZoneOnly = base.arena.copy(deployZones = base.arena.deployZones - Team.BLUE)
+        assertEquals(null, violation(base.copy(arena = redZoneOnly)))
+    }
+
+    @Test
+    fun `an unknown unit in the blue army is refused`() {
+        val ghost = listOf(ArmyEntry("ghost", atX = 50.0, atZ = 10.0, count = 1, rows = 1, spacing = 1.0))
+
+        val error = assertFailsWith<InvalidMatchDefinition> {
+            val definition = redFootmanAt(10.0, 10.0, blue = ghost)
+            MatchDefinitionRules.checkAll(definition, NavGrid.flat(definition.arena))
+        }
+        assertEquals("ScenarioUnitsExistRule", error.rule)
+        assertEquals("unknown unit 'ghost' in the blue army", error.message)
+    }
+
+    @Test
+    fun `a unit too close to the border for its radius is refused`() {
+        // A troll (radius 1.2) at x = 2.1 is 1.1 from the ring square [0, 1).
+        val definition = TestDefinitions.definition(
+            "border",
+            100,
+            red = listOf(ArmyEntry("troll", atX = 2.1, atZ = 10.0, count = 1, rows = 1, spacing = 1.0)),
+            blue = emptyList(),
+        )
+
+        assertEquals("UnitsStartOnValidPositionsRule", violation(definition))
+    }
+}

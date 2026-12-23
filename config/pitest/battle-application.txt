@@ -1,0 +1,1 @@
+fortlisa.battle.application.*   # until stream D: C5 signatures only (TODO bodies), nothing to mutate yet
