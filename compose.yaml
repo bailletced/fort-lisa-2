@@ -1,0 +1,40 @@
+# Services of fort-lisa (ADR 0018). From the host, use scripts/dc or the Makefile.
+x-dev: &dev
+  build:
+    context: docker/dev
+  image: fortlisa-dev:local
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  init: true
+  working_dir: /workspace
+  volumes:
+    - .:/workspace
+    - gradle-cache:/cache/gradle
+    - npm-cache:/cache/npm
+    - viz-node-modules:/workspace/visualizer/node_modules
+
+services:
+  dev:
+    <<: *dev
+    command: ["sleep", "infinity"]
+
+  server:
+    <<: *dev
+    profiles: ["server"]
+    command: ["./gradlew", "--no-daemon", ":apps:server:run"]
+    ports:
+      - "${FORTLISA_MC_PORT:-25565}:25565"
+
+  viz:
+    <<: *dev
+    profiles: ["viz"]
+    working_dir: /workspace/visualizer
+    command: ["sh", "-c", "npm ci && npm run dev -- --host 0.0.0.0"]
+    ports:
+      - "${FORTLISA_VIZ_PORT:-5173}:5173"
+
+volumes:
+  gradle-cache:
+    name: fortlisa-gradle-cache
+  npm-cache:
+    name: fortlisa-npm-cache
+  viz-node-modules:
