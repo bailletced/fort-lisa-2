@@ -1,0 +1,9 @@
+# Counter: 5 archer (60 pts) against 1 troll (60 pts).
+id: archers-vs-troll
+arena: flat-small
+seed: 1
+armies:
+  red:
+    - { unit: archer, at: [12.0, 20.0], count: 5, rows: 1, spacing: 0.8 }
+  blue:
+    - { unit: troll, at: [52.0, 20.0] }

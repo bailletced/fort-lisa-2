@@ -1,0 +1,12 @@
+id: mixed-20v20
+arena: flat-small
+seed: 1
+armies:
+  red:
+    - { unit: footman, at: [16.0, 20.0], count: 10, rows: 2, spacing: 1.0 }  # ranks at x = 16.5, 15.5
+    - { unit: pikeman, at: [14.0, 20.0], count: 5, rows: 1, spacing: 1.0 }   # rank at x = 14
+    - { unit: archer, at: [11.0, 20.0], count: 5, rows: 1, spacing: 1.0 }    # rank at x = 11
+  blue:
+    - { unit: troll, at: [46.5, 20.0], count: 2, rows: 1, spacing: 4.0 }     # x = 46.5, z = 18 and 22
+    - { unit: footman, at: [49.0, 20.0], count: 10, rows: 2, spacing: 1.0 }  # ranks at x = 48.5, 49.5
+    - { unit: archer, at: [53.0, 20.0], count: 8, rows: 2, spacing: 1.0 }    # ranks at x = 52.5, 53.5

@@ -1,0 +1,9 @@
+# Counter: 5 pikeman (60 pts) against 1 troll (60 pts).
+id: pikemen-vs-troll
+arena: flat-small
+seed: 1
+armies:
+  red:
+    - { unit: pikeman, at: [12.0, 20.0], count: 5, rows: 1, spacing: 1.0 }
+  blue:
+    - { unit: troll, at: [52.0, 20.0] }
