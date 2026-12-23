@@ -2,7 +2,7 @@ id: pikeman
 model: pikeman
 tags: [infantry]
 cost: 12
-hp: 110
+hp: 130
 radius: 0.4
 speed: 3.6
 armor: { hack: 0.1, pierce: 0.3, crush: 0.1 }
