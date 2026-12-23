@@ -85,6 +85,11 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Pilote de rendu | `RenderDriver` | Seul appelant d'un renderer : traduit chaque `TickOutput` en apparitions, événements, mises à jour et disparitions ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) | — |
 | Renderer provisoire | `PlaceholderRenderer` | Renderer sans modèle : un bloc de laine par unité | `DebugRenderer` |
 | Génération de l'arène | `ArenaGenerator` | Pose dans l'instance les blocs décrits par l'`ArenaDef` ([ADR 0009](decisions/0009-arene-generee-source-unique.md)) | `WorldEdit`, `Schematic` |
+| Boucle du serveur | `MatchRunner` | Tâche planifiée à chaque tick : remplace la session demandée, lui transmet les commandes, la fait avancer et pilote le rendu ([architecture.md §Serveur](architecture.md#serveur-minestom-appsserver)) | `GameLoop` |
+| Plan de session | `SessionPlan` | Ce dont une nouvelle session est faite (scénario résolu, graine, replay éventuel) ; `/battle reset` en refait une session | — |
+| Script de replay | `ReplayScript` | Commandes d'un replay soumises à leur tick, et comparaison de ses hashs attendus pendant `/replay play` | — |
+| Fichier de trace | `TraceFiles`, `TraceFile` | Ouverture du fichier de `/trace record on` et le `TraceSink` qui l'écrit | — |
+| Vue de debug de navigation | `NavDebugView` | Particules de `/debug nav` : centres et cercles de collision du moteur, cases non praticables | — |
 
 ## Méthode
 

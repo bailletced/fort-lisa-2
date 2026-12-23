@@ -11,6 +11,10 @@ val integrationTest: SourceSet = sourceSets.create("integrationTest") {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
 }
+// The tests see the server's internal declarations, as the `test` source set would.
+kotlin.target.compilations.named("integrationTest") {
+    associateWith(kotlin.target.compilations.getByName("main"))
+}
 
 val integrationTestTask = tasks.register<Test>("integrationTest") {
     group = "verification"
@@ -20,18 +24,25 @@ val integrationTestTask = tasks.register<Test>("integrationTest") {
     shouldRunAfter(tasks.test)
     // Minestom asserts that players are created on virtual threads, except inside tests (TestConnection.connect).
     systemProperty("minestom.inside-test", "true")
-    // ServerPerfTest reads CI to pick its thresholds (ADR 0013).
-    environment("CI", providers.environmentVariable("CI").getOrElse("false"))
     // Scenario content is read from data/ at the repository root: editing it must rerun the tests.
     inputs.files(layout.settingsDirectory.dir("data").asFileTree.matching { exclude("goldens/**") })
         .withPropertyName("content")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// The engine version recorded in traces and replays is gradle.properties' `version` (docs/data-formats.md §Empreintes).
+val engineVersion = version.toString()
+tasks.named<JavaExec>("run") { systemProperty("fortlisa.version", engineVersion) }
+integrationTestTask.configure { systemProperty("fortlisa.version", engineVersion) }
+
 dependencies {
     // An application module: nothing compiles against it, so every dependency is `implementation` (buildHealth).
     implementation(project(":battle:domain"))
+    implementation(project(":battle:application"))
+    implementation(project(":battle:infra-content"))
     implementation(libs.minestom)
+    implementation(libs.slf4j.api)
+    runtimeOnly(libs.logback.classic)
 
     "integrationTestImplementation"(project(":battle:domain"))
     "integrationTestImplementation"(project(":battle:application"))
