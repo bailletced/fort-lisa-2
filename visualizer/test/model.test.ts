@@ -11,7 +11,9 @@ import {
     hpFraction,
     TEAM_COLORS,
 } from "../src/model/units";
-import { defined, minimalIndex } from "./support";
+import { parseTrace } from "../src/trace/parse";
+import { TraceIndex } from "../src/trace/index";
+import { defined, minimalIndex, minimalLines, toJsonl } from "./support";
 
 const index = minimalIndex();
 
@@ -84,12 +86,32 @@ describe("units", () => {
 });
 
 describe("projectiles", () => {
-    it("are drawn with their trail of past positions", () => {
-        const [projectile] = displayProjectiles(index, 2, 0);
+    /** minimal.jsonl with its projectile already flying at tick 1. */
+    function flyingIndex(): TraceIndex {
+        const lines = minimalLines();
+        const tick1 = lines[2] as { p: unknown[] };
+        tick1.p = [[1, 1, 2, 10.8, 65.9, 20.5]];
+        return new TraceIndex(parseTrace(toJsonl(lines)));
+    }
+
+    it("are drawn at their tick's position, interpolated towards the next one", () => {
+        const [projectile] = displayProjectiles(flyingIndex(), 1, 0.5);
+
+        expect(projectile?.position.x).toBeCloseTo(10.9);
+        expect(projectile?.position.y).toBeCloseTo(66.05);
+    });
+
+    it("trail through their positions of the previous ticks", () => {
+        const [projectile] = displayProjectiles(flyingIndex(), 2, 0);
 
         expect(projectile?.position).toEqual({ x: 11, y: 66.2, z: 20.5 });
-        expect(projectile?.trail.length).toBeLessThanOrEqual(TRAIL_TICKS + 1);
-        expect(projectile?.trail.at(-1)).toMatchObject({ x: 11, y: 66.2, z: 20.5 });
+        expect(projectile?.trail.map((point) => point.x)).toEqual([11, 11, 10.8]);
+    });
+
+    it("trail at most TRAIL_TICKS ticks back", () => {
+        expect(TRAIL_TICKS).toBeGreaterThan(1);
+        expect(displayProjectiles(index, 2, 0)[0]?.trail).toHaveLength(2);
+        expect(displayProjectiles(index, 1, 0)).toEqual([]);
     });
 });
 

@@ -20,6 +20,9 @@ export class SegmentBatch {
     ) {
         this.object = new LineSegments(new BufferGeometry(), material);
         this.object.frustumCulled = false;
+        // Starts with room for one segment, so that the geometry always has positions.
+        this.set([0, 0, 0, 0, 0, 0]);
+        this.set([]);
     }
 
     /** Replaces the segments: [ax, ay, az, bx, by, bz, …]. */
