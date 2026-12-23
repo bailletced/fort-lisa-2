@@ -99,7 +99,9 @@ async function shoot({ angle, anim, time }) {
     }
     const view = Preview.selected;
     if (view.camera.isOrthographicCamera) {
-      view.camera.zoom = view.camera.zoom * 16 / extent; // isometric presets are orthographic: frame by zoom
+      // Orthographic presets frame by zoom; start from the preset's zoom, not the current one, which
+      // loadAnglePreset does not reset for locked-angle presets (north, top…) and would shrink at every shot.
+      view.camera.zoom = (preset.zoom ?? 0.5) * 16 / extent;
       view.camera.updateProjectionMatrix();
     } else {
       view.camera.position.sub(view.controls.target).multiplyScalar(extent / 16).add(view.controls.target);
