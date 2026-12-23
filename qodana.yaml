@@ -18,6 +18,8 @@ exclude:
   - name: ReplaceManualRangeWithIndicesCalls
     paths:
       - battle/domain/src/main
+  # Destructuring a data class is positional: on the wide trace and replay types it would hide which field is which.
+  - name: DestructuringDeclaration
   # Repository management in settings scripts is Gradle's recommended setup, still marked @Incubating.
   - name: UnstableApiUsage
     paths:
