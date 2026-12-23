@@ -67,6 +67,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Calcul des dégâts | `Damage` | Formule d'engine.md §7 et son application à une cible | `DamageCalculator` |
 | Direction de frappe | `strikeX`, `strikeZ` | Direction d'un coup en arc : vers la cible principale vivante, sinon selon le `yaw` | — |
 | Cible vivante | `livingTargetOf` | Cible encore présente dans le monde et vivante, sinon aucune | — |
+| Ordre des tags | `tagOrder` | Ordre de déclaration de `UnitTag`, dans lequel on multiplie les bonus et on somme les préférences | — |
 
 ## Méthode
 

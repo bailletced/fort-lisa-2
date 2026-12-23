@@ -14,14 +14,11 @@ class DeathSystem : TickSystem {
         var kept = 0 // compaction in place keeps the list sorted by id without allocating
         for (i in 0 until units.size) {
             val unit = units[i]
-            when {
-                unit.state == UnitStateKind.DEAD && unit.stateTicks == unit.def.deathTicks -> {
-                    world.events += Removed(unit.id)
-                    continue
-                }
-
-                unit.state != UnitStateKind.DEAD && !unit.alive -> die(world, unit)
+            if (unit.state == UnitStateKind.DEAD && unit.stateTicks == unit.def.deathTicks) {
+                world.events += Removed(unit.id)
+                continue
             }
+            if (unit.state != UnitStateKind.DEAD && !unit.alive) die(world, unit)
             units[kept++] = unit
         }
         while (units.size > kept) units.removeAt(units.size - 1)

@@ -8,7 +8,7 @@ import fortlisa.battle.domain.core.World
 
 /** Phase 4: cooldowns, then impacts (engine.md §2, §5.5, §6). */
 class AbilitySystem : TickSystem {
-    private val kinds = AbilityKinds()
+    private val abilityKinds = AbilityKinds()
 
     override fun run(world: World) {
         val units = world.units
@@ -21,7 +21,7 @@ class AbilitySystem : TickSystem {
         }
         for (i in 0 until units.size) {
             val unit = units[i]
-            // read now: a unit knocked back earlier in this loop has lost its windup
+            // state re-read per unit: an earlier impact of this loop may have knocked it back, cancelling its windup
             if (unit.state == UnitStateKind.WINDUP) endWindup(world, unit)
         }
     }
@@ -30,7 +30,7 @@ class AbilitySystem : TickSystem {
         val abilityIndex = checkNotNull(unit.pendingAbility) { "unit ${unit.id} in WINDUP without pendingAbility" }
         val ability = unit.def.abilities[abilityIndex]
         if (unit.stateTicks != ability.windupTicks) return
-        if (unit.alive) kinds.of(ability).impact(world, unit, abilityIndex)
+        if (unit.alive) abilityKinds.of(ability).impact(world, unit, abilityIndex)
         world.enterState(unit, UnitStateKind.RECOVER) // even if the attacker died (engine.md §5.5)
     }
 }

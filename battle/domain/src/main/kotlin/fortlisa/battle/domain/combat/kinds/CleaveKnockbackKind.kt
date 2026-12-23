@@ -21,74 +21,95 @@ import fortlisa.battle.domain.math.EngineMath
 class CleaveKnockbackKind : AbilityKind {
     override val id: String = "cleave_knockback"
 
-    /** Strike direction of the current call, a unit vector. */
-    private var strikeX = 0.0
-    private var strikeZ = 0.0
-
     /** Targets of the current impact, sorted by edge then id: reused, never kept. */
     private val targets = ArrayList<UnitState>()
 
     override fun accepts(params: KindParams): Boolean = params is CleaveParams
 
     override fun extraTargets(world: World, attacker: UnitState, target: UnitState, ability: AbilityDef): Int {
-        val params = ability.params as CleaveParams
-        aimAt(attacker, target)
+        val strikeX = strikeX(attacker, target)
+        val strikeZ = strikeZ(attacker, target)
         var count = 0
         for (i in 0 until world.units.size) {
             val other = world.units[i]
-            if (other !== target && inStrike(attacker, other, ability.range, params.arcDegrees)) count++
+            if (other !== target && inStrike(attacker, other, ability, strikeX, strikeZ)) count++
         }
-        return minOf(count, params.maxTargets - 1)
+        return minOf(count, (ability.params as CleaveParams).maxTargets - 1)
     }
 
     override fun impact(world: World, attacker: UnitState, abilityIndex: Int) {
         val ability = attacker.def.abilities[abilityIndex]
-        val params = ability.params as CleaveParams
-        aimAt(attacker, world.livingTargetOf(attacker))
-        selectTargets(world, attacker, ability.range, params)
+        val knockback = (ability.params as CleaveParams).knockback
+        val primary = world.livingTargetOf(attacker)
+        val strikeX = strikeX(attacker, primary)
+        val strikeZ = strikeZ(attacker, primary)
+        selectTargets(world, attacker, ability, strikeX, strikeZ)
         for (k in 0 until targets.size) {
             val target = targets[k]
             Damage.deal(world, attacker.id, ability, target)
-            if (target.alive) knockBack(world, attacker, target, params.knockback)
+            if (!target.alive) continue
+            val dx = target.x - attacker.x
+            val dz = target.z - attacker.z
+            val length = EngineMath.sqrt(dx * dx + dz * dz)
+            // away from the attacker; along the strike when both centres coincide
+            if (length > 0.0) {
+                knockback.push(world, attacker.id, target, dx / length, dz / length)
+            } else {
+                knockback.push(world, attacker.id, target, strikeX, strikeZ)
+            }
         }
     }
 
-    /** Towards the living primary target, else along the yaw (also when both centres coincide). */
-    private fun aimAt(attacker: UnitState, primary: UnitState?) {
-        if (primary != null) {
-            val dx = primary.x - attacker.x
-            val dz = primary.z - attacker.z
-            val length = EngineMath.sqrt(dx * dx + dz * dz)
-            if (length > 0.0) {
-                strikeX = dx / length
-                strikeZ = dz / length
-                return
-            }
-        }
-        strikeX = EngineMath.cos(attacker.yaw)
-        strikeZ = EngineMath.sin(attacker.yaw)
+    /** Strike direction, x: towards the living primary target, else along the yaw (also on coinciding centres). */
+    private fun strikeX(attacker: UnitState, primary: UnitState?): Double {
+        val length = centreDistance(attacker, primary)
+        return if (primary != null && length > 0.0) (primary.x - attacker.x) / length else EngineMath.cos(attacker.yaw)
+    }
+
+    /** Strike direction, z: see strikeX. */
+    private fun strikeZ(attacker: UnitState, primary: UnitState?): Double {
+        val length = centreDistance(attacker, primary)
+        return if (primary != null && length > 0.0) (primary.z - attacker.z) / length else EngineMath.sin(attacker.yaw)
+    }
+
+    private fun centreDistance(attacker: UnitState, primary: UnitState?): Double {
+        if (primary == null) return 0.0
+        val dx = primary.x - attacker.x
+        val dz = primary.z - attacker.z
+        return EngineMath.sqrt(dx * dx + dz * dz)
     }
 
     /** A living enemy within range and within the arc around the strike direction. */
-    private fun inStrike(attacker: UnitState, other: UnitState, range: Double, arcDegrees: Double): Boolean {
-        if (!other.alive || other.team == attacker.team || edge(attacker, other) > range) return false
+    private fun inStrike(
+        attacker: UnitState,
+        other: UnitState,
+        ability: AbilityDef,
+        strikeX: Double,
+        strikeZ: Double,
+    ): Boolean {
+        if (!other.alive || other.team == attacker.team || edge(attacker, other) > ability.range) return false
         val dx = other.x - attacker.x
         val dz = other.z - attacker.z
         val cross = strikeX * dz - strikeZ * dx
         val dot = strikeX * dx + strikeZ * dz
+        val halfArc = (ability.params as CleaveParams).arcDegrees / 2.0
         // centres that coincide are inside the arc
-        return (dx == 0.0 && dz == 0.0) ||
-            EngineMath.toDegrees(EngineMath.abs(EngineMath.atan2(cross, dot))) <= arcDegrees / 2.0
+        return (dx == 0.0 && dz == 0.0) || EngineMath.toDegrees(EngineMath.abs(EngineMath.atan2(cross, dot))) <= halfArc
     }
 
-    /** Keeps the maxTargets first candidates by edge then id, by insertion into the sorted buffer. */
-    private fun selectTargets(world: World, attacker: UnitState, range: Double, params: CleaveParams) {
+    /** Keeps the maxTargets first candidates by edge then id. */
+    private fun selectTargets(
+        world: World,
+        attacker: UnitState,
+        ability: AbilityDef,
+        strikeX: Double,
+        strikeZ: Double,
+    ) {
+        val maxTargets = (ability.params as CleaveParams).maxTargets
         targets.clear()
         for (i in 0 until world.units.size) {
             val other = world.units[i]
-            if (inStrike(attacker, other, range, params.arcDegrees)) {
-                keep(attacker, other, params.maxTargets)
-            }
+            if (inStrike(attacker, other, ability, strikeX, strikeZ)) keep(attacker, other, maxTargets)
         }
     }
 
@@ -105,26 +126,17 @@ class CleaveKnockbackKind : AbilityKind {
         targets.add(at, unit)
     }
 
-    private fun knockBack(world: World, attacker: UnitState, target: UnitState, knockback: KnockbackDef) {
-        var dirX = target.x - attacker.x
-        var dirZ = target.z - attacker.z
-        val length = EngineMath.sqrt(dirX * dirX + dirZ * dirZ)
-        if (length > 0.0) {
-            dirX /= length
-            dirZ /= length
-        } else {
-            dirX = strikeX
-            dirZ = strikeZ
-        }
+    /** Knocks [target] back along the unit vector (dirX, dirZ): KnockedBack, then KNOCKED_BACK (engine.md §6.3). */
+    private fun KnockbackDef.push(world: World, sourceId: Int, target: UnitState, dirX: Double, dirZ: Double) {
         target.knockback = KnockbackMotion(
-            dirX = dirX,
-            dirZ = dirZ,
-            perTick = knockback.distance / knockback.ticks,
-            height = knockback.height,
-            totalTicks = knockback.ticks,
+            dirX,
+            dirZ,
+            perTick = distance / ticks,
+            height,
+            totalTicks = ticks,
             elapsed = 0,
         )
-        world.events += KnockedBack(target.id, attacker.id, dirX, dirZ, knockback.distance, knockback.ticks)
+        world.events += KnockedBack(target.id, sourceId, dirX, dirZ, distance, ticks)
         world.enterState(target, UnitStateKind.KNOCKED_BACK) // cancels a windup, without refund (engine.md §5.5)
         target.intent.hold()
     }

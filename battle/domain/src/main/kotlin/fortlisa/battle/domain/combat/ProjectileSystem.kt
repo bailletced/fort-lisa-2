@@ -25,6 +25,8 @@ class ProjectileSystem : TickSystem {
             world.events += ProjectileExpired(projectile.id)
             return false
         }
+        // engine.md §6.2 "advances by the fraction 1 / ticksRemaining" read as (aim − p) / ticksRemaining: the target
+        // may have moved, so the remaining way is re-measured each tick and reached on the last one.
         val remaining = projectile.ticksRemaining
         projectile.x += (target.x - projectile.x) / remaining
         projectile.y += (target.y + Tuning.HIT_HEIGHT - projectile.y) / remaining

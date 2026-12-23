@@ -5,11 +5,11 @@ import fortlisa.battle.domain.api.DecisionTrace
 import fortlisa.battle.domain.api.ScoredAbility
 import fortlisa.battle.domain.api.ScoredId
 import fortlisa.battle.domain.api.UnitStateKind
-import fortlisa.battle.domain.api.UnitTag
 import fortlisa.battle.domain.combat.kinds.AbilityKinds
 import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.tuning.Tuning
 
@@ -18,10 +18,7 @@ import fortlisa.battle.domain.tuning.Tuning
  * At most one transition per unit and per tick.
  */
 class DecisionSystem : TickSystem {
-    private val kinds = AbilityKinds()
-
-    /** Declaration order of UnitTag: the preference sum is taken in this order (engine.md §7). */
-    private val tags: List<UnitTag> = UnitTag.entries
+    private val abilityKinds = AbilityKinds()
 
     /** Debug only: the best candidates of the current decision, by increasing score then id. */
     private val topIds = IntArray(TOP_CANDIDATES)
@@ -110,8 +107,8 @@ class DecisionSystem : TickSystem {
         val hysteresis = if (enemy.id == currentTargetId) Tuning.HYSTERESIS else 0.0
         val preferTags = unit.def.targeting.preferTags
         var preference = 0.0
-        for (k in 0 until tags.size) {
-            val tag = tags[k]
+        for (k in 0 until tagOrder.size) {
+            val tag = tagOrder[k]
             if (tag in enemy.def.tags) preference += preferTags[tag] ?: 0.0
         }
         return edge(unit, enemy) - hysteresis - preference
@@ -130,7 +127,7 @@ class DecisionSystem : TickSystem {
         for (k in 0 until abilities.size) {
             if (unit.cooldowns[k] != 0) continue
             val ability = abilities[k]
-            val extraTargets = kinds.of(ability).extraTargets(world, unit, target, ability)
+            val extraTargets = abilityKinds.of(ability).extraTargets(world, unit, target, ability)
             val utility = ability.utility.base + ability.utility.perExtraTarget * extraTargets
             if (best == NONE_READY || utility > bestUtility) {
                 best = k
@@ -147,15 +144,17 @@ class DecisionSystem : TickSystem {
 
     /** Step 3: APPROACH → WINDUP when the target is in range and the pending ability ready (engine.md §5.5). */
     private fun engage(world: World, unit: UnitState) {
-        val target = if (unit.state == UnitStateKind.APPROACH) world.livingTargetOf(unit) else null
+        if (unit.state != UnitStateKind.APPROACH) return
+        val target = world.livingTargetOf(unit)
         val abilityIndex = unit.pendingAbility
-        if (target == null || abilityIndex == null || unit.cooldowns[abilityIndex] != 0) return
+        if (target == null || abilityIndex == null) return
         val ability = unit.def.abilities[abilityIndex]
-        if (edge(unit, target) <= ability.range) startAttack(world, unit, target, abilityIndex)
+        if (unit.cooldowns[abilityIndex] == 0 && edge(unit, target) <= ability.range) {
+            startAttack(world, unit, target, abilityIndex, ability)
+        }
     }
 
-    private fun startAttack(world: World, unit: UnitState, target: UnitState, abilityIndex: Int) {
-        val ability = unit.def.abilities[abilityIndex]
+    private fun startAttack(world: World, unit: UnitState, target: UnitState, abilityIndex: Int, ability: AbilityDef) {
         unit.cooldowns[abilityIndex] = ability.cooldownTicks
         val dx = target.x - unit.x
         val dz = target.z - unit.z
