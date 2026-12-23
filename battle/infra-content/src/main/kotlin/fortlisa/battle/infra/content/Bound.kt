@@ -16,8 +16,7 @@ internal class Bound(val text: String, val test: (Double) -> Boolean) {
         fun aboveUpTo(min: Double, max: Double) = Bound("in ]${format(min)}, ${format(max)}]") { it > min && it <= max }
 
         /** [min, max[. */
-        fun atLeastBelow(min: Double, max: Double) =
-            Bound("in [${format(min)}, ${format(max)}[") { it in min..<max }
+        fun atLeastBelow(min: Double, max: Double) = Bound("in [${format(min)}, ${format(max)}[") { it in min..<max }
 
         /** Whole numbers without `.0`, so that integer bounds read naturally. */
         fun format(value: Double): String {
