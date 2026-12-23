@@ -108,7 +108,6 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - run: scripts/ci-run ./gradlew --no-daemon pitest koverXmlReport
-      # benchCheck arrives with stream D; qa-metrics.json gains its timing then.
       - if: hashFiles('apps/cli/src/main/**') != ''
         run: scripts/ci-run ./gradlew --no-daemon :apps:cli:benchCheck
       - run: scripts/ci-run bash scripts/qa-metrics.sh > qa-metrics.json

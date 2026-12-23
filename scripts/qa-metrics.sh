@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints qa-metrics.json: line coverage (Kover) and mutation score per module (PIT). Bench time arrives with stream D.
+# Prints qa-metrics.json: line coverage (Kover), mutation score per module (PIT), bench time (benchCheck).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 coverage=null
@@ -22,4 +22,9 @@ for report in battle/*/build/reports/pitest/mutations.xml; do
   sep=","
 done
 mutation+="}"
-printf '{"lineCoverage":%s,"mutationScore":%s,"benchMsPerTick":null}\n' "$coverage" "$mutation"
+bench=null
+if [[ -f apps/cli/build/bench/stress-100v100.txt ]]; then
+  bench=$(grep -o 'ms_per_tick_median=[0-9.]*' apps/cli/build/bench/stress-100v100.txt | cut -d= -f2)
+  bench=${bench:-null}
+fi
+printf '{"lineCoverage":%s,"mutationScore":%s,"benchMsPerTick":%s}\n' "$coverage" "$mutation" "$bench"

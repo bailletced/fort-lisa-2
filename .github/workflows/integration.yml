@@ -68,7 +68,6 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # benchCheck arrives with stream D.
       - if: hashFiles('apps/cli/src/main/**') != ''
         run: scripts/ci-run ./gradlew --no-daemon :apps:cli:benchCheck
 
