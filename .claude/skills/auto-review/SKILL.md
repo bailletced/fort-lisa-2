@@ -9,7 +9,7 @@ The agent that did the work orchestrates. Reviewers (`.claude/agents/reviewer.md
 
 ## 1. Ask before launching
 
-A review launches up to 8 agents per round, up to 3 rounds. In an interactive session, summarise the work in at most three lines and ask "Shall I launch the review?". If the user declines, stop and propose the commit message. Skip the question if the user just asked for the review, or if you run as a delegated stream (no human in the loop): then launch directly.
+A review launches up to 8 agents per round, up to 3 rounds. In an interactive session, summarise the work in a few lines and ask "Shall I launch the review?". If the user declines, stop and propose the commit message. Skip the question if the user just asked for the review, or if you run as a delegated stream (no human in the loop): then launch directly.
 
 ## 2. Prepare the brief
 
