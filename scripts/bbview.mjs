@@ -91,6 +91,20 @@ async function shoot({ angle, anim, time }) {
     const preset = DefaultCameraPresets.find((p) => p.id === ${JSON.stringify(angle)});
     if (!preset) throw new Error('unknown angle ' + ${JSON.stringify(angle)});
     Preview.selected.loadAnglePreset(preset);
+    // Presets frame about one block: back the camera off in proportion to the model's largest extent
+    // (16 units = 1 block), so that large models (the troll) are not cut off.
+    let extent = 16;
+    for (const cube of Cube.all) {
+      for (let axis = 0; axis < 3; axis += 1) extent = Math.max(extent, Math.abs(cube.from[axis]), Math.abs(cube.to[axis]));
+    }
+    const view = Preview.selected;
+    if (view.camera.isOrthographicCamera) {
+      view.camera.zoom = view.camera.zoom * 16 / extent; // isometric presets are orthographic: frame by zoom
+      view.camera.updateProjectionMatrix();
+    } else {
+      view.camera.position.sub(view.controls.target).multiplyScalar(extent / 16).add(view.controls.target);
+    }
+    view.controls.update();
     const name = ${JSON.stringify(anim ?? null)};
     if (name) {
       const animation = Animation.all.find((a) => a.name === name);
