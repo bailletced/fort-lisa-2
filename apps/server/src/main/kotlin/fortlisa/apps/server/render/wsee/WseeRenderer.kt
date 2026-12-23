@@ -26,39 +26,40 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
 
     /** WSEE bones are not auto-viewable: every player who must see the units is registered here. */
     fun addViewer(player: Player) {
-        if (viewers.add(player)) shownUnits.values.forEach { it.model.addViewer(player) }
+        if (viewers.add(player)) shownUnits.values.forEach { it.blockbenchModel.addViewer(player) }
     }
 
     fun removeViewer(player: Player) {
-        if (viewers.remove(player)) shownUnits.values.forEach { it.model.removeViewer(player) }
+        if (viewers.remove(player)) shownUnits.values.forEach { it.blockbenchModel.removeViewer(player) }
     }
 
     override fun spawn(unit: UnitView, def: UnitDef) {
         check(unit.id !in shownUnits) { "unit ${unit.id} is already shown" }
         val position = unit.position()
-        val model = BlockbenchModel(WseeModelPack.modelId(def.model))
-        model.init(instance, position)
-        // WSEE spawns each display at init's yaw; turning them here keeps the facing of a unit that never moves
-        // independent of that detail.
-        model.setGlobalRotation(position.yaw.toDouble())
-        viewers.forEach(model::addViewer)
-        val shownUnit = ShownUnit(model, AnimationHandlerImpl(model), def.animations, position)
+        val blockbenchModel = BlockbenchModel(WseeModelPack.convertedModelId(def.model))
+        blockbenchModel.init(instance, position)
+        // A unit that never moves gets no later turn: its facing must not rest on the yaw WSEE gives each display
+        // when it spawns it.
+        blockbenchModel.setGlobalRotation(position.yaw.toDouble())
+        viewers.forEach(blockbenchModel::addViewer)
+        val shownUnit = ShownUnit(blockbenchModel, AnimationHandlerImpl(blockbenchModel), def.animations, position)
         shownUnit.play(unit.animation, unit.animationStartTick)
         shownUnits[unit.id] = shownUnit
     }
 
     override fun update(unit: UnitView) {
-        val shownUnit = shownUnits.getValue(unit.id)
+        val shownUnit = shown(unit.id)
         shownUnit.moveTo(unit.position())
         shownUnit.play(unit.animation, unit.animationStartTick)
     }
 
     override fun onEvent(event: BattleEvent) {
-        if (event is Damaged) shownUnits.getValue(event.targetId).playOnce(HIT_CLIP)
+        if (event is Damaged) shown(event.targetId).playOnce(HIT_CLIP)
     }
 
     override fun despawn(unitId: Int) {
-        checkNotNull(shownUnits.remove(unitId)) { "unit $unitId is not shown" }.destroy()
+        shown(unitId).destroy()
+        shownUnits.remove(unitId)
     }
 
     override fun clear() {
@@ -66,11 +67,13 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
         shownUnits.clear()
     }
 
+    private fun shown(unitId: Int): ShownUnit = checkNotNull(shownUnits[unitId]) { "unit $unitId is not shown" }
+
     /** engine.md §1: mcYaw = toDegrees(yaw) − 90; y is the feet. */
     private fun UnitView.position(): Pos = Pos(x, y, z, (Math.toDegrees(yaw) - MINECRAFT_YAW_OFFSET).toFloat(), 0f)
 
     private class ShownUnit(
-        val model: BlockbenchModel,
+        val blockbenchModel: BlockbenchModel,
         private val animationHandler: AnimationHandler,
         private val animations: AnimationSet,
         private var position: Pos,
@@ -80,8 +83,8 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
 
         /** Only what changed is sent: a move costs one root packet, a turn two packets per bone. */
         fun moveTo(newPosition: Pos) {
-            if (!newPosition.samePoint(position)) model.setPosition(newPosition)
-            if (newPosition.yaw != position.yaw) model.setGlobalRotation(newPosition.yaw.toDouble())
+            if (!newPosition.samePoint(position)) blockbenchModel.setPosition(newPosition)
+            if (newPosition.yaw != position.yaw) blockbenchModel.setGlobalRotation(newPosition.yaw.toDouble())
             position = newPosition
         }
 
@@ -115,7 +118,7 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
 
         fun destroy() {
             animationHandler.destroy()
-            model.destroy()
+            blockbenchModel.destroy()
         }
     }
 
