@@ -1,0 +1,6 @@
+# zizmor configuration (ADR 0019). Each disabled rule is recorded in ADR 0020.
+rules:
+  # zizmor suggests the new `$/` self-repository syntax for local reusable workflows, which actionlint 1.7.12
+  # still rejects; `./` stays until actionlint accepts `$/`.
+  self-repository:
+    disable: true
