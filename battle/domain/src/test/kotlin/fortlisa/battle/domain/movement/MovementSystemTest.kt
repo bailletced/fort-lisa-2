@@ -149,9 +149,35 @@ class MovementSystemTest {
 
         move(a)
 
+        assertEquals(0.0, a.vx)
+        assertEquals(0.0, a.vz)
         assertEquals(5.0, a.x)
         assertEquals(4.0, a.z)
         assertEquals(2.0, a.yaw)
+    }
+
+    @Test
+    fun `separation adds to the desired velocity while under the cap`() {
+        // d = 3 − 0.8 = 2.2; (2.2 − 1.7) / ARRIVE_ZONE 1.0 = half speed towards −Z, and the ally behind pushes the
+        // same way: −0.1 − (1 − 0.9 / 1.1) × 0.1.
+        val a = unit(1, 5.0, 4.0).apply { intent.approach(5.0, 1.0, radius = 0.4, stop = 1.7) }
+        val behind = unit(2, 5.0, 4.9).apply { intent.hold() }
+
+        move(a, behind)
+
+        assertEquals(-0.1181818181818, a.vz, 1e-12)
+        assertEquals(0.0, a.vx)
+    }
+
+    @Test
+    fun `units that still overlap after moving are pushed apart in the same phase`() {
+        val a = unit(1, 5.0, 4.0).apply { intent.hold() }
+        val b = unit(2, 5.5, 4.0).apply { intent.hold() }
+
+        move(a, b)
+
+        assertEquals(4.85, a.x, 1e-12)
+        assertEquals(5.65, b.x, 1e-12)
     }
 
     @Test

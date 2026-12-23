@@ -7,6 +7,7 @@ import fortlisa.battle.domain.fixtures.asciiArena
 import fortlisa.battle.domain.random.Rng
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
@@ -74,6 +75,7 @@ class SpatialSystemTest {
         world.units[0].x = 25.5
         system.run(world)
 
+        assertIs<GridSpatialQuery>(first)
         assertSame(first, world.spatial)
         assertEquals(emptyList(), world.spatial.near(2.5, 5.0, 1.0).map { it.id })
         assertEquals(listOf(1), world.spatial.near(25.5, 5.0, 1.0).map { it.id })

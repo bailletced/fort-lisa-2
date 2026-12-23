@@ -42,10 +42,11 @@ class Photo {
             if (u.alive) maxRadius = EngineMath.max(maxRadius, u.def.radius)
         }
         val arena = world.definition.arena
-        val current = grid?.takeIf { gridArena === arena } ?: UniformGrid(arena.sizeX, arena.sizeZ)
-        grid = current
-        gridArena = arena
-        current.rebuild(x, z, alive, count)
+        if (gridArena !== arena) {
+            grid = UniformGrid(arena.sizeX, arena.sizeZ)
+            gridArena = arena
+        }
+        checkNotNull(grid).rebuild(x, z, alive, count)
     }
 
     /**
