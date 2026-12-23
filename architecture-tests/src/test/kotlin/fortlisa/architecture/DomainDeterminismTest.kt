@@ -41,7 +41,7 @@ class DomainDeterminismTest {
         )
         val ENGINE_MATH_FORBIDDEN = Regex("""\b(Math|System|Thread)\.|\bprint(ln)?\(|\b(HashMap|HashSet)(<[^>]*>)?\(""")
 
-        /** Packages of the §3.2 table written in code (imports are detekt's ForbiddenImport job). */
+        /** §3.2 packages, plus clock APIs that §3.1 rules out, written in code (imports are detekt's job). */
         val QUALIFIED = Regex(
             """\b(kotlin\.(math|random|io|concurrent|system|time)|java\.(time|io|nio|util\.concurrent)|""" +
                 """kotlinx\.(coroutines|serialization)|net\.minestom)\.|\bjava\.util\.(Random|HashMap|HashSet)\b""",

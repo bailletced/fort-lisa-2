@@ -33,8 +33,9 @@ services:
       - "${FORTLISA_VIZ_PORT:-5173}:5173"
 
 volumes:
+  # One Gradle home per compose project (one per worktree): Gradle's cross-process locks talk over the
+  # loopback network, which containers do not share, so a home shared between containers deadlocks.
   gradle-cache:
-    name: fortlisa-gradle-cache
   npm-cache:
     name: fortlisa-npm-cache
   viz-node-modules:

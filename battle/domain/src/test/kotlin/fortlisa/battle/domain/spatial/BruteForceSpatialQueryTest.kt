@@ -29,12 +29,10 @@ class BruteForceSpatialQueryTest {
     }
 
     @Test
-    fun `the result is a reused buffer`() {
+    fun `each query returns only its own units, even right after another one`() {
         val query = BruteForceSpatialQuery(listOf(unitAt(1, 0.0), unitAt(2, 5.0)))
-        val first = query.near(0.0, 0.0, 1.0)
+        query.near(0.0, 0.0, 1.0)
 
-        query.near(5.0, 0.0, 1.0)
-
-        assertEquals(listOf(2), first.map { it.id })
+        assertEquals(listOf(2), query.near(5.0, 0.0, 1.0).map { it.id })
     }
 }

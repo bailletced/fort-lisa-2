@@ -35,7 +35,7 @@ class NavGridTest {
     fun `a position is valid when its cell is walkable and no blocked square is closer than the radius`() {
         assertTrue(grid.isValid(5.0, 4.0, 0.4))
         assertFalse(grid.isValid(0.5, 4.0, 0.0))
-        assertTrue(grid.isValid(1.5, 4.0, 0.5)) // exactly 0.5 from the ring square [0, 1): not closer
+        assertTrue(grid.isValid(1.5, 4.0, 0.5)) // the disc's bounding box stops at x = 1: the ring is not scanned
         assertFalse(grid.isValid(1.49, 4.0, 0.5))
         assertFalse(grid.isValid(8.7, 4.0, 0.4)) // the ring square starts at x = 9
         assertTrue(grid.isValid(1.35, 1.35, 0.3))
@@ -63,6 +63,15 @@ class NavGridTest {
 
         assertTrue(grid.isValid(1.7, 1.7, 0.4)) // 0.42 from the corner of (2, 2)
         assertFalse(grid.isValid(1.8, 1.8, 0.4)) // 0.28
+    }
+
+    @Test
+    fun `a blocked square exactly at the radius does not block`() {
+        // Only (3, 3) is blocked; from (2.25, 2.0) its corner is at dx 0.75, dz 1.0: exactly 1.25, inside the box.
+        val grid = NavGrid(5, 5, Array(25) { NavCell(walkable = it != 18, floorY = 64.0, cost = 10, clearance = 1.0) })
+
+        assertTrue(grid.isValid(2.25, 2.0, 1.25))
+        assertFalse(grid.isValid(2.3, 2.0, 1.25)) // 1.22
     }
 
     @Test

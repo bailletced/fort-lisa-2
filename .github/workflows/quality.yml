@@ -37,7 +37,7 @@ jobs:
       contents: read
       security-events: write
     # CodeQL traces the Kotlin compiler, which it cannot do through `docker run`: this job alone builds on the runner
-    # with the same JDK (ADR 0018).
+    # with the same JDK, and FORTLISA_CONTAINER lifts the settings.gradle.kts guard (ADR 0020).
     env:
       FORTLISA_CONTAINER: "1"
     steps:

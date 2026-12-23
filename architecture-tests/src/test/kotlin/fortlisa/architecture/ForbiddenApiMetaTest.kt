@@ -35,6 +35,13 @@ class ForbiddenApiMetaTest {
             "object BuildsHashMap { fun f(): Map<Int, Int> = HashMap<Int, Int>() }",
             "ForbiddenMethodCall",
         ),
+        // A default-imported extension hiding kotlin.random.Random.Default: only detekt sees it.
+        Offender(
+            "ShufflesList",
+            "object ShufflesList { fun f() = listOf(1, 2).shuffled() }",
+            "ForbiddenMethodCall",
+            textGuard = false,
+        ),
         // No `Thread.` text here: only detekt (type resolution) catches a thread built with a lambda.
         Offender(
             "StartsThread",
@@ -59,6 +66,18 @@ class ForbiddenApiMetaTest {
                 "$call escapes the pattern",
             )
         }
+    }
+
+    @Test
+    fun `the apps guard catches the aggregate and the core, not the other api types`() {
+        val reached = listOf("import fortlisa.battle.domain.api.Match", "val w: fortlisa.battle.domain.core.World")
+        val allowed = listOf(
+            "import fortlisa.battle.domain.api.MatchView",
+            "import fortlisa.battle.domain.api.MatchResult",
+        )
+
+        for (line in reached) assertTrue(LayersTest.ENGINE_INTERNALS.containsMatchIn(line), "$line escapes the guard")
+        for (line in allowed) assertTrue(!LayersTest.ENGINE_INTERNALS.containsMatchIn(line), "$line is wrongly refused")
     }
 
     @Test

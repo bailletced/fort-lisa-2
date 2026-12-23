@@ -19,12 +19,12 @@ fort-lisa/
     server/          :apps:server            fortlisa.apps.server, .render, .render.wsee
   architecture-tests/ :architecture-tests    fortlisa.architecture
   visualizer/        app Vite (hors Gradle)
-  scripts/           dc, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, hooks/
+  scripts/           dc, ci-run, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, hooks/
   data/  assets/  docs/  .claude/  .github/workflows/
 ```
 
 - **Groupe** `dev.fortlisa`. La version est dans `gradle.properties` (`version=0.1.0`), qui contient aussi `requireModels=false`.
-- **Versions :** J0 déclare dans `gradle/libs.versions.toml` **toutes** les bibliothèques du tableau ci-dessous, chacune sur sa dernière version stable (seule exception : detekt 2 en alpha, [ADR 0019](decisions/0019-analyse-statique.md)), et consigne ces choix dans l'ADR 0014. Le JDK est celui qu'exige Minestom : **25** (vérifié le 2026-12-23 sur Minestom `2026.12.17a-26.4.1`), en toolchain Gradle pour tous les modules.
+- **Versions :** J0 déclare dans `gradle/libs.versions.toml` **toutes** les bibliothèques du tableau ci-dessous, chacune sur sa dernière version stable (exceptions : detekt 2 en alpha, [ADR 0019](decisions/0019-analyse-statique.md), et Kotlin 2.4 tant que CodeQL n'analyse pas 2.5, [ADR 0014](decisions/0014-versions-retenues.md)), et consigne ces choix dans l'ADR 0014. Le JDK est celui qu'exige Minestom : **25** (vérifié le 2026-12-23 sur Minestom `2026.12.17a-26.4.1`), en toolchain Gradle pour tous les modules.
 - **Une dépendance n'est déclarée que par le module qui l'utilise** : le tableau est un plafond, `buildHealth` refuse une dépendance déclarée mais inutilisée. Chaque stream ajoute les siennes avec le code qui s'en sert.
 - **Vérification :** `gradle/verification-metadata.xml` liste la somme sha256 de chaque artefact. Après un ajout ou une montée de version : `./gradlew --write-verification-metadata sha256 check pitest`, dans la même PR `build: …`.
 - **Auto-correction du formatage :** `./gradlew detektMain detektTest -PdetektAutoCorrect`.
@@ -44,7 +44,7 @@ Toutes les commandes de ce document (`./gradlew …`, `npm …`) s'exécutent **
 | `make shell` · `make down` · `make image` | shell dans `dev` ; arrêt des services ; reconstruction de l'image |
 
 - `docker/dev/Dockerfile` : base `eclipse-temurin:25-jdk-noble` et Node 22 (copié depuis `node:22-bookworm-slim`), toutes deux épinglées par digest ; shellcheck, hadolint, actionlint, gitleaks en versions épinglées ; `ENV FORTLISA_CONTAINER=1`, `GRADLE_USER_HOME=/cache/gradle`, `npm_config_cache=/cache/npm`. Pas d'utilisateur figé dans l'image : `compose.yaml` lance les services avec l'UID et le GID de l'hôte (`HOST_UID`, `HOST_GID`, posés par `scripts/dc`), pour que les fichiers créés appartiennent à l'utilisateur.
-- `compose.yaml` : le dépôt est monté sur `/workspace` ; volumes `fortlisa-gradle-cache` (nommé, partagé entre worktrees), `fortlisa-npm-cache`, et `node_modules` du visualiseur (propre au projet compose). Le nom du projet compose dérive du dossier : chaque worktree a ses conteneurs.
+- `compose.yaml` : le dépôt est monté sur `/workspace` ; volumes du cache Gradle (un par projet compose : les verrous de Gradle ne traversent pas les conteneurs), `fortlisa-npm-cache` (partagé), et `node_modules` du visualiseur (propre au projet compose). Le nom du projet compose dérive du dossier : chaque worktree a ses conteneurs.
 - `settings.gradle.kts` échoue avec « Run Gradle in the dev container: scripts/dc ./gradlew … (ADR 0018) » si `FORTLISA_CONTAINER` ≠ `1`, sauf si la propriété système `idea.sync.active` vaut `true` (synchronisation de l'IDE).
 
 ## Dépendances autorisées
@@ -98,12 +98,12 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 
 ## CI (GitHub Actions, `ubuntu-latest`, `CI=true`)
 
-J0 crée ces workflows. Une étape dont la tâche n'existe pas encore est sautée (`if: hashFiles(...)`). Les jobs Gradle et npm tournent dans l'image `dev` (`container:`), publiée par le job `image` sur `ghcr.io/<owner>/<repo>/dev:<sha256 de docker/dev/>` (construite seulement si l'étiquette n'existe pas). Les actions sont épinglées par SHA de commit, chaque workflow déclare des `permissions` minimales (zizmor le vérifie).
+J0 crée ces workflows. Une étape dont la tâche n'existe pas encore est sautée (`if: hashFiles(...)`). Les jobs Gradle et npm tournent dans l'image `dev` par `scripts/ci-run` (`docker run` avec l'UID du runner, le dépôt monté et un cache Gradle sur l'hôte). L'image est publiée par le workflow réutilisable `dev-image.yml` sur `ghcr.io/<owner>/<repo>/dev:<16 premiers caractères du hash de docker/dev/>` (construite seulement si l'étiquette n'existe pas), et les jobs la reçoivent épinglée par digest (`DEV_IMAGE`). Seul `codeql` compile sur le runner, avec Temurin 25 : CodeQL doit tracer le compilateur, ce qu'il ne peut pas faire à travers `docker run` ([ADR 0020](decisions/0020-exceptions-analyse-statique.md)). Les actions sont épinglées par SHA de commit, chaque workflow déclare des `permissions` minimales (zizmor le vérifie).
 
 | Workflow | Déclencheur | Jobs (en parallèle après `image`) |
 |---|---|---|
 | `ci.yml` | push, PR | `qa` (`./gradlew qa`) · `test` (`./gradlew test :apps:cli:verifyGoldens koverXmlReport`, rapport de couverture en artefact) · `dependency-review` (`actions/dependency-review-action`, sur les PR) |
-| `quality.yml` | PR, push sur `main` | `qodana` (Qodana JVM Community, `qodana.yaml`, aucun problème toléré) · `codeql` (`java-kotlin`, build manuel `./gradlew assemble` dans l'image) · `zizmor` (workflows) · `lychee` (hors ligne : liens et ancres des `.md`) · `trivy` (`trivy fs`, vulnérabilités des dépendances, sévérité HIGH et plus) |
+| `quality.yml` | PR, push sur `main` | `qodana` (Qodana JVM Community, `qodana.yaml`, aucun problème toléré) · `codeql` (`java-kotlin`, build manuel `./gradlew assemble testClasses` sur le runner) · `zizmor` (workflows) · `lychee` (hors ligne : liens et ancres des `.md`) · `trivy` (`trivy fs`, vulnérabilités des dépendances, sévérité HIGH et plus) |
 | `integration.yml` | PR | `server` (`:apps:server:integrationTest`) · `bench` (`:apps:cli:benchCheck`) · `mutation` (`pitest`, bloquant au seuil de l'[ADR 0017](decisions/0017-methode-de-travail.md)) ; les rapports sont publiés en artefacts |
 | `visualizer.yml` | PR qui touche `visualizer/**` ou `battle/infra-trace/src/**` | `npm ci && npm run lint && npm run build && npm test` |
 

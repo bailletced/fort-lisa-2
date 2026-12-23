@@ -47,8 +47,8 @@ class LayersTest {
         Konsist.scopeFromDirectory("apps").files.assertFalse { file -> ENGINE_INTERNALS.containsMatchIn(file.text) }
     }
 
-    private companion object {
-        const val DOMAIN = "fortlisa.battle.domain."
+    companion object {
+        private const val DOMAIN = "fortlisa.battle.domain."
         val ENGINE_INTERNALS = Regex("""\bfortlisa\.battle\.domain\.(core\b|api\.Match\b)""")
     }
 }
