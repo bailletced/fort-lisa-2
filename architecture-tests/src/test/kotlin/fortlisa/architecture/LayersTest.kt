@@ -47,8 +47,18 @@ class LayersTest {
         Konsist.scopeFromDirectory("apps").files.assertFalse { file -> ENGINE_INTERNALS.containsMatchIn(file.text) }
     }
 
+    /** ADR 0015: WSEE stays behind WseeRenderer, so dropping it for a home-made renderer touches one package. */
+    @Test
+    fun `only the WSEE renderer package imports WSEE`() {
+        Konsist.scopeFromProject().files
+            .filterNot { WSEE_PACKAGE_DIRECTORY.containsMatchIn(it.path) }
+            .assertFalse { file -> file.imports.any { it.name.startsWith("net.worldseed.") } }
+    }
+
     companion object {
         private const val DOMAIN = "fortlisa.battle.domain."
+        private val WSEE_PACKAGE_DIRECTORY =
+            Regex("""/apps/server/src/[^/]+/kotlin/fortlisa/apps/server/render/wsee/""")
         val ENGINE_INTERNALS = Regex("""\bfortlisa\.battle\.domain\.(core\b|api\.Match\b)""")
     }
 }
