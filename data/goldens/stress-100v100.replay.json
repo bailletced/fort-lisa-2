@@ -1,0 +1,42 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "flat-large",
+        "sha256": "0114248e07772cb3f5f6cab545ff1a6f8c8bfb8fc8f42cbed0ef896d1984ab74"
+    },
+    "scenario": {
+        "id": "stress-100v100",
+        "sha256": "a83c164dae9fb1de08291b9c3378f200158476d1d394f395fda2ee6ccae8ff65"
+    },
+    "content": {
+        "sha256": "6fc9fdb70972c0396bcbe0b6dc1e26015500c0d05f9166d05003b3f14ba28d8d"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 1013,
+        "winner": null,
+        "reason": "elimination",
+        "finalHash": "7f24a23e17a51c17",
+        "hashes": {
+            "0": "cd6aad81e93f0e22",
+            "100": "468e6bb1f74fa595",
+            "200": "4ecab03190d1c3a0",
+            "300": "a4b89a395dbc3741",
+            "400": "31bbe2824ccb35e7",
+            "500": "fddd84bf41d9cc28",
+            "600": "9140b47877c67d8b",
+            "700": "9cc5971afaedb66a",
+            "800": "3845172267280175",
+            "900": "b078957231d034eb",
+            "1000": "b51cf49eb468b495"
+        }
+    }
+}

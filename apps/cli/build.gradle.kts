@@ -46,13 +46,17 @@ val verifyGoldens = tasks.register<JavaExec>("verifyGoldens") {
     description = "Verifies the golden replay of every scenario of data/scenarios/."
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set(cliMainClass)
+    val scenarios = scenarioFiles
     val goldens = goldenFiles
     val root = repoRoot
     argumentProviders.add(
         CommandLineArgumentProvider { listOf("verify") + goldens.files.map { it.relativeTo(root).path }.sorted() },
     )
-    // Interim, until the goldens exist: verify needs at least one file.
-    onlyIf { !goldens.isEmpty }
+    doFirst {
+        val goldenNames = goldens.files.map { it.name }.toSet()
+        val missing = scenarios.files.map { it.name.removeSuffix(".yaml") }.filter { "$it.replay.json" !in goldenNames }
+        check(missing.isEmpty()) { "scenarios without a golden: ${missing.sorted()} (run :apps:cli:regenerateGoldens)" }
+    }
 }
 tasks.named("check") { dependsOn(verifyGoldens) }
 
