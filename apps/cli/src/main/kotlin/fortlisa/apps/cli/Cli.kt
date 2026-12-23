@@ -10,6 +10,7 @@ import com.github.ajalt.clikt.output.ParameterFormatter
 import fortlisa.battle.application.reader.ContentException
 import java.io.IOException
 import java.io.PrintStream
+import java.nio.file.FileSystemException
 import java.util.Properties
 
 /**
@@ -42,6 +43,8 @@ class Cli(private val out: PrintStream, private val err: PrintStream) {
             error(e.file, e.message.orEmpty().removePrefix("${e.file}: "))
         } catch (e: CliArgumentException) {
             error(e.argument, e.message.orEmpty())
+        } catch (e: FileSystemException) {
+            error(e.file ?: "argument", e.reason ?: e.javaClass.simpleName)
         } catch (e: IOException) {
             error("argument", e.toString())
         }
@@ -52,8 +55,13 @@ class Cli(private val out: PrintStream, private val err: PrintStream) {
         return ARGUMENT_ERROR
     }
 
+    /** Without a subcommand, an argument error like any other (docs/tooling.md §CLI), not clikt's help. */
     private class Root : CliktCommand(name = "cli") {
-        override fun run() = Unit
+        override val invokeWithoutSubcommand = true
+
+        override fun run() {
+            if (currentContext.invokedSubcommand == null) throw UsageError("missing command", paramName = "command")
+        }
     }
 
     private companion object {

@@ -139,22 +139,60 @@ class CliTest {
     }
 
     @Test
-    fun `a content or argument error prints ERROR and returns 2`() {
+    fun `an unknown scenario is an error of its file`() {
+        val run = cli("run", "--scenario", "nope")
+
+        assertEquals(2, run.code)
+        assertEquals(listOf("ERROR scenarios/nope.yaml: unknown scenario 'nope'"), run.err)
+    }
+
+    @Test
+    fun `a missing option is an error of that option`() {
+        val run = cli("run")
+
+        assertEquals(2, run.code)
+        assertEquals(listOf("ERROR --scenario: missing option --scenario"), run.err)
+    }
+
+    @Test
+    fun `a command line without a command is an error`() {
+        val none = cli()
+
+        assertEquals(2, none.code)
+        assertEquals(listOf("ERROR command: missing command"), none.err)
+    }
+
+    @Test
+    fun `verifying a replay without expected outcome is an error of that file`() {
         val (_, replay) = recordedRun()
         val open = file("open.replay.json")
         JsonReplayWriter().write(open, JsonReplayReader().read(replay).copy(expected = null))
 
-        val unknown = cli("run", "--scenario", "nope")
-        val missing = cli("run")
-        val notJson = file("broken.replay.json").also { Files.writeString(Path.of(it), "{") }
+        val verify = cli("verify", open)
 
-        assertEquals(2, unknown.code)
-        assertEquals("ERROR scenarios/nope.yaml: unknown scenario 'nope'", unknown.err.first())
-        assertEquals(2, missing.code)
-        assertTrue(missing.err.first().startsWith("ERROR --scenario: "), missing.err.first())
-        assertEquals(2, cli("verify", open).code)
-        assertEquals("ERROR $open: the replay has no expected outcome", cli("verify", open).err.first())
-        assertTrue(cli("replay", notJson).err.first().startsWith("ERROR $notJson: invalid JSON"))
+        assertEquals(2, verify.code)
+        assertEquals(listOf("ERROR $open: the replay has no expected outcome"), verify.err)
+    }
+
+    @Test
+    fun `a replay that is not JSON is an error of that file`() {
+        val broken = file("broken.replay.json").also { Files.writeString(Path.of(it), "{") }
+
+        val replay = cli("replay", broken)
+
+        assertEquals(2, replay.code)
+        // kotlinx-serialization explains the parse error over several lines: the ERROR line comes first.
+        assertTrue(replay.err.first().startsWith("ERROR $broken: invalid JSON"), replay.err.first())
+    }
+
+    @Test
+    fun `a trace that cannot be written is an error of its path`() {
+        val notADirectory = file("plain-file").also { Files.writeString(Path.of(it), "") }
+
+        val run = cli("run", "--scenario", SCENARIO, "--trace", "$notADirectory/trace.jsonl")
+
+        assertEquals(2, run.code)
+        assertTrue(run.err.single().startsWith("ERROR $notADirectory: "), run.err.single())
     }
 
     private companion object {

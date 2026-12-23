@@ -1,3 +1,5 @@
+import java.io.ByteArrayOutputStream
+
 plugins {
     id("fortlisa.kotlin-jvm")
     application
@@ -97,11 +99,23 @@ tasks.register<JavaExec>("benchCheck") {
     val report = layout.buildDirectory.file("bench/stress-100v100.txt")
     outputs.file(report)
     outputs.upToDateWhen { false }
-    doFirst { standardOutput = report.get().asFile.apply { parentFile.mkdirs() }.outputStream() }
+    // The CLI exits with 1 below 1 000 ticks played: read its line first, then fail with the reason.
+    isIgnoreExitValue = true
+    doFirst { (this as JavaExec).standardOutput = ByteArrayOutputStream() }
     doLast {
-        val line = report.get().asFile.readLines().last { it.startsWith("BENCH ") }
-        val msPerTick = line.substringAfter("ms_per_tick_median=").toDouble()
+        val exec = this as JavaExec
+        val output = (exec.standardOutput as ByteArrayOutputStream).toString(Charsets.UTF_8)
+        report.get().asFile.apply { parentFile.mkdirs() }.writeText(output)
+        val line = output.lines().lastOrNull { it.startsWith("BENCH ") }
+            ?: throw GradleException("bench printed no BENCH line:\n$output")
         logger.lifecycle(line)
-        check(msPerTick < threshold) { "$line is not under the ADR 0013 threshold of $threshold ms per tick" }
+        val ticksPlayed = line.substringAfter("ticks=").substringBefore(' ').toInt()
+        val msPerTick = line.substringAfter("ms_per_tick_median=").toDouble()
+        if (exec.executionResult.get().exitValue != 0) {
+            throw GradleException("bench failed: $ticksPlayed ticks played, ADR 0013 needs at least 1000")
+        }
+        if (msPerTick >= threshold) {
+            throw GradleException("$msPerTick ms per tick is not under the ADR 0013 threshold of $threshold")
+        }
     }
 }

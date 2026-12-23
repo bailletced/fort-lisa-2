@@ -27,9 +27,9 @@ import java.nio.file.Path
 
 /** A command reading the content of `--data` (default `data`, docs/data-formats.md §Règles communes). */
 internal abstract class ContentCommand(name: String) : CliktCommand(name) {
-    private val data by option("--data", help = "Data root").default("data")
+    private val dataRootOption by option("--data", help = "Data root").default("data")
 
-    protected val dataRoot: Path get() = Path.of(data)
+    protected val dataRoot: Path get() = Path.of(dataRootOption)
 
     protected val catalog: YamlContentCatalog by lazy { YamlContentCatalog(dataRoot) }
 }

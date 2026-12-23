@@ -14,17 +14,22 @@ internal class Bench(
 ) {
     data class Measure(val ticksPlayed: Int, val msPerTickMedian: Double)
 
+    /** One timed battle. */
+    private data class Run(val ticksPlayed: Int, val nanos: Long) {
+        val msPerTick: Double get() = nanos / NANOS_PER_MS / ticksPlayed
+    }
+
     /** [warmup] untimed runs, then the median of [runs] timed ones. */
     fun measure(warmup: Int, runs: Int): Measure {
         repeat(warmup) { play() }
         val timed = List(runs) { play() }
-        val msPerTick = timed.map { it.second / NANOS_PER_MS / it.first }.sorted()
+        val msPerTick = timed.map { it.msPerTick }.sorted()
         val median = if (runs % 2 == 1) msPerTick[runs / 2] else (msPerTick[runs / 2 - 1] + msPerTick[runs / 2]) / 2
-        return Measure(timed.first().first, median)
+        return Measure(timed.first().ticksPlayed, median)
     }
 
-    /** One battle from StartBattle up to [ticks] steps or its end: (ticks played, nanoseconds). */
-    private fun play(): Pair<Int, Double> {
+    /** One battle from StartBattle up to [ticks] steps or its end. */
+    private fun play(): Run {
         val session = MatchSession(scenario, scenario.definition.scenario.seed, engineVersion)
         session.submit(StartBattle(playerId = 0))
         var played = 0
@@ -33,7 +38,7 @@ internal class Bench(
             session.step()
             played += 1
         }
-        return played to (System.nanoTime() - start).toDouble()
+        return Run(played, System.nanoTime() - start)
     }
 
     companion object {
