@@ -15,6 +15,10 @@ import fortlisa.battle.domain.api.UnitView
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+/**
+ * Drives the internal tally directly with hand-built outputs: a shooter removed while its projectile is still in
+ * flight, then landing, is hard to set up through Match, and it is the case the id → team table exists for.
+ */
 class TeamStatsTallyTest {
     private fun unit(id: Int, team: Team, hp: Double) = UnitView(
         id = id, team = team, type = "footman", x = 0.0, y = 65.0, z = 0.0, yaw = 0.0,

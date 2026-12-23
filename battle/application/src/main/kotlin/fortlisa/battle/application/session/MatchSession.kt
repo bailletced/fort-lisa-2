@@ -6,6 +6,7 @@ import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.application.replay.Expected
 import fortlisa.battle.application.replay.RecordedCommand
 import fortlisa.battle.application.replay.Replay
+import fortlisa.battle.application.replay.ReplayFormat
 import fortlisa.battle.domain.api.Command
 import fortlisa.battle.domain.api.Match
 import fortlisa.battle.domain.api.MatchPhase
@@ -24,15 +25,15 @@ class MatchSession(
     private val aggregate = Match(scenario.definition, seed, debug)
     private val commands = ArrayList<RecordedCommand>()
     private val hashes = LinkedHashMap<Int, Long>()
-    private val teamStats = TeamStatsTally()
+    private val teamStatsTally = TeamStatsTally()
     private var activeSink: TraceSink? = null
 
     init {
         if (trace != null) startTrace(trace)
     }
 
-    /** Never the aggregate itself. */
-    val match: MatchView = aggregate
+    /** Never the aggregate itself: a view that delegates to it, so that no cast reaches Match. */
+    val match: MatchView = object : MatchView by aggregate {}
 
     /** Mid-match: header.firstTick = tick + 1; calls stopTrace() first; no effect after ENDED. */
     fun startTrace(sink: TraceSink) {
@@ -71,11 +72,11 @@ class MatchSession(
      */
     fun step(): TickOutput {
         val output = aggregate.step()
-        teamStats.record(output)
+        teamStatsTally.record(output)
         activeSink?.tick(output)
         if (output.tick % HASH_PERIOD == 0) hashes[output.tick] = output.stateHash
         if (output.phase == MatchPhase.ENDED) {
-            activeSink?.end(checkNotNull(aggregate.result), teamStats.stats(output))
+            activeSink?.end(checkNotNull(aggregate.result), teamStatsTally.stats(output))
             stopTrace()
         }
         return output
@@ -83,7 +84,7 @@ class MatchSession(
 
     /** expected is filled when phase == ENDED. */
     fun toReplay(): Replay = Replay(
-        format = REPLAY_FORMAT,
+        format = ReplayFormat.VERSION,
         engineVersion = engineVersion,
         seed = seed,
         arenaId = scenario.definition.arena.id,
@@ -103,15 +104,9 @@ class MatchSession(
     )
 
     private fun typeOf(command: Command): String = when (command) {
-        is StartBattle -> START_BATTLE
+        is StartBattle -> ReplayFormat.START_BATTLE
     }
 }
-
-/** docs/data-formats.md §Replay: `format`. */
-internal const val REPLAY_FORMAT = 1
-
-/** The type of a recorded StartBattle (docs/data-formats.md §Replay). */
-internal const val START_BATTLE = "StartBattle"
 
 /** Expected.hashes holds the ticks 0, 100, 200… (docs/data-formats.md §Replay). */
 internal const val HASH_PERIOD = 100

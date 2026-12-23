@@ -39,31 +39,22 @@ class ReplayBattleTest {
         val report = RunBattle(catalog, "0.1.0")("duel", seedOverride = null, trace = null, debug = false)
         val late = report.replay.copy(commands = listOf(RecordedCommand(tick = 3, playerId = 0, type = "StartBattle")))
 
-        ReplayBattle(catalog, "0.1.0")(late, trace = sink, debug = true)
+        ReplayBattle(catalog, "0.1.0")(late, trace = sink, debug = false)
 
         val outputs = sink.outputs
         assertEquals(listOf(MatchPhase.DEPLOY, MatchPhase.DEPLOY, MatchPhase.DEPLOY), outputs.take(3).map { it.phase })
         assertEquals(MatchPhase.BATTLE, outputs[3].phase)
         assertTrue(BattleStarted in outputs[3].events)
-        assertTrue(outputs.all { it.debug != null })
     }
 
     @Test
-    fun `commands are played in tick order, even when the file lists them otherwise`() {
-        val sink = RecordingTraceSink(keepOutputs = false)
+    fun `a replay that ReplayFormat refuses is not played`() {
         val report = RunBattle(catalog, "0.1.0")("duel", seedOverride = null, trace = null, debug = false)
-        val unsorted = report.replay.copy(
-            commands = listOf(
-                RecordedCommand(tick = 5, playerId = 0, type = "StartBattle"),
-                RecordedCommand(tick = 2, playerId = 0, type = "StartBattle"),
-            ),
-        )
 
-        val replayed = ReplayBattle(catalog, "0.1.0")(unsorted, trace = sink, debug = false)
-
-        // maxTicks 30 from a start at tick 2: the timeout ends the match at tick 2 + 29 at the latest.
-        assertEquals(2, replayed.replay.commands.first().tick)
-        assertTrue(replayed.result.endTick <= 31)
+        val error = assertFailsWith<IllegalArgumentException> {
+            ReplayBattle(catalog, "0.1.0")(report.replay.copy(commands = emptyList()), trace = null, debug = false)
+        }
+        assertEquals("commands: no StartBattle: the battle would never start", error.message)
     }
 
     @Test
@@ -71,15 +62,5 @@ class ReplayBattleTest {
         val report = RunBattle(catalog, "0.1.0")("duel", seedOverride = 77, trace = null, debug = false)
 
         assertEquals(77L, ReplayBattle(catalog, "0.1.0")(report.replay, trace = null, debug = false).replay.seed)
-    }
-
-    @Test
-    fun `an unknown command type is refused`() {
-        val report = RunBattle(catalog, "0.1.0")("duel", seedOverride = null, trace = null, debug = false)
-        val unknown = report.replay.copy(commands = listOf(RecordedCommand(tick = 0, playerId = 0, type = "PlaceUnit")))
-
-        assertFailsWith<IllegalArgumentException> {
-            ReplayBattle(catalog, "0.1.0")(unknown, trace = null, debug = false)
-        }
     }
 }

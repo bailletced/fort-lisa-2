@@ -61,6 +61,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Trace | `TraceSink`, fichier JSONL | Sorties d'une partie tick par tick | `Log` |
 | Statistiques d'équipe | `TeamStats`, `TeamStatsTally` | Survivants, dégâts infligés et victimes d'une équipe, écrits dans la ligne `end` de la trace ; `TeamStatsTally` les cumule depuis les événements | `Score` |
 | Lecture d'un replay | `ReplayPlayback` | Soumet chaque commande d'un replay juste avant le tick où elle s'applique | `Player` |
+| Format de replay | `ReplayFormat` | Ce qui rend un replay jouable : version du format, types de commandes connus, commandes triées par tick, premier `StartBattle` atteignable | `Schema` |
 | Golden | `data/goldens/` | Replay de référence vérifié en CI | `Snapshot` |
 | Scénario résolu | `ResolvedScenario` | Définition de partie prête à jouer, avec ses empreintes | — |
 | Verdict | `Verdict`, `Diverged`, `FingerprintMismatch` | Résultat de la vérification d'un replay | `Result`, `Status` |

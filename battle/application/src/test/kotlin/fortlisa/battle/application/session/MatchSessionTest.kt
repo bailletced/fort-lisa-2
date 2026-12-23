@@ -7,14 +7,14 @@ import fortlisa.battle.application.port.TraceHeader
 import fortlisa.battle.application.reader.Fingerprints
 import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.application.replay.RecordedCommand
-import fortlisa.battle.domain.api.EndReason
+import fortlisa.battle.domain.api.Match
 import fortlisa.battle.domain.api.MatchPhase
-import fortlisa.battle.domain.api.MatchResult
 import fortlisa.battle.domain.api.StartBattle
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -48,15 +48,13 @@ class MatchSessionTest {
 
         val outputs = buildList { while (session.match.phase != MatchPhase.ENDED) add(session.step()) }
 
-        // Battle starts at tick 0, so the timeout ends it at tick 0 + 4 (engine.md §9).
-        assertEquals(listOf(0, 1, 2, 3, 4), sink.ticks)
+        val result = assertNotNull(session.match.result)
+        assertEquals((0..result.endTick).toList(), sink.ticks)
         assertEquals(outputs.map { it.stateHash }, sink.hashes)
+        // Nobody reaches anybody in 5 ticks: both footmen survive, unharmed.
         val alive = TeamStats(survivors = 1, damageDealt = 0.0, kills = 0)
         assertEquals(
-            listOf(
-                Call.End(MatchResult(null, 4, EndReason.TIMEOUT), mapOf(Team.RED to alive, Team.BLUE to alive)),
-                Call.Close,
-            ),
+            listOf(Call.End(result, mapOf(Team.RED to alive, Team.BLUE to alive)), Call.Close),
             sink.calls.takeLast(2),
         )
     }
@@ -68,16 +66,25 @@ class MatchSessionTest {
         session.submit(StartBattle(0))
         while (session.match.phase != MatchPhase.ENDED) session.step()
 
-        val stats = assertNotNull(sink.end).stats
-        val eliminated = Team.entries.filter { stats.getValue(it).survivors == 0 }
+        val end = assertNotNull(sink.end)
 
-        assertEquals(EndReason.ELIMINATION, assertNotNull(session.match.result).reason)
-        for (team in eliminated) {
-            val other = stats.getValue(if (team == Team.RED) Team.BLUE else Team.RED)
-            assertEquals(1, other.kills)
-            assertTrue(other.damageDealt >= TestDefinitions.footman.hp, "overkill included: ${other.damageDealt}")
-        }
-        assertTrue(eliminated.isNotEmpty())
+        assertEquals(Team.RED, end.result.winner)
+        val red = end.stats.getValue(Team.RED)
+        val blue = end.stats.getValue(Team.BLUE)
+        assertEquals(1 to 1, red.survivors to red.kills)
+        assertEquals(0 to 0, blue.survivors to blue.kills)
+        // A sword_slash deals 16 × (1 − 0.2) = 12.8: red lands 10 hits (overkill included), blue 9 before dying.
+        assertEquals(10 * 12.8, red.damageDealt, absoluteTolerance = 1e-9)
+        assertEquals(9 * 12.8, blue.damageDealt, absoluteTolerance = 1e-9)
+    }
+
+    @Test
+    fun `the session exposes a view of the match, never the aggregate`() {
+        val session = MatchSession(duel(maxTicks = 5), seed = 1, engineVersion = "0.1.0")
+        session.step()
+
+        assertFalse(session.match is Match)
+        assertEquals(0, session.match.tick)
     }
 
     @Test
@@ -91,7 +98,7 @@ class MatchSessionTest {
         session.step()
 
         assertEquals(listOf(0, 1, 2), first.ticks)
-        assertEquals(Call.Close, first.calls.last())
+        assertTrue(first.closed)
         assertNull(first.end)
         assertEquals(3, assertNotNull(second.header).firstTick)
         assertEquals(listOf(3), second.ticks)
@@ -122,7 +129,7 @@ class MatchSessionTest {
 
         assertEquals(listOf(0), sink.ticks)
         assertEquals(1, sink.calls.count { it == Call.Close })
-        assertEquals(Call.Close, sink.calls.last())
+        assertTrue(sink.closed)
     }
 
     @Test

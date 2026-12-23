@@ -11,7 +11,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 class VerifyReplayTest {
     private val fingerprints = Fingerprints("a".repeat(64), "b".repeat(64), "c".repeat(64))
@@ -23,14 +22,15 @@ class VerifyReplayTest {
         RunBattle(catalog, "0.1.0")("duel", seedOverride = null, trace = sink, debug = false).replay
     private val hashOf: Map<Int, Long> = sink.ticks.zip(sink.hashes).toMap()
     private val expected: Expected = assertNotNull(golden.expected)
-    private val end: Int = expected.endTick
+    private val end: Int = expected.endTick.also {
+        check(it >= 200) { "the duel ended at tick $it: these tests need the hashes of ticks 100 and 200" }
+    }
     private val verify = VerifyReplay(catalog, "0.1.0")
 
     private fun withExpected(change: (Expected) -> Expected) = golden.copy(expected = change(expected))
 
     @Test
     fun `an untouched replay is ok`() {
-        assertTrue(end >= 200, "the tests below need the hashes of ticks 100 and 200")
         assertEquals(Verdict.Ok, verify(golden))
     }
 

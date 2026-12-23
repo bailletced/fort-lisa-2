@@ -11,9 +11,6 @@ class InMemoryReplayStore :
     ReplayWriter {
     private val byLocation = LinkedHashMap<String, Replay>()
 
-    /** Every written location, in the order of their first write. */
-    val locations: List<String> get() = byLocation.keys.toList()
-
     override fun read(location: String): Replay =
         byLocation[location] ?: throw ContentException(location, null, "no replay at '$location'")
 
