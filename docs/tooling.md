@@ -60,7 +60,7 @@ Toute dépendance hors de cette liste demande un ADR. Le graphe Gradle **est** l
 | `:battle:domain` | stdlib Kotlin | JUnit 6, kotlin-test |
 | `:battle:application` | `:battle:domain` | JUnit 6, kotlin-test, testFixtures du domaine |
 | `:battle:infra-content` | `:battle:application`, `:battle:domain`, kotlinx-serialization-core et json, kaml | JUnit 6, kotlin-test, testFixtures de `:battle:domain` |
-| `:battle:infra-trace` | `:battle:application`, `:battle:domain`, kotlinx-serialization-json | JUnit 6, kotlin-test, json-schema-validator (networknt), testFixtures de `:battle:domain` |
+| `:battle:infra-trace` | `:battle:application`, `:battle:domain`, kotlinx-serialization-json, kotlinx-serialization-core | JUnit 6, kotlin-test, json-schema-validator (networknt), testFixtures de `:battle:domain` |
 | `:apps:cli` | les quatre modules `battle`, clikt | JUnit 6, kotlin-test, testFixtures de `:battle:application` |
 | `:apps:server` | les quatre modules `battle`, Minestom, slf4j + logback ; WSEE via `apps/server/wsee.gradle.kts` (stream G) | JUnit 6, kotlin-test, `net.minestom:testing`, testFixtures de `:battle:application` |
 | `:architecture-tests` | — | Konsist, JUnit 6, `gradleTestKit()` |
@@ -89,7 +89,7 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `detektMain`, `detektTest` (avec résolution de types) | règles générales et formatage ; `domain.yml` en plus sur le `main` de `:battle:domain` | oui |
 | `:architecture-tests:test` | Konsist et `ForbiddenApiMetaTest` | oui |
 | `docCheck` | `scripts/doc-check.sh` : chaque page `docs/*/features/*.md` a une section « Points d'entrée », et chaque identifiant entre backticks commençant par une majuscule dans cette section (nom de classe seul, sans membre) existe dans les sources | oui |
-| `:apps:cli:verifyGoldens` | `verify data/goldens/*.replay.json` (réussit s'il n'y en a aucun) | oui |
+| `:apps:cli:verifyGoldens` | `verify data/goldens/*.replay.json` ; échoue si un scénario de `data/scenarios/` n'a pas de golden | oui |
 | `:apps:cli:regenerateGoldens` | `golden` pour chaque scénario | non |
 | `:apps:cli:benchCheck` | `bench --scenario stress-100v100`, seuil selon l'[ADR 0013](decisions/0013-cible-100v100.md) (seuil CI si la variable `CI=true`) | non |
 | `:apps:server:integrationTest` | tests d'intégration et de performance du serveur | non |
