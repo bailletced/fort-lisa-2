@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 coverage=null
 if [[ -f build/reports/kover/report.xml ]]; then
+  # The last LINE counter is the report total: Kover lists the per-class counters first.
   line=$(grep -o '<counter type="LINE"[^>]*>' build/reports/kover/report.xml | tail -1)
   missed=$(sed -E 's/.*missed="([0-9]+)".*/\1/' <<<"$line")
   covered=$(sed -E 's/.*covered="([0-9]+)".*/\1/' <<<"$line")

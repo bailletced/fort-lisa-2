@@ -31,6 +31,14 @@ style:
         reason: 'engine.md §3.2: iteration order; use mutableMapOf or sorted lists'
       - value: 'java.util.HashSet'
         reason: 'engine.md §3.2: iteration order; use mutableSetOf or sorted lists'
+      - value: 'kotlin.system.*'
+        reason: 'engine.md §3.1: measureTimeMillis and friends read the clock'
+      - value: 'kotlin.time.*'
+        reason: 'engine.md §3.1: time sources read the clock'
+      - value: 'java.util.IdentityHashMap'
+        reason: 'engine.md §3.1: identity-hash iteration order'
+      - value: 'java.util.WeakHashMap'
+        reason: 'engine.md §3.1: identity-hash iteration order'
       - value: 'kotlinx.coroutines.*'
         reason: 'engine.md §3.2: no parallelism in the engine'
       - value: 'kotlinx.serialization.*'
@@ -39,12 +47,14 @@ style:
         reason: 'engine.md §3.2: the engine knows nothing of Minecraft'
   ForbiddenMethodCall:
     active: true
-    excludes: ['**/math/EngineMath.kt']   # the only place allowed to call StrictMath
+    # The only place allowed to call StrictMath; DomainDeterminismTest guards the rest of that file.
+    excludes: ['**/math/EngineMath.kt']
     methods:
       - { value: 'kotlin.io.print', reason: 'engine.md §3.2: no I/O' }
       - { value: 'kotlin.io.println', reason: 'engine.md §3.2: no I/O' }
       - { value: 'kotlin.collections.hashMapOf', reason: 'engine.md §3.2: iteration order' }
       - { value: 'kotlin.collections.hashSetOf', reason: 'engine.md §3.2: iteration order' }
+      - { value: 'kotlin.collections.toHashSet', reason: 'engine.md §3.2: iteration order' }
       - { value: 'java.util.HashMap.<init>', reason: 'engine.md §3.2: iteration order' }
       - { value: 'java.util.HashSet.<init>', reason: 'engine.md §3.2: iteration order' }
       - { value: 'java.lang.System.currentTimeMillis', reason: 'engine.md §3.2: time is the tick index' }
@@ -97,3 +107,7 @@ style:
       - { value: 'java.lang.StrictMath.ceil', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
       - { value: 'java.lang.StrictMath.pow', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
       - { value: 'java.lang.StrictMath.toDegrees', reason: 'engine.md §3.2: only EngineMath calls StrictMath' }
+  ForbiddenSuppress:
+    active: true
+    # CLAUDE.md rule 10: the determinism rules cannot be switched off from the source.
+    rules: ['ForbiddenImport', 'ForbiddenMethodCall', 'ForbiddenSuppress']

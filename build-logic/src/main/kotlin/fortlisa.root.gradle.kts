@@ -24,7 +24,7 @@ val infraLint = tasks.register<Exec>("infraLint") {
 tasks.register("qa") {
     group = "verification"
     description = "Static analysis only (docs/tooling.md §Tâches Gradle)."
-    // `./gradlew qa` also runs the `qa` task of every Kotlin module (detekt), declared by fortlisa.kotlin-jvm.
+    // `./gradlew qa` also runs the `qa` task of every Kotlin module (detekt; Konsist for :architecture-tests), declared by fortlisa.kotlin-jvm.
     dependsOn(docCheck, infraLint, "buildHealth")
 }
 

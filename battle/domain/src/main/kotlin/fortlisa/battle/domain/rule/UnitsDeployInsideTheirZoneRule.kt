@@ -12,19 +12,20 @@ class UnitsDeployInsideTheirZoneRule : MatchDefinitionRule {
         for (team in Team.entries) {
             val entries = definition.scenario.armies[team].orEmpty()
             if (entries.isEmpty()) continue
-            val zone = definition.arena.deployZones[team]
-                ?: fail("no deploy zone for the ${team.name.lowercase()} army")
+            val zone = definition.arena.deployZones[team] ?: throw InvalidMatchDefinition(
+                rule = "UnitsDeployInsideTheirZoneRule",
+                message = "no deploy zone for the ${team.name.lowercase()} army",
+            )
             for (entry in entries) {
                 val outside = Formation.positions(entry, team).firstOrNull { p ->
                     p.x < zone.minX || p.x >= zone.maxX + 1 || p.z < zone.minZ || p.z >= zone.maxZ + 1
                 } ?: continue
-                fail("${entry.unit} at (${outside.x}, ${outside.z}) is outside the ${team.name.lowercase()} zone")
+                throw InvalidMatchDefinition(
+                    rule = "UnitsDeployInsideTheirZoneRule",
+                    message = "${entry.unit} at (${outside.x}, ${outside.z}) is outside the " +
+                        "${team.name.lowercase()} zone",
+                )
             }
         }
     }
-
-    private fun fail(message: String): Nothing = throw InvalidMatchDefinition(
-        rule = "UnitsDeployInsideTheirZoneRule",
-        message = message,
-    )
 }

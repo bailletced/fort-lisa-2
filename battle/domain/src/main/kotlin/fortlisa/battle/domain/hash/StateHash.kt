@@ -11,57 +11,57 @@ object StateHash {
 
     fun of(world: World): Long {
         var h = OFFSET_BASIS
-        h = int(h, world.tick)
-        h = int(h, world.phase.ordinal)
-        h = int(h, world.units.size)
+        h = mixInt(h, world.tick)
+        h = mixInt(h, world.phase.ordinal)
+        h = mixInt(h, world.units.size)
         for (i in 0 until world.units.size) {
             val u = world.units[i]
-            h = int(h, u.id)
-            h = int(h, u.team.ordinal)
-            h = double(h, u.x)
-            h = double(h, u.z)
-            h = double(h, u.y)
-            h = double(h, u.yaw)
-            h = double(h, u.vx)
-            h = double(h, u.vz)
-            h = double(h, u.hp)
-            h = int(h, u.state.ordinal)
-            h = int(h, u.stateTicks)
-            h = int(h, u.targetId ?: NONE)
-            h = int(h, u.pendingAbility ?: NONE)
-            for (c in u.cooldowns) h = int(h, c)
-            h = int(h, u.knockback?.elapsed ?: NONE)
+            h = mixInt(h, u.id)
+            h = mixInt(h, u.team.ordinal)
+            h = mixDouble(h, u.x)
+            h = mixDouble(h, u.z)
+            h = mixDouble(h, u.y)
+            h = mixDouble(h, u.yaw)
+            h = mixDouble(h, u.vx)
+            h = mixDouble(h, u.vz)
+            h = mixDouble(h, u.hp)
+            h = mixInt(h, u.state.ordinal)
+            h = mixInt(h, u.stateTicks)
+            h = mixInt(h, u.targetId ?: NONE)
+            h = mixInt(h, u.pendingAbility ?: NONE)
+            for (c in u.cooldowns) h = mixInt(h, c)
+            h = mixInt(h, u.knockback?.elapsed ?: NONE)
         }
-        h = int(h, world.projectiles.size)
+        h = mixInt(h, world.projectiles.size)
         for (i in 0 until world.projectiles.size) {
             val p = world.projectiles[i]
-            h = int(h, p.id)
-            h = int(h, p.ownerId)
-            h = int(h, p.targetId)
-            h = double(h, p.x)
-            h = double(h, p.y)
-            h = double(h, p.z)
-            h = int(h, p.ticksRemaining)
+            h = mixInt(h, p.id)
+            h = mixInt(h, p.ownerId)
+            h = mixInt(h, p.targetId)
+            h = mixDouble(h, p.x)
+            h = mixDouble(h, p.y)
+            h = mixDouble(h, p.z)
+            h = mixInt(h, p.ticksRemaining)
         }
-        for (w in 0 until WORLD_RNG_WORDS) h = long(h, world.rng.stateWord(w))
+        for (w in 0 until WORLD_RNG_WORDS) h = mixLong(h, world.rng.stateWord(w))
         return h
     }
 
     /** 16 lowercase hex digits, unsigned, zero-padded (engine.md §3.4, "Forme texte"). */
     fun toHex(hash: Long): String = hash.toULong().toString(HEX_RADIX).padStart(HEX_DIGITS, '0')
 
-    private fun byte(h: Long, b: Int): Long = (h xor (b and BYTE_MASK).toLong()) * PRIME
+    private fun mixByte(h: Long, b: Int): Long = (h xor (b and BYTE_MASK).toLong()) * PRIME
 
     /** Little-endian: lowest byte first. Unrolled, as it runs for every field of every unit every tick. */
-    private fun int(h: Long, v: Int): Long = byte(
-        byte(byte(byte(h, v), v ushr SHIFT_8), v ushr SHIFT_16),
+    private fun mixInt(h: Long, v: Int): Long = mixByte(
+        mixByte(mixByte(mixByte(h, v), v ushr SHIFT_8), v ushr SHIFT_16),
         v ushr SHIFT_24,
     )
 
-    private fun long(h: Long, v: Long): Long = int(int(h, v.toInt()), (v ushr Int.SIZE_BITS).toInt())
+    private fun mixLong(h: Long, v: Long): Long = mixInt(mixInt(h, v.toInt()), (v ushr Int.SIZE_BITS).toInt())
 
     /** −0.0 is normalised to 0.0 so that equal positions hash equally. */
-    private fun double(h: Long, v: Double): Long = long(h, (if (v == 0.0) 0.0 else v).toRawBits())
+    private fun mixDouble(h: Long, v: Double): Long = mixLong(h, (if (v == 0.0) 0.0 else v).toRawBits())
 
     private const val BYTE_MASK = 0xff
     private const val SHIFT_8 = 8

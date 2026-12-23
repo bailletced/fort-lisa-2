@@ -43,7 +43,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Tick | `tick` | Pas de simulation (1/20 s) ; seule unité de temps | `Frame` |
 | Graine effective | `seed` | Graine du scénario, ou valeur de `--seed` si elle est fournie | — |
 | Hash d'état | `stateHash`, `h`, `StateHash` | Empreinte de l'état complet à un tick | `Checksum` |
-| Monde | `World` | État interne complet de la simulation, lu et écrit par les systèmes | `State`, `Context` |
+| Monde | `World`, `WorldFactory` | État interne complet de la simulation, lu et écrit par les systèmes | `State`, `Context` |
 | Système | `…System`, `TickSystem` | Étape d'un tick qui fait évoluer le monde (une par phase 2 à 8) | `Handler`, `Processor` |
 | Collecteur de debug | `DebugCollector`, `RecordingDebugCollector` | Reçoit les traces de décision et de steering d'un tick, en mode debug | `Logger` |
 | Requête spatiale | `SpatialQuery` | Recherche des unités vivantes proches d'un point | `Index`, `Lookup` |
@@ -56,6 +56,8 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Replay | `Replay` | Entrées d'une partie, qui suffisent à la reproduire | `Recording` |
 | Trace | `TraceSink`, fichier JSONL | Sorties d'une partie tick par tick | `Log` |
 | Golden | `data/goldens/` | Replay de référence vérifié en CI | `Snapshot` |
+| Scénario résolu | `ResolvedScenario` | Définition de partie prête à jouer, avec ses empreintes | — |
+| Verdict | `Verdict`, `Diverged`, `FingerprintMismatch` | Résultat de la vérification d'un replay | `Result`, `Status` |
 | Empreinte | `Fingerprints` | SHA-256 de l'arène, du scénario et du contenu | `Checksum` |
 | Contenu | `ContentCatalog` | Unités, arènes, scénarios de `data/` | `Config` |
 | Renderer | `UnitRenderer` | Affichage des unités dans Minestom | `View` |

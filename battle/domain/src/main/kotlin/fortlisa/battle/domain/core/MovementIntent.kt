@@ -1,6 +1,6 @@
 package fortlisa.battle.domain.core
 
-/** Produced by stream A (phase 3), consumed by stream B (phase 6). One per unit, mutated in place. */
+/** Written by DecisionSystem (phase 3), read by MovementSystem (phase 6). One per unit, mutated in place. */
 class MovementIntent(
     var mode: Mode = Mode.HOLD,
     var targetX: Double = 0.0,

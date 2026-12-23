@@ -5,7 +5,7 @@ set -euo pipefail
 export LC_ALL=C.UTF-8 2>/dev/null || true
 root="$(cd "$(dirname "$0")/.." && pwd)"
 status=0
-bt=$'\x60'   # a backtick, kept out of quoted patterns
+bt=$'\x60'   # a backtick: a literal one inside single quotes trips shellcheck SC2016
 shopt -s nullglob
 for page in "$root"/docs/*/features/*.md; do
   base="$(basename "$page")"

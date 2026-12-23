@@ -4,7 +4,6 @@ import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
-import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.nav.NavCell
@@ -102,21 +101,5 @@ class WorldFactoryTest {
             )
         }
         assertEquals("UnitsStartOnValidPositionsRule", error.rule)
-    }
-
-    @Test
-    fun `rules run in the order of engine md 4`() {
-        // Unknown unit AND outside its zone: the first rule wins.
-        val definition = TestDefinitions.definition(
-            "bad",
-            100,
-            red = listOf(ArmyEntry("ghost", atX = 40.0, atZ = 20.0, count = 1, rows = 1, spacing = 1.0)),
-            blue = emptyList(),
-        )
-
-        assertEquals(
-            "ScenarioUnitsExistRule",
-            assertFailsWith<InvalidMatchDefinition> { WorldFactory.create(definition, 1, false) }.rule,
-        )
     }
 }

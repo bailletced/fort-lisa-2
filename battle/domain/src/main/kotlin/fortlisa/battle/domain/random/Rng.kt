@@ -40,15 +40,18 @@ class Rng(seed: Long) {
     }
 
     /** The 4 state words, in order, for the state hash (engine.md §3.4). */
-    fun stateWord(index: Int): Long = when (index) {
-        0 -> s0
-        1 -> s1
-        2 -> s2
-        LAST_WORD -> s3
-        else -> throw IndexOutOfBoundsException("state word $index")
+    fun stateWord(index: Int): Long {
+        if (index !in 0 until WORDS) throw IndexOutOfBoundsException("state word $index")
+        return when (index) {
+            0 -> s0
+            1 -> s1
+            2 -> s2
+            else -> s3
+        }
     }
 
-    // STAR_1 to STATE_ROTATION: the reference xoshiro256** (prng.di.unimi.it); the rest: engine.md §3.3.
+    // STAR_1 to STATE_ROTATION and WORDS: the reference xoshiro256** (prng.di.unimi.it).
+    // MANTISSA_DROP, HALF, DOUBLE_UNIT: the derivations of engine.md §3.3.
     private companion object {
         const val STAR_1 = 5L
         const val STAR_2 = 9L
@@ -57,7 +60,7 @@ class Rng(seed: Long) {
         const val STATE_ROTATION = 45
         const val MANTISSA_DROP = 11
         const val HALF = 32
-        const val LAST_WORD = 3
+        const val WORDS = 4
         const val DOUBLE_UNIT = 1.0 / (1L shl 53)
     }
 }

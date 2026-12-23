@@ -18,7 +18,7 @@ import kotlin.test.assertNotEquals
 
 class HashTest {
     @Test
-    fun `the FNV-1a 64 offset basis is the hash of an empty input`() {
+    fun `the FNV-1a 64 constants are those of engine md 3_4`() {
         assertEquals(0xcbf29ce484222325uL.toLong(), StateHash.OFFSET_BASIS)
         assertEquals(0x100000001b3L, StateHash.PRIME)
     }
@@ -35,7 +35,7 @@ class HashTest {
     }
 
     @Test
-    fun `any field change changes the hash`() {
+    fun `velocity and knockback are part of the hash`() {
         val reference = StateHash.of(handBuiltWorld(vz = 0.0))
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.25)))
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].knockback = null }))

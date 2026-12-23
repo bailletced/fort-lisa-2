@@ -13,12 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  image:
-    uses: ./.github/workflows/dev-image.yml
-    permissions:
-      contents: read
-      packages: write
-
+  # Qodana runs in its own image (IntelliJ and its JDKs), not in the dev image; it reads the git history to scope
+  # its report, hence fetch-depth 0. Caches stay off so that no stale result hides a new problem.
   qodana:
     runs-on: ubuntu-latest
     permissions:
@@ -36,21 +32,22 @@ jobs:
           args: --baseline,none
 
   codeql:
-    needs: image
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read
       security-events: write
-    container:
-      image: ${{ needs.image.outputs.ref }}
-      credentials:
-        username: ${{ github.actor }}
-        password: ${{ secrets.GITHUB_TOKEN }}
+    # CodeQL traces the Kotlin compiler, which it cannot do through `docker run`: this job alone builds on the runner
+    # with the same JDK (ADR 0018).
+    env:
+      FORTLISA_CONTAINER: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: java-kotlin

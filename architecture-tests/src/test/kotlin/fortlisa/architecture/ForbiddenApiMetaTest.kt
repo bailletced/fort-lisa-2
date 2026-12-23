@@ -45,6 +45,23 @@ class ForbiddenApiMetaTest {
     )
 
     @Test
+    fun `the Konsist pattern for fully qualified names matches what no import reveals`() {
+        val qualified = listOf(
+            "kotlin.math.sin(1.0)",
+            "java.util.Random(1)",
+            "kotlin.random.Random.nextInt()",
+            "java.time.Instant.now()",
+        )
+
+        for (call in qualified) {
+            assertTrue(
+                DomainDeterminismTest.QUALIFIED.containsMatchIn(call),
+                "$call escapes the pattern",
+            )
+        }
+    }
+
+    @Test
     fun `the Konsist pattern matches each forbidden call written in the code`() {
         for (offender in offenders.filter { it.textGuard }) {
             assertTrue(
@@ -56,8 +73,10 @@ class ForbiddenApiMetaTest {
 
     @Test
     fun `detektMain reports each forbidden API under its rule`(@TempDir copy: File) {
-        File(".").canonicalFile.copyRecursively(copy) { _, e -> throw e }
-        copy.walkTopDown().filter { it.isDirectory && it.name in SKIPPED }.toList().forEach { it.deleteRecursively() }
+        val root = File(".").canonicalFile
+        root.walkTopDown().onEnter { it.name !in SKIPPED }.filter { it.isFile }.forEach {
+            it.copyTo(File(copy, it.relativeTo(root).path))
+        }
         // The nested build's daemon must not outlive the test: memory is shared with the outer build.
         File(copy, "gradle.properties").appendText(NESTED_BUILD_PROPERTIES)
         val target = File(copy, "battle/domain/src/main/kotlin/fortlisa/battle/domain/math")

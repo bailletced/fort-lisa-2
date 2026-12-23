@@ -5,9 +5,10 @@ import org.gradle.api.artifacts.VersionCatalogsExtension
 plugins { id("info.solidsoft.pitest") }
 
 val libs = the<VersionCatalogsExtension>().named("libs")
-val modulePackage = "fortlisa." + path.trim(':').replace(':', '.').replace("-", "")
+val moduleId = path.trim(':') // e.g. battle:domain
+val modulePackage = "fortlisa." + moduleId.replace(':', '.')
 // One excluded class pattern per line, '#' starts a comment: each exclusion states its reason.
-val exclusionsFile = layout.settingsDirectory.file("config/pitest/${path.trim(':').replace(':', '-')}.txt").asFile
+val exclusionsFile = layout.settingsDirectory.file("config/pitest/${moduleId.replace(':', '-')}.txt").asFile
 val exclusions = if (exclusionsFile.exists()) {
     exclusionsFile.readLines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
 } else {

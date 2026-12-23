@@ -1,6 +1,6 @@
 # Every library allowed by docs/tooling.md §Dépendances autorisées; choices recorded in ADR 0014.
 [versions]
-kotlin = "2.5.0"
+kotlin = "2.4.21"
 kotlinx-serialization = "1.13.0"
 kaml = "0.104.0"
 clikt = "5.2.1"

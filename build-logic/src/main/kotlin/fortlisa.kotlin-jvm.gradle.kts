@@ -51,12 +51,13 @@ detekt {
     autoCorrect.set(providers.gradleProperty("detektAutoCorrect").isPresent)
 }
 
-// detektMain/detektTest (with type resolution) supersede the plain `detekt` task.
+// detektMain/detektTest/detektTestFixtures (with type resolution) supersede the plain `detekt` task.
+val detektTasks = tasks.withType<dev.detekt.gradle.Detekt>().matching { it.name != "detekt" }
 tasks.named("detekt") { enabled = false }
-tasks.named("check") { dependsOn("detektMain", "detektTest") }
+tasks.named("check") { dependsOn(detektTasks) }
 
 tasks.register("qa") {
     group = "verification"
     description = "Static analysis of this module (detekt with type resolution)."
-    dependsOn("detektMain", "detektTest")
+    dependsOn(detektTasks)
 }

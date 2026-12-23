@@ -21,7 +21,7 @@ import fortlisa.battle.domain.def.UtilityDef
 
 /**
  * Match definitions built in code, with the values of docs/data-formats.md §Unité and the flat-small arena.
- * Tests copy them (`duel().copy(...)`) rather than share mutable state.
+ * Immutable: tests derive variants with `copy(...)`.
  */
 object TestDefinitions {
     private val animations = AnimationSet(idle = "idle", move = "walk", death = "death")
@@ -35,7 +35,8 @@ object TestDefinitions {
         preferredRange = null, targeting = TargetingDef(emptyMap()),
         abilities = listOf(
             AbilityDef(
-                id = "sword_slash", kind = "melee_strike", range = 0.6, windupTicks = 8, recoverTicks = 6, cooldownTicks = 20,
+                id = "sword_slash", kind = "melee_strike", range = 0.6,
+                windupTicks = 8, recoverTicks = 6, cooldownTicks = 20,
                 damage = DamageDef(DamageType.HACK, 16.0), bonus = emptyMap(), animation = "slash",
                 utility = defaultUtility, params = MeleeParams,
             ),
@@ -50,7 +51,8 @@ object TestDefinitions {
         preferredRange = 9.0, targeting = TargetingDef(emptyMap()),
         abilities = listOf(
             AbilityDef(
-                id = "bow_shot", kind = "ranged_shot", range = 10.0, windupTicks = 12, recoverTicks = 8, cooldownTicks = 30,
+                id = "bow_shot", kind = "ranged_shot", range = 10.0,
+                windupTicks = 12, recoverTicks = 8, cooldownTicks = 30,
                 damage = DamageDef(DamageType.PIERCE, 14.0), bonus = emptyMap(), animation = "shoot",
                 utility = defaultUtility, params = RangedParams(projectileSpeed = 20.0),
             ),
@@ -65,7 +67,8 @@ object TestDefinitions {
         preferredRange = null, targeting = TargetingDef(mapOf(UnitTag.LARGE to 4.0)),
         abilities = listOf(
             AbilityDef(
-                id = "pike_thrust", kind = "melee_strike", range = 1.6, windupTicks = 8, recoverTicks = 6, cooldownTicks = 24,
+                id = "pike_thrust", kind = "melee_strike", range = 1.6,
+                windupTicks = 8, recoverTicks = 6, cooldownTicks = 24,
                 damage = DamageDef(DamageType.PIERCE, 14.0), bonus = mapOf(UnitTag.LARGE to 5.0), animation = "thrust",
                 utility = defaultUtility, params = MeleeParams,
             ),
@@ -80,10 +83,15 @@ object TestDefinitions {
         preferredRange = null, targeting = TargetingDef(emptyMap()),
         abilities = listOf(
             AbilityDef(
-                id = "troll_smash", kind = "cleave_knockback", range = 1.5, windupTicks = 14, recoverTicks = 10, cooldownTicks = 50,
+                id = "troll_smash", kind = "cleave_knockback", range = 1.5,
+                windupTicks = 14, recoverTicks = 10, cooldownTicks = 50,
                 damage = DamageDef(DamageType.CRUSH, 30.0), bonus = emptyMap(), animation = "smash",
                 utility = UtilityDef(base = 1.0, perExtraTarget = 0.5),
-                params = CleaveParams(arcDegrees = 120.0, maxTargets = 5, knockback = KnockbackDef(distance = 3.0, height = 1.5, ticks = 8)),
+                params = CleaveParams(
+                    arcDegrees = 120.0,
+                    maxTargets = 5,
+                    knockback = KnockbackDef(distance = 3.0, height = 1.5, ticks = 8),
+                ),
             ),
         ),
         animations = animations, deathTicks = 40,
@@ -93,8 +101,13 @@ object TestDefinitions {
     val allUnits: List<UnitDef> = listOf(archer, footman, pikeman, troll)
 
     val flatSmall = ArenaDef(
-        id = "flat-small", sizeX = 64, sizeZ = 40, floorY = 64,
-        floorBlock = "grass_block", borderBlock = "stone_bricks", borderHeight = 2,
+        id = "flat-small",
+        sizeX = 64,
+        sizeZ = 40,
+        floorY = 64,
+        floorBlock = "grass_block",
+        borderBlock = "stone_bricks",
+        borderHeight = 2,
         deployZones = mapOf(
             Team.RED to CellRect(minX = 2, maxX = 18, minZ = 2, maxZ = 37),
             Team.BLUE to CellRect(minX = 45, maxX = 61, minZ = 2, maxZ = 37),
@@ -110,9 +123,9 @@ object TestDefinitions {
     )
 
     /** 10 against 10 of mixed types: 4 footmen, 3 archers, 2 pikemen and a troll per side, mirrored. */
-    fun mixed(maxTicks: Int = 6000): MatchDefinition = definition(
+    fun mixed(): MatchDefinition = definition(
         id = "mixed",
-        maxTicks = maxTicks,
+        maxTicks = 6000,
         red = listOf(
             ArmyEntry("footman", atX = 14.0, atZ = 12.0, count = 4, rows = 2, spacing = 1.0),
             ArmyEntry("archer", atX = 8.0, atZ = 20.0, count = 3, rows = 1, spacing = 1.0),
@@ -127,11 +140,14 @@ object TestDefinitions {
         ),
     )
 
-    fun definition(id: String, maxTicks: Int, red: List<ArmyEntry>, blue: List<ArmyEntry>, arena: ArenaDef = flatSmall) = MatchDefinition(
-        arena = arena,
+    fun definition(id: String, maxTicks: Int, red: List<ArmyEntry>, blue: List<ArmyEntry>) = MatchDefinition(
+        arena = flatSmall,
         unitTypes = allUnits,
         scenario = ScenarioDef(
-            id = id, arenaId = arena.id, seed = 1L, maxTicks = maxTicks,
+            id = id,
+            arenaId = flatSmall.id,
+            seed = 1L,
+            maxTicks = maxTicks,
             armies = mapOf(Team.RED to red, Team.BLUE to blue),
         ),
     )

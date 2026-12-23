@@ -37,6 +37,11 @@ class MatchDefinitionRulesTest {
     }
 
     @Test
+    fun `a unit outside its zone and on the ring is reported by the zone rule, second in engine md 4`() {
+        assertEquals("UnitsDeployInsideTheirZoneRule", violation(redFootmanAt(0.5, 10.0)))
+    }
+
+    @Test
     fun `blue is checked against its own zone`() {
         val blueInRedZone = listOf(ArmyEntry("footman", atX = 10.0, atZ = 10.0, count = 1, rows = 1, spacing = 1.0))
 

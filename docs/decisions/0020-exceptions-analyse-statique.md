@@ -10,8 +10,9 @@ La règle 10 de CLAUDE.md et l'[ADR 0019](0019-analyse-statique.md) interdisent 
 |---|---|---|---|---|
 | detekt `LongParameterList` | exclus | `core/World.kt`, `core/Projectile.kt` | Leurs constructeurs sont fixés par [contracts.md C1b](../contracts.md) | changement de contrat |
 | detekt `UnusedParameter` | exclus | `battle/application/src/main/**` | Les signatures C5 ont des corps `TODO("stream D")` | stream D la retire |
-| detekt `TooManyFunctions` | `allowedFunctionsPerObject: 12` | global | `EngineMath` porte les 12 fonctions d'[engine.md §3.3](../engine.md#33-enginemath-et-rng) | — |
+| detekt `TooManyFunctions` | exclus | `math/EngineMath.kt` | `EngineMath` porte les 12 fonctions d'[engine.md §3.3](../engine.md#33-enginemath-et-rng) | — |
 | PIT | `avoidCallsTo kotlin.jvm.internal`, membres générés et accesseurs exclus | tous les modules mutés | Bruit du bytecode Kotlin ([config/pitest/README.md](../../config/pitest/README.md)) | — |
+| Qodana `exclude`, gitleaks `allowlist` | dossiers exclus | `build/`, `.gradle/`, `.kotlin/`, `node_modules/` | Sorties de build et caches, pas des sources | — |
 | PIT | `fortlisa.battle.application.*` exclu | `:battle:application` | Rien à muter avant D | stream D la retire |
 
 ## Conséquences

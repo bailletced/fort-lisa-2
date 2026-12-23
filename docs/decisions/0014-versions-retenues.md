@@ -10,7 +10,7 @@ J0 fige l'outillage ([tooling.md](../tooling.md)) : chaque bibliothèque sur sa 
 |---|---|---|
 | JDK | 25 (Temurin, image épinglée par digest) | Exigé par Minestom `2026.12.17a-26.4.1` (`org.gradle.jvm.version = 25`) |
 | Gradle | 9.9.4 (somme sha256 de la distribution épinglée dans le wrapper) | — |
-| Kotlin | 2.5.0 | detekt 2.0.0-alpha.8 est construit sur la même version : la résolution de types fonctionne |
+| Kotlin | 2.4.21 | CodeQL n'analyse pas encore Kotlin 2.5 (versions < 2.4.30). detekt 2.0.0-alpha.8, construit sur 2.5, analyse ce code sans souci. Passer à 2.5 dès que CodeQL le suit |
 | Minestom, `net.minestom:testing` | 2026.12.17a-26.4.1 | Minecraft 26.4.1 |
 | detekt + wrapper ktlint | 2.0.0-alpha.8 | Seule exception à « stable » : detekt 1.23 n'analyse ni Kotlin 2.5 ni le JDK 25 ([ADR 0019](0019-analyse-statique.md)) |
 | Konsist | 0.18.1 | La 1.0 n'existe qu'en bêta |
@@ -30,4 +30,4 @@ J0 fige l'outillage ([tooling.md](../tooling.md)) : chaque bibliothèque sur sa 
 
 ## Alternatives écartées
 - **JDK 21** (prévu par la première version des docs) : refusé par Minestom actuel.
-- **Kotlin 2.4** : aucun gain, et detekt 2 alpha.8 vise 2.5.
+- **Kotlin 2.5** : refusé par CodeQL, qui fait partie de l'analyse statique bloquante ([ADR 0019](0019-analyse-statique.md)).

@@ -5,12 +5,12 @@ import kotlin.test.assertEquals
 
 class EngineMathTest {
     @Test
-    fun `every function returns the StrictMath value`() {
+    fun `every function returns the StrictMath value, frozen bit for bit`() {
         assertEquals(StrictMath.PI, EngineMath.PI)
         assertEquals(1.4142135623730951, EngineMath.sqrt(2.0))
-        assertEquals(StrictMath.sin(0.7), EngineMath.sin(0.7))
-        assertEquals(StrictMath.cos(0.7), EngineMath.cos(0.7))
-        assertEquals(StrictMath.atan2(1.0, -2.0), EngineMath.atan2(1.0, -2.0))
+        assertEquals(0.644217687237691, EngineMath.sin(0.7))
+        assertEquals(0.7648421872844885, EngineMath.cos(0.7))
+        assertEquals(2.677945044588987, EngineMath.atan2(1.0, -2.0))
         assertEquals(5.0, EngineMath.hypot(3.0, 4.0))
         assertEquals(2.5, EngineMath.abs(-2.5))
         assertEquals(-1.0, EngineMath.min(-1.0, 2.0))
