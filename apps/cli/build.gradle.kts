@@ -9,6 +9,7 @@ dependencies {
     implementation(project(":battle:infra-content"))
     implementation(project(":battle:infra-trace"))
     implementation(libs.clikt)
+    implementation(libs.clikt.core)
     testImplementation(testFixtures(project(":battle:application")))
 }
 
