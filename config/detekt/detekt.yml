@@ -8,9 +8,6 @@ config:
 style:
   MagicNumber:
     excludes: ['**/test/**', '**/integrationTest/**', '**/*.kts']
-  UnusedParameter:
-    # ADR 0020, until stream D: the C5 signatures of contracts.md have TODO bodies. Stream D removes this.
-    excludes: ['**/battle/application/src/main/**']
   ForbiddenComment:
     active: true         # TODO/FIXME must not be merged, except TODO("stream X") stubs (call, not comment)
 
