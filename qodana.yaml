@@ -20,6 +20,14 @@ exclude:
       - battle/domain/src/main
   # Destructuring a data class is positional: on the wide trace and replay types it would hide which field is which.
   - name: DestructuringDeclaration
+  # Qodana's Gradle import does not mark the server's integrationTest source set as tests: its backtick test names
+  # trip FunctionName, and its measurements may use Minestom internals (packet encoding) like any test.
+  - name: FunctionName
+    paths:
+      - apps/server/src/integrationTest
+  - name: UnstableApiUsage
+    paths:
+      - apps/server/src/integrationTest
   # Repository management in settings scripts is Gradle's recommended setup, still marked @Incubating.
   - name: UnstableApiUsage
     paths:
