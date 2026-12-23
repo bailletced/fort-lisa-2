@@ -2,6 +2,7 @@ package fortlisa.battle.domain.movement
 
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.math.EngineMath
+import fortlisa.battle.domain.spatial.Photo
 import fortlisa.battle.domain.tuning.Tuning
 
 /**

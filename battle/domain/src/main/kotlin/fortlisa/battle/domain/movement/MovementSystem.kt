@@ -7,6 +7,7 @@ import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.math.EngineMath
+import fortlisa.battle.domain.spatial.Photo
 import fortlisa.battle.domain.tuning.Tuning
 
 /**
@@ -14,10 +15,14 @@ import fortlisa.battle.domain.tuning.Tuning
  * of the phase), integration (step 4) or knockback (steps 0 and 5); then [Collisions].
  */
 class MovementSystem : TickSystem {
+    // One photo for steering and collisions: collisions retake it only after steering has finished reading it.
     private val photo = Photo()
     private val collisions = Collisions(photo)
 
-    // Separation of the unit being steered (step 2): fields, not a returned pair, so nothing is allocated per unit.
+    // Desired velocity (step 1) and separation (step 2) of the unit being steered: fields, not returned pairs, so
+    // nothing is allocated per unit.
+    private var desiredX = 0.0
+    private var desiredZ = 0.0
     private var separationX = 0.0
     private var separationZ = 0.0
 
@@ -43,23 +48,10 @@ class MovementSystem : TickSystem {
     /** Steps 1 to 3. */
     private fun steer(world: World, p: Int, u: UnitState) {
         val speed = u.def.speed / Tuning.TICKS_PER_SECOND
-        val intent = u.intent
-        var desiredX = 0.0
-        var desiredZ = 0.0
-        if (intent.mode == MovementIntent.Mode.APPROACH) {
-            val dx = intent.targetX - photo.x[p]
-            val dz = intent.targetZ - photo.z[p]
-            val dist = EngineMath.sqrt(dx * dx + dz * dz)
-            val d = dist - u.def.radius - intent.targetRadius
-            val v = speed * EngineMath.clamp((d - intent.stopDistance) / Tuning.ARRIVE_ZONE, 0.0, 1.0)
-            if (dist > 0.0) { // normalize((0, 0)) = (0, 0)
-                desiredX = dx / dist * v
-                desiredZ = dz / dist * v
-            }
-        }
+        desire(p, u, speed)
         separationX = 0.0
         separationZ = 0.0
-        if (intent.mode != MovementIntent.Mode.HOLD) separate(world, p, u, Tuning.SEP_WEIGHT * speed)
+        if (u.intent.mode != MovementIntent.Mode.HOLD) separate(world, p, u, Tuning.SEP_WEIGHT * speed)
         var vx = desiredX + separationX
         var vz = desiredZ + separationZ
         val magnitude = EngineMath.sqrt(vx * vx + vz * vz)
@@ -69,8 +61,26 @@ class MovementSystem : TickSystem {
         }
         u.vx = vx
         u.vz = vz
+        // min(magnitude, speed) is |vel| after the cap.
         if (EngineMath.min(magnitude, speed) > Tuning.YAW_EPSILON) u.yaw = EngineMath.atan2(vz, vx)
         world.debug?.steering(SteeringTrace(u.id, desiredX, desiredZ, separationX, separationZ))
+    }
+
+    /** Step 1: zero unless approaching; then towards the target, slowed over the arrive zone. */
+    private fun desire(p: Int, u: UnitState, speed: Double) {
+        desiredX = 0.0
+        desiredZ = 0.0
+        val intent = u.intent
+        if (intent.mode != MovementIntent.Mode.APPROACH) return
+        val dx = intent.targetX - photo.x[p]
+        val dz = intent.targetZ - photo.z[p]
+        val dist = EngineMath.sqrt(dx * dx + dz * dz)
+        val d = dist - u.def.radius - intent.targetRadius
+        val v = speed * EngineMath.clamp((d - intent.stopDistance) / Tuning.ARRIVE_ZONE, 0.0, 1.0)
+        if (dist > 0.0) { // normalize((0, 0)) = (0, 0)
+            desiredX = dx / dist * v
+            desiredZ = dz / dist * v
+        }
     }
 
     /** Step 2: living allies by ascending id, read from the photo; the sum is then weighted. */

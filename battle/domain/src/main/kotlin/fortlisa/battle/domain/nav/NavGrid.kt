@@ -36,8 +36,7 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
      * non-walkable square is ≥ radius. Outside the grid counts as non-walkable.
      *
      * Fast path: a point of the cell is at most half a diagonal from its centre, so every blocked square is at
-     * least `clearance − HALF_DIAGONAL_BOUND` away (triangle inequality). The bound exceeds √0.5 by far more than
-     * any rounding error, so the fast path answers exactly as the square-by-square scan would.
+     * least `clearance − HALF_DIAGONAL_BOUND` away (triangle inequality).
      */
     fun isValid(x: Double, z: Double, radius: Double): Boolean {
         val i = EngineMath.floor(x).toInt()
@@ -82,7 +81,10 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
         private const val DEFAULT_COST = 10
         private const val CENTRE = 0.5
 
-        /** √0.5 = 0.70710678…, rounded up with a margin of 9e-5 that dwarfs any rounding error. */
+        /**
+         * Half a cell diagonal, √0.5 = 0.70710678…, rounded up: the 9e-5 margin dwarfs any rounding error, so the fast
+         * path of isValid answers exactly as the square-by-square scan would.
+         */
         private const val HALF_DIAGONAL_BOUND = 0.7072
 
         /** engine.md §8, "Grille": the outer ring is not walkable, the rest is. */

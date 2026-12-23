@@ -1,13 +1,12 @@
-package fortlisa.battle.domain.movement
+package fortlisa.battle.domain.spatial
 
 import fortlisa.battle.domain.core.World
-import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.math.EngineMath
-import fortlisa.battle.domain.spatial.UniformGrid
 
 /**
  * Positions of every unit of world.units, copied at one instant (engine.md §8) and indexed by a [UniformGrid] for
- * neighbour queries. Index p is the unit at world.units[p]: indices ascend with ids. Reused from photo to photo.
+ * neighbour queries. Index p is the unit at world.units[p]: indices ascend with ids. Reused from photo to photo;
+ * the grid is sized on the first photo (later arenas of another size stay correct, buckets only clamp).
  */
 class Photo {
     var x: DoubleArray = DoubleArray(0)
@@ -22,8 +21,7 @@ class Photo {
     /** Largest radius among the living units: the margin a neighbour query needs. */
     var maxRadius: Double = 0.0
         private set
-    private var grid: UniformGrid? = null
-    private var gridArena: ArenaDef? = null
+    private lateinit var grid: UniformGrid
 
     fun take(world: World) {
         val units = world.units
@@ -41,19 +39,18 @@ class Photo {
             alive[p] = u.alive
             if (u.alive) maxRadius = EngineMath.max(maxRadius, u.def.radius)
         }
-        val arena = world.definition.arena
-        if (gridArena !== arena) {
-            grid = UniformGrid(arena.sizeX, arena.sizeZ)
-            gridArena = arena
-        }
-        checkNotNull(grid).rebuild(x, z, alive, count)
+        if (!::grid.isInitialized) grid = UniformGrid(world.definition.arena.sizeX, world.definition.arena.sizeZ)
+        grid.rebuild(x, z, alive, count)
     }
 
     /**
-     * Collects, in ascending order, the living units that may lie within [radius] of unit p (a superset: the caller
+     * Collects, in ascending order, the living units that may lie within [radius] of (x, z) (a superset: the caller
      * filters by exact distance) and returns their number; read them with [neighbour] before the next query.
      */
-    fun neighbours(p: Int, radius: Double): Int = checkNotNull(grid) { "no photo taken" }.query(x[p], z[p], radius)
+    fun near(x: Double, z: Double, radius: Double): Int = grid.query(x, z, radius)
 
-    fun neighbour(k: Int): Int = checkNotNull(grid) { "no photo taken" }.candidate(k)
+    /** Same as [near], around unit p's position in the photo. */
+    fun neighbours(p: Int, radius: Double): Int = grid.query(x[p], z[p], radius)
+
+    fun neighbour(k: Int): Int = grid.candidate(k)
 }

@@ -69,7 +69,7 @@ class UniformGrid(sizeX: Int, sizeZ: Int) {
     private fun row(z: Double): Int = EngineMath.floor(z / CELL_SIZE).toInt().coerceIn(0, rows - 1)
 
     private companion object {
-        /** Blocks per bucket side: no effect on results, only on speed (separation reaches at most 2.7 blocks). */
+        /** Blocks per bucket side. Affects speed only, never results (queries return a superset); sized for J1. */
         const val CELL_SIZE = 2.0
     }
 }
