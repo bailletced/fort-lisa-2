@@ -11,9 +11,9 @@ import fortlisa.battle.domain.api.TickOutput
 /**
  * Plays a replay on a fresh session: a command recorded at tick t is submitted just before the step() producing
  * tick t (engine.md §2). The commands must be playable as ReplayFormat defines it (sorted, known types, a reachable
- * StartBattle); otherwise IllegalArgumentException.
+ * StartBattle); otherwise IllegalArgumentException (contracts.md C5). ReplayBattle, VerifyReplay and the server use it.
  */
-internal class ReplayPlayback(replay: Replay, private val session: MatchSession) {
+class ReplayPlayback(replay: Replay, private val session: MatchSession) {
     private val commands: List<RecordedCommand> = replay.commands
     private var next = 0
 
