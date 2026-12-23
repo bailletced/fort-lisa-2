@@ -14,7 +14,7 @@ La règle 10 de CLAUDE.md et l'[ADR 0019](0019-analyse-statique.md) interdisent 
 | PIT | `avoidCallsTo kotlin.jvm.internal`, membres générés et accesseurs exclus | tous les modules mutés | Bruit du bytecode Kotlin ([config/pitest/README.md](../../config/pitest/README.md)) | — |
 | Garde « conteneur » (ADR 0018) | levé par `FORTLISA_CONTAINER=1` | job `codeql` de `quality.yml` | CodeQL trace le compilateur Kotlin et ne peut pas le faire à travers `docker run` : ce job compile sur le runner avec le même JDK (Temurin 25) | quand CodeQL saura tracer un build conteneurisé |
 | zizmor `self-repository` | désactivée | `.github/zizmor.yml` | La syntaxe `$/` qu'elle propose est refusée par actionlint 1.7.12 | quand actionlint accepte `$/` |
-| Dependency verification | `trusted-artifacts` : `*-sources.jar`, `*-javadoc.jar`, `gradle-*-src.zip` | `gradle/verification-metadata.xml` | Téléchargés par l'import IDE (Qodana, IntelliJ), jamais exécutés | — |
+| Dependency verification | `trusted-artifacts` : `*-sources.jar`, `*-javadoc.jar`, sources de Gradle (`gradle:gradle`) | `gradle/verification-metadata.xml` | Téléchargés par l'import IDE (Qodana, IntelliJ), jamais exécutés | — |
 | Qodana `exclude`, gitleaks `allowlist` | dossiers exclus | `build/`, `.gradle/`, `.kotlin/`, `node_modules/` | Sorties de build et caches, pas des sources | — |
 | PIT | `fortlisa.battle.application.*` exclu | `:battle:application` | Rien à muter avant D | stream D la retire |
 
