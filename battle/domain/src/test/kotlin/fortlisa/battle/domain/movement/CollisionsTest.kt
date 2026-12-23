@@ -109,15 +109,19 @@ class CollisionsTest {
     }
 
     @Test
-    fun `a push into a wall corner keeps the part along the open axis`() {
-        val a = unit(1, 1.45, 4.0)
-        val b = unit(2, 1.75, 4.3) // overlap 0.8 − 0.424 = 0.376 along (0.707, 0.707)
+    fun `a push that would cross a wall keeps only its part along the wall`() {
+        // The west wall stops x at 1.4. Pass 1: 0.4243 apart, overlap 0.3757, half each along (0.707, 0.707):
+        // a's x would reach 1.277, so a only slides along z, by −0.1328; b takes its full share. Pass 2: 0.7123
+        // apart, overlap 0.0877 along the new axis: a's x would reach 1.383, so a slides along z again.
+        val a = unit(1, 1.41, 4.0)
+        val b = unit(2, 1.71, 4.3)
 
         collide(a, b)
 
-        // Pass 1 pushes a by (−0.133, −0.133): x would cross the wall, so a only slides along it.
-        assertEquals(true, a.z < 3.9, "a.z = ${a.z}")
-        assertEquals(true, a.x >= 1.4, "a.x = ${a.x}")
+        assertEquals(1.41, a.x)
+        assertEquals(3.832327263718625, a.z, 1e-12)
+        assertEquals(1.869493429136489, b.x, 1e-12)
+        assertEquals(4.467672736281375, b.z, 1e-12)
     }
 
     @Test

@@ -8,7 +8,10 @@ import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.fixtures.asciiArena
+import fortlisa.battle.domain.random.Rng
+import fortlisa.battle.domain.tuning.Tuning
 import kotlin.math.PI
+import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -94,6 +97,68 @@ class MovementSystemTest {
         // ((1 − 0.55 / 1.1) − (1 − 0.9 / 1.1)) × 0.1 = (0.5 − 0.181818…) × 0.1
         assertEquals(0.0318181818181, trace.separationZ, 1e-12)
         assertEquals(0.0, trace.separationX)
+    }
+
+    @Test
+    fun `in a crowd, each unit's separation is the literal sum over its living allies by id`() {
+        val rng = Rng(5L)
+        val types = listOf(TestDefinitions.footman, TestDefinitions.archer, TestDefinitions.troll)
+        val crowd = List(150) { k ->
+            UnitState(k + 1, if (k % 3 == 0) Team.BLUE else Team.RED, types[k % types.size]).apply {
+                x = 5.0 + rng.nextDouble() * 14.0
+                z = 5.0 + rng.nextDouble() * 10.0
+                if (k % 11 == 0) hp = 0.0
+                intent.separateOnly()
+            }
+        }
+        crowd[40].x = crowd[43].x // two allies on the same spot
+        crowd[40].z = crowd[43].z
+        val photoX = crowd.map { it.x }
+        val photoZ = crowd.map { it.z }
+        val world = asciiArena(List(20) { List(24) { "." }.joinToString(" ") }.joinToString("\n"))
+            .world(crowd, debug = true)
+
+        MovementSystem().run(world)
+
+        val steering = (world.debug as RecordingDebugCollector).drain().steering.associateBy { it.unitId }
+        for (p in crowd.indices.filter { crowd[it].alive }) {
+            val u = crowd[p]
+            val (sumX, sumZ) = literalSeparation(crowd, photoX, photoZ, p)
+            val weight = Tuning.SEP_WEIGHT * (u.def.speed / Tuning.TICKS_PER_SECOND)
+            val trace = steering.getValue(u.id)
+            assertEquals((sumX * weight).toRawBits(), trace.separationX.toRawBits(), "separationX of ${u.id}")
+            assertEquals((sumZ * weight).toRawBits(), trace.separationZ.toRawBits(), "separationZ of ${u.id}")
+        }
+    }
+
+    /** engine.md §8 step 2, read literally: every living ally, by ascending id, unweighted. */
+    private fun literalSeparation(
+        crowd: List<UnitState>,
+        xs: List<Double>,
+        zs: List<Double>,
+        p: Int,
+    ): Pair<Double, Double> {
+        val u = crowd[p]
+        var sumX = 0.0
+        var sumZ = 0.0
+        for (a in crowd.indices.filter { it != p && crowd[it].alive && crowd[it].team == u.team }) {
+            val reach = u.def.radius + crowd[a].def.radius + Tuning.SEP_MARGIN
+            val dx = xs[p] - xs[a]
+            val dz = zs[p] - zs[a]
+            val dist = sqrt(dx * dx + dz * dz)
+            val falloff = 1.0 - dist / reach
+            when {
+                dist >= reach -> Unit
+
+                dist == 0.0 -> sumX += if (u.id > crowd[a].id) falloff else -falloff
+
+                else -> {
+                    sumX += dx / dist * falloff
+                    sumZ += dz / dist * falloff
+                }
+            }
+        }
+        return sumX to sumZ
     }
 
     @Test
@@ -224,11 +289,35 @@ class MovementSystemTest {
 
         assertEquals(1.45, alongZ.x)
         assertEquals(3.0 + alongZ.vz, alongZ.z)
-        assertEquals(true, alongZ.vx < 0.0) // the velocity is kept even if the wall stopped it
+        // The velocity is kept even if the wall stopped it: normalize(−1.45, 5) × 0.2.
+        assertEquals(-1.45 / sqrt(1.45 * 1.45 + 25.0) * 0.2, alongZ.vx, 1e-15)
         assertEquals(6.0 + alongX.vx, alongX.x)
         assertEquals(1.45, alongX.z)
         assertEquals(10.55, corner.x)
         assertEquals(6.55, corner.z)
+    }
+
+    @Test
+    fun `when the full step is blocked, the move along X alone is tried before the move along Z alone`() {
+        val pillar = asciiArena(
+            """
+            . . . . . . . . . .
+            . . . . . . . . . .
+            . . . . . . . . . .
+            . . . . . # . . . .
+            . . . . . . . . . .
+            . . . . . . . . . .
+            """,
+        )
+        // 0.495 from the corner (5, 3) of the pillar; one step of 0.1414 along each axis: the diagonal step ends
+        // 0.297 from the corner, each single-axis step 0.408 from it.
+        val a = unit(1, 4.65, 2.65).apply { intent.approach(10.0, 8.0, radius = 0.0, stop = 0.0) }
+
+        MovementSystem().run(pillar.world(listOf(a)))
+
+        assertEquals(4.65 + a.vx, a.x)
+        assertEquals(2.65, a.z)
+        assertEquals(0.1414213562373095, a.vx, 1e-12)
     }
 
     @Test

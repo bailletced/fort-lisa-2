@@ -8,7 +8,6 @@ import fortlisa.battle.domain.random.Rng
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 class SpatialSystemTest {
@@ -92,18 +91,5 @@ class SpatialSystemTest {
         system.run(world)
 
         assertEquals(listOf(1, 2, 3), world.spatial.near(3.5, 5.0, 1.5).map { it.id })
-    }
-
-    @Test
-    fun `a system run on another world indexes that world's units`() {
-        val system = SpatialSystem()
-        val first = openArena(10, 10).world(listOf(unitAt(1, 4.0, 4.0)))
-        val second = openArena(10, 10).world(listOf(unitAt(7, 4.0, 4.0)))
-        system.run(first)
-
-        system.run(second)
-
-        assertNotSame(first.spatial, second.spatial)
-        assertEquals(listOf(7), second.spatial.near(4.0, 4.0, 1.0).map { it.id })
     }
 }

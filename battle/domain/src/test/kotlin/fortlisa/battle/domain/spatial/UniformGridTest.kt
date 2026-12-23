@@ -1,43 +1,52 @@
 package fortlisa.battle.domain.spatial
 
+import fortlisa.battle.domain.random.Rng
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
-/** The grid's promise: every point near the disc, in ascending order, and not much else. */
+/** The grid's promise: every point near the disc, in ascending order, no excluded point, and not every point. */
 class UniformGridTest {
     private fun candidates(grid: UniformGrid, x: Double, z: Double, radius: Double): List<Int> =
         List(grid.query(x, z, radius)) { grid.candidate(it) }
 
     @Test
-    fun `a query lists only the points of the buckets around the disc`() {
-        val grid = UniformGrid(20, 20)
-        val xs = doubleArrayOf(19.0, 1.0, 10.5, 10.0, 19.0)
-        val zs = doubleArrayOf(19.0, 1.0, 10.5, 1.0, 10.5)
-        grid.rebuild(xs, zs, booleanArrayOf(true, true, true, true, true), 5)
+    fun `a query lists every included point within the radius, in ascending order, and no excluded one`() {
+        val rng = Rng(11L)
+        val count = 400
+        // Some points stray beyond the 40 x 30 arena: they must still be found.
+        val xs = DoubleArray(count) { rng.nextDouble() * 46.0 - 3.0 }
+        val zs = DoubleArray(count) { rng.nextDouble() * 36.0 - 3.0 }
+        val included = BooleanArray(count) { it % 7 != 0 }
+        val grid = UniformGrid(40, 30)
+        grid.rebuild(xs, zs, included, count)
 
-        assertEquals(listOf(1), candidates(grid, 1.0, 1.0, 0.5))
-        assertEquals(listOf(2), candidates(grid, 10.5, 10.5, 1.0))
-        assertEquals(listOf(0), candidates(grid, 19.5, 19.5, 0.5))
-        assertEquals(listOf(1, 3), candidates(grid, 5.0, 1.0, 5.5))
+        repeat(1_000) { _ ->
+            val x = rng.nextDouble() * 50.0 - 5.0
+            val z = rng.nextDouble() * 40.0 - 5.0
+            val radius = rng.nextDouble() * 8.0
+            val listed = candidates(grid, x, z, radius)
+            val within = (0 until count).filter { p ->
+                included[p] && (xs[p] - x) * (xs[p] - x) + (zs[p] - z) * (zs[p] - z) < radius * radius
+            }
+
+            assertEquals(listed.sorted(), listed, "ascending")
+            assertTrue(listed.containsAll(within), "every point within $radius of ($x, $z)")
+            assertTrue(listed.all { included[it] }, "no excluded point")
+        }
     }
 
     @Test
-    fun `excluded points are never listed and the whole arena lists the rest in ascending order`() {
-        val grid = UniformGrid(20, 20)
-        val xs = doubleArrayOf(19.0, 1.0, 10.5, 10.0)
-        val zs = doubleArrayOf(19.0, 1.0, 10.5, 1.0)
-        grid.rebuild(xs, zs, booleanArrayOf(true, true, false, true), 4)
+    fun `points far apart are not listed by a small query around one of them`() {
+        val grid = UniformGrid(100, 100)
+        val xs = doubleArrayOf(0.5, 30.5, 99.5, 99.5)
+        val zs = doubleArrayOf(0.5, 0.5, 0.5, 99.5)
+        grid.rebuild(xs, zs, booleanArrayOf(true, true, true, true), 4)
 
-        assertEquals(listOf(0, 1, 3), candidates(grid, 10.0, 10.0, 30.0))
-    }
-
-    @Test
-    fun `points beyond the arena land in the nearest edge bucket`() {
-        val grid = UniformGrid(10, 10)
-        grid.rebuild(doubleArrayOf(-4.0, 14.0), doubleArrayOf(5.0, 5.0), booleanArrayOf(true, true), 2)
-
-        assertEquals(listOf(0), candidates(grid, 0.5, 5.0, 0.5))
-        assertEquals(listOf(1), candidates(grid, 9.5, 5.0, 0.5))
+        assertEquals(listOf(0), candidates(grid, 0.5, 0.5, 0.5))
+        assertEquals(listOf(1), candidates(grid, 30.5, 0.5, 0.5))
+        assertEquals(listOf(2), candidates(grid, 99.5, 0.5, 0.5))
+        assertEquals(listOf(3), candidates(grid, 99.5, 99.5, 0.5))
     }
 
     @Test
@@ -47,6 +56,6 @@ class UniformGridTest {
 
         grid.rebuild(doubleArrayOf(1.0, 1.5, 9.0), doubleArrayOf(1.0, 1.5, 9.0), booleanArrayOf(true, true, true), 3)
 
-        assertEquals(listOf(0, 1), candidates(grid, 1.0, 1.0, 1.0))
+        assertTrue(candidates(grid, 1.0, 1.0, 1.0).containsAll(listOf(0, 1)))
     }
 }

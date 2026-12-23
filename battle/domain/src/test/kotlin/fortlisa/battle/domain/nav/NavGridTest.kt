@@ -145,6 +145,15 @@ class NavGridTest {
     }
 
     @Test
+    fun `on a grid taller than wide, the fast path reads the clearance of the right cell`() {
+        // (2.5, 7.5) is 0.5 from the square beyond x = 3; the cell (1, 1) would have room for 0.7.
+        val tall = NavGrid(3, 12, Array(36) { NavCell(walkable = true, floorY = 64.0, cost = 10, clearance = 1.5) })
+
+        assertFalse(tall.isValid(2.5, 7.5, 0.7))
+        assertTrue(tall.isValid(1.5, 7.5, 0.7))
+    }
+
+    @Test
     fun `isValid trusts the walkability of the cells, not their declared clearance`() {
         // Every cell claims a clearance of 9, but (2, 2) is blocked and the grid edge is near.
         val cells = Array(25) { NavCell(walkable = it != 12, floorY = 64.0, cost = 10, clearance = 9.0) }
