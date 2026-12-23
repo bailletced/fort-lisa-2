@@ -98,6 +98,7 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
         projectiles = world.projectiles.map { p -> ProjectileView(p.id, p.ownerId, p.targetId, p.x, p.y, p.z) },
         events = world.events.toList(),
         stateHash = stateHash,
+        // WorldFactory installs a RecordingDebugCollector iff debug, so the cast cannot fail.
         debug = (world.debug as RecordingDebugCollector?)?.drain(),
     )
 }

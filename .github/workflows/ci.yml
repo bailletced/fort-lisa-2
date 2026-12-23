@@ -64,10 +64,7 @@ jobs:
           path: /cache/gradle/caches
           key: gradle-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
           restore-keys: gradle-
-      # verifyGoldens arrives with stream D; skipped until its task exists.
-      - run: ./gradlew --no-daemon test koverXmlReport
-      - if: hashFiles('apps/cli/src/main/**') != ''
-        run: ./gradlew --no-daemon :apps:cli:verifyGoldens
+      - run: ./gradlew --no-daemon test :apps:cli:verifyGoldens koverXmlReport
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

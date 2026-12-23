@@ -11,6 +11,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 class WorldTest {
+    // A fresh world per test (JUnit): unit 1 is a red footman (ability clip "slash"), the clock reads tick 12.
     private val world = WorldFactory.create(TestDefinitions.mixed(), seed = 1, debug = false).apply { tick = 12 }
 
     @Test

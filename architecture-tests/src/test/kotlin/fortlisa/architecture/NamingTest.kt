@@ -3,6 +3,7 @@ package fortlisa.architecture
 import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.verify.assertTrue
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /** Naming conventions of docs/architecture.md §Garde-fous and the conventions skill. */
 class NamingTest {
@@ -32,7 +33,7 @@ class NamingTest {
             scope.classes().map { it.name } + scope.interfaces().map { it.name } + scope.objects().map { it.name }
         }
         val offenders = names.filter { name -> BANNED_SUFFIXES.any { name.endsWith(it) } }
-        kotlin.test.assertEquals(emptyList(), offenders, "names that say nothing about the domain")
+        assertEquals(emptyList(), offenders, "names that say nothing about the domain")
     }
 
     private companion object {

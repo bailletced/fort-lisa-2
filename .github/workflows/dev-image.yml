@@ -5,7 +5,7 @@ on:
   workflow_call:
     outputs:
       ref:
-        description: Reference of the dev image in GHCR
+        description: Reference of the dev image in GHCR, pinned by digest
         value: ${{ jobs.image.outputs.ref }}
 
 permissions: {}
@@ -17,7 +17,7 @@ jobs:
       contents: read
       packages: write
     outputs:
-      ref: ${{ steps.ref.outputs.ref }}
+      ref: ${{ steps.digest.outputs.ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,3 +46,10 @@ jobs:
           push: true
           tags: ${{ steps.ref.outputs.ref }}
           platforms: linux/amd64
+      # Jobs run the image by digest, never by a movable tag.
+      - id: digest
+        env:
+          REF: ${{ steps.ref.outputs.ref }}
+        run: |
+          digest=$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          echo "ref=${REF%:*}@${digest}" >> "$GITHUB_OUTPUT"

@@ -25,3 +25,4 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | [0017](0017-methode-de-travail.md) | Méthode de travail : XP, revue automatique, tests par comportement | Acceptée |
 | [0018](0018-docker.md) | Tout s'exécute dans Docker (image `dev`, `scripts/dc`) | Acceptée |
 | [0019](0019-analyse-statique.md) | Outillage d'analyse statique, sans baseline | Acceptée |
+| [0020](0020-exceptions-analyse-statique.md) | Exceptions aux règles d'analyse statique posées par J0 | Acceptée |

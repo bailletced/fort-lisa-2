@@ -3,7 +3,7 @@ package fortlisa.battle.domain.nav
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.math.EngineMath
 
-// Signatures: contracts.md C1b (J0). Bodies: stream B after J0.
+// contracts.md C1b: J0 implements flat, cell and isValid; stream B owns this file afterwards.
 
 data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int, val clearance: Double)
 

@@ -10,9 +10,7 @@ import fortlisa.battle.domain.api.MatchResult
 /** Submits StartBattle(0) before the first step() (recorded at tick 0), then plays until ENDED. */
 class RunBattle(catalog: ContentCatalog, engineVersion: String) {
     operator fun invoke(scenarioId: String, seedOverride: Long?, trace: TraceSink?, debug: Boolean): BattleReport =
-        TODO(
-            "stream D",
-        )
+        TODO("stream D")
 }
 
 class ReplayBattle(catalog: ContentCatalog, engineVersion: String) {

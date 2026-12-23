@@ -5,7 +5,7 @@
 ```
 fort-lisa/
   settings.gradle.kts  build.gradle.kts  gradle.properties  gradle/{libs.versions.toml,verification-metadata.xml}
-  compose.yaml  Makefile  qodana.yaml
+  compose.yaml  Makefile  qodana.yaml  .gitleaks.toml  .editorconfig  .dockerignore
   docker/dev/Dockerfile             image de tout l'outillage (ADR 0018)
   build-logic/                      conventions Gradle (plugins kotlin, detekt, kover, pitest, dependency-analysis)
   config/detekt/{detekt.yml,domain.yml}  config/pitest/
@@ -19,7 +19,7 @@ fort-lisa/
     server/          :apps:server            fortlisa.apps.server, .render, .render.wsee
   architecture-tests/ :architecture-tests    fortlisa.architecture
   visualizer/        app Vite (hors Gradle)
-  scripts/           dc, doc-check.sh, check-env.sh, lint-infra.sh, hooks/
+  scripts/           dc, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, hooks/
   data/  assets/  docs/  .claude/  .github/workflows/
 ```
 

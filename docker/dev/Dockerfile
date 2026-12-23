@@ -39,12 +39,12 @@ FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6
 FROM eclipse-temurin:25-jdk-noble@sha256:4b8048a40721206a8880e8cd3a6a699fb3d94be4afb5c8ff587bbd8b303149a1
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+# Named volumes start as copies of these dirs, so 1777 lets the host UID write in them.
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
  && mkdir -p /cache/gradle /cache/npm /home/dev /workspace/visualizer/node_modules \
  && chmod 1777 /cache/gradle /cache/npm /home/dev /workspace/visualizer/node_modules
 COPY --from=tools /out/ /usr/local/bin/
-# Named volumes start as copies of these dirs, so 1777 lets the host UID write in them.
 # The container runs with the host UID (compose.yaml), which has no passwd entry: give it a writable HOME.
 ENV FORTLISA_CONTAINER=1 \
     HOME=/home/dev \

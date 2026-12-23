@@ -48,7 +48,7 @@ class Rng(seed: Long) {
         else -> throw IndexOutOfBoundsException("state word $index")
     }
 
-    // Constants of the reference xoshiro256** (prng.di.unimi.it).
+    // STAR_1 to STATE_ROTATION: the reference xoshiro256** (prng.di.unimi.it); the rest: engine.md §3.3.
     private companion object {
         const val STAR_1 = 5L
         const val STAR_2 = 9L

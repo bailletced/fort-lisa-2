@@ -53,10 +53,11 @@ class TraceSchemaTest {
     }
 
     @Test
-    fun `a trace stopped before the end has no end line, and the schema allows it`() {
-        val tick = """{"type":"tick","t":5,"phase":"battle","h":"0123456789abcdef","u":[],"p":[],"e":[]}"""
+    fun `a header of a recording started mid-match has firstTick above 0, never below`() {
+        val header = resource("/fixtures/minimal.jsonl").lines().first()
 
-        assertEquals(emptyList(), errors(tick))
+        assertEquals(emptyList(), errors(header.replace(""""firstTick":0""", """"firstTick":120""")))
+        assertTrue(errors(header.replace(""""firstTick":0""", """"firstTick":-1""")).isNotEmpty())
     }
 
     private companion object {

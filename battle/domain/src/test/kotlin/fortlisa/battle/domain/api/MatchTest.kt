@@ -1,5 +1,6 @@
 package fortlisa.battle.domain.api
 
+import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.math.EngineMath
 import kotlin.test.Test
@@ -147,20 +148,12 @@ class MatchTest {
     }
 
     @Test
-    fun `an invalid definition is refused at construction`() {
-        val bad = TestDefinitions.duel().let {
-            it.copy(
-                scenario = it.scenario.copy(armies = mapOf(Team.RED to emptyList())),
-            )
-        }
-        val withGhost = bad.copy(
-            scenario = bad.scenario.copy(
-                armies = mapOf(
-                    Team.RED to listOf(
-                        TestDefinitions.duel().scenario.armies.getValue(Team.RED)[0].copy(unit = "ghost"),
-                    ),
-                ),
-            ),
+    fun `the constructor validates the definition`() {
+        val withGhost = TestDefinitions.definition(
+            "ghost",
+            100,
+            red = listOf(ArmyEntry("ghost", atX = 10.5, atZ = 20.5, count = 1, rows = 1, spacing = 1.0)),
+            blue = emptyList(),
         )
 
         val error = assertFailsWith<InvalidMatchDefinition> { Match(withGhost, seed = 1) }

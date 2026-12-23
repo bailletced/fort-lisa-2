@@ -5,15 +5,15 @@ config:
 
 style:
   UnusedParameter:
-    # Until stream D: the C5 signatures of contracts.md have TODO bodies. Stream D removes this exclusion.
+    # ADR 0020, until stream D: the C5 signatures of contracts.md have TODO bodies. Stream D removes this.
     excludes: ['**/battle/application/src/main/**']
   ForbiddenComment:
     active: true         # TODO/FIXME must not be merged, except TODO("stream X") stubs (call, not comment)
 
 complexity:
   LongParameterList:
-    # World and Projectile constructors are fixed by contracts.md C1b.
-    excludes: ['**/battle/domain/src/main/kotlin/fortlisa/battle/domain/core/**']
+    # ADR 0020: the World and Projectile constructors are fixed by contracts.md C1b.
+    excludes: ['**/domain/core/World.kt', '**/domain/core/Projectile.kt']
   TooManyFunctions:
-    allowedFunctionsPerObject: 14   # EngineMath mirrors the math API of engine.md §3.3 (13 members)
+    allowedFunctionsPerObject: 12   # ADR 0020: EngineMath carries the 12 functions of engine.md §3.3
 

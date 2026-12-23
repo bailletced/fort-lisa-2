@@ -30,11 +30,17 @@ dependencies {
     "detektPlugins"(lib("detekt-ktlint-wrapper"))
 }
 
+val requireModels = providers.gradleProperty("requireModels").getOrElse("false")
+
+// Paths such as data/ are relative to the repository root (docs/data-formats.md §Règles communes).
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
-    // Paths such as data/ are relative to the repository root (docs/data-formats.md §Règles communes).
     workingDir = repoRoot.asFile
-    systemProperty("requireModels", providers.gradleProperty("requireModels").getOrElse("false"))
+    systemProperty("requireModels", requireModels)
+}
+tasks.withType<JavaExec>().configureEach {
+    workingDir = repoRoot.asFile
+    systemProperty("requireModels", requireModels)
 }
 
 detekt {

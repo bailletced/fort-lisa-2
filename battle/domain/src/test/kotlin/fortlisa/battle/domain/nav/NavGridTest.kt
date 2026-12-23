@@ -51,6 +51,8 @@ class NavGridTest {
         assertFalse(open.isValid(1.5, 2.7, 0.4)) // 0.3 from the square at j = 3
         assertFalse(open.isValid(0.3, 1.5, 0.4)) // 0.3 from the square at i = -1
         assertFalse(open.isValid(1.5, 0.3, 0.4))
+        assertTrue(open.isValid(0.5, 1.5, 0.4)) // column 0 is walkable here: only the outside blocks
+        assertTrue(open.isValid(1.5, 0.5, 0.4))
     }
 
     @Test
@@ -71,12 +73,19 @@ class NavGridTest {
     }
 
     @Test
-    fun `cell rejects coordinates outside the grid, and the grid its cell count`() {
+    fun `cell rejects coordinates outside the grid`() {
         assertFailsWith<IllegalArgumentException> { grid.cell(10, 0) }
+        assertFailsWith<IllegalArgumentException> { grid.cell(0, 8) }
         assertFailsWith<IllegalArgumentException> { grid.cell(0, -1) }
-        assertFailsWith<IllegalArgumentException> { NavGrid(2, 2, arrayOf(grid.cell(0, 0))) }
-        assertEquals(3, NavGrid(2, 3, Array(6) { grid.cell(0, 0) }).sizeZ)
-        assertEquals(grid.cell(9, 7), NavCell(false, 64.0, 10, 0.0))
+        assertFailsWith<IllegalArgumentException> { grid.cell(-1, 0) }
+    }
+
+    @Test
+    fun `the grid needs exactly sizeX times sizeZ cells`() {
+        val cell = NavCell(true, 64.0, 10, 1.0)
+
+        assertFailsWith<IllegalArgumentException> { NavGrid(2, 2, arrayOf(cell)) }
+        assertEquals(3, NavGrid(2, 3, Array(6) { cell }).sizeZ)
     }
 
     @Test

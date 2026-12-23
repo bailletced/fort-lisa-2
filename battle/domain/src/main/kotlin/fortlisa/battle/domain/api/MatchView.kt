@@ -12,6 +12,6 @@ interface MatchView {
     /** 0 before the first step(). */
     val stateHash: Long
 
-    /** world.result after the last step(). */
+    /** Non-null once phase == ENDED. */
     val result: MatchResult?
 }

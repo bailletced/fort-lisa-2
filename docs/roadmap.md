@@ -10,7 +10,7 @@ Chaque stream a une **branche**, un **périmètre d'écriture** (personne d'autr
 
 Livrables (les garde-fous du point 6 sont branchés dès que le squelette compile, avant le code du domaine, pour qu'il naisse contraint) :
 
-1. **Docker** ([tooling.md §Docker](tooling.md#docker-adr-0018)) : `docker/dev/Dockerfile`, `compose.yaml` (services `dev`, `server`, `viz`), `scripts/dc`, `Makefile`.
+1. **Docker** ([tooling.md §Docker](tooling.md#docker-adr-0018)) : `docker/dev/Dockerfile`, `compose.yaml` (services `dev`, `server`, `viz`), `scripts/dc`, `Makefile`, `.dockerignore`.
 2. **Build :**
    - `settings.gradle.kts` avec les modules de [tooling.md](tooling.md#arborescence) et le garde « conteneur » de l'ADR 0018 ;
    - toolchain JDK 25, `allWarningsAsErrors` et `-progressive` dans `build-logic` ;
