@@ -118,11 +118,8 @@ internal class BenchCommand(private val out: PrintStream) : ContentCommand("benc
 
     override fun run() {
         val measure = Bench(catalog.resolve(scenario), EngineVersion.value, ticks).measure(warmup, runs)
-        out.println(
-            "BENCH scenario=$scenario ticks=${measure.ticksPlayed} ms_per_tick_median=${Bench.format(
-                measure.msPerTickMedian,
-            )}",
-        )
+        val median = Bench.format(measure.msPerTickMedian)
+        out.println("BENCH scenario=$scenario ticks=${measure.ticksPlayed} ms_per_tick_median=$median")
         if (measure.ticksPlayed < MIN_TICKS) throw ProgramResult(1)
     }
 
