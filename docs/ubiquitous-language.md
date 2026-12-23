@@ -63,6 +63,11 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Erreur de contenu | `ContentException` | Problème de chargement de `data/`, qui nomme le fichier et la clé en cause | `ParseError` |
 | Validation des modèles | `ModelValidator` | Vérifie qu'un `.bbmodel` contient les clips d'une unité, assez longs pour chaque windup | — |
 | Renderer | `UnitRenderer` | Affichage des unités dans Minestom | `View` |
+| Comportement de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
+| Calcul des dégâts | `Damage` | Formule d'engine.md §7 et son application à une cible | `DamageCalculator` |
+| Direction de frappe | `strikeX`, `strikeZ` | Direction d'un coup en arc : vers la cible principale vivante, sinon selon le `yaw` | — |
+| Cible vivante | `livingTargetOf` | Cible encore présente dans le monde et vivante, sinon aucune | — |
+| Ordre des tags | `tagOrder` | Ordre de déclaration de `UnitTag`, dans lequel on multiplie les bonus et on somme les préférences | — |
 
 ## Méthode
 

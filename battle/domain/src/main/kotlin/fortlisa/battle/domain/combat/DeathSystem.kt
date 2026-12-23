@@ -1,9 +1,34 @@
 package fortlisa.battle.domain.combat
 
+import fortlisa.battle.domain.api.Died
+import fortlisa.battle.domain.api.Removed
+import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.TickSystem
+import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 
-/** Phase 7: deaths and removals (engine.md §5.5). Empty until stream A fills it. */
+/** Phase 7: deaths, then removal after deathTicks (engine.md §5.5), in a single pass by id. */
 class DeathSystem : TickSystem {
-    override fun run(world: World) = Unit
+    override fun run(world: World) {
+        val units = world.units
+        var kept = 0 // compaction in place keeps the list sorted by id without allocating
+        for (i in 0 until units.size) {
+            val unit = units[i]
+            if (unit.state == UnitStateKind.DEAD && unit.stateTicks == unit.def.deathTicks) {
+                world.events += Removed(unit.id)
+                continue
+            }
+            if (unit.state != UnitStateKind.DEAD && !unit.alive) die(world, unit)
+            units[kept++] = unit
+        }
+        while (units.size > kept) units.removeAt(units.size - 1)
+    }
+
+    private fun die(world: World, unit: UnitState) {
+        world.enterState(unit, UnitStateKind.DEAD)
+        world.events += Died(unit.id, unit.killerId)
+        unit.knockback = null
+        unit.y = world.definition.arena.floorY + 1.0
+        unit.intent.hold()
+    }
 }
