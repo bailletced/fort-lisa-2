@@ -6,5 +6,6 @@ plugins {
 
 dependencies {
     api(project(":battle:domain"))
+    testFixturesApi(project(":battle:domain"))
     testImplementation(testFixtures(project(":battle:domain")))
 }
