@@ -28,6 +28,8 @@ class CollisionTest {
         var ticksWithOverlaps = 0
 
         repeat(100) { tick ->
+            // The full phase 6 only evolves the crowd; the pass compared is a standalone one, run on both copies of
+            // the same positions, so that any difference comes from collisions alone, not from steering.
             movement.run(indexed)
             copyPositions(from = indexed, to = exhaustive)
             collisions.run(indexed)

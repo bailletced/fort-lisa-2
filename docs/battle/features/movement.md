@@ -8,17 +8,17 @@ Les unités marchent vers leur cible, s'arrêtent à portée, s'écartent de leu
 
 ## Règles
 
-- La phase 2 reconstruit la requête spatiale sur une grille uniforme ; ses résultats sont ceux du parcours exhaustif (unités vivantes à moins de `radius`, triées par id) tant que personne n'a bougé, c'est-à-dire jusqu'à la phase 6 (`SpatialSystem`, `GridSpatialQuery`, engine.md §2, §8).
+- La requête spatiale reconstruite en phase 2 renvoie les unités vivantes à moins de `radius`, triées par id, jusqu'à la phase 6 (`SpatialSystem`, `GridSpatialQuery`, engine.md §2, §8).
 - Le mouvement ne lit que l'intent posé par le combat en phase 3 ; il ne décide rien d'autre (`MovementSystem`, engine.md §8).
 - Au début de la phase 6, une photo des positions est prise ; vitesse désirée, séparation et plafond la lisent, si bien que l'ordre d'intégration ne change rien aux vitesses (`Photo`, engine.md §8).
 - `HOLD` : vitesse nulle, sans séparation. `SEPARATE_ONLY` : séparation seule. `APPROACH` : vers la position de la cible, ralentie sur la zone d'arrivée, nulle à `stopDistance` bord à bord (`MovementSystem`, engine.md §8 étape 1).
-- La séparation ne compte que les alliés vivants, sommés par id croissant ; deux centres confondus s'écartent sur X, l'id le plus grand vers +X (engine.md §8 étape 2).
-- La vitesse est plafonnée à la vitesse par tick de l'unité ; le `yaw` suit la vitesse quand elle dépasse un seuil infime, sinon il est gardé (engine.md §8 étape 3).
+- La séparation ne compte que les alliés vivants, sommés par id croissant ; deux centres confondus s'écartent sur X, l'id le plus grand vers +X (`MovementSystem`, engine.md §8 étape 2).
+- La vitesse est plafonnée à la vitesse par tick de l'unité ; le `yaw` suit la vitesse quand elle dépasse un seuil infime, sinon il est gardé (`MovementSystem`, engine.md §8 étape 3).
 - Une position invalide est refusée : on essaie le pas complet, puis X seul, puis Z seul, sinon l'unité reste sur place ; même repli pour la projection et les collisions (`moveWithFallback`, engine.md §8 étape 4).
-- Une unité projetée ignore son intent, garde son `yaw`, a une vitesse nulle et suit une parabole de hauteur `height` (engine.md §8 étapes 0 et 5).
+- Une unité projetée ignore son intent, garde son `yaw`, a une vitesse nulle et suit une parabole de hauteur `height` (`MovementSystem`, engine.md §8 étapes 0 et 5). La fin de la projection (`elapsed == totalTicks`) est traitée en phase 3 par la décision, pas par le mouvement (engine.md §5.5).
 - Collisions : un nombre fixe de passes, chacune sur une nouvelle photo ; chaque paire vivante qui se chevauche pousse ses deux unités selon le carré des rayons ; les poussées sont sommées puis appliquées par id. Le résultat est identique, bit pour bit, au parcours exhaustif des paires (`Collisions`, engine.md §8).
-- Position valide : la case du centre est praticable et aucun carré non praticable, hors grille compris, n'est à moins du rayon ; la clearance de la case évite le parcours des carrés quand le disque en est loin (`NavGrid`, engine.md §1, §8 « Grille »).
-- Les unités mortes (`hp ≤ 0`), même pas encore `DEAD`, ne bougent pas, ne poussent pas et ne sont pas trouvées par la requête spatiale.
+- Position valide : la case du centre est praticable et aucun carré non praticable, hors grille compris, n'est à moins du rayon (`NavGrid`, engine.md §1, §8 « Grille »).
+- Les unités mortes (`hp ≤ 0`), même pas encore `DEAD`, ne bougent pas, ne poussent pas et ne sont pas trouvées par la requête spatiale (`MovementSystem`, `Collisions`, `GridSpatialQuery`, engine.md §1 « Vivant »).
 
 ## Contrat observable
 
@@ -45,6 +45,6 @@ Les unités marchent vers leur cible, s'arrêtent à portée, s'écartent de leu
 
 ## Décisions
 
-- La grille uniforme remplace le parcours exhaustif sans en changer les résultats : la requête renvoie un sur-ensemble trié par id, filtré à la distance exacte. Quadtree écarté : plus d'allocations pour 200 unités sur une petite arène.
+- La grille uniforme remplace le parcours exhaustif sans en changer les résultats : la requête renvoie un sur-ensemble trié par id, filtré à la distance exacte.
 - Les collisions parcourent les paires (i, j > i) dans l'ordre lexicographique grâce aux candidats triés de la grille : chaque somme reçoit les mêmes termes dans le même ordre que le parcours exhaustif, d'où l'égalité bit pour bit.
 - `NavGrid` recalcule sa clearance depuis la praticabilité au lieu de lire `NavCell.clearance` : le raccourci de `isValid` ne doit jamais dépendre d'une valeur qu'il ne peut pas vérifier. La marge (demi-diagonale arrondie au-dessus) dépasse toute erreur d'arrondi.
