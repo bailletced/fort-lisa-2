@@ -10,7 +10,7 @@ battent dans un ordre illisible, et le replay diverge.
 
 ## Règles
 
-- Seules les unités vivantes en `IDLE` ou `APPROACH` décident : tous les 5 ticks selon `(tick + id)`, ou aussitôt que
+- Seules les unités vivantes en `IDLE` ou `APPROACH` décident : tous les `DECISION_PERIOD` ticks selon `(tick + id)`, ou aussitôt que
   leur cible est nulle, morte ou retirée (`DecisionSystem`, engine.md §5.1). En `WINDUP`, `RECOVER`, `KNOCKED_BACK`,
   cible et capacité restent figées.
 - Cible : l'ennemi vivant de plus petit score, `edge − hystérésis − préférences de tags` ; à égalité, le plus petit id
@@ -28,7 +28,7 @@ battent dans un ordre illisible, et le replay diverge.
 - Phase 7, un seul passage par id : `hp ≤ 0` ⇒ `DEAD` (pieds au sol, projection annulée) ; `DEAD` depuis `deathTicks`
   ⇒ retirée (`DeathSystem`, §5.5).
 - Une définition dont une capacité a un kind inconnu, ou les paramètres d'un autre kind, est refusée à la création
-  (`AbilitiesHaveAKnownKindRule`).
+  (`AbilitiesMatchAKnownKindRule`).
 
 ## Contrat observable
 
@@ -36,7 +36,7 @@ battent dans un ordre illisible, et le replay diverge.
   `StateChanged(→WINDUP)` et `AttackStarted`. Avec `debug`, une `DecisionTrace` par décision.
 - Phase 4 : événements de l'impact (voir les pages des kinds), puis `StateChanged(→RECOVER)`.
 - Phase 7 : `StateChanged(→DEAD)` puis `Died(unitId, killerId)`, ou bien `Removed`.
-- Trace : `state`, `targetId`, `animation`, `animationStartTick`, `hp` de chaque unité ; clés YAML `targeting.preferTags`,
+- Trace : champs `state`, `hp`, `targetId`, `animation`, `animationStartTick` des tuples `u` de chaque ligne `tick` ; clés YAML `targeting.preferTags`,
   `abilities[].utility`, `cooldownTicks`, `windupTicks`, `recoverTicks`, `deathTicks`, `armor`, `bonus`.
 
 ## Points d'entrée
@@ -48,17 +48,18 @@ battent dans un ordre illisible, et le replay diverge.
 | Système (phase 7) | `DeathSystem` |
 | Dégâts | `Damage` |
 | Résolution des kinds | `AbilityKinds` |
-| Règle | `AbilitiesHaveAKnownKindRule` |
+| Règle | `AbilitiesMatchAKnownKindRule` |
 
 ## Tests de référence
 
 - Unit/Domain : `DecisionSystemTest` (`a pikeman prefers a large target`, `the current target keeps its HYSTERESIS
-  bonus…`), `AbilityChoiceTest`, `AbilitySystemTest` (`impacts go by id…`), `DamageTest`, `DeathSystemTest`.
+  bonus…`), `AbilityChoiceTest`, `AbilitySystemTest` (`impacts go by id…`), `DamageTest`, `DeathSystemTest`,
+  `AbilitiesMatchAKnownKindRuleTest`.
 - Unit/Domain, partie entière : `CombatScenarioTest` (`two footmen in reach trade blows…`).
 
 ## Décisions
 
 - Le ciblage parcourt toutes les unités plutôt que `SpatialQuery` : au J1 la perception couvre l'arène entière, une
   requête spatiale n'élaguerait rien.
-- `AbilitiesHaveAKnownKindRule` s'ajoute aux trois règles d'engine.md §4, en dernier : un kind inconnu doit échouer au
-  chargement, jamais au premier impact.
+- `AbilitiesMatchAKnownKindRule` est la quatrième règle d'engine.md §4 : un kind inconnu, ou des paramètres d'un autre
+  kind, doivent échouer au chargement, jamais au premier impact.

@@ -9,18 +9,20 @@ flèche voler ; un tir déjà parti touche même si l'archer meurt entre-temps.
 
 ## Règles
 
-- À l'impact, si la cible est vivante : un projectile part de `y + SHOT_HEIGHT`, pour `max(1, ceil(edge / vitesse × 20))`
+- À l'impact, si la cible est vivante : un projectile part de `y + SHOT_HEIGHT`, pour `max(1, ceil(edge / vitesse × TICKS_PER_SECOND))`
   ticks de vol (`RangedShotKind`, engine.md §6.2). Pas de contrôle de portée à l'impact.
 - Phase 5, par id : cible morte ou retirée ⇒ le projectile disparaît ; sinon il parcourt `1 / ticksRemaining` du chemin
   vers la poitrine de la cible (`HIT_HEIGHT`) ; à 0, dégâts au nom du tireur (`ProjectileSystem`, §6.2).
-- Le projectile garde l'équipe et la définition du tireur : il survit à sa mort et à son retrait (§6).
-- Lancé en phase 4, il vole dès la phase 5 du même tick : il touche `ticksRemaining − 1` ticks après son lancement.
+- Le projectile garde l'équipe et la définition du tireur : il survit à sa mort et à son retrait (`Projectile`,
+  `ProjectileSystem`, §6).
+- Lancé en phase 4, il vole dès la phase 5 du même tick : il touche `ticksRemaining − 1` ticks après son lancement
+  (`ProjectileSystem`, §2, §6.2).
 
 ## Contrat observable
 
 - Phase 4 : `ProjectileLaunched(projectileId, ownerId, targetId)` puis `StateChanged(→RECOVER)`.
 - Phase 5 : `Damaged` (avec `sourceId = ownerId`) à l'arrivée, ou `ProjectileExpired`.
-- Trace : liste `projectiles` (id, tireur, cible, position) de chaque tick. Clés YAML : `kind: ranged_shot`,
+- Trace : champ `p` de chaque ligne `tick`, tuples `[id, ownerId, targetId, x, y, z]`. Clés YAML : `kind: ranged_shot`,
   `projectile.speed`, `preferredRange`.
 
 ## Points d'entrée

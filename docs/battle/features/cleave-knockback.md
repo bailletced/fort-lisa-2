@@ -17,7 +17,8 @@ ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'in
   l'attaquant (ou selon la direction de frappe si les centres sont confondus), et passage en `KNOCKED_BACK`.
 - La projection annule un windup, sans impact ni remboursement de recharge, et redémarre une projection en cours
   (`AbilitySystem`, `DecisionSystem`, §5.5). Elle se termine quand `elapsed == totalTicks` (avancé par le mouvement).
-- Utilité : N = ennemis autres que la cible que l'impact toucherait maintenant, plafonné à `maxTargets − 1` (§5.3).
+- Utilité : N = ennemis autres que la cible que l'impact toucherait maintenant, plafonné à `maxTargets − 1`
+  (`CleaveKnockbackKind`, §5.3).
 
 ## Contrat observable
 
@@ -42,4 +43,5 @@ ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'in
 
 ## Décisions
 
-- Les cibles sont gardées triées par insertion dans un tampon réutilisé : aucune allocation par impact hors événements.
+- Les cibles se cherchent en parcourant toutes les unités plutôt que par `SpatialQuery` : au J1 la perception couvre
+  l'arène entière et un coup en arc est rare ; une requête spatiale n'élaguerait presque rien.

@@ -12,10 +12,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-class AbilitiesHaveAKnownKindRuleTest {
+class AbilitiesMatchAKnownKindRuleTest {
     @Test
     fun `the four units of J1 use known kinds with their params`() {
-        AbilitiesHaveAKnownKindRule().check(TestDefinitions.mixed(), NavGrid.flat(TestDefinitions.flatSmall))
+        AbilitiesMatchAKnownKindRule().check(TestDefinitions.mixed(), NavGrid.flat(TestDefinitions.flatSmall))
     }
 
     @Test
@@ -38,7 +38,7 @@ class AbilitiesHaveAKnownKindRuleTest {
             smash.copy(params = MeleeParams),
         )) {
             val error = violation(TestDefinitions.footman.copy(abilities = listOf(wrong)))
-            assertEquals("AbilitiesHaveAKnownKindRule", error.rule)
+            assertEquals("AbilitiesMatchAKnownKindRule", error.rule)
         }
     }
 
@@ -51,12 +51,12 @@ class AbilitiesHaveAKnownKindRuleTest {
             Match(definition, seed = 1)
         }
 
-        assertEquals("AbilitiesHaveAKnownKindRule", error.rule)
+        assertEquals("AbilitiesMatchAKnownKindRule", error.rule)
     }
 
     private fun violation(footman: UnitDef): InvalidMatchDefinition = assertFailsWith<InvalidMatchDefinition> {
         val definition = withFootman(footman)
-        AbilitiesHaveAKnownKindRule().check(definition, NavGrid.flat(definition.arena))
+        AbilitiesMatchAKnownKindRule().check(definition, NavGrid.flat(definition.arena))
     }
 
     private fun withFootman(footman: UnitDef): MatchDefinition = TestDefinitions.duel().let { duel ->

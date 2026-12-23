@@ -16,7 +16,7 @@ class AbilityKinds {
         else -> null
     }
 
-    /** The kind of [ability]; AbilitiesHaveAKnownKindRule guarantees it exists once a Match is built. */
+    /** The kind of [ability]; AbilitiesMatchAKnownKindRule guarantees it exists once a Match is built. */
     fun of(ability: AbilityDef): AbilityKind =
         checkNotNull(find(ability.kind)) { "unknown kind '${ability.kind}' of ability '${ability.id}'" }
 }
