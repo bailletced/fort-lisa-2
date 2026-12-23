@@ -63,7 +63,7 @@ assets/
 
 ### Les 4 unités du jalon 1
 
-Ce sont des valeurs de départ. Seul le stream C modifie `data/units/**`. Un autre stream qui a besoin d'un réglage pour qu'un test de contre passe le demande dans sa PR.
+Ce sont les valeurs équilibrées pour J1 (stream C, `CounterTest` et `stress-100v100`). Seul le stream C modifie `data/units/**`. Un autre stream qui a besoin d'un réglage pour qu'un test de contre passe le demande dans sa PR.
 
 ```yaml
 # data/units/footman.yaml
@@ -105,7 +105,7 @@ id: pikeman
 model: pikeman
 tags: [infantry]
 cost: 12
-hp: 110
+hp: 130
 radius: 0.4
 speed: 3.6
 armor: { hack: 0.1, pierce: 0.3, crush: 0.1 }
