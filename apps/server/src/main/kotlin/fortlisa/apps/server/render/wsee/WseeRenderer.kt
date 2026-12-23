@@ -17,9 +17,8 @@ import net.worldseed.multipart.animations.AnimationHandlerImpl
  * [UnitView]s and events, and nothing flows back to the engine. The models must have been converted by
  * [WseeModelPack.load] first.
  *
- * Not thread-safe: every call, [addViewer] and [removeViewer] included, comes from the MatchRunner tick task.
- * Minestom's join and disconnect events only post a request to its queue, and a disconnect must end in
- * [removeViewer].
+ * Not thread-safe: call it only from the MatchRunner tick task; join and disconnect listeners enqueue a request for
+ * that task; a disconnect must end in [removeViewer].
  */
 class WseeRenderer(private val instance: Instance) : UnitRenderer {
     private val shownUnits = mutableMapOf<Int, ShownUnit>()
@@ -39,6 +38,9 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
         val position = unit.position()
         val model = BlockbenchModel(WseeModelPack.modelId(def.model))
         model.init(instance, position)
+        // WSEE spawns each display at init's yaw; turning them here keeps the facing of a unit that never moves
+        // independent of that detail.
+        model.setGlobalRotation(position.yaw.toDouble())
         viewers.forEach(model::addViewer)
         val shownUnit = ShownUnit(model, AnimationHandlerImpl(model), def.animations, position)
         shownUnit.play(unit.animation, unit.animationStartTick)
@@ -56,7 +58,7 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
     }
 
     override fun despawn(unitId: Int) {
-        shownUnits.remove(unitId)?.destroy()
+        checkNotNull(shownUnits.remove(unitId)) { "unit $unitId is not shown" }.destroy()
     }
 
     override fun clear() {
@@ -76,17 +78,16 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
         private var clip: String? = null
         private var clipStartTick = Int.MIN_VALUE
 
-        /** A unit standing still sends nothing: WSEE would move every bone again. */
+        /** Only what changed is sent: a move costs one root packet, a turn two packets per bone. */
         fun moveTo(newPosition: Pos) {
-            if (newPosition == position) return
+            if (!newPosition.samePoint(position)) model.setPosition(newPosition)
+            if (newPosition.yaw != position.yaw) model.setGlobalRotation(newPosition.yaw.toDouble())
             position = newPosition
-            model.setPosition(newPosition)
-            model.setGlobalRotation(newPosition.yaw.toDouble())
         }
 
         /**
-         * engine.md §5.6 sets a new animationStartTick on every state entry, so a new clip or a new start tick
-         * restarts the animation.
+         * engine.md §5.6 sets a new animationStartTick on every state entry except RECOVER, so a new clip or a new
+         * start tick restarts the animation.
          */
         fun play(animation: String, animationStartTick: Int) {
             if (animation == clip && animationStartTick == clipStartTick) return
