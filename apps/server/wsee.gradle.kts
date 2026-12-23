@@ -23,18 +23,26 @@ if (tasks.findByName("integrationTest") == null) {
 }
 // Minestom asserts that players are created on virtual threads, except inside tests (TestConnection.connect).
 tasks.named<Test>("integrationTest") { systemProperty("minestom.inside-test", "true") }
+// Kover depends on every Test task it instruments, which would pull integrationTest into `check`. A script plugin
+// does not see Kover's classes, hence the untyped access to `kover.currentProject.instrumentation`.
+extensions.getByName("kover").withGroovyBuilder {
+    "currentProject" {
+        "instrumentation" { getProperty("disabledForTestTasks").withGroovyBuilder { "add"("integrationTest") } }
+    }
+}
 
 // 13.0.4 is built against Minestom 2026.07.22-26.2 (compileOnly); ADR 0015 records how it runs on the pinned one.
 val wsee = "net.worldseed.multipart:WorldSeedEntityEngine:13.0.4"
+
+// The integration tests see what main sees, as the test source set does.
+configurations[integrationTest.implementationConfigurationName].extendsFrom(configurations["implementation"])
+configurations[integrationTest.runtimeOnlyConfigurationName].extendsFrom(configurations["runtimeOnly"])
 
 dependencies {
     "implementation"(wsee)
     // WseeRenderer's public API takes Minestom's Instance and Player.
     "api"(lib("minestom"))
-    "integrationTestImplementation"(lib("minestom"))
     "integrationTestImplementation"(lib("minestom-testing"))
-    "integrationTestImplementation"(wsee)
-    "integrationTestImplementation"(project(":battle:domain"))
     "integrationTestImplementation"(platform(lib("junit-bom")))
     "integrationTestImplementation"(kotlin("test-junit5"))
     "integrationTestRuntimeOnly"(lib("junit-jupiter"))
