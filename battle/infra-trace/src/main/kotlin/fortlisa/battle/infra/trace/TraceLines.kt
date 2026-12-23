@@ -24,8 +24,8 @@ import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.hash.StateHash
-import fortlisa.battle.infra.trace.TraceNumbers.hp
-import fortlisa.battle.infra.trace.TraceNumbers.position
+import fortlisa.battle.infra.trace.TraceNumbers.oneDecimal
+import fortlisa.battle.infra.trace.TraceNumbers.threeDecimals
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -82,9 +82,9 @@ internal object TraceLines {
                     tuple(
                         decision.unitId,
                         decision.chosenTargetId,
-                        JsonArray(decision.topCandidates.map { tuple(it.id, position(it.score)) }),
+                        JsonArray(decision.topCandidates.map { tuple(it.id, threeDecimals(it.score)) }),
                         decision.chosenAbilityId,
-                        JsonArray(decision.abilityUtilities.map { tuple(it.abilityId, position(it.utility)) }),
+                        JsonArray(decision.abilityUtilities.map { tuple(it.abilityId, threeDecimals(it.utility)) }),
                     ),
                 )
             }
@@ -94,10 +94,10 @@ internal object TraceLines {
                 add(
                     tuple(
                         steering.unitId,
-                        position(steering.desiredX),
-                        position(steering.desiredZ),
-                        position(steering.separationX),
-                        position(steering.separationZ),
+                        threeDecimals(steering.desiredX),
+                        threeDecimals(steering.desiredZ),
+                        threeDecimals(steering.separationX),
+                        threeDecimals(steering.separationZ),
                     ),
                 )
             }
@@ -114,7 +114,7 @@ internal object TraceLines {
                 val teamStats = stats.getValue(team)
                 putJsonObject(team.name.lowercase()) {
                     put("survivors", teamStats.survivors)
-                    put("damageDealt", position(teamStats.damageDealt))
+                    put("damageDealt", threeDecimals(teamStats.damageDealt))
                     put("kills", teamStats.kills)
                 }
             }
@@ -146,17 +146,17 @@ internal object TraceLines {
     }
 
     private fun unitType(unitDef: UnitDef): JsonObject = buildJsonObject {
-        put("radius", position(unitDef.radius))
-        put("maxHp", hp(unitDef.hp))
+        put("radius", threeDecimals(unitDef.radius))
+        put("maxHp", oneDecimal(unitDef.hp))
         put("tags", JsonArray(unitDef.tags.sortedBy { it.ordinal }.map { JsonPrimitive(it.name.lowercase()) }))
-        put("preferredRange", unitDef.preferredRange?.let { JsonPrimitive(position(it)) } ?: JsonNull)
+        put("preferredRange", unitDef.preferredRange?.let { JsonPrimitive(threeDecimals(it)) } ?: JsonNull)
         putJsonArray("abilities") {
             for (ability in unitDef.abilities) {
                 add(
                     buildJsonObject {
                         put("id", ability.id)
                         put("kind", ability.kind)
-                        put("range", position(ability.range))
+                        put("range", threeDecimals(ability.range))
                     },
                 )
             }
@@ -167,12 +167,12 @@ internal object TraceLines {
         unit.id,
         unit.team.name.lowercase(),
         unit.type,
-        position(unit.x),
-        position(unit.y),
-        position(unit.z),
-        position(unit.yaw),
+        threeDecimals(unit.x),
+        threeDecimals(unit.y),
+        threeDecimals(unit.z),
+        threeDecimals(unit.yaw),
         unit.state.name.lowercase(),
-        hp(unit.hp),
+        oneDecimal(unit.hp),
         unit.targetId,
         unit.animation,
         unit.animationStartTick,
@@ -182,9 +182,9 @@ internal object TraceLines {
         projectile.id,
         projectile.ownerId,
         projectile.targetId,
-        position(projectile.x),
-        position(projectile.y),
-        position(projectile.z),
+        threeDecimals(projectile.x),
+        threeDecimals(projectile.y),
+        threeDecimals(projectile.z),
     )
 
     private fun event(event: BattleEvent): JsonArray = when (event) {
@@ -204,18 +204,18 @@ internal object TraceLines {
             "Damaged",
             event.sourceId,
             event.targetId,
-            hp(event.amount),
+            oneDecimal(event.amount),
             event.type.name.lowercase(),
-            hp(event.hpAfter),
+            oneDecimal(event.hpAfter),
         )
 
         is KnockedBack -> tuple(
             "KnockedBack",
             event.unitId,
             event.sourceId,
-            position(event.dirX),
-            position(event.dirZ),
-            position(event.distance),
+            threeDecimals(event.dirX),
+            threeDecimals(event.dirZ),
+            threeDecimals(event.distance),
             event.ticks,
         )
 

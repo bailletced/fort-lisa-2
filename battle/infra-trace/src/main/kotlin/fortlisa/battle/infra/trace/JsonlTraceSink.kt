@@ -15,18 +15,12 @@ import java.util.zip.GZIPOutputStream
 
 /**
  * Writes a trace as JSON Lines (data-formats.md §Trace), gzipped when the file name ends with `.gz`.
- * The file is created (with its parent directories) by the constructor; close() is idempotent.
+ * The file (and its parent directories) is created by the header line, so a battle that fails before it starts
+ * leaves no file behind; close() is idempotent.
  */
-class JsonlTraceSink(path: Path) : TraceSink {
-    private val writer: BufferedWriter
+class JsonlTraceSink(private val path: Path) : TraceSink {
+    private var writer: BufferedWriter? = null
     private var closed = false
-
-    init {
-        path.toAbsolutePath().parent?.let(Files::createDirectories)
-        val stream = Files.newOutputStream(path)
-        val bytes = if (path.fileName.toString().endsWith(GZ)) GZIPOutputStream(stream) else stream
-        writer = bytes.bufferedWriter(Charsets.UTF_8)
-    }
 
     override fun header(header: TraceHeader) = write(TraceLines.header(header))
 
@@ -40,15 +34,25 @@ class JsonlTraceSink(path: Path) : TraceSink {
     override fun close() {
         if (closed) return
         closed = true
-        writer.close()
+        writer?.close()
     }
 
     private fun write(line: JsonElement) {
-        writer.write(Json.encodeToString(JsonElement.serializer(), line))
-        writer.write("\n")
+        check(!closed) { "trace $path is closed" }
+        val out = writer ?: open().also { writer = it }
+        out.write(Json.encodeToString(JsonElement.serializer(), line))
+        out.write("\n")
+    }
+
+    private fun open(): BufferedWriter {
+        path.toAbsolutePath().parent?.let(Files::createDirectories)
+        val stream = Files.newOutputStream(path)
+        val bytes = if (path.fileName.toString().endsWith(GZ)) GZIPOutputStream(stream, BUFFER_BYTES) else stream
+        return bytes.bufferedWriter(Charsets.UTF_8)
     }
 
     private companion object {
         const val GZ = ".gz"
+        const val BUFFER_BYTES = 1 shl 16
     }
 }

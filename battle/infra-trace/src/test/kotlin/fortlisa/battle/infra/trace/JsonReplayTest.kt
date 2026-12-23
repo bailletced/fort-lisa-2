@@ -133,7 +133,6 @@ class JsonReplayTest {
     @Test
     fun `a missing key, a wrong type or a bad value is refused with its path`() {
         val text = written(replay)
-        val secondType = q("'playerId': 1,\n            'type': 'StartBattle'")
 
         assertEquals("seed", failure(text.replace(q("'seed': -3,"), "")).key)
         assertEquals("seed", failure(text.replace(q("'seed': -3"), q("'seed': '-3'"))).key)
@@ -144,15 +143,25 @@ class JsonReplayTest {
         assertEquals("expected.hashes.100", failure(text.replace("8000000000000000", "80")).key)
         assertEquals("expected.hashes.x", failure(text.replace(q("'100':"), q("'x':"))).key)
         assertEquals("arena.sha256", failure(text.replace("a".repeat(64), "a".repeat(63))).key)
-        assertEquals("commands[1].type", failure(text.replace(secondType, secondType.replace("StartBattle", "X"))).key)
+        assertEquals("expected.hashes.-100", failure(text.replace(q("'100':"), q("'-100':"))).key)
         assertEquals("commands[0].tick", failure(text.replace(q("'tick': 0,"), q("'tick': 3000000000,"))).key)
     }
 
     @Test
-    fun `commands out of tick order are refused`() {
-        val unsorted = listOf(RecordedCommand(5, 0, "StartBattle"), RecordedCommand(2, 0, "StartBattle"))
+    fun `commands that ReplayFormat refuses are a content error at its key`() {
+        val unknown = listOf(RecordedCommand(0, 0, "StartBattle"), RecordedCommand(4, 0, "PlaceUnit"))
 
-        assertEquals("commands", failure(written(replay.copy(commands = unsorted))).key)
+        val error = failure(written(replay.copy(commands = unknown)))
+
+        assertEquals("commands[1].type", error.key)
+        assertEquals("${error.file}: commands[1].type: unknown command type 'PlaceUnit'", error.message)
+    }
+
+    @Test
+    fun `a replay without the expected key reads with no expected outcome`() {
+        val text = written(replay.copy(expected = null)).replace(Regex(""",\s*"expected": null"""), "")
+
+        assertEquals(replay.copy(expected = null), readText(text))
     }
 
     @Test

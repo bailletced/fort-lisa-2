@@ -34,6 +34,7 @@ import java.nio.file.Path
 import java.util.zip.GZIPInputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class JsonlTraceSinkTest {
     @TempDir
@@ -159,6 +160,15 @@ class JsonlTraceSinkTest {
             lines[3],
         )
         assertEquals(4, lines.size)
+    }
+
+    @Test
+    fun `a sink closed before its header leaves no file`() {
+        val path = dir.resolve("never/started.jsonl")
+
+        JsonlTraceSink(path).close()
+
+        assertFalse(Files.exists(path.parent))
     }
 
     @Test

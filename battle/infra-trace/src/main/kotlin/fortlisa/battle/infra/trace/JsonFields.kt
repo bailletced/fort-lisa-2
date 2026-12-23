@@ -19,7 +19,10 @@ internal class JsonFields private constructor(
     /** The raw element of a required key. */
     fun required(key: String): JsonElement = members[key] ?: fail(key, "required key missing")
 
-    fun child(key: String, allowed: Set<String>?): JsonFields = of(file, keyPath(key), required(key), allowed)
+    fun child(key: String, allowed: Set<String>): JsonFields = of(file, keyPath(key), required(key), allowed)
+
+    /** An object whose keys are data, such as `expected.hashes`. */
+    fun childWithAnyKeys(key: String): JsonFields = of(file, keyPath(key), required(key), allowed = null)
 
     /** Null when the key is absent or null. */
     fun childOrNull(key: String, allowed: Set<String>): JsonFields? =
@@ -44,9 +47,10 @@ internal class JsonFields private constructor(
     private fun keyPath(key: String) = if (path.isEmpty()) key else "$path.$key"
 
     companion object {
-        /** The root object of [file]; [allowed] = null accepts any key. */
-        fun root(file: String, element: JsonElement, allowed: Set<String>?): JsonFields = of(file, "", element, allowed)
+        /** The root object of [file], with only the [allowed] keys. */
+        fun root(file: String, element: JsonElement, allowed: Set<String>): JsonFields = of(file, "", element, allowed)
 
+        /** [allowed] = null accepts any key: only [childWithAnyKeys] passes it. */
         private fun of(file: String, path: String, element: JsonElement, allowed: Set<String>?): JsonFields {
             val members = element as? JsonObject ?: failIn(file, path.ifEmpty { null }, "expected an object")
             val unknown = allowed?.let { keys -> members.keys.firstOrNull { it !in keys } }

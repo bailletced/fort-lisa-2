@@ -6,6 +6,7 @@ import fortlisa.battle.application.reader.ReplayReader
 import fortlisa.battle.application.replay.Expected
 import fortlisa.battle.application.replay.RecordedCommand
 import fortlisa.battle.application.replay.Replay
+import fortlisa.battle.application.replay.ReplayFormat
 import fortlisa.battle.domain.api.EndReason
 import fortlisa.battle.domain.api.Team
 import kotlinx.serialization.SerializationException
@@ -16,7 +17,7 @@ import java.nio.file.Path
 
 /**
  * Reads a `*.replay.json` (data-formats.md §Replay) strictly: an unknown or missing key, a wrong type, an unknown
- * enumeration value or command type, unsorted commands are a ContentException naming the file and the key path.
+ * enumeration value, or commands that ReplayFormat refuses are a ContentException naming the file and the key path.
  * `expected` may be null or absent.
  */
 class JsonReplayReader : ReplayReader {
@@ -36,7 +37,9 @@ class JsonReplayReader : ReplayReader {
 
     private fun replay(fields: JsonFields): Replay {
         val format = fields.int("format")
-        if (format != FORMAT) fields.fail("format", "unsupported format $format, expected $FORMAT")
+        if (format != ReplayFormat.VERSION) {
+            fields.fail("format", "unsupported format $format, expected ${ReplayFormat.VERSION}")
+        }
         val arena = fields.child("arena", setOf("id", "sha256"))
         val scenario = fields.child("scenario", setOf("id", "sha256"))
         return Replay(
@@ -55,18 +58,17 @@ class JsonReplayReader : ReplayReader {
         )
     }
 
+    /** Read as written, then checked by ReplayFormat, which owns what a playable list of commands is. */
     private fun commands(fields: JsonFields): List<RecordedCommand> {
         val commands = fields.children("commands", setOf("tick", "playerId", "type")).map { command ->
-            val type = command.string("type")
-            if (type !in COMMAND_TYPES) command.fail("type", "unknown command type '$type'")
-            RecordedCommand(command.int("tick"), command.int("playerId"), type)
+            RecordedCommand(command.int("tick"), command.int("playerId"), command.string("type"))
         }
-        if (commands.zipWithNext().any { (a, b) -> a.tick > b.tick }) fields.fail("commands", "not sorted by tick")
+        ReplayFormat.problemOf(commands)?.let { fields.fail(it.key, it.message) }
         return commands
     }
 
     private fun expected(fields: JsonFields): Expected {
-        val hashes = fields.child("hashes", allowed = null)
+        val hashes = fields.childWithAnyKeys("hashes")
         return Expected(
             endTick = fields.int("endTick"),
             winner = if (fields.isNull("winner")) null else fields.enum("winner", Team.entries),
@@ -80,10 +82,8 @@ class JsonReplayReader : ReplayReader {
     }
 
     private companion object {
-        const val FORMAT = 1
         val ROOT_KEYS = setOf("format", "engineVersion", "seed", "arena", "scenario", "content", "commands", "expected")
         val EXPECTED_KEYS = setOf("endTick", "winner", "reason", "finalHash", "hashes")
-        val COMMAND_TYPES = setOf("StartBattle")
     }
 }
 
