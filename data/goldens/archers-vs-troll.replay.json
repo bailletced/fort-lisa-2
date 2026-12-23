@@ -1,0 +1,40 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "flat-small",
+        "sha256": "a569232dcc933bb67e5ac9cef24ef22e50ec91f85198a1070e9f011a89038624"
+    },
+    "scenario": {
+        "id": "archers-vs-troll",
+        "sha256": "0e6d03f66fb9d89a4c874d8e6f776c07ba86ff98a08b2b83e6b57e0e84665e8a"
+    },
+    "content": {
+        "sha256": "6fc9fdb70972c0396bcbe0b6dc1e26015500c0d05f9166d05003b3f14ba28d8d"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 810,
+        "winner": "blue",
+        "reason": "elimination",
+        "finalHash": "b9f859f4e843cace",
+        "hashes": {
+            "0": "f243d6de1177e375",
+            "100": "800e61a2383c2f33",
+            "200": "e335d8a494ae3869",
+            "300": "707b1addc4c1ec43",
+            "400": "e163f08a69513bf4",
+            "500": "b0a2229d308993eb",
+            "600": "7f6b4b40a1b8a034",
+            "700": "842a0f73cc54d49c",
+            "800": "81265c662ef9155d"
+        }
+    }
+}

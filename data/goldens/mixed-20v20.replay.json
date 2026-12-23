@@ -1,0 +1,36 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "flat-small",
+        "sha256": "a569232dcc933bb67e5ac9cef24ef22e50ec91f85198a1070e9f011a89038624"
+    },
+    "scenario": {
+        "id": "mixed-20v20",
+        "sha256": "f6899cee6d294407c1135f9845aef8f1995a320b9f92a8aa1a630934991f9fdb"
+    },
+    "content": {
+        "sha256": "6fc9fdb70972c0396bcbe0b6dc1e26015500c0d05f9166d05003b3f14ba28d8d"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 414,
+        "winner": "blue",
+        "reason": "elimination",
+        "finalHash": "5ed9ffd66fc9bd38",
+        "hashes": {
+            "0": "85fdf9f6360050a6",
+            "100": "f6be06c6320f4fe8",
+            "200": "19e5730efadc75e7",
+            "300": "743a1d42526294a6",
+            "400": "b932db9d132c0d63"
+        }
+    }
+}
