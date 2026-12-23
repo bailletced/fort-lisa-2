@@ -9,5 +9,10 @@
 **Mutants équivalents connus** (ils survivent sans qu'aucun test puisse les tuer) :
 - `NavGrid` : la multiplication dans le message de `require` du constructeur. Seul le texte du message change, et il n'est volontairement pas vérifié.
 - `Match.applyCommands` : retirer `pending.clear()` ne change rien en J1, car la seule commande, `StartBattle`, est ignorée hors DEPLOY. Une deuxième commande rendra ce mutant tuable.
+- Tampons réutilisés (`UniformGrid.rebuild`, `GridSpatialQuery.rebuild`, `Photo.take`, `Collisions.run`) : `size < count` → `size <= count` réalloue un tampon de plus, sans rien changer d'autre.
+- Raccourcis qui ne changent que la vitesse (stream B) : la grille et la clearance ne font qu'éviter du travail, le résultat exact est recalculé derrière.
+  - `UniformGrid` : un nombre de lignes plus grand (`sizeZ / CELL_SIZE` → `sizeZ * CELL_SIZE`) donne des cases vides en plus.
+  - `NavGrid` : toute mutation qui sous-estime la clearance interne (filtre des cases bloquées, `exactClearance` qui renvoie 0, coordonnées de case faussées qui rendent la distance négative, `<=` → `<` du raccourci de `isValid`, case lue via `j / sizeX`, toujours sur une rangée proche du bord) ne fait que renvoyer `isValid` vers le parcours des carrés, qui donne la même réponse.
+- Égalités exactes sans effet : `dist >= reach` → `>` dans la séparation et `dist >= ri + rj` → `>` dans les collisions ajoutent une poussée multipliée par 0 ; `u.id > ally.id` → `>=` ne peut pas jouer, une unité n'étant jamais sa propre alliée ; `magnitude > speed` → `>=` et `> YAW_EPSILON` → `>=` ne diffèrent qu'à l'égalité exacte d'un double calculé ; `/ ARRIVE_ZONE` → `* ARRIVE_ZONE` tant qu'`ARRIVE_ZONE` vaut 1.
 
 **Par module :** `<module>.txt` (par exemple `battle-application.txt`), un motif de classe par ligne, avec sa raison en commentaire après `#`.

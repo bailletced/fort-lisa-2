@@ -11,9 +11,9 @@ class UniformGridTest {
     @Test
     fun `a query lists only the points of the buckets around the disc`() {
         val grid = UniformGrid(20, 20)
-        val xs = doubleArrayOf(19.0, 1.0, 10.5, 10.0)
-        val zs = doubleArrayOf(19.0, 1.0, 10.5, 1.0)
-        grid.rebuild(xs, zs, booleanArrayOf(true, true, true, true), 4)
+        val xs = doubleArrayOf(19.0, 1.0, 10.5, 10.0, 19.0)
+        val zs = doubleArrayOf(19.0, 1.0, 10.5, 1.0, 10.5)
+        grid.rebuild(xs, zs, booleanArrayOf(true, true, true, true, true), 5)
 
         assertEquals(listOf(1), candidates(grid, 1.0, 1.0, 0.5))
         assertEquals(listOf(2), candidates(grid, 10.5, 10.5, 1.0))
