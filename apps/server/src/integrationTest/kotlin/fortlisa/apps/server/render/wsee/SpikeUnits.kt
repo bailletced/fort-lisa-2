@@ -22,11 +22,14 @@ internal object SpikeUnits {
     const val TYPE = "spike_soldier"
     const val BONES = 8
     const val FLOOR_Y = 40
-    const val SLASH_TICKS = 15 // `slash` lasts 0.75 s in spike_soldier.bbmodel
+
+    // Clip lengths in spike_soldier.bbmodel, in ticks.
+    const val SLASH_TICKS = 15
+    const val HIT_TICKS = 5
 
     val bbmodelDir: Path = Path.of(checkNotNull(SpikeUnits::class.java.getResource("/render/wsee/bbmodel")).toURI())
 
-    val soldier = UnitDef(
+    val spikeSoldier = UnitDef(
         id = TYPE, model = TYPE, tags = setOf(UnitTag.INFANTRY), cost = 10,
         hp = 120.0, radius = 0.4, speed = 4.0, armor = emptyMap(), preferredRange = null,
         targeting = TargetingDef(emptyMap()),
@@ -44,7 +47,7 @@ internal object SpikeUnits {
     /** A unit walking since tick 0; tests derive the other states with `copy(...)`. */
     fun view(id: Int, x: Double, z: Double) = UnitView(
         id = id, team = Team.RED, type = TYPE, x = x, y = FLOOR_Y + 1.0, z = z, yaw = 0.0,
-        state = UnitStateKind.APPROACH, hp = soldier.hp, maxHp = soldier.hp, targetId = null,
+        state = UnitStateKind.APPROACH, hp = spikeSoldier.hp, maxHp = spikeSoldier.hp, targetId = null,
         animation = "walk", animationStartTick = 0,
     )
 

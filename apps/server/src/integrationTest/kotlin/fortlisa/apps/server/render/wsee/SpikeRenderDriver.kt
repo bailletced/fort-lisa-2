@@ -22,4 +22,9 @@ internal class SpikeRenderDriver(private val renderer: UnitRenderer, private val
         vanishedIds.forEach(renderer::despawn)
         shownIds.removeAll(vanishedIds.toSet())
     }
+
+    fun reset() {
+        shownIds.clear()
+        renderer.clear()
+    }
 }
