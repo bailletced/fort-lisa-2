@@ -20,7 +20,7 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | [0012](0012-langues.md) | Docs en français, code en anglais | Acceptée |
 | [0013](0013-cible-100v100.md) | Cible de performance du jalon 1 : 100v100 | Acceptée |
 | [0014](0014-versions-retenues.md) | Versions retenues (JDK 25, Kotlin 2.4, detekt 2 alpha) | Acceptée |
-| 0015 | Verdict du spike WSEE (stream G) | À venir |
+| [0015](0015-verdict-spike-wsee.md) | Verdict du spike WSEE : WSEE 13.0.4 derrière `WseeRenderer` | Proposée |
 | [0016](0016-clean-architecture-ddd.md) | Clean architecture et DDD, un module par couche | Acceptée |
 | [0017](0017-methode-de-travail.md) | Méthode de travail : XP, revue automatique, tests par comportement | Acceptée |
 | [0018](0018-docker.md) | Tout s'exécute dans Docker (image `dev`, `scripts/dc`) | Acceptée |
