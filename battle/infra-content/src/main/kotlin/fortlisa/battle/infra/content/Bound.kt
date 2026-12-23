@@ -17,14 +17,12 @@ internal class Bound(val text: String, val test: (Double) -> Boolean) {
 
         /** [min, max[. */
         fun atLeastBelow(min: Double, max: Double) =
-            Bound("in [${format(min)}, ${format(max)}[") { it >= min && it < max }
+            Bound("in [${format(min)}, ${format(max)}[") { it in min..<max }
 
         /** Whole numbers without `.0`, so that integer bounds read naturally. */
         fun format(value: Double): String {
-            val whole = value == Math.rint(value) && Math.abs(value) < EXACT_LONG
+            val whole = value % 1.0 == 0.0 // every bound of data-formats.md fits a Long
             return if (whole) value.toLong().toString() else value.toString()
         }
-
-        private const val EXACT_LONG = 1e15
     }
 }
