@@ -27,22 +27,21 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
     private val shownUnits = mutableMapOf<Int, ShownUnit>()
     private val viewers = mutableSetOf<Player>()
 
-    private val projectileModels = WseeProjectileRenderer(instance, projectileModel, viewers)
-
     /** The projectiles, as WSEE models of the same viewers: a C4 ProjectileRenderer, driven by RenderDriver. */
-    val projectiles: ProjectileRenderer get() = projectileModels
+    val projectiles: ProjectileRenderer
+        field = WseeProjectileRenderer(instance, projectileModel, viewers)
 
     /** WSEE bones are not auto-viewable: every player who must see the units and projectiles is registered here. */
     fun addViewer(player: Player) {
         if (!viewers.add(player)) return
         shownUnits.values.forEach { it.blockbenchModel.addViewer(player) }
-        projectileModels.addViewer(player)
+        projectiles.addViewer(player)
     }
 
     fun removeViewer(player: Player) {
         if (!viewers.remove(player)) return
         shownUnits.values.forEach { it.blockbenchModel.removeViewer(player) }
-        projectileModels.removeViewer(player)
+        projectiles.removeViewer(player)
     }
 
     override fun spawn(unit: UnitView, def: UnitDef) {
