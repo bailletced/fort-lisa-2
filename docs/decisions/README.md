@@ -29,3 +29,4 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | [0021](0021-rendu-blockbench-devtools.md) | Voir les modèles Blockbench avec `bbview` (DevTools), pas de MCP | Acceptée |
 | [0022](0022-injection-de-dependances-koin.md) | Injection de dépendances : Koin, dans les apps seulement | Acceptée |
 | [0023](0023-cache-de-build-partage.md) | Cache de build Gradle partagé entre worktrees, deux builds à la fois | Acceptée |
+| [0024](0024-comportement-des-unites.md) | Comportement des unités : cycle d'action explicite, liste de priorités en YAML | Acceptée |
