@@ -1,5 +1,6 @@
 package fortlisa.apps.server.render.wsee
 
+import fortlisa.apps.server.ServerTestData
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.UnitStateKind
@@ -87,9 +88,9 @@ internal class WseeRendererPerfTest {
         val gcBefore = gcPauseMillis()
         for (slot in 0 until MEASURED_TICKS) {
             val tick = firstTick + slot
-            val output = SpikeUnits.output(tick, armyAt(tick), hitsAt(tick))
+            val output = ServerTestData.output(tick, armyAt(tick), hitsAt(tick))
             val start = System.nanoTime()
-            scene.driver.apply(output)
+            scene.driver.apply(output, scene.unitTypes)
             val applied = System.nanoTime()
             scene.tickServer()
             tickNanos[slot] = System.nanoTime() - start

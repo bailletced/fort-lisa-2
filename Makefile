@@ -8,7 +8,7 @@ check: ; $(DC) ./gradlew check
 qa:    ; $(DC) ./gradlew qa
 test:  ; $(DC) ./gradlew test
 shell: ; $(DC) bash
-server: ; docker compose --profile server up server
+server: ; GRADLE_ARGS="$(ARGS)" docker compose --profile server up server
 viz:   ; docker compose --profile viz up viz
 down:  ; docker compose --profile server --profile viz down
 image: ; docker compose build dev

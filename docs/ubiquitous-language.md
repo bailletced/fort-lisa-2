@@ -82,6 +82,22 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Os | `BONES`, `bones` | Partie articulée d'un modèle Blockbench, affichée par une entité d'affichage | `Part`, `Joint` |
 | Pack de modèles | `WseeModelPack` | Conversion des `.bbmodel` en pack de ressources et en données d'os que WSEE lit à l'exécution | `ResourceManager` |
 | Spectateur | `addViewer`, `removeViewer` | Joueur à qui un renderer envoie les modèles des unités | `Watcher`, `Observer` |
+| Pilote de rendu | `RenderDriver` | Seul appelant d'un renderer : traduit chaque `TickOutput` en apparitions, événements, mises à jour et disparitions ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) | — |
+| Renderer provisoire | `PlaceholderRenderer` | Renderer sans modèle : un bloc de laine par unité | `DebugRenderer` |
+| Génération de l'arène | `ArenaGenerator` | Pose dans l'instance les blocs décrits par l'`ArenaDef` ([ADR 0009](decisions/0009-arene-generee-source-unique.md)) | `WorldEdit`, `Schematic` |
+| Boucle du serveur | `MatchRunner` | Tâche planifiée à chaque tick : remplace la session demandée, lui transmet les commandes, la fait avancer et pilote le rendu ([architecture.md §Serveur](architecture.md#serveur-minestom-appsserver)) | `GameLoop` |
+| Plan de session | `SessionPlan` | Ce dont une nouvelle session est faite (scénario résolu, graine, replay éventuel) ; `/battle reset` en refait une session | — |
+| Fichier de trace | `TraceFiles`, `TraceFile` | Ouverture du fichier de `/trace record on` et le `TraceSink` qui l'écrit | — |
+| Surcouche de debug de navigation | `NavDebugOverlay` | Particules de `/debug nav` : centres et cercles de collision du moteur, cases non praticables | `NavDebugView` |
+| Scène de l'arène | `ArenaStage` | Ce que l'instance montre autour des unités : l'arène de la session, les particules de debug, les lignes du chat | `InstanceDisplay`, `WorldManager` |
+| Écouteur de la boucle | `MatchRunnerListener` | Ce que `MatchRunner` prévient depuis la tâche du tick : nouvelle session, tick joué, ligne de chat | `Observer` |
+| Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |
+| Fichiers de trace JSONL | `JsonlTraceFiles` | `TraceFiles` du serveur : `run/traces/<scénario>-<horodatage>.jsonl.gz`, écrit par `JsonlTraceSink` | — |
+| Renderer de repli | `FallbackRenderer` | Le renderer du serveur, piloté par `RenderDriver` : chaque unité, et les événements qui la concernent, vont au renderer WSEE si son `.bbmodel` est converti, sinon à `PlaceholderRenderer` ([ADR 0015](decisions/0015-verdict-spike-wsee.md)) | — |
+| Lignes du chat | `ChatLines` | Toutes les lignes que le serveur écrit dans le chat, des commandes comme de la tâche du tick, aux formats du CLI quand il en a un (`ERROR`, `RESULT`, `DIVERGED`, `FINGERPRINT_MISMATCH`) | `Messages` |
+| Commande de joueur | `…Command` de `fortlisa.apps.server.command` | Commande Minestom tapée dans le chat (`/scenario`, `/battle`, `/replay`, `/trace`, `/debug`), distincte de la `Command` du moteur ; elle ne touche jamais la session : elle dépose une demande que la tâche du tick applique | — |
+| Demande de spectateur | `ViewerRequest` | Arrivée ou départ d'un joueur, déposé par les écouteurs de Minestom ; la tâche du tick l'applique à `WseeRenderer` (`addViewer`, `removeViewer`) | — |
+| Demande de trace | `TraceRequest` | `START` ou `STOP`, déposé par `/trace record on\|off` ; la tâche du tick ouvre ou ferme le fichier de trace de la session | — |
 
 ## Méthode
 

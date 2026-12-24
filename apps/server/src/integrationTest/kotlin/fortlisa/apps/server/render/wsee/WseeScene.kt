@@ -1,5 +1,7 @@
 package fortlisa.apps.server.render.wsee
 
+import fortlisa.apps.server.ServerTestData
+import fortlisa.apps.server.render.RenderDriver
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.UnitDef
@@ -15,17 +17,17 @@ import java.nio.file.Path
 
 /**
  * The setup every WSEE test repeats: the models of [bbmodelDir] converted into [packDir], a flat instance, a
- * [WseeRenderer] behind the C4 test driver for [unitDefs], and the clips that have completed, in order.
+ * [WseeRenderer] behind the server's RenderDriver for [unitTypes], and the clips that have completed, in order.
  */
 internal class WseeScene(
     private val env: Env,
     packDir: Path,
     bbmodelDir: Path = SpikeUnits.bbmodelDir,
-    unitDefs: Map<String, UnitDef> = mapOf(SpikeUnits.TYPE to SpikeUnits.spikeSoldier),
+    val unitTypes: Map<String, UnitDef> = mapOf(SpikeUnits.TYPE to SpikeUnits.spikeSoldier),
 ) {
     val instance: Instance
     val renderer: WseeRenderer
-    val driver: SpikeRenderDriver
+    val driver: RenderDriver
     val completedClips = mutableListOf<String>()
     private val players = mutableListOf<Player>()
 
@@ -33,7 +35,7 @@ internal class WseeScene(
         WseeModelPack.load(bbmodelDir, packDir)
         instance = env.createFlatInstance()
         renderer = WseeRenderer(instance)
-        driver = SpikeRenderDriver(renderer, unitDefs)
+        driver = RenderDriver(renderer)
         env.process().eventHandler().addListener(AnimationCompleteEvent::class.java) { event ->
             completedClips += event.animation()
         }
@@ -50,7 +52,7 @@ internal class WseeScene(
 
     /** One server tick: the renderer calls of [units] and [events] in C4 order, then Minestom's tick. */
     fun play(tick: Int, units: List<UnitView>, events: List<BattleEvent> = emptyList()) {
-        driver.apply(SpikeUnits.output(tick, units, events))
+        driver.apply(ServerTestData.output(tick, units, events), unitTypes)
         tickServer()
     }
 
