@@ -8,6 +8,7 @@ import fortlisa.battle.domain.def.AnimationSet
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.DamageDef
 import fortlisa.battle.domain.def.KnockbackDef
@@ -16,6 +17,7 @@ import fortlisa.battle.domain.def.MeleeParams
 import fortlisa.battle.domain.def.RangedParams
 import fortlisa.battle.domain.def.ScenarioDef
 import fortlisa.battle.domain.def.TargetingDef
+import fortlisa.battle.domain.def.TerrorParams
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.UtilityDef
 
@@ -24,7 +26,7 @@ import fortlisa.battle.domain.def.UtilityDef
  * Immutable: tests derive variants with `copy(...)`.
  */
 object TestDefinitions {
-    private val animations = AnimationSet(idle = "idle", move = "walk", death = "death")
+    private val animations = AnimationSet(idle = "idle", move = "walk", death = "death", flee = "flee")
     private val defaultUtility = UtilityDef(base = 1.0, perExtraTarget = 0.0)
     private const val DEFAULT_DEATH_TICKS = 30
 
@@ -92,6 +94,42 @@ object TestDefinitions {
                     maxTargets = 5,
                     knockback = KnockbackDef(distance = 3.0, height = 1.5, ticks = 8),
                 ),
+            ),
+        ),
+        animations = animations, deathTicks = 40,
+    )
+
+    /** A sword (ability 0), and the two kinds no other fixture has: a charge (1) and a wave of terror (2). */
+    val rider = UnitDef(
+        id = "rider", model = "rider", tags = setOf(UnitTag.LARGE), cost = 100,
+        hp = 900.0, radius = 1.0, speed = 6.0, armor = emptyMap(),
+        preferredRange = null, targeting = TargetingDef(emptyMap()),
+        abilities = listOf(
+            AbilityDef(
+                id = "sword", kind = "melee_strike", range = 1.5,
+                windupTicks = 10, recoverTicks = 10, cooldownTicks = 30,
+                damage = DamageDef(DamageType.HACK, 90.0), bonus = emptyMap(), animation = "blow",
+                utility = defaultUtility, params = MeleeParams,
+            ),
+            AbilityDef(
+                id = "ride_down", kind = "charge", range = 12.0,
+                windupTicks = 10, recoverTicks = 10, cooldownTicks = 200,
+                damage = DamageDef(DamageType.CRUSH, 40.0), bonus = emptyMap(), animation = "rear",
+                utility = UtilityDef(base = 3.0, perExtraTarget = 0.0),
+                params = ChargeParams(
+                    minRange = 5.0,
+                    speed = 10.0,
+                    overrun = 2.0,
+                    runAnimation = "gallop",
+                    stopAnimation = "halt",
+                    knockback = KnockbackDef(distance = 2.0, height = 1.0, ticks = 8),
+                ),
+            ),
+            AbilityDef(
+                id = "terror", kind = "terror_wave", range = 10.0,
+                windupTicks = 10, recoverTicks = 10, cooldownTicks = 300,
+                damage = null, bonus = emptyMap(), animation = "scream",
+                utility = UtilityDef(base = 0.5, perExtraTarget = 0.5), params = TerrorParams(fearTicks = 60),
             ),
         ),
         animations = animations, deathTicks = 40,

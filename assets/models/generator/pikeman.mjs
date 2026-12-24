@@ -2,7 +2,7 @@
 // three blocks long in both hands, with a neutral pennon under its head.
 import { track } from './math.mjs';
 import { bake } from './clips.mjs';
-import { hit, idle, walk } from './gaits.mjs';
+import { flee, hit, idle, walk } from './gaits.mjs';
 import { GRIP, human, humanDeath } from './human.mjs';
 import { rivets } from './painter.mjs';
 import { cube, inRootSpace } from './rig.mjs';
@@ -93,11 +93,20 @@ export function pikeman() {
     held: { pike: { space: 'chest', dir: [-0.6, 0.68, -0.42], up: [0, 0.7, 0.7] } },
   };
   const walkStance = { ...stance, held: { pike: { ...stance.held.pike, dir: [-0.56, 0.36, -0.7] } } };
+  const gait = { ticks: 12, speed, contact: 0.32, lift: 3.4, crouch: 1.7, bob: 0.5, lean: -12, twist: 6, armSwing: [0, 0.3, 0.7], footX: 2 };
   return {
     bones: r.bones, texture: { size: 128, density: 2 },
     animations: [
       idle(r, stance, { ticks: 50, breath: 1 }),
-      walk(r, walkStance, { ticks: 12, speed, contact: 0.32, lift: 3.4, crouch: 1.7, bob: 0.5, lean: -12, twist: 6, armSwing: [0, 0.3, 0.7], footX: 2 }),
+      walk(r, walkStance, gait),
+      flee(r, stance, {
+        gait,
+        hands: {
+          right: { space: 'chest', at: [6, 29.5, 0.5], pole: [1, -0.2, 0.5] },
+          left: { space: 'chest', at: [-3.8, 31.2, -2], pole: [-1, 0.3, 0.1] },
+        },
+        held: { pike: { space: 'chest', dir: [0.25, 0.35, -0.9], up: [0, 0.9, 0.35] } },
+      }),
       hit(r, stance, { recoil: 1 }),
       humanDeath(r, stance, {
         ticks: deathTicks, forward: true,

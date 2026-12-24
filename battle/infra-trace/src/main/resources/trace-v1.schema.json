@@ -210,7 +210,9 @@
                       "enum": [
                         "melee_strike",
                         "ranged_shot",
-                        "cleave_knockback"
+                        "cleave_knockback",
+                        "charge",
+                        "terror_wave"
                       ]
                     },
                     "range": {
@@ -311,7 +313,9 @@
             "windup",
             "recover",
             "knocked_back",
-            "dead"
+            "dead",
+            "charging",
+            "fleeing"
           ]
         },
         {
@@ -404,7 +408,9 @@
                 "windup",
                 "recover",
                 "knocked_back",
-                "dead"
+                "dead",
+                "charging",
+                "fleeing"
               ]
             },
             {
@@ -414,7 +420,9 @@
                 "windup",
                 "recover",
                 "knocked_back",
-                "dead"
+                "dead",
+                "charging",
+                "fleeing"
               ]
             }
           ],
@@ -538,6 +546,28 @@
           ],
           "items": false,
           "minItems": 7
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "Frightened"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            }
+          ],
+          "items": false,
+          "minItems": 4
         },
         {
           "type": "array",

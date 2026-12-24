@@ -10,6 +10,7 @@ import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.KnockbackDef
+import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.UtilityDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.test.Test
@@ -101,6 +102,58 @@ class AbilityChoiceTest {
         DecisionSystem().run(tie)
         assertEquals(0, tie.units[0].pendingAbility)
     }
+
+    @Test
+    fun `a charge is chosen only with room for a run-up, even when nothing else is ready`() {
+        // The rider's charge needs an edge of 5: 1 + 0.4 + 5 = 6.4 between centres.
+        val far = riderAgainst(footmanX = 16.5)
+        val near = riderAgainst(footmanX = 16.3)
+        val nearAndRecharging = riderAgainst(footmanX = 16.3).apply {
+            // sword, charge, terror: the charge would be ready first
+            intArrayOf(9, 3, 12).copyInto(units[0].cooldowns)
+        }
+
+        for (world in listOf(far, near, nearAndRecharging)) DecisionSystem().run(world)
+
+        assertEquals(1, far.units[0].pendingAbility)
+        assertEquals(0, near.units[0].pendingAbility)
+        assertEquals(0, nearAndRecharging.units[0].pendingAbility)
+    }
+
+    @Test
+    fun `a pending charge is not started on a target that came too close`() {
+        val world = riderAgainst(footmanX = 16.3)
+        world.units[0].apply {
+            state = UnitStateKind.APPROACH
+            targetId = 2
+            pendingAbility = 1
+        }
+
+        DecisionSystem().run(world)
+
+        assertEquals(UnitStateKind.APPROACH, world.units[0].state)
+    }
+
+    @Test
+    fun `when no ability is usable, the first is pending and never starts`() {
+        val rider = TestDefinitions.rider
+        val chargeOnly = rider.copy(abilities = rider.abilities.filter { it.kind == "charge" })
+        val world = riderAgainst(footmanX = 12.0, rider = chargeOnly)
+
+        DecisionSystem().run(world)
+        world.nextTick()
+        DecisionSystem().run(world)
+
+        assertEquals(0, world.units[0].pendingAbility)
+        assertEquals(UnitStateKind.APPROACH, world.units[0].state)
+    }
+
+    /** At tick 0 unit 1 only decides for want of a target. */
+    private fun riderAgainst(footmanX: Double, rider: UnitDef = TestDefinitions.rider): World = CombatWorlds.world(
+        red("rider", 10.0, 10.0),
+        blue("footman", footmanX, 10.0),
+        unitTypes = TestDefinitions.allUnits + rider,
+    )
 
     @Test
     fun `a decision records its three best candidates by score then id, and the chosen ability`() {

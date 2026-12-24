@@ -31,12 +31,28 @@ class AbilitiesMatchAKnownKindRuleTest {
         val sword = TestDefinitions.footman.abilities[0]
         val bow = TestDefinitions.archer.abilities[0]
         val smash = TestDefinitions.troll.abilities[0]
+        val (_, charge, terror) = TestDefinitions.rider.abilities
 
         for (wrong in listOf(
             sword.copy(params = RangedParams(20.0)),
             bow.copy(params = MeleeParams),
             smash.copy(params = MeleeParams),
+            charge.copy(params = MeleeParams),
+            terror.copy(params = MeleeParams),
         )) {
+            val error = violation(TestDefinitions.footman.copy(abilities = listOf(wrong)))
+            assertEquals("AbilitiesMatchAKnownKindRule", error.rule)
+        }
+    }
+
+    @Test
+    fun `a kind that deals damage needs some, terror_wave takes none`() {
+        val sword = TestDefinitions.footman.abilities[0]
+        val terror = TestDefinitions.rider.abilities[2]
+        val accepted = withFootman(TestDefinitions.footman.copy(abilities = listOf(terror)))
+        AbilitiesMatchAKnownKindRule().check(accepted, NavGrid.flat(accepted.arena))
+
+        for (wrong in listOf(sword.copy(damage = null), terror.copy(damage = sword.damage))) {
             val error = violation(TestDefinitions.footman.copy(abilities = listOf(wrong)))
             assertEquals("AbilitiesMatchAKnownKindRule", error.rule)
         }

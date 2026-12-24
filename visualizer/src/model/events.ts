@@ -23,6 +23,7 @@ export function eventUnits(event: TraceEvent): readonly number[] {
         case "AttackStarted":
         case "Damaged":
         case "KnockedBack":
+        case "Frightened":
             return [event[1], event[2]];
         case "ProjectileLaunched":
             return [event[2], event[3]];
@@ -52,6 +53,8 @@ export function formatEvent(event: TraceEvent): string {
             return `Damaged ${unit(event[1])} → ${unit(event[2])} ${String(event[3])} ${event[4]} (hp ${String(event[5])})`;
         case "KnockedBack":
             return `KnockedBack ${unit(event[1])} by ${unit(event[2])} dir (${String(event[3])}, ${String(event[4])}) ${String(event[5])} blocks in ${String(event[6])} ticks`;
+        case "Frightened":
+            return `Frightened ${unit(event[1])} by ${unit(event[2])} for ${String(event[3])} ticks`;
         case "Died":
             return `Died ${unit(event[1])}${event[2] === null ? "" : ` killed by ${unit(event[2])}`}`;
         case "Removed":

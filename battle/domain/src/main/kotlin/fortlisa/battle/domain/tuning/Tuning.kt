@@ -23,6 +23,9 @@ object Tuning {
     /** engine.md §6.2: aimed height above the target's feet. */
     const val HIT_HEIGHT: Double = 1.0
 
+    /** engine.md §6.4: how far from its edge a charging unit strikes, in blocks. */
+    const val CHARGE_REACH: Double = 0.3
+
     /** engine.md §8: separation reach beyond the two radii, in blocks. */
     const val SEP_MARGIN: Double = 0.3
 

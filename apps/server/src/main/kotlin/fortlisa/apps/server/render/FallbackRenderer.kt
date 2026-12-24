@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.Died
+import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.KnockedBack
 import fortlisa.battle.domain.api.MatchEnded
 import fortlisa.battle.domain.api.ProjectileExpired
@@ -16,10 +17,10 @@ import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.UnitDef
 
 /**
- * The server's renderer (ADR 0015 §Conséquences): a unit whose model was converted is shown by [wseeRenderer], any
+ * The bodies of the units (ADR 0015 §Conséquences): a unit whose model was converted is shown by [wseeRenderer], any
  * other by [placeholderRenderer]. With `requireModels=true` the content loader has already refused a missing model,
  * so every unit goes to WSEE; with `requireModels=false` the units without a model fall back to placeholders.
- * RenderDriver drives this composite like any renderer; it calls its two renderers in RenderDriver's order.
+ * LayeredUnitRenderer drives this composite like any renderer; it calls its two renderers in RenderDriver's order.
  */
 class FallbackRenderer(
     private val wseeRenderer: UnitRenderer,
@@ -61,6 +62,7 @@ class FallbackRenderer(
         is AttackStarted -> event.unitId
         is Damaged -> event.targetId
         is KnockedBack -> event.unitId
+        is Frightened -> event.unitId
         is Died -> event.unitId
         is Removed -> event.unitId
         is BattleStarted, is ProjectileLaunched, is ProjectileExpired, is MatchEnded -> null

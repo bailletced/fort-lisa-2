@@ -10,7 +10,7 @@ interface UnitRenderer {
 
     fun update(unit: UnitView)
 
-    /** Plays the `hit` clip on Damaged. */
+    /** How `hit` plays, on Damaged and Frightened: contracts.md C4. */
     fun onEvent(event: BattleEvent)
 
     fun despawn(unitId: Int)

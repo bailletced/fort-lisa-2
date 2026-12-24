@@ -1,0 +1,38 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "flat-small",
+        "sha256": "a569232dcc933bb67e5ac9cef24ef22e50ec91f85198a1070e9f011a89038624"
+    },
+    "scenario": {
+        "id": "dread-rider-vs-army",
+        "sha256": "edb847b336386cefd883387d49ece725187e8fcbc4d99bebb461a3708a54af92"
+    },
+    "content": {
+        "sha256": "d12c9205b9ebef722f2bf6bd29702342865a55e59a6c068d70553239e9181bf4"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 697,
+        "winner": "blue",
+        "reason": "elimination",
+        "finalHash": "ffc7eaf214aa6bb0",
+        "hashes": {
+            "0": "04fbc83cfe4eb03a",
+            "100": "7f096220c4443862",
+            "200": "04c39991d1602d10",
+            "300": "d66fbb1e85e2a8c5",
+            "400": "abf5a030793231e8",
+            "500": "ab8e856f0775e40f",
+            "600": "d5b200ad5f0c4731"
+        }
+    }
+}

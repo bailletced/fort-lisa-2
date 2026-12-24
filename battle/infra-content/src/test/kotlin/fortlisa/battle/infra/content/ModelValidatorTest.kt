@@ -4,7 +4,9 @@ import fortlisa.battle.application.reader.ContentException
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.AnimationSet
+import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.DamageDef
+import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.MeleeParams
 import fortlisa.battle.domain.def.TargetingDef
 import fortlisa.battle.domain.def.UnitDef
@@ -34,7 +36,7 @@ class ModelValidatorTest {
                 animation = "slash", utility = UtilityDef(1.0, 0.0), params = MeleeParams,
             ),
         ),
-        animations = AnimationSet(idle = "idle", move = "walk", death = "death"), deathTicks = 30,
+        animations = AnimationSet(idle = "idle", move = "walk", death = "death", flee = "flee"), deathTicks = 30,
     )
 
     private fun writeModel(clips: Map<String, Double>) {
@@ -45,7 +47,14 @@ class ModelValidatorTest {
         models.resolve("footman.bbmodel").writeText("""{"meta":{"format_version":"4.10"},"animations":[$animations]}""")
     }
 
-    private val allClips = mapOf("idle" to 1.0, "walk" to 1.0, "death" to 1.5, "hit" to 0.25, "slash" to 0.4)
+    private val allClips = mapOf(
+        "idle" to 1.0,
+        "walk" to 1.0,
+        "death" to 1.5,
+        "flee" to 0.5,
+        "hit" to 0.25,
+        "slash" to 0.4,
+    )
 
     @Test
     fun `a model with every clip, long enough, passes`() {
@@ -85,6 +94,26 @@ class ModelValidatorTest {
 
         assertEquals("units/footman.yaml", error.file)
         assertEquals("animations.move", error.key)
+    }
+
+    @Test
+    fun `a charge also needs its run and stop clips`() {
+        val params = ChargeParams(
+            minRange = 5.0,
+            speed = 14.0,
+            overrun = 3.0,
+            runAnimation = "gallop",
+            stopAnimation = "halt",
+            knockback = KnockbackDef(3.0, 1.0, 9),
+        )
+        val rider = footman.copy(abilities = listOf(footman.abilities[0].copy(kind = "charge", params = params)))
+        val validator = ModelValidator(models, requireModels = false, warn = {})
+        fun missingKey() = assertFailsWith<ContentException> { validator.validate("units/footman.yaml", rider) }.key
+
+        writeModel(allClips)
+        assertEquals("abilities[0].charge.run", missingKey())
+        writeModel(allClips + ("gallop" to 0.5))
+        assertEquals("abilities[0].charge.stop", missingKey())
     }
 
     @Test

@@ -125,7 +125,7 @@ class MatchTest {
         val match = Match(TestDefinitions.duel(), seed = 1)
         repeat(3) { match.step() }
 
-        assertEquals(0xd53442874ae36e44uL.toLong(), match.stateHash)
+        assertEquals(0xeed2035ec433b7b4uL.toLong(), match.stateHash)
     }
 
     @Test

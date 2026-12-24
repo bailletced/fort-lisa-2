@@ -1,5 +1,6 @@
 package fortlisa.battle.infra.content
 
+import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.tuning.Tuning
 import kotlinx.serialization.SerializationException
@@ -39,8 +40,14 @@ class ModelValidator(
         clip("animations.idle", unit.animations.idle)
         clip("animations.move", unit.animations.move)
         clip("animations.death", unit.animations.death)
+        clip("animations.flee", unit.animations.flee)
         clip("model", HIT_CLIP)
         unit.abilities.forEachIndexed { index, ability ->
+            val params = ability.params
+            if (params is ChargeParams) {
+                clip("abilities[$index].charge.run", params.runAnimation)
+                clip("abilities[$index].charge.stop", params.stopAnimation)
+            }
             val clipTicks = clip("abilities[$index].animation", ability.animation) * Tuning.TICKS_PER_SECOND
             // Damage lands at windupTicks (CLAUDE.md rule 6): the attack clip must still be playing then.
             if (ability.windupTicks > clipTicks) {

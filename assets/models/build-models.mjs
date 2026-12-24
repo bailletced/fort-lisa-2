@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Regenerates the unit models and the arrow in the real Blockbench, through scripts/bbview.mjs (ADR 0021, host only):
 //
-//   node assets/models/build-models.mjs [footman|archer|pikeman|troll|arrow …]     (default: all)
+//   node assets/models/build-models.mjs [footman|archer|pikeman|troll|dread_rider|arrow …]     (default: all)
 //
 // Every model is described in generator/ as data (bones, cubes) and pose functions (clips), then built with
 // Blockbench's own API and saved by Blockbench, so the .bbmodel is exactly what Blockbench (and WSEE) read. UUIDs are
@@ -13,7 +13,8 @@
 //   z > 0 rolls towards the left (raises the right arm sideways);
 // - attack and death lengths, impact ticks and walking speed come from data/units/*.yaml: an attack lasts windupTicks +
 //   recoverTicks, since RECOVER keeps playing it (engine.md §5.6), and strikes (or releases) on a keyframe at exactly
-//   windupTicks (CLAUDE.md rule 6); death lasts deathTicks and holds its last pose;
+//   windupTicks (CLAUDE.md rule 6); a charge has a clip for its windup, a loop for its run and a clip for its recovery;
+//   death lasts deathTicks and holds its last pose;
 // - what WSEE imposes: no reserved bone name (ADR 0015); the same scale on the three axes of a bone, since its display
 //   scales after rotating;
 // - by caution, a cube turns about one axis at most: the order of several was never checked in a client;
@@ -25,6 +26,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { archer } from './generator/archer.mjs';
 import { arrow } from './generator/arrow.mjs';
+import { dreadRider } from './generator/dread_rider.mjs';
 import { footman } from './generator/footman.mjs';
 import { paintAtlas } from './generator/painter.mjs';
 import { pikeman } from './generator/pikeman.mjs';
@@ -33,7 +35,7 @@ import { TICKS_PER_SECOND } from './generator/units.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BBVIEW = join(HERE, '..', '..', 'scripts', 'bbview.mjs');
-const MODELS = { footman, archer, pikeman, troll, arrow };
+const MODELS = { footman, archer, pikeman, troll, dread_rider: dreadRider, arrow };
 
 /** Runs inside Blockbench (serialised with toString): builds the project from the spec. */
 async function buildInBlockbench(spec) {

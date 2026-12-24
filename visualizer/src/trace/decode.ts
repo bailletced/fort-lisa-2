@@ -294,6 +294,7 @@ const EVENT_ARITY: Readonly<Record<EventName, number>> = {
     ProjectileExpired: 2,
     Damaged: 6,
     KnockedBack: 7,
+    Frightened: 4,
     Died: 3,
     Removed: 2,
     MatchEnded: 3,
@@ -340,6 +341,8 @@ function event(value: unknown, path: string): TraceEvent {
                 num(v[5], p(5)),
                 int(v[6], p(6)),
             ];
+        case "Frightened":
+            return [name, id(v[1], p(1)), id(v[2], p(2)), int(v[3], p(3))];
         case "Died":
             return [name, id(v[1], p(1)), nullable(v[2], (killer) => int(killer, p(2)))];
         case "MatchEnded":

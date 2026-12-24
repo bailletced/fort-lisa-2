@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MatchResult
 import fortlisa.battle.domain.api.StateChanged
 import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.nav.NavGrid
 import fortlisa.battle.domain.random.Rng
@@ -67,7 +68,11 @@ class World(
 
             UnitStateKind.DEAD -> u.def.animations.death
 
-            UnitStateKind.RECOVER -> null // the attack clip keeps playing
+            UnitStateKind.FLEEING -> u.def.animations.flee
+
+            UnitStateKind.CHARGING -> checkNotNull(chargeParams(u)) { "CHARGING without a charge ability" }.runAnimation
+
+            UnitStateKind.RECOVER -> chargeParams(u)?.stopAnimation // otherwise the attack clip keeps playing
         }
         if (clip != null) {
             u.animation = clip
@@ -75,4 +80,7 @@ class World(
         }
         events += StateChanged(u.id, from, to)
     }
+
+    private fun chargeParams(u: UnitState): ChargeParams? =
+        u.pendingAbility?.let { u.def.abilities[it].params as? ChargeParams }
 }

@@ -9,6 +9,7 @@ import fortlisa.battle.domain.def.AnimationSet
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.DamageDef
 import fortlisa.battle.domain.def.KnockbackDef
@@ -16,6 +17,7 @@ import fortlisa.battle.domain.def.MeleeParams
 import fortlisa.battle.domain.def.RangedParams
 import fortlisa.battle.domain.def.ScenarioDef
 import fortlisa.battle.domain.def.TargetingDef
+import fortlisa.battle.domain.def.TerrorParams
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.UtilityDef
 import org.junit.jupiter.api.io.TempDir
@@ -62,7 +64,7 @@ class YamlContentCatalogTest {
                     params = CleaveParams(arcDegrees = 120.0, maxTargets = 5, knockback = KnockbackDef(3.0, 1.5, 8)),
                 ),
             ),
-            animations = AnimationSet(idle = "idle", move = "walk", death = "death"), deathTicks = 40,
+            animations = AnimationSet(idle = "idle", move = "walk", death = "death", flee = "flee"), deathTicks = 40,
         )
         assertEquals(expected, troll)
     }
@@ -76,7 +78,7 @@ class YamlContentCatalogTest {
             hp: 120
             radius: 0.4
             speed: 4.0
-            animations: { idle: idle, move: walk, death: death }
+            animations: { idle: idle, move: walk, death: death, flee: flee }
             abilities:
               - { id: sword_slash, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,
                   cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: slash }
@@ -108,7 +110,7 @@ class YamlContentCatalogTest {
             speed: 4.2
             preferredRange: 9.0
             targeting: { preferTags: { large: 4.0, infantry: 1.0 } }
-            animations: { idle: idle, move: walk, death: death }
+            animations: { idle: idle, move: walk, death: death, flee: flee }
             abilities:
               - { id: bow_shot, kind: ranged_shot, range: 10.0, windupTicks: 12, recoverTicks: 8,
                   cooldownTicks: 30, damage: { type: pierce, base: 14 }, bonus: { large: 2.0 }, animation: shoot,
@@ -128,6 +130,54 @@ class YamlContentCatalogTest {
         assertEquals(mapOf(UnitTag.LARGE to 2.0), read.abilities.single().bonus)
         assertEquals(RangedParams(projectileSpeed = 20.0), read.abilities.single().params)
     }
+
+    @Test
+    fun `a charge and a wave of terror are read with every value`() {
+        ContentFiles.write(root, "units/troll.yaml" to rider())
+
+        val abilities = catalog().resolve("duel").definition.unitTypes.single { it.id == "troll" }.abilities
+
+        assertEquals(
+            ChargeParams(
+                minRange = 5.0,
+                speed = 14.0,
+                overrun = 3.0,
+                runAnimation = "gallop",
+                stopAnimation = "halt",
+                knockback = KnockbackDef(3.0, 1.0, 9),
+            ),
+            abilities[0].params,
+        )
+        assertEquals(DamageDef(DamageType.CRUSH, 45.0), abilities[0].damage)
+        assertEquals(TerrorParams(fearTicks = 80), abilities[1].params)
+        assertEquals(null, abilities[1].damage)
+    }
+
+    @Test
+    fun `a wave of terror takes no damage key, and a charge starts beyond its minimum range`() {
+        val damaging = failure("units/troll.yaml" to rider(terror = "fearTicks: 80, damage: { type: crush, base: 1 }"))
+        assertEquals("abilities[1].damage", damaging.key)
+
+        val pointBlank = failure("units/troll.yaml" to rider(minRange = "12.0"))
+        assertEquals("abilities[0].charge.minRange", pointBlank.key)
+    }
+
+    private fun rider(minRange: String = "5.0", terror: String = "fearTicks: 80") = """
+        id: troll
+        model: troll
+        cost: 60
+        hp: 600
+        radius: 1.2
+        speed: 2.2
+        animations: { idle: idle, move: walk, death: death, flee: flee }
+        abilities:
+          - { id: ride_down, kind: charge, range: 12.0, windupTicks: 14, recoverTicks: 10,
+              cooldownTicks: 200, damage: { type: crush, base: 45 }, animation: rear,
+              charge: { minRange: $minRange, speed: 14.0, overrun: 3.0, run: gallop, stop: halt },
+              knockback: { distance: 3.0, height: 1.0, ticks: 9 } }
+          - { id: terror, kind: terror_wave, range: 10.0, windupTicks: 14, recoverTicks: 10,
+              cooldownTicks: 300, animation: scream, $terror }
+    """.trimIndent()
 
     @Test
     fun `the arena and the scenario are read with their defaults`() {

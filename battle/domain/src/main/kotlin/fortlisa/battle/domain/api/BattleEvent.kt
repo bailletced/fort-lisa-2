@@ -32,6 +32,9 @@ data class KnockedBack(
     val ticks: Int,
 ) : BattleEvent
 
+/** [ticks]: how long the fear lasts, time in the air included, unless a new wave renews it. */
+data class Frightened(val unitId: Int, val sourceId: Int, val ticks: Int) : BattleEvent
+
 data class Died(val unitId: Int, val killerId: Int?) : BattleEvent
 
 data class Removed(val unitId: Int) : BattleEvent

@@ -8,6 +8,7 @@ import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.DebugInfo
 import fortlisa.battle.domain.api.Died
+import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.KnockedBack
 import fortlisa.battle.domain.api.MatchEnded
 import fortlisa.battle.domain.api.MatchResult
@@ -218,6 +219,8 @@ internal object TraceLines {
             threeDecimals(event.distance),
             event.ticks,
         )
+
+        is Frightened -> tuple("Frightened", event.unitId, event.sourceId, event.ticks)
 
         is Died -> tuple("Died", event.unitId, event.killerId)
 

@@ -20,7 +20,7 @@ package fortlisa.battle.domain.api
 
 enum class Team { RED, BLUE }                       // JSON/YAML : "red", "blue"
 enum class MatchPhase { DEPLOY, BATTLE, ENDED }     // "deploy", "battle", "ended"
-enum class UnitStateKind { IDLE, APPROACH, WINDUP, RECOVER, KNOCKED_BACK, DEAD }   // "idle" … "knocked_back", "dead"
+enum class UnitStateKind { IDLE, APPROACH, WINDUP, RECOVER, KNOCKED_BACK, DEAD, CHARGING, FLEEING }   // "idle" … "fleeing"
 enum class DamageType { HACK, PIERCE, CRUSH }       // "hack", "pierce", "crush"
 enum class UnitTag { INFANTRY, RANGED, LARGE }      // "infantry", "ranged", "large" — ensemble fermé
 enum class EndReason { ELIMINATION, TIMEOUT }       // "elimination", "timeout"
@@ -79,6 +79,7 @@ data class Damaged(val sourceId: Int, val targetId: Int, val amount: Double,
                    val type: DamageType, val hpAfter: Double) : BattleEvent
 data class KnockedBack(val unitId: Int, val sourceId: Int, val dirX: Double, val dirZ: Double,
                        val distance: Double, val ticks: Int) : BattleEvent
+data class Frightened(val unitId: Int, val sourceId: Int, val ticks: Int) : BattleEvent
 data class Died(val unitId: Int, val killerId: Int?) : BattleEvent
 data class Removed(val unitId: Int) : BattleEvent
 data class MatchEnded(val winner: Team?, val reason: EndReason) : BattleEvent
@@ -113,11 +114,11 @@ data class UnitDef(
     val animations: AnimationSet, val deathTicks: Int,
 )
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
-data class AnimationSet(val idle: String, val move: String, val death: String)
+data class AnimationSet(val idle: String, val move: String, val death: String, val flee: String)
 data class AbilityDef(
     val id: String, val kind: String, val range: Double,
     val windupTicks: Int, val recoverTicks: Int, val cooldownTicks: Int,
-    val damage: DamageDef, val bonus: Map<UnitTag, Double>, val animation: String,
+    val damage: DamageDef?, val bonus: Map<UnitTag, Double>, val animation: String,
     val utility: UtilityDef, val params: KindParams,
 )
 data class DamageDef(val type: DamageType, val base: Double)
@@ -126,6 +127,10 @@ sealed interface KindParams
 data object MeleeParams : KindParams
 data class RangedParams(val projectileSpeed: Double) : KindParams
 data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
+data class ChargeParams(val minRange: Double, val speed: Double, val overrun: Double,
+                        val runAnimation: String, val stopAnimation: String,
+                        val knockback: KnockbackDef) : KindParams
+data class TerrorParams(val fearTicks: Int) : KindParams       // seul kind sans dégâts : damage == null
 data class KnockbackDef(val distance: Double, val height: Double, val ticks: Int)
 data class ScenarioDef(val id: String, val arenaId: String, val seed: Long, val maxTicks: Int,
                        val armies: Map<Team, List<ArmyEntry>>)
@@ -149,6 +154,8 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef) {
     var targetId: Int?; var pendingAbility: Int?          // index dans def.abilities
     val cooldowns: IntArray
     var knockback: KnockbackMotion?
+    var charge: ChargeMotion?                             // non null ssi CHARGING
+    var fear: Fear?                                       // FLEEING, ou KNOCKED_BACK avant de fuir
     val intent: MovementIntent                            // modifié sur place (pas d'allocation par tick)
     var animation: String; var animationStartTick: Int
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
@@ -156,14 +163,21 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef) {
 }
 data class KnockbackMotion(val dirX: Double, val dirZ: Double, val perTick: Double,
                            val height: Double, val totalTicks: Int, var elapsed: Int)
-/** Produit par A (phase 3), consommé par B (phase 6). Un par unité, modifié sur place. */
+class ChargeMotion(val dirX: Double, val dirZ: Double, val perTick: Double, val totalTicks: Int) {
+    var elapsed: Int; val hitIds: MutableList<Int>
+}
+class Fear(val sourceId: Int, var x: Double, var z: Double, var ticksRemaining: Int)
+/** Produit par A (phase 3 ; phase 4 pour une fuite qui commence), consommé par B (phase 6). Un par unité, modifié sur place. */
 class MovementIntent(var mode: Mode = Mode.HOLD, var targetX: Double = 0.0, var targetZ: Double = 0.0,
-                     var targetRadius: Double = 0.0, var stopDistance: Double = 0.0) {
-    enum class Mode { HOLD, SEPARATE_ONLY, APPROACH }
+                     var targetRadius: Double = 0.0, var stopDistance: Double = 0.0,
+                     var facesTarget: Boolean = false) {                       // engine.md §8, étape 3
+    enum class Mode { HOLD, SEPARATE_ONLY, APPROACH, FLEE }
     fun hold() { mode = Mode.HOLD }
     fun separateOnly() { mode = Mode.SEPARATE_ONLY }
-    fun approach(x: Double, z: Double, radius: Double, stop: Double) {
-        mode = Mode.APPROACH; targetX = x; targetZ = z; targetRadius = radius; stopDistance = stop }
+    fun flee(x: Double, z: Double) { mode = Mode.FLEE; targetX = x; targetZ = z }   // à l'opposé de (x, z)
+    fun approach(x: Double, z: Double, radius: Double, stop: Double, facesTarget: Boolean = false) {
+        mode = Mode.APPROACH; targetX = x; targetZ = z; targetRadius = radius; stopDistance = stop
+        this.facesTarget = facesTarget }
 }
 class Projectile(val id: Int, val ownerId: Int, val ownerTeam: Team, val ownerDef: UnitDef,   // survit au retrait du tireur
                  val targetId: Int, val abilityIndex: Int,
@@ -265,7 +279,7 @@ interface ProjectileRenderer {
 6. `update` de chaque projectile, par id ;
 7. `despawn` des ids de projectile qui ont disparu de la sortie.
 
-Un projectile est donc affiché tant qu'il figure dans `TickOutput.projectiles` : de son lancement à son impact ou à son expiration (engine.md §6.2). Celui qui touche dans le tick même de son lancement n'est jamais affiché. `RenderDriver.reset()` vide les ensembles d'ids affichés, puis appelle `clear()` sur le renderer d'unités, puis sur celui de projectiles. Le clip `hit` est joué par le renderer quand il reçoit `Damaged`.
+Un projectile est donc affiché tant qu'il figure dans `TickOutput.projectiles` : de son lancement à son impact ou à son expiration (engine.md §6.2). Celui qui touche dans le tick même de son lancement n'est jamais affiché. Au `despawn`, un renderer peut garder le projectile **3 ticks** de plus au plus, le temps que le client le montre arriver sur sa cible ; `clear()` retire aussi ceux-là. `RenderDriver.reset()` vide les ensembles d'ids affichés, puis appelle `clear()` sur le renderer d'unités, puis sur celui de projectiles. Le clip `hit` est joué par le renderer quand il reçoit `Damaged`, sauf pendant une course (`move`, `flee`, charge), où les jambes se figeraient alors que l'unité avance, et pendant une attaque d'une unité `large`, qui ne serait sinon presque jamais vue entière ; il l'est aussi sur `Frightened`, où il coupe l'attaque en cours avant la boucle `flee`. Une unité qui se met en marche (`move`, charge) coupe le clip unique encore en cours, `hit` ou fin d'attaque.
 
 ## C5 — Couche application (`fortlisa.battle.application`)
 

@@ -11,32 +11,32 @@ battent dans un ordre illisible, et le replay diverge.
 ## Règles
 
 - Seules les unités vivantes en `IDLE` ou `APPROACH` décident : tous les `DECISION_PERIOD` ticks selon `(tick + id)`, ou aussitôt que
-  leur cible est nulle, morte ou retirée (`DecisionSystem`, engine.md §5.1). En `WINDUP`, `RECOVER`, `KNOCKED_BACK`,
-  cible et capacité restent figées.
+  leur cible est nulle, morte ou retirée (`DecisionSystem`, engine.md §5.1). Dans tous les autres
+  états, cible et capacité restent figées.
 - Cible : l'ennemi vivant de plus petit score, `edge − hystérésis − préférences de tags` ; à égalité, le plus petit id
   (`DecisionSystem`, §5.2). Perception : toute l'arène.
-- Capacité : la plus haute utilité parmi celles prêtes (la première à égalité) ; si toutes rechargent, celle qui sera
-  prête la première (`DecisionSystem`, §5.3). Sans cible, aucune capacité.
-- Phase 3, une transition au plus par unité et par tick : fin de `RECOVER`/`KNOCKED_BACK`, sinon décision, sinon
-  engagement ; l'intent suit toujours l'état final (`DecisionSystem`, §5.4–5.5).
-- Engagement : en `APPROACH`, cible vivante à `edge ≤ range` et recharge à 0 ⇒ `WINDUP`, recharge armée, `yaw` vers la
+- Capacité : la plus haute utilité parmi celles prêtes et utilisables contre la cible (la première à égalité) ; sinon
+  l'utilisable prête la première, sinon la première de l'unité (`AbilityChoice`, §5.3). Sans cible, aucune capacité.
+- Phase 3, une transition au plus par unité et par tick : fin de `RECOVER`/`KNOCKED_BACK`/`FLEEING`, sinon décision, sinon
+  engagement ; l'intent suit toujours l'état final (`DecisionSystem`, §5.4–5.5). La peur baisse avant tout (voir [terror-wave](terror-wave.md)).
+- Engagement : en `APPROACH`, cible vivante à `edge ≤ range`, capacité utilisable et recharge à 0 ⇒ `WINDUP`, recharge armée, `yaw` vers la
   cible (conservé si les centres sont confondus) (`DecisionSystem`, §5.5).
-- Clip : celui de l'état, posé à l'entrée (`World`, §5.6) ; en `APPROACH`, une unité à portée de sa cible qui attend sa
+- Clip : celui de l'état, posé à l'entrée (`World`, §5.6) ; `RECOVER` garde le clip d'attaque, sauf pour une capacité [`charge`](charge.md), lancée ou non ; en `APPROACH`, une unité à portée de sa cible qui attend sa
   recharge joue `idle`, hors de portée `move` ; seul un changement de clip le redémarre (`DecisionSystem`, §5.4 étape 4).
 - Phase 4 : les recharges des unités vivantes baissent d'abord toutes, puis les impacts ont lieu par id, à
-  `stateTicks == windupTicks` ; un attaquant mort ne frappe pas mais passe quand même en `RECOVER` (`AbilitySystem`, §5.5, §6).
+  `stateTicks == windupTicks` ; un attaquant mort ne frappe pas mais passe quand même en `RECOVER` ; une charge lancée passe en `CHARGING` (`AbilitySystem`, §5.5, §6).
 - Dégâts : `base × (1 − armure) × Π bonus`, tags dans l'ordre de `UnitTag` ; une cible déjà morte n'en reçoit plus ; le
   coup qui fait passer `hp` à ≤ 0 nomme le tueur (`Damage`, §7).
-- Phase 7, un seul passage par id : `hp ≤ 0` ⇒ `DEAD` (pieds au sol, projection annulée) ; `DEAD` depuis `deathTicks`
+- Phase 7, un seul passage par id : `hp ≤ 0` ⇒ `DEAD` (pieds au sol ; projection, charge et peur annulées) ; `DEAD` depuis `deathTicks`
   ⇒ retirée (`DeathSystem`, §5.5).
-- Une définition dont une capacité a un kind inconnu, ou les paramètres d'un autre kind, est refusée à la création
+- Une définition dont une capacité a un kind inconnu, les paramètres d'un autre kind, ou des dégâts qui ne vont pas avec son kind, est refusée à la création
   (`AbilitiesMatchAKnownKindRule`).
 
 ## Contrat observable
 
-- Phase 3 : `StateChanged` (`IDLE↔APPROACH`, fin de `RECOVER`/`KNOCKED_BACK`), puis à l'engagement
+- Phase 3 : `StateChanged` (`IDLE↔APPROACH`, fin de `RECOVER`/`KNOCKED_BACK`/`FLEEING`), puis à l'engagement
   `StateChanged(→WINDUP)` et `AttackStarted`. Avec `debug`, une `DecisionTrace` par décision.
-- Phase 4 : événements de l'impact (voir les pages des kinds), puis `StateChanged(→RECOVER)`.
+- Phase 4 : événements de l'impact (voir les pages des kinds), puis `StateChanged(→RECOVER)` ou `StateChanged(→CHARGING)`.
 - Phase 7 : `StateChanged(→DEAD)` puis `Died(unitId, killerId)`, ou bien `Removed`.
 - Trace : champs `state`, `hp`, `targetId`, `animation`, `animationStartTick` des tuples `u` de chaque ligne `tick` ; clés YAML `targeting.preferTags`,
   `abilities[].utility`, `cooldownTicks`, `windupTicks`, `recoverTicks`, `deathTicks`, `armor`, `bonus`.
@@ -46,6 +46,7 @@ battent dans un ordre illisible, et le replay diverge.
 | Rôle | Classe |
 |---|---|
 | Système (phase 3) | `DecisionSystem` |
+| Choix de capacité | `AbilityChoice` |
 | Système (phase 4) | `AbilitySystem` |
 | Système (phase 7) | `DeathSystem` |
 | Dégâts | `Damage` |

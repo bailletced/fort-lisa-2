@@ -8,4 +8,6 @@ Une ligne par page : lien, statut (`à écrire`, `spécifiée`, `implémentée`)
 | [`melee-strike`](melee-strike.md) | implémentée | Un coup au corps à corps touche à l'impact s'il est à portée (stream A) |
 | [`ranged-shot`](ranged-shot.md) | implémentée | Un tir lance un projectile guidé qui inflige ses dégâts à l'arrivée (stream A) |
 | [`cleave-knockback`](cleave-knockback.md) | implémentée | Un coup en arc touche plusieurs ennemis et projette les survivants (stream A) |
+| [`charge`](charge.md) | implémentée | Un cavalier lancé au galop renverse les ennemis sur son passage |
+| [`terror-wave`](terror-wave.md) | implémentée | Une onde fait fuir les ennemis proches, visiblement paniqués |
 | [`movement`](movement.md) | implémentée | Les unités approchent, se séparent et ne se chevauchent pas (stream B) |

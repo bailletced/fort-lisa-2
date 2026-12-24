@@ -22,6 +22,12 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef) {
     val cooldowns: IntArray = IntArray(def.abilities.size)
     var knockback: KnockbackMotion? = null
 
+    /** Non-null iff CHARGING. */
+    var charge: ChargeMotion? = null
+
+    /** Non-null while frightened: FLEEING, or KNOCKED_BACK, to flee after landing. */
+    var fear: Fear? = null
+
     /** Mutated in place: no allocation per tick. */
     val intent: MovementIntent = MovementIntent()
     var animation: String = def.animations.idle
@@ -31,6 +37,15 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef) {
     var killerId: Int? = null
     val alive: Boolean get() = hp > 0.0
 }
+
+/** A straight run (engine.md §6.4): [hitIds] are the enemies already struck, each only once per charge. */
+class ChargeMotion(val dirX: Double, val dirZ: Double, val perTick: Double, val totalTicks: Int) {
+    var elapsed: Int = 0
+    val hitIds: MutableList<Int> = ArrayList()
+}
+
+/** What a unit flees from (engine.md §6.5): the last known position of the source, kept if it dies. */
+class Fear(val sourceId: Int, var x: Double, var z: Double, var ticksRemaining: Int)
 
 data class KnockbackMotion(
     val dirX: Double,

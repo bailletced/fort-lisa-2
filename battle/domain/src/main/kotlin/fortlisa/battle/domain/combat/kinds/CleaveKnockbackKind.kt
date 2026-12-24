@@ -1,17 +1,13 @@
 package fortlisa.battle.domain.combat.kinds
 
-import fortlisa.battle.domain.api.KnockedBack
-import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.combat.Damage
 import fortlisa.battle.domain.combat.edge
 import fortlisa.battle.domain.combat.livingTargetOf
-import fortlisa.battle.domain.core.KnockbackMotion
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.KindParams
-import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.math.EngineMath
 
 /**
@@ -48,15 +44,7 @@ class CleaveKnockbackKind : AbilityKind {
             val target = targets[k]
             Damage.deal(world, attacker.id, ability, target)
             if (!target.alive) continue
-            val dx = target.x - attacker.x
-            val dz = target.z - attacker.z
-            val length = EngineMath.sqrt(dx * dx + dz * dz)
-            // away from the attacker; along the strike when both centres coincide
-            if (length > 0.0) {
-                knockback.push(world, attacker.id, target, dx / length, dz / length)
-            } else {
-                knockback.push(world, attacker.id, target, strikeX, strikeZ)
-            }
+            world.knockBack(attacker, target, knockback, strikeX, strikeZ)
         }
     }
 
@@ -124,20 +112,5 @@ class CleaveKnockbackKind : AbilityKind {
         if (at >= maxTargets) return
         if (targets.size == maxTargets) targets.removeAt(targets.size - 1)
         targets.add(at, unit)
-    }
-
-    /** Knocks [target] back along the unit vector (dirX, dirZ): KnockedBack, then KNOCKED_BACK (engine.md §6.3). */
-    private fun KnockbackDef.push(world: World, sourceId: Int, target: UnitState, dirX: Double, dirZ: Double) {
-        target.knockback = KnockbackMotion(
-            dirX,
-            dirZ,
-            perTick = distance / ticks,
-            height,
-            totalTicks = ticks,
-            elapsed = 0,
-        )
-        world.events += KnockedBack(target.id, sourceId, dirX, dirZ, distance, ticks)
-        world.enterState(target, UnitStateKind.KNOCKED_BACK) // cancels a windup, without refund (engine.md §5.5)
-        target.intent.hold()
     }
 }

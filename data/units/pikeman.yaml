@@ -7,7 +7,7 @@ radius: 0.4
 speed: 3.6
 armor: { hack: 0.1, pierce: 0.3, crush: 0.1 }
 targeting: { preferTags: { large: 4.0 } }
-animations: { idle: idle, move: walk, death: death }
+animations: { idle: idle, move: walk, death: death, flee: flee }
 abilities:
   - { id: pike_thrust, kind: melee_strike, range: 1.6, windupTicks: 8, recoverTicks: 6,
       cooldownTicks: 24, damage: { type: pierce, base: 14 }, bonus: { large: 5.0 },

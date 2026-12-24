@@ -76,6 +76,7 @@ Le jeu est une application autonome, pas un plugin ([ADR 0002](decisions/0002-mi
   2. vider la `ConcurrentLinkedQueue<Command>` dans `session.submit` ;
   3. si `phase == ENDED`, s'arrêter là pour ce tick ;
   4. sinon, appeler `session.step()` (qui écrit la trace si elle est active), puis `RenderDriver.apply(output)`.
+- **Blessures et points de vie :** `LayeredUnitRenderer` superpose au corps des unités (modèle ou bloc de laine) des éclats rouges à chaque `Damaged` (`WoundRenderer`, plus nombreux pour un gros coup) et une fine jauge à la couleur de l'équipe (`HealthGaugeRenderer`). La jauge a la même taille pour toutes les unités, et seule une unité blessée et vivante en a une : une armée intacte reste nette. Éclats et jauge attendent 3 ticks (`CLIENT_DELAY_TICKS`), le retard avec lequel un client montre les modèles : la blessure apparaît quand la lame ou le cheval touche à l'écran. Le moteur, lui, frappe toujours à `windupTicks`.
 - **Threads :** les commandes Minestom ne touchent jamais la session. Elles déposent une `Command`, ou une demande de remplacement, que la tâche lit au tick suivant.
 - **Surcharge :** le serveur ne rattrape pas son retard. Le jeu ralentit, mais le résultat reste identique.
 - **Commandes du jalon 1** (`playerId = 0`) :

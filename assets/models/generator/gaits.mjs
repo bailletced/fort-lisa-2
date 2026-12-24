@@ -3,10 +3,10 @@ import { add, scale } from './math.mjs';
 import { bake } from './clips.mjs';
 import { seconds, TICKS_PER_SECOND } from './units.mjs';
 
-const wave = (t, period) => Math.sin((t / period) * 2 * Math.PI);
+export const wave = (t, period) => Math.sin((t / period) * 2 * Math.PI);
 
 /** Adds rotations and offsets to bones of a pose. */
-function shifted(pose, changes) {
+export function shifted(pose, changes) {
   const result = { ...pose };
   for (const [bone, { rot = [0, 0, 0], pos = [0, 0, 0] }] of Object.entries(changes)) {
     const base = pose[bone] ?? {};
@@ -48,7 +48,7 @@ const PUSH_OFF = 45;
  * `armSwing` is the offset of a hand when the foot of its side is in front, reversed half a cycle later; `lift` is how high
  * a foot rises and `footX` how far it stays from the middle. Lengths are in px; `lean`, `twist` and `sway` in degrees.
  */
-export function walk(rig, stance, { ticks, speed, contact, lift, crouch, bob, lean, twist, sway = 0, armSwing, footX, extra = () => ({}) }) {
+export function walk(rig, stance, { name = 'walk', ticks, speed, contact, lift, crouch, bob, lean, twist, sway = 0, armSwing, footX, extra = () => ({}) }) {
   const period = seconds(ticks);
   const reach = (speed * contact * period) / 2;
   const foot = (side, phase) => {
@@ -62,7 +62,7 @@ export function walk(rig, stance, { ticks, speed, contact, lift, crouch, bob, le
     return { at: [x, lift * Math.sin(Math.PI * q) ** 1.2, reach - 2 * reach * (q * q * (3 - 2 * q))], heel: PUSH_OFF * Math.max(0, 1 - 1.4 * q) };
   };
   return bake(rig, {
-    name: 'walk', ticks, loop: 'loop',
+    name, ticks, loop: 'loop',
     pose: (t) => {
       const p = t / period;
       // +1 when the right foot is in front, -1 when the left one is.
@@ -86,7 +86,27 @@ export function walk(rig, stance, { ticks, speed, contact, lift, crouch, bob, le
   });
 }
 
-/** Flinch on Damaged: 0.3 s, thrown back, then back to the stance. */
+/**
+ * Fear: the walk of the unit in a hurry, hands over its head, looking back over one shoulder then the other, trembling.
+ * `hands` and `held` replace those of the stance.
+ */
+export function flee(rig, stance, { gait, hands, held }) {
+  return walk(rig, { ...stance, chest: {}, head: {}, hands, held: { ...stance.held, ...held } }, {
+    ...gait, name: 'flee', lift: gait.lift * 1.35, bob: gait.bob * 1.6,
+    extra: (p) => {
+      const tremble = Math.sin(6 * Math.PI * p);
+      return {
+        ...gait.extra?.(p),
+        chest: { rot: [0, 0, 5 * wave(p, 1)] },
+        head: { rot: [6, 62 * wave(p, 1), 5 * tremble] },
+        hand_right: { rot: [0, 0, 14 * tremble] },
+        hand_left: { rot: [0, 0, -14 * tremble] },
+      };
+    },
+  });
+}
+
+/** Flinch on Damaged and Frightened: 0.3 s, thrown back, then back to the stance. */
 export function hit(rig, stance, { recoil, extra = () => ({}) }) {
   const shock = [0, 0.75, 1, 0.65, 0.35, 0.12, 0];
   return bake(rig, {

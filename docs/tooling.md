@@ -122,6 +122,20 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `usage: /<commande> …` | une commande tapée sans les arguments qu'il lui faut (`/battle`, `/scenario`, `/replay`, `/trace`, `/debug`) |
 | `ERROR <fichier\|sujet>: <message>` | contenu illisible, bloc d'arène inconnu, ou commande refusée : `/battle start` pendant un replay, `/battle` ou `/trace record on\|off` sans scénario chargé |
 
+## Stress test
+
+`make stress` cherche combien d'unités le serveur tient à 20 ticks par seconde (`ServerStressTest`). Il joue les 700 premiers ticks de batailles de plus en plus grandes, avec les armées de `stress-100v100` agrandies, et écrit une ligne `STRESS` par palier, puis le plus grand palier dans le budget de l'[ADR 0013](decisions/0013-cible-100v100.md) :
+
+```
+STRESS units=600 renderer=wsee ticks=700 mean_ms=19.1 p50_ms=18.6 p99_ms=42.6 max_ms=80.0 late_ticks=3 budget=held
+STRESS renderer=wsee max_units_within_budget=600
+```
+
+- `UNITS=200,1000,2000` choisit les paliers (total des deux armées, pair, de 200 à 2 000) ; par défaut `200,400,500,600,800`, en 2 à 3 minutes.
+- `RENDERER=placeholder` remplace les modèles animés par des blocs de laine : le coût du moteur, à peu près seul.
+- Les chiffres sont ceux de la machine : arrêter les autres charges avant, et ne comparer que des mesures d'une même machine. Le p99 tient à 7 ticks par palier, souvent des pauses du ramasse-miettes : relancer avant de conclure sur un palier limite. Aucun seuil ne fait échouer la commande.
+- Ni l'encodage des paquets, ni le réseau, ni la fluidité du client ne sont mesurés, et il n'y a qu'un spectateur.
+
 ## Tâches Gradle
 
 | Tâche | Contenu | Dans `check` |
@@ -133,8 +147,9 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `:apps:cli:verifyGoldens` | `verify data/goldens/*.replay.json` ; échoue si un scénario de `data/scenarios/` n'a pas de golden | oui |
 | `:apps:cli:regenerateGoldens` | `golden` pour chaque scénario | non |
 | `:apps:cli:benchCheck` | `bench --scenario stress-100v100`, seuil selon l'[ADR 0013](decisions/0013-cible-100v100.md) (seuil CI si la variable `CI=true`) | non |
-| `:apps:server:integrationTest` | tests d'intégration du serveur, sans les mesures marquées `@Tag("perf")` | non |
+| `:apps:server:integrationTest` | tests d'intégration du serveur, sans les mesures marquées `@Tag("perf")` ou `@Tag("stress")` | non |
 | `:apps:server:perfTest` | les seules mesures `@Tag("perf")` (`ServerPerfTest`, `WseeRendererPerfTest` : deux batailles 100v100 chacune), seuil de l'[ADR 0013](decisions/0013-cible-100v100.md) ; en CI sur chaque PR, en local sur demande | non |
+| `:apps:server:stressTest` | `make stress` : combien d'unités le serveur tient ([§Stress test](#stress-test)) ; jamais en CI | non |
 | `pitest` (`:battle:domain`, `:battle:application`) | mutation testing des tests unitaires ([test-strategy.md](test-strategy.md#mutation-testing)) | non |
 | `koverXmlReport` | couverture | non |
 | `buildHealth` | dependency-analysis : échoue sur toute dépendance inutilisée, non déclarée ou dans la mauvaise configuration | oui |

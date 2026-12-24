@@ -1,6 +1,7 @@
 package fortlisa.apps.server.render
 
 import fortlisa.apps.server.ServerTestData.FLOOR_Y
+import fortlisa.apps.server.ServerTestData.arenaInstance
 import fortlisa.apps.server.ServerTestData.projectile
 import fortlisa.apps.server.ServerTestData.view
 import net.minestom.server.coordinate.Pos
@@ -96,14 +97,6 @@ internal class PlaceholderProjectileRendererTest {
             vy + w * ty + (z * tx - x * tz),
             vz + w * tz + (x * ty - y * tx),
         )
-    }
-
-    private fun arenaInstance(env: Env): Instance {
-        val instance = env.createFlatInstance()
-        for (chunkX in 0..1) {
-            for (chunkZ in 0..1) instance.loadChunk(chunkX, chunkZ).join()
-        }
-        return instance
     }
 
     private fun arrows(instance: Instance): List<Entity> =

@@ -12,6 +12,7 @@ import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.math.EngineMath
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -396,6 +397,7 @@ class DecisionSystemTest {
         assertEquals(UnitStateKind.APPROACH, unit.state)
         assertEquals("idle" to 21, unit.animation to unit.animationStartTick)
         assertEquals(MovementIntent.Mode.APPROACH, unit.intent.mode)
+        assertTrue(unit.intent.facesTarget)
     }
 
     @Test
@@ -530,6 +532,7 @@ class DecisionSystemTest {
         assertEquals(MovementIntent.Mode.APPROACH, footman.mode)
         assertEquals(listOf(30.0, 12.0, 1.2), listOf(footman.targetX, footman.targetZ, footman.targetRadius))
         assertEquals(0.6 * 0.9, footman.stopDistance) // range × STOP_FACTOR
+        assertFalse(footman.facesTarget) // out of range
         assertEquals(9.0, world.units[1].intent.stopDistance) // preferredRange
     }
 

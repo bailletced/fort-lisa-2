@@ -13,6 +13,7 @@ interface ProjectileRenderer {
 
     fun update(projectile: ProjectileView, target: UnitView?)
 
+    /** The projectile may stay displayed up to 3 more ticks; [clear] removes it too (contracts.md C4). */
     fun despawn(projectileId: Int)
 
     fun clear()

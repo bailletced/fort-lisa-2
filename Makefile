@@ -4,10 +4,12 @@ export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 HOOK := $(shell git rev-parse --git-common-dir)/hooks/pre-push
 
-.PHONY: check qa test shell server viz down down-idle image preflight hooks
+.PHONY: check qa test stress shell server viz down down-idle image preflight hooks
 check: ; $(DC) ./gradlew check
 qa:    ; $(DC) ./gradlew qa
 test:  ; $(DC) ./gradlew test
+# How many units the server holds: make stress [UNITS=200,500,1000] [RENDERER=placeholder] (docs/tooling.md §Stress test).
+stress: ; $(DC) ./gradlew :apps:server:stressTest $(if $(UNITS),-Pfortlisa.stress.units=$(UNITS)) $(if $(RENDERER),-Pfortlisa.stress.renderer=$(RENDERER))
 shell: ; $(DC) bash
 server: ; GRADLE_ARGS="$(ARGS)" docker compose --profile server up server
 viz:   ; docker compose --profile viz up viz

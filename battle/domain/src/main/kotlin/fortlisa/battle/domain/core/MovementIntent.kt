@@ -7,8 +7,9 @@ class MovementIntent(
     var targetZ: Double = 0.0,
     var targetRadius: Double = 0.0,
     var stopDistance: Double = 0.0,
+    var facesTarget: Boolean = false,
 ) {
-    enum class Mode { HOLD, SEPARATE_ONLY, APPROACH }
+    enum class Mode { HOLD, SEPARATE_ONLY, APPROACH, FLEE }
 
     fun hold() {
         mode = Mode.HOLD
@@ -18,11 +19,20 @@ class MovementIntent(
         mode = Mode.SEPARATE_ONLY
     }
 
-    fun approach(x: Double, z: Double, radius: Double, stop: Double) {
+    /** Away from (x, z). */
+    fun flee(x: Double, z: Double) {
+        mode = Mode.FLEE
+        targetX = x
+        targetZ = z
+    }
+
+    /** [facesTarget]: the unit looks at its target wherever separation pushes it (engine.md §8 step 3). */
+    fun approach(x: Double, z: Double, radius: Double, stop: Double, facesTarget: Boolean = false) {
         mode = Mode.APPROACH
         targetX = x
         targetZ = z
         targetRadius = radius
         stopDistance = stop
+        this.facesTarget = facesTarget
     }
 }

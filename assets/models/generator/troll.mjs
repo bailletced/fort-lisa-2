@@ -1,10 +1,10 @@
 // Troll: hunched, 38 px wide (radius 1.2) and 2.8 blocks tall, arms down to its knees; fur mantle, neutral loincloth
 // (tintable) and an iron-bound club.
-import { add, normalize, scale, track } from './math.mjs';
+import { add, scale, track } from './math.mjs';
 import { bake } from './clips.mjs';
-import { hit, idle, walk } from './gaits.mjs';
+import { flee, hit, idle, walk } from './gaits.mjs';
 import { drawing, rivets } from './painter.mjs';
-import { bentLeg, biped, cube, dressBones, inRootSpace, legAngles, mirrored, rigOf } from './rig.mjs';
+import { bentLeg, biped, both, cube, dressBones, inRootSpace, legAngles, rigOf } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
 
 const JOINTS = {
@@ -12,8 +12,6 @@ const JOINTS = {
   shoulder: [14, 34.5, 0], elbow: [14, 24, 0], wrist: [14, 14, 0], hip: [6, 16, 0], knee: [6, 9, 0], ankle: [6, 3, 0],
 };
 const GRIP = [14, 11, 0];
-/** Where the left hand holds the handle, along the club from the right hand: negative, towards the pommel. */
-const SECOND_HAND = -5;
 
 const EYES = [
   '..........',
@@ -32,7 +30,6 @@ const loinclothHem = ({ face, w, h, set }) => {
   for (let x = 0; x < w; x += 1) if (x % 4 !== 1) set(x, h - 1, 'cloth', 0.15);
 };
 
-const both = (cubes) => [...cubes, ...mirrored(cubes)];
 
 function jaw() {
   return {
@@ -164,6 +161,10 @@ export function troll() {
     held: { club: { space: 'chest', dir: [0.05, 0.16, -1], up: [0, 1, 0] } },
   };
   const walkStance = { ...stance, held: { club: { ...stance.held.club, dir: [-0.1, 0.5, -0.9] } } };
+  const gait = {
+    ticks: 20, speed, contact: 0.42, lift: 4, crouch: 2.7, bob: 0.7, lean: -12, twist: 8, sway: 4, armSwing: [0, 1, 2.8], footX: 6.4,
+    extra: (p) => ({ belly: { pos: [0, 0.7 * Math.sin(4 * Math.PI * p), 0] } }),
+  };
   return {
     bones: r.bones, texture: { size: 128, density: 1 },
     animations: [
@@ -171,9 +172,14 @@ export function troll() {
         ticks: 60, breath: 2,
         extra: (lungs) => ({ belly: { pos: [0, 0.2 * lungs, -0.9 * lungs] }, jaw: { rot: [-5 * lungs, 0, 0] } }),
       }),
-      walk(r, walkStance, {
-        ticks: 20, speed, contact: 0.42, lift: 4, crouch: 2.7, bob: 0.7, lean: -12, twist: 8, sway: 4, armSwing: [0, 1, 2.8], footX: 6.4,
-        extra: (p) => ({ belly: { pos: [0, 0.7 * Math.sin(4 * Math.PI * p), 0] } }),
+      walk(r, walkStance, gait),
+      flee(r, stance, {
+        gait,
+        hands: {
+          right: { space: 'chest', at: [13, 48, -8], pole: [1, 0, 0.2] },
+          left: { space: 'chest', at: [-9, 48, -10], pole: [-1, 0, 0.2] },
+        },
+        held: { club: { space: 'chest', dir: [0.5, 0.5, 0.7], up: [0, 0.8, -0.6] } },
       }),
       hit(r, stance, { recoil: 0.8, extra: (s) => ({ jaw: { rot: [-18 * s, 0, 0] }, belly: { pos: [0, 0.4 * s, 0.8 * s] } }) }),
       death(r, stance, deathTicks),
@@ -182,26 +188,26 @@ export function troll() {
   };
 }
 
-/** Both hands raise the club behind the head, then bring it down on the ground in front, bending the whole back. */
+/** Raises the club behind the head, then brings it down on the ground in front, bending the whole back. */
 function smash(r, stance, windupTicks, attackTicks) {
   const [impact, end] = [seconds(windupTicks), seconds(attackTicks)];
   const ready = inRootSpace(r, stance);
   const from = ready.held.club;
   const [cocked, over] = [impact - 0.25, impact - 0.1];
-  const right = track([[0, ready.hands.right.at], [cocked, [5, 47, 4]], [over, [4, 44, -13], 'in'], [impact, [3, 14, -24], 'linear'], [impact + 0.15, [3, 13.4, -24]], [end, ready.hands.right.at]]);
+  const right = track([[0, ready.hands.right.at], [cocked, [15, 46, 5]], [over, [13, 44, -12], 'in'], [impact, [8, 14, -25], 'linear'], [impact + 0.15, [8, 13.4, -25]], [end, ready.hands.right.at]]);
   const dir = track([[0, from.dir], [cocked * 0.5, [0.3, 0.5, -0.8]], [cocked, [0.1, 0.35, 0.9]], [over, [0, 0.95, -0.3], 'in'], [impact, [0, -0.3, -0.95], 'linear'], [impact + 0.15, [0, -0.3, -0.95]], [end, from.dir]]);
   const up = track([[0, from.up], [cocked * 0.5, [0, 0.8, 0.5]], [cocked, [0, 1, -0.3]], [over, [0, 0.3, 0.95], 'in'], [impact, [0, 0.95, -0.3], 'linear'], [end, from.up]]);
-  const joined = track([[0, 0], [cocked * 0.7, 1], [impact + 0.15, 1], [end - 0.1, 0], [end, 0]]);
+  // The left arm balances the blow: stretched out in front, then thrown back.
+  const left = track([[0, ready.hands.left.at], [cocked, [-20, 25, -15]], [impact, [-25, 18, 0], 'in'], [impact + 0.15, [-25, 18, 1]], [end, ready.hands.left.at]]);
+  // How much of the stance's twist is left: the blow is struck square.
+  const twisted = track([[0, 1], [cocked * 0.7, 0], [impact + 0.15, 0], [end - 0.1, 1], [end, 1]]);
   const back = track([[0, 0], [cocked, 20], [over, 8, 'in'], [impact, -44, 'linear'], [impact + 0.15, -46], [end, 0]]);
   const hips = track([[0, stance.hips.pos], [cocked, [0, -0.6, 1.8]], [impact, [0, -3, -2], 'in'], [impact + 0.15, [0, -3.2, -2]], [end, stance.hips.pos]]);
   const mouth = track([[0, 0], [cocked, -26], [impact, -32], [impact + 0.15, -14], [end, 0]]);
   return bake(r, {
     name: 'smash', ticks: attackTicks, keep: [windupTicks],
     pose: (t) => {
-      const handle = add(right(t), scale(normalize(dir(t)), SECOND_HAND));
-      const free = ready.hands.left.at;
-      const j = joined(t);
-      const twist = 1 - j;
+      const twist = twisted(t);
       return {
         hips: { pos: hips(t), rot: [back(t) * 0.15, stance.hips.rot[1] * twist, 0] },
         torso: { rot: [stance.torso.rot[0] + back(t) * 0.4, 0, 0] },
@@ -210,7 +216,7 @@ function smash(r, stance, windupTicks, attackTicks) {
         jaw: { rot: [mouth(t), 0, 0] },
         belly: { pos: [0, back(t) * 0.02, back(t) * 0.03] },
         feet: stance.feet,
-        hands: { right: { at: right(t), pole: [1, -0.1, 0.6] }, left: { at: free.map((v, i) => v + (handle[i] - v) * j), pole: [-1, -0.1, 0.6] } },
+        hands: { right: { at: right(t), pole: [1, -0.1, 0.6] }, left: { at: left(t), pole: [-1, -0.1, 0.6] } },
         held: { club: { dir: dir(t), up: up(t) } },
       };
     },
