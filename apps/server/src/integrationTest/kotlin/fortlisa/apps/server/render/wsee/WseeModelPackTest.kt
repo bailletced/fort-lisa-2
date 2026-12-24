@@ -12,6 +12,6 @@ class WseeModelPackTest {
         WseeModelPack.load(Path.of("assets/models"), outputDir)
 
         val packMcmeta = Files.readString(outputDir.resolve("resourcepack/pack.mcmeta"))
-        assertTrue("\"min_format\": [104, 0]" in packMcmeta && "\"max_format\": [104, 0]" in packMcmeta, packMcmeta)
+        assertTrue(""""min_format": [104, 0]""" in packMcmeta && """"max_format": [104, 0]""" in packMcmeta, packMcmeta)
     }
 }
