@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":battle:infra-trace"))
     implementation(libs.clikt)
     implementation(libs.clikt.core)
+    implementation(libs.koin.core)
     testImplementation(testFixtures(project(":battle:application")))
 }
 

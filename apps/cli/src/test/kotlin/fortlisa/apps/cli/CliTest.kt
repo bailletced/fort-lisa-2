@@ -3,6 +3,7 @@ package fortlisa.apps.cli
 import fortlisa.battle.infra.trace.JsonReplayReader
 import fortlisa.battle.infra.trace.JsonReplayWriter
 import org.junit.jupiter.api.io.TempDir
+import org.koin.dsl.koinApplication
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -25,11 +26,15 @@ class CliTest {
         val out = ByteArrayOutputStream()
         val err = ByteArrayOutputStream()
         val code = PrintStream(out, true, Charsets.UTF_8).use { o ->
-            PrintStream(err, true, Charsets.UTF_8).use { e -> Cli(o, e).execute(args.toList()) }
+            PrintStream(err, true, Charsets.UTF_8).use { e -> cliOf(o, e).execute(args.toList()) }
         }
         fun lines(bytes: ByteArrayOutputStream) = bytes.toString(Charsets.UTF_8).lines().filter { it.isNotBlank() }
         return Outcome(code, lines(out), lines(err))
     }
+
+    /** The Cli of `main`, built by the production Koin module (ADR 0022): these tests also check its wiring. */
+    private fun cliOf(out: PrintStream, err: PrintStream): Cli =
+        koinApplication { modules(cliModule(out, err)) }.koin.get()
 
     private fun file(name: String) = dir.resolve(name).toString()
 
