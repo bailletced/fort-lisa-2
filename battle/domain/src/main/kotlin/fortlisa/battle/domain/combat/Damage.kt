@@ -33,7 +33,6 @@ object Damage {
         world.events += Damaged(sourceId, target.id, amount, damageOf(ability).type, target.hp)
         if (!target.alive) target.killerId = sourceId
         // The first attacker is kept; otherwise a unit struck by many would keep changing target.
-        val attackerId = target.attackerId
-        if (attackerId == null || !world.isAttackerKept(target, attackerId)) target.attackerId = sourceId
+        if (!world.hasValidAttacker(target)) target.attackerId = sourceId
     }
 }

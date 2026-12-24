@@ -15,18 +15,21 @@ le plus proche, où qu'il soit.
 - Une condition désigne l'ennemi concerné : le mieux noté des ennemis perçus (`TargetChoice`), ou l'agresseur (§5.2).
 - Un ennemi est remarqué à `radius` et abandonné au-delà de `leash` (`PerceptionDef`). L'écart évite l'hésitation au seuil.
 - `ENGAGE` seul choisit une capacité et attaque. `AVOID` s'éloigne en ligne droite, même acculé.
-- `ADVANCE` cesse à `ADVANCE_ARRIVED` du lieu et ne reprend qu'au-delà d'`ADVANCE_AGAIN` : une unité arrivée puis bousculée
-  ne repart pas (`BehaviorChoice`, §5.1).
+- `ADVANCE` cesse à `ADVANCE_ARRIVED` du lieu et ne reprend qu'au-delà d'`ADVANCE_AGAIN` : une unité arrivée puis bousculée,
+  ou qui s'éloigne pour combattre, n'hésite pas (`BehaviorChoice`, §5.1).
 - L'agresseur est le premier à avoir frappé (`Damage`, §7), oublié s'il meurt ou sort de `leash` (`BehaviorChoice`, §5.2).
 - La peur force `FLEE`, puis l'unité revient à son dernier choix (`DecisionSystem`, §5.4 étape 1).
 - Sans `perception` ni `behaviors`, une unité perçoit toute l'arène et engage : les unités du J1 n'ont pas changé.
 - Un lieu inconnu de l'arène, ou où l'unité ne tient pas, est refusé au chargement (`BehaviorsLeadToAPlaceRule`).
-- Non traité : contourner un obstacle, faute de recherche de chemin ; plusieurs `advance` dans une liste.
+- Non traité : contourner un obstacle, faute de recherche de chemin ; plusieurs `advance` dans une liste ; revenir
+  à son poste après un combat, car `HOLD` reste là où l'unité se trouve (un `advance` la ramène).
 
 ## Contrat observable
 
 - Trace : `behavior` (`engage`, `avoid`, `advance`, `hold`, `flee`) et `targetId`, l'ennemi attaqué ou évité.
 - `StateChanged` seulement entre `IDLE` et `MOVING` : passer d'`ADVANCE` à `ENGAGE` en marchant n'émet rien.
+- Avec `debug`, `topCandidates` ne contient que les ennemis perçus, et reste vide si aucune entrée `enemy_perceived` n'a
+  été évaluée.
 - Clés YAML : `perception.radius`, `perception.leash`, `behaviors` d'une unité ; `places` d'une arène.
 
 ## Points d'entrée

@@ -83,7 +83,7 @@ Une liste **ordonnée** : à chaque décision, le premier comportement valide ga
 | `when` | Ennemi désigné |
 |---|---|
 | `enemy_perceived` | la meilleure cible parmi les ennemis perçus |
-| `attacked` | celui qui a frappé l'unité, tant qu'il est vivant et dans `leash` |
+| `attacked` | le premier à avoir frappé l'unité, tant qu'il est vivant et dans `leash` |
 
 Sont refusés : `flee`, que la peur impose et qui ne se choisit pas ; un second `advance` ; ce qui ne serait jamais atteint, soit une entrée après `hold` ou une condition déjà utilisée plus haut.
 

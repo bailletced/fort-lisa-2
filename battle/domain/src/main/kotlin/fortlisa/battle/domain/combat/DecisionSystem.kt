@@ -77,17 +77,15 @@ class DecisionSystem : TickSystem {
         behaviorChoice.choose(world, unit)
         unit.chosenBehavior = behaviorChoice.kind
         world.adopt(unit, behaviorChoice.kind)
-        aimAt(world, unit, behaviorChoice.enemy)
+        val enemy = behaviorChoice.enemy
+        if (unit.targetId != enemy?.id) unit.targetId = enemy?.id
+        chooseAbility(world, unit, enemy)
         world.debug?.decision(trace(unit))
         return startOrStop(world, unit)
     }
 
-    private fun aimAt(world: World, unit: UnitState, enemy: UnitState?) {
-        if (enemy == null) {
-            unit.targetId = null
-        } else if (unit.targetId != enemy.id) {
-            unit.targetId = enemy.id // no boxing when the target is kept
-        }
+    /** Only ENGAGE attacks: any other behavior leaves the unit without ability. */
+    private fun chooseAbility(world: World, unit: UnitState, enemy: UnitState?) {
         if (enemy != null && unit.behavior == BehaviorKind.ENGAGE) {
             abilityChoice.choose(world, unit, enemy)
         } else {
@@ -119,9 +117,8 @@ class DecisionSystem : TickSystem {
 
             BehaviorKind.ADVANCE -> onCadence
 
-            // Every unit decides at the first tick of the battle. Then, one that perceives the whole arena holds only
-            // for want of enemies, and looks every tick; with a bounded perception HOLD may last, and that would cost
-            // too much.
+            // Every unit decides at the first tick of the battle. Without perception, HOLD usually means that no enemy
+            // is left, which does not last. With one, it may: the unit waits for its cadence.
             BehaviorKind.HOLD -> onCadence || unit.def.perception == null || world.tick == world.battleStartTick
         }
     }

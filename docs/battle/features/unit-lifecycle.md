@@ -11,11 +11,12 @@ battent dans un ordre illisible, et le replay diverge.
 ## Règles
 
 - Toute unité vivante en `IDLE` ou `MOVING` que la peur ne force pas à fuir décide, tous les `DECISION_PERIOD` ticks selon
-  `(tick + id)`, ou plus tôt (`DecisionSystem`, engine.md §5.1). Sinon, comportement, cible et capacité restent figés.
+  `(tick + id)`, ou plus tôt (`DecisionSystem`, engine.md §5.1). Sinon, cible et capacité restent figées ; seules
+  la peur et la fin d'une action (§5.4, étape 1) changent alors le comportement.
 - Cible : l'ennemi vivant perçu de plus petit score, `edge − hystérésis − préférences de tags` ; à égalité, le plus petit id
   (`TargetChoice`, §5.2 ; perception : voir [comportement](behavior.md)).
 - Capacité : la plus haute utilité parmi celles prêtes et utilisables contre la cible (la première à égalité) ; sinon
-  l'utilisable prête la première, sinon la première de l'unité (`AbilityChoice`, §5.3). Sans cible, aucune capacité.
+  l'utilisable prête la première, sinon la première de l'unité (`AbilityChoice`, §5.3). Hors `ENGAGE`, aucune capacité.
 - L'état dit où en est l'action, le [comportement](behavior.md) ce que l'unité veut (`BehaviorKind`, `World`, §5.1).
 - Un état ne change que par un déclencheur, légal depuis certains états seulement ; illégal, c'est une erreur, jamais ignorée
   (`UnitTrigger`, `World`, §5.5).

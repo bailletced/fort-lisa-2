@@ -20,7 +20,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
 | Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED` | `Trigger` (réservé à `UnitTrigger`) |
 | Perception | `PerceptionDef` | Distance à laquelle une unité remarque un ennemi (`radius`), et celle où elle l'abandonne (`leash`) | `Aggro`, `Vision` |
-| Agresseur | `attackerId` | Ennemi qui a frappé l'unité, gardé tant qu'il vit et reste dans `leash` | `Killer` (réservé à la mort) |
+| Agresseur | `attackerId` | Premier ennemi à avoir frappé l'unité, gardé tant qu'il vit et reste dans `leash` | `Killer` (réservé à la mort) |
 | Tempérament | — | Façon de nommer une liste : hostile, pacifique, neutre. Absent du code, sauf des tests | `Personality` |
 | Cible | `targetId` | Ennemi choisi par une décision, à attaquer (`ENGAGE`) ou à éviter (`AVOID`) | `Enemy`, `Focus` |
 | Décision | `DecisionSystem`, `AbilityChoice`, `DecisionTrace` | Choix du comportement, puis de la cible, puis de la capacité, tous les 5 ticks ou plus tôt (engine.md §5.1) | `Think` |

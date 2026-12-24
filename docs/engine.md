@@ -123,7 +123,7 @@ L'**état** (`UnitStateKind`) dit où en est l'action ; le **comportement** (`Be
 |---|---|---|
 | `Engage(condition)` | la condition désigne un ennemi (§5.2) | `ENGAGE` : attaquer cet ennemi |
 | `Avoid(condition)` | la condition désigne un ennemi | `AVOID` : s'éloigner de cet ennemi, sans jamais attaquer |
-| `Advance(lieu)` | la distance entre le centre de l'unité et le lieu dépasse `ADVANCE_ARRIVED` (2.0), ou `ADVANCE_AGAIN` (4.0) si `chosenBehavior` vaut `HOLD` | `ADVANCE` : aller à ce lieu, sans cible |
+| `Advance(lieu)` | la distance entre le centre de l'unité et le lieu dépasse `ADVANCE_ARRIVED` (2.0), ou `ADVANCE_AGAIN` (4.0) si `chosenBehavior` ne vaut pas `ADVANCE` | `ADVANCE` : aller à ce lieu, sans cible |
 | `Hold` | toujours | `HOLD` : rester sur place, sans cible |
 
 Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans `chosenBehavior` et `behavior`. Seul `behavior` change quand la peur s'en mêle : il devient `FLEE` si une onde de terreur touche l'unité hors `KNOCKED_BACK` (§6.5), et l'étape 1 du §5.4 le réaligne. Il reste figé en `KNOCKED_BACK` et en `DEAD`, comme `targetId` et `pendingAbility` dès que l'unité ne décide pas.

@@ -169,7 +169,7 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: 
     var state: UnitStateKind; var stateTicks: Int
     var behavior: BehaviorKind                            // changé par World.adopt
     var chosenBehavior: BehaviorKind                      // dernier choix dans la liste, repris après une fuite
-    var attackerId: Int?                                  // ennemi qui l'a frappée (engine.md §7)
+    var attackerId: Int?                                  // premier ennemi à l'avoir frappée (engine.md §7)
     var targetId: Int?; var pendingAbility: Int?          // index dans def.abilities
     val cooldowns: IntArray
     var knockback: KnockbackMotion?

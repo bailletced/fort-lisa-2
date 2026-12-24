@@ -255,6 +255,23 @@ class TemperamentTest {
     }
 
     @Test
+    fun `a unit that defends its place does not hesitate when it leaves it`() {
+        val defend = listOf(
+            BehaviorDef.Advance(Place.ENEMY_BASE),
+            BehaviorDef.Engage(EnemyCondition.ENEMY_PERCEIVED),
+        )
+        val types = TestDefinitions.allUnits + raider.copy(behaviors = defend)
+        // The place is (32, 20): the unit has arrived, then follows its enemy 3 blocks away from it.
+        val world = world(red("raider", 32.0, 20.0), blue("footman", 40.0, 20.0), types = types)
+        val unit = decide(world)
+        assertEquals(BehaviorKind.ENGAGE, unit.behavior)
+        unit.x = 35.0
+        world.tick = 4 // (4 + 1) % 5 = 0
+
+        assertEquals(BehaviorKind.ENGAGE, decide(world).behavior)
+    }
+
+    @Test
     fun `a timid unit fights only once struck`() {
         val timid = villager.copy(
             behaviors = listOf(BehaviorDef.Engage(EnemyCondition.ATTACKED)) + villager.behaviors,

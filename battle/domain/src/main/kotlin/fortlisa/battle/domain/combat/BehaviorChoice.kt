@@ -32,6 +32,7 @@ internal class BehaviorChoice {
         for (i in 0 until behaviors.size) if (keepIfValid(world, unit, behaviors[i])) return
     }
 
+    /** True if [behavior] is valid: the choice is then made. */
     private fun keepIfValid(world: World, unit: UnitState, behavior: BehaviorDef): Boolean = when (behavior) {
         is BehaviorDef.Engage -> keepIfFound(BehaviorKind.ENGAGE, enemyOf(world, unit, behavior.condition))
         is BehaviorDef.Avoid -> keepIfFound(BehaviorKind.AVOID, enemyOf(world, unit, behavior.condition))
@@ -53,18 +54,17 @@ internal class BehaviorChoice {
         EnemyCondition.ATTACKED -> unit.attackerId?.let { world.unit(it) }
     }
 
-    /** One that is dead, removed or beyond the leash. */
+    /** At every decision, even if no condition reads it: otherwise an attacker that comes back would still count. */
     private fun forgetLostAttacker(world: World, unit: UnitState) {
-        val attackerId = unit.attackerId ?: return
-        if (!world.isAttackerKept(unit, attackerId)) unit.attackerId = null
+        if (!world.hasValidAttacker(unit)) unit.attackerId = null
     }
 
-    /** Not arrived yet; two distances, so that a unit pushed by its allies does not hesitate. */
+    /** Two distances, so that a unit does not hesitate when its allies push it or when it leaves to fight. */
     private fun hasWayToGo(unit: UnitState): Boolean {
         val place = checkNotNull(unit.destination) { "unit ${unit.id} advances to no place" }
         val dx = place.x - unit.x
         val dz = place.z - unit.z
-        val near = if (unit.chosenBehavior == BehaviorKind.HOLD) Tuning.ADVANCE_AGAIN else Tuning.ADVANCE_ARRIVED
+        val near = if (unit.chosenBehavior == BehaviorKind.ADVANCE) Tuning.ADVANCE_ARRIVED else Tuning.ADVANCE_AGAIN
         return EngineMath.sqrt(dx * dx + dz * dz) > near
     }
 }

@@ -25,8 +25,8 @@ internal class TargetChoice {
         var best = world.livingTargetOf(unit)?.takeIf { unit.perceives(it) }
         var bestId = best?.id ?: Int.MAX_VALUE
         var bestScore = if (best == null) Double.MAX_VALUE else score(unit, best, preference(unit.def, best.def))
-        // The current target sets the score to beat: only the enemies near enough to beat it are read. The debug top
-        // needs them all.
+        // Only the enemies perceived, and near enough to beat the current target, are read. The debug top needs them
+        // all.
         val candidates = if (recordTop) world.units else contenders(world, unit, bestScore)
         // Enemies of one type follow each other, by id: their preference is summed once per run, not once per enemy.
         var preferenceDef: UnitDef? = null
@@ -49,7 +49,10 @@ internal class TargetChoice {
         return best
     }
 
-    /** Every enemy that may reach [scoreToBeat], whatever its type, among other units: sorted by id. */
+    /**
+     * Every perceived enemy that may reach [scoreToBeat], whatever its type, among other units: sorted by id. The
+     * current target may be missing beyond the radius: it is already the best.
+     */
     private fun contenders(world: World, unit: UnitState, scoreToBeat: Double): List<UnitState> {
         val contending = scoreToBeat + largestPreference(world, unit.def) // an enemy further than this scores higher
         val perception = unit.def.perception
