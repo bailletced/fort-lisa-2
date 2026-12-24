@@ -18,6 +18,13 @@ object ChatLines {
     const val DEBUG_NAV_ON = "debug nav on"
     const val DEBUG_NAV_OFF = "debug nav off"
 
+    // The answer of a player command typed without the arguments it needs.
+    const val USAGE_SCENARIO = "usage: /scenario load <id>"
+    const val USAGE_BATTLE = "usage: /battle start|reset"
+    const val USAGE_REPLAY = "usage: /replay play <file>"
+    const val USAGE_TRACE = "usage: /trace record on|off"
+    const val USAGE_DEBUG = "usage: /debug nav"
+
     /** `ERROR <file>: <message>`: the loader's message already starts with the file and the key. */
     fun error(error: ContentException): String = "ERROR ${error.message}"
 

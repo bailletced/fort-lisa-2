@@ -55,7 +55,7 @@ Limites : charge synthétique (voir plus haut) ; `TestConnection` garde les paqu
   - un seul canal pour les clips uniques : `hit` interrompt `slash` (pas de calque). À la fin d'un clip unique, WSEE reprend la boucle : `WseeRenderer` met donc `idle` en boucle au début d'une attaque (une unité ne marche pas en WINDUP ni en RECOVER), et arrête la boucle à `death`. À l'inverse, une boucle qui démarre pendant un clip unique (une unité qui repart en APPROACH avant la fin de son `slash`) n'est jouée qu'à la fin de ce clip : WSEE n'offre pas d'arrêt d'un clip unique, et nous l'acceptons pour le jalon 1 ;
   - à la fin de `death`, plus rien n'est envoyé : le client garde la dernière image dessinée, celle du tick précédant la fin, au lieu de revenir à la pose de repos (test `once death completes the unit keeps its last pose, without walking again`) ;
   - le `yaw` coûte deux paquets par os (16 par modèle) à chaque changement ;
-  - les spectateurs se gèrent à la main (`addViewer`) ; pas de `pack.mcmeta` généré ; dépôt Maven auto-hébergé (disponibilité, une seule organisation) ;
+  - les spectateurs se gèrent à la main (`addViewer`) ; pas de `pack.mcmeta` généré (`WseeModelPack` l'écrit) ; dépôt Maven auto-hébergé (disponibilité, une seule organisation) ;
   - noms d'os réservés, reconnus à leur nom :
 
 | Nom d'os | Ce que WSEE en fait |
@@ -84,7 +84,8 @@ Limites : charge synthétique (voir plus haut) ; `TestConnection` garde les paqu
   - sous `MatchRunner`, WSEE prend un changement de clip avec un tick de retard : ses tâches d'animation tournent en début de tick, avant que la tâche du serveur n'appelle le renderer ;
   - la source `integrationTest` du spike s'efface devant la sienne, qui doit garder la propriété `minestom.inside-test` et l'exclusion de `integrationTest` de Kover (sans elle, Kover fait exécuter ces tests par `check`) : **fait**, dans `apps/server/build.gradle.kts` ; `wsee.gradle.kts` ne déclare plus que la dépendance à WSEE ;
   - refaire la mesure ci-dessus avec `RenderDriver` sur `stress-100v100`, puis faire passer les tests de comportement de `render/wsee` par `RenderDriver` et supprimer `SpikeRenderDriver` : **fait** (voir *Mesures*).
-- J2 (pack de ressources) : servir le pack, écrire `pack.mcmeta` pour 26.4.1, vérifier l'affichage et l'orientation (`mcYaw`) en client réel ; mesurer l'encodage et les octets avec plusieurs spectateurs ; mesurer le débit réel avec compression (~1,1 Mo/s par joueur non compressé dans la charge ci-dessus) ; envisager de n'envoyer un `yaw` que s'il change d'au moins un degré.
+- Pack de ressources : `WseeModelPack` écrit le `pack.mcmeta` (format 104.0 de Minestom 26.4.1) ; l'affichage des modèles en client 26.4.1 réel est vérifié le 2026-12-24, avec le pack copié à la main : **fait**.
+- J2 (pack de ressources) : servir le pack au client ; vérifier l'orientation (`mcYaw`) en client réel ; mesurer l'encodage et les octets avec plusieurs spectateurs ; mesurer le débit réel avec compression (~1,1 Mo/s par joueur non compressé dans la charge ci-dessus) ; envisager de n'envoyer un `yaw` que s'il change d'au moins un degré.
 - Si WSEE ne suit plus Minestom, le **plan B** reste celui de l'ADR 0006, chiffré par ce spike : (1) convertir le `.bbmodel` (os, cubes, UV, textures) en un modèle d'item par os et un `range_dispatch` ; (2) une entité `item_display` par os, passagère d'une racine ; (3) échantillonner les clips (keyframes linéaires et Catmull-Rom) et n'envoyer que les transformations qui changent, avec l'interpolation du client (2 ticks) ; (4) clips pilotés par `animation` et `animationStartTick` de `UnitView`, donc positionnables, avec un calque pour `hit`. Environ 1 500 lignes, l'essentiel dans la conversion du pack.
 
 ## Alternatives écartées

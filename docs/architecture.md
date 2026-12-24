@@ -89,6 +89,8 @@ Le jeu est une application autonome, pas un plugin ([ADR 0002](decisions/0002-mi
 | `/trace record <on\|off>` | `session.startTrace(...)` vers `run/traces/<scenario>-<horodatage>.jsonl.gz`, ou fermeture du fichier |
 | `/debug nav` | Particules aux positions et sur les cercles de collision du moteur, et sur les cases non praticables |
 
+Tapée sans les arguments qu'il lui faut (`/battle`, `/scenario`…), une commande répond par sa ligne d'usage (`usage: /battle start|reset`).
+
 - **Renderers :**
   - `PlaceholderRenderer` : un `block_display` par unité, de taille `2r × 2r × 1.8` (`2.5` de haut si `large`), en laine rouge ou bleue. Position et `yaw` convertis selon [engine.md §1](engine.md#1-repère), avec une interpolation de téléportation de 1 tick ;
   - `WseeRenderer` : stream G ([ADR 0006](decisions/0006-rendu-unitrenderer-wsee.md)).

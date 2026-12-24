@@ -11,6 +11,7 @@ import net.minestom.server.command.builder.arguments.ArgumentType
  */
 class TraceCommand(matchRunner: MatchRunner) : Command("trace") {
     init {
+        setDefaultExecutor { sender, _ -> sender.sendMessage(ChatLines.USAGE_TRACE) }
         addSyntax({ sender, _ ->
             matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(ChatLines.NO_SCENARIO)
             matchRunner.startTrace()

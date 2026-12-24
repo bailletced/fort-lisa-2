@@ -12,6 +12,7 @@ import net.minestom.server.command.builder.suggestion.SuggestionEntry
 /** `/scenario load <id>`: a new session from ContentCatalog.resolve(id), with the scenario's seed. */
 class ScenarioCommand(contentCatalog: ContentCatalog, matchRunner: MatchRunner) : Command("scenario") {
     init {
+        setDefaultExecutor { sender, _ -> sender.sendMessage(ChatLines.USAGE_SCENARIO) }
         val scenarioId = ArgumentType.Word("id").setSuggestionCallback { _, _, suggestion ->
             contentCatalog.scenarioIds().forEach { suggestion.addEntry(SuggestionEntry(it)) }
         }
