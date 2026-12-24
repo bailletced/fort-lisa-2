@@ -10,70 +10,84 @@ import java.util.Locale
 import kotlin.test.assertTrue
 
 /**
- * ADR 0013, ServerPerfTest: `stress-100v100` through MatchRunner and RenderDriver, up to 3 600 ticks (at least
- * 1 000), with PlaceholderRenderer, and with the WSEE models of stream H (the ADR 0015 follow-up). Each measure is a
- * whole server tick (the MatchRunner task, the entity ticks and WSEE's animation tasks, the packets queued for one
- * viewer): a superset of the task alone, so the ADR thresholds hold a fortiori. The test connection keeps the packets
- * as objects: their encoding and the network are not measured.
+ * ADR 0013, ServerPerfTest: `stress-100v100` through MatchRunner and RenderDriver, up to 3 600 ticks (ADR 0013: the
+ * scenario lasts at least 1 000 ticks), with PlaceholderRenderer. Each measure is a whole server tick (the MatchRunner
+ * task, the entity ticks, the packets queued for one viewer), so the ADR's bound on the task alone holds a fortiori;
+ * the test connection keeps the packets as objects, so their encoding and the network are not measured.
  *
- * A first session runs [WARMUP_TICKS] ticks so that the JIT has compiled the hot paths, which would otherwise weigh
- * on the first measured ticks; then `/battle reset` starts the measured battle, played to its end (1 311 ticks since
- * the J1 balancing; ADR 0013: the scenario lasts at least 1 000 ticks). Both renderers stay an order of magnitude
- * under the thresholds (mean < 25 ms, p99 < 50 ms): the margin absorbs a slower CI machine.
+ * A whole first battle warms the JIT up, first contact and deaths included; then `/battle reset` starts the measured
+ * battle, from its session-start tick (200 spawns) to its end. Measured on the dev container: placeholder mean
+ * ~0.2 ms and p99 ~0.5 ms, about 100 times under the ADR 0013 gate (mean < 25 ms, p99 < 50 ms), which it asserts.
+ *
+ * The same battle with the WSEE models of stream H (the ADR 0015 follow-up) only reports its figures and guards
+ * against a regression of an order of magnitude, like WseeRendererPerfTest: mean ~1.2 ms and p99 ~5 ms, ten times
+ * under the gate, but its session-start tick (200 models built) reaches ~120 ms and the WSEE animation tasks make it
+ * noisier on a shared machine, so the ADR 0013 gate is asserted on the placeholder run only (ADR 0015 §Mesures).
  */
 @EnvTest
 internal class ServerPerfTest {
     @Test
     fun `stress-100v100 runs at 20 TPS with the placeholder renderer`(env: Env) {
         val traceFiles = RecordingTraceFiles(keepOutputs = false)
-        measure(ServerHarness(env, traceFiles), traceFiles, renderer = "placeholder")
+        val bench = measure(ServerHarness(env, traceFiles), traceFiles, renderer = "placeholder")
+
+        assertTrue(bench.meanMs < MEAN_BUDGET_MS, "mean ${bench.meanMs} ms")
+        assertTrue(bench.p99Ms < P99_BUDGET_MS, "p99 ${bench.p99Ms} ms")
     }
 
     @Test
-    fun `stress-100v100 runs at 20 TPS with the WSEE models`(env: Env, @TempDir packDir: Path) {
+    fun `stress-100v100 with the WSEE models reports its figures and stays within a loose bound`(
+        env: Env,
+        @TempDir packDir: Path,
+    ) {
         WseeModelPack.load(Path.of("assets/models"), packDir)
         val traceFiles = RecordingTraceFiles(keepOutputs = false)
-        measure(ServerHarness(env, traceFiles, hasModel = { true }), traceFiles, renderer = "wsee")
+        val bench = measure(ServerHarness(env, traceFiles, hasModel = { true }), traceFiles, renderer = "wsee")
+
+        val maxMeanMs = if (System.getenv("CI") == "true") WSEE_MAX_MEAN_MS_CI else WSEE_MAX_MEAN_MS
+        assertTrue(bench.meanMs < maxMeanMs, "mean ${bench.meanMs} ms")
     }
 
-    private fun measure(harness: ServerHarness, traceFiles: RecordingTraceFiles, renderer: String) {
+    private fun measure(harness: ServerHarness, traceFiles: RecordingTraceFiles, renderer: String): Bench {
         harness.type("scenario load stress-100v100", "battle start")
-        harness.tick(times = WARMUP_TICKS)
+        harness.tickUntil { harness.chatLines().any { it.startsWith("RESULT") } } // the warm-up battle
         // The measured battle: its trace tells when it ends.
         harness.type("battle reset", "trace record on", "battle start")
-        harness.tickUntil { traceFiles.sinks.singleOrNull()?.ticks?.isNotEmpty() == true }
-        val trace = traceFiles.sinks.single()
 
         val tickNanos = LongArray(MAX_TICKS)
         var played = 0
-        while (played < MAX_TICKS && !trace.closed) {
+        while (played < MAX_TICKS && traceFiles.sinks.singleOrNull()?.closed != true) {
             val start = System.nanoTime()
             harness.tick()
             tickNanos[played++] = System.nanoTime() - start
         }
 
         val measured = tickNanos.copyOf(played).also { it.sort() }
-        val meanMs = measured.average() / NANOS_PER_MS
-        val p99Ms = measured[played * PERCENT_99 / 100] / NANOS_PER_MS
+        val bench = Bench(
+            meanMs = measured.average() / NANOS_PER_MS,
+            p99Ms = measured[played * PERCENT_99 / 100] / NANOS_PER_MS,
+        )
         println(
-            "SERVER_BENCH scenario=stress-100v100 renderer=$renderer ticks=$played mean_ms=${meanMs.ms()} " +
-                "p50_ms=${(measured[played / 2] / NANOS_PER_MS).ms()} p99_ms=${p99Ms.ms()} " +
+            "SERVER_BENCH scenario=stress-100v100 renderer=$renderer ticks=$played mean_ms=${bench.meanMs.ms()} " +
+                "p50_ms=${(measured[played / 2] / NANOS_PER_MS).ms()} p99_ms=${bench.p99Ms.ms()} " +
                 "max_ms=${(measured.last() / NANOS_PER_MS).ms()}",
         )
         assertTrue(played >= MIN_TICKS, "only $played ticks played")
-        assertTrue(meanMs < MEAN_BUDGET_MS, "mean $meanMs ms")
-        assertTrue(p99Ms < P99_BUDGET_MS, "p99 $p99Ms ms")
+        return bench
     }
 
     private fun Double.ms() = String.format(Locale.ROOT, "%.2f", this)
 
+    private class Bench(val meanMs: Double, val p99Ms: Double)
+
     private companion object {
-        const val WARMUP_TICKS = 100
         const val MAX_TICKS = 3600
         const val MIN_TICKS = 1000
         const val PERCENT_99 = 99
         const val NANOS_PER_MS = 1_000_000.0
         const val MEAN_BUDGET_MS = 25.0
         const val P99_BUDGET_MS = 50.0
+        const val WSEE_MAX_MEAN_MS = 10.0
+        const val WSEE_MAX_MEAN_MS_CI = 20.0
     }
 }

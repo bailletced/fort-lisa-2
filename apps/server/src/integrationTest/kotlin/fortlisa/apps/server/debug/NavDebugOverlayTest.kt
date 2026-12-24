@@ -1,6 +1,12 @@
 package fortlisa.apps.server.debug
 
 import fortlisa.apps.server.ServerHarness
+import fortlisa.apps.server.ServerTestData.output
+import fortlisa.apps.server.ServerTestData.unitDef
+import fortlisa.apps.server.ServerTestData.view
+import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.def.ArenaDef
+import net.minestom.server.coordinate.Pos
 import net.minestom.server.network.packet.server.play.ParticlePacket
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
@@ -28,10 +34,41 @@ internal class NavDebugOverlayTest {
         assertEquals(0, whileOff.collect().size)
     }
 
+    @Test
+    fun `a dead unit gets no circle`(env: Env) {
+        val instance = env.createFlatInstance()
+        val connection = env.createConnection()
+        connection.connect(instance, Pos(4.0, 50.0, 4.0))
+        val overlay = NavDebugOverlay(instance)
+        val arena = ArenaDef(
+            id = "tiny",
+            sizeX = 8,
+            sizeZ = 8,
+            floorY = 40,
+            floorBlock = "stone",
+            borderBlock = "stone",
+            borderHeight = 1,
+            deployZones = emptyMap(),
+        )
+        overlay.show(arena)
+        overlay.toggle()
+        val particles = connection.trackIncoming(ParticlePacket::class.java)
+
+        val dead = view(id = 2, x = 5.5, z = 5.5).copy(state = UnitStateKind.DEAD, hp = 0.0)
+        overlay.draw(
+            output(tick = 0, units = listOf(view(id = 1, x = 3.5, z = 3.5), dead)),
+            mapOf("footman" to unitDef("footman")),
+        )
+
+        // tiny (8 × 8): its outer ring of 2 × 8 + 2 × 6 = 28 cells; one live unit: 1 centre + 12 points.
+        assertEquals(TINY_BLOCKED_CELLS + 1 + CIRCLE_POINTS, particles.collect().size)
+    }
+
     private companion object {
         const val DRAW_PERIOD_TICKS = 5
         const val BLOCKED_CELLS = 204
         const val UNITS = 40
         const val CIRCLE_POINTS = 12
+        const val TINY_BLOCKED_CELLS = 28
     }
 }

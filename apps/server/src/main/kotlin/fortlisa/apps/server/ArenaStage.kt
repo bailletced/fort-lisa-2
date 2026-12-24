@@ -12,7 +12,10 @@ import net.minestom.server.instance.Instance
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
-/** What the instance shows around the units: the arena of the session, the debug particles, the chat lines. */
+/**
+ * The server's only MatchRunnerListener: what the instance shows around the units, the arena of the session (generated
+ * when the arena changes), the debug overlay, and the chat lines sent to every player in the instance.
+ */
 class ArenaStage(private val instance: Instance, private val navDebugOverlay: NavDebugOverlay) : MatchRunnerListener {
     private var arena: ArenaDef? = null
 

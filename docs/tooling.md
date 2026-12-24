@@ -16,14 +16,14 @@ fort-lisa/
     infra-trace/     :battle:infra-trace     fortlisa.battle.infra.trace
   apps/
     cli/             :apps:cli               fortlisa.apps.cli
-    server/          :apps:server            fortlisa.apps.server, .arena, .command, .debug, .render, .render.wsee, .runner
+    server/          :apps:server            fortlisa.apps.server, .arena, .chat, .command, .debug, .render, .render.wsee, .runner
   architecture-tests/ :architecture-tests    fortlisa.architecture
   visualizer/        app Vite (hors Gradle)
   scripts/           dc, ci-run, bbview.mjs, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, hooks/
   data/  assets/  docs/  .claude/  .github/workflows/
 ```
 
-- **Groupe** `dev.fortlisa`. La version est dans `gradle.properties` (`version=0.1.0`), qui contient aussi `requireModels=false`.
+- **Groupe** `dev.fortlisa`. La version est dans `gradle.properties` (`version=0.1.0`), qui contient aussi `requireModels=true` depuis le stream H ; `-PrequireModels=false` le désactive pour une commande (un `.bbmodel` manquant n'est plus alors qu'un avertissement).
 - **Versions :** J0 déclare dans `gradle/libs.versions.toml` **toutes** les bibliothèques du tableau ci-dessous, chacune sur sa dernière version stable (exceptions : detekt 2 en alpha, [ADR 0019](decisions/0019-analyse-statique.md), et Kotlin 2.4 tant que CodeQL n'analyse pas 2.5, [ADR 0014](decisions/0014-versions-retenues.md)), et consigne ces choix dans l'ADR 0014. Le JDK est celui qu'exige Minestom : **25** (vérifié le 2026-12-23 sur Minestom `2026.12.17a-26.4.1`), en toolchain Gradle pour tous les modules.
 - **Une dépendance n'est déclarée que par le module qui l'utilise** : le tableau est un plafond, `buildHealth` refuse une dépendance déclarée mais inutilisée. Chaque stream ajoute les siennes avec le code qui s'en sert.
 - **Vérification :** `gradle/verification-metadata.xml` liste la somme sha256 de chaque artefact. Après un ajout ou une montée de version : `./gradlew --write-verification-metadata sha256 check pitest`, dans la même PR `build: …`.
@@ -83,16 +83,29 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 
 ## Serveur (`:apps:server`)
 
-- **Démarrer :** `make server` (service `server` de `compose.yaml`) ou `./gradlew :apps:server:run`, serveur hors ligne qui charge `mixed-20v20` au démarrage. Un autre scénario : `./gradlew :apps:server:run -Pfortlisa.scenario=stress-100v100` (de même `-Pfortlisa.data=<dir>`).
-- **Modèles :** au démarrage, `WseeModelPack` convertit `assets/models/*.bbmodel` vers `run/wsee/`. Avec `requireModels=true` (`gradle.properties`, ou `-PrequireModels=true`), chaque unité est un modèle WSEE ; avec `false`, une unité sans `.bbmodel` reste un bloc de laine (`FallbackRenderer`, [ADR 0015](decisions/0015-verdict-spike-wsee.md#conséquences)).
-- **Se connecter :** client Minecraft 26.4.1, multijoueur, serveur `localhost:${FORTLISA_MC_PORT:-25565}` (hors ligne : aucun compte vérifié). Les commandes sont celles d'[architecture.md §Serveur](architecture.md#serveur-minestom-appsserver) ; `/trace record on` écrit dans `run/traces/`.
-- **Pack de ressources, étape manuelle jusqu'à J2** ([ADR 0015 §Conséquences](decisions/0015-verdict-spike-wsee.md#conséquences)), **non vérifiée en client réel** : le serveur ne sert pas encore le pack. Copier `run/wsee/resourcepack/` dans `resourcepacks/fortlisa/` du client, y ajouter ce `pack.mcmeta` (version de pack 104.0, celle de `MinecraftConstants.RESOURCE_PACK_VERSION` dans Minestom 26.4.1 ; WSEE n'en écrit pas), puis activer le pack :
+- **Démarrer :** `make server` lance le service `server` de `compose.yaml`, qui publie le port 25565 (`FORTLISA_MC_PORT` pour un autre port de l'hôte) et charge `mixed-20v20`. Des options passent par `ARGS` : `make server ARGS="-Pfortlisa.scenario=stress-100v100 -PrequireModels=false"` (de même `-Pfortlisa.data=<dir>`). `scripts/dc ./gradlew :apps:server:run` tourne dans `dev`, qui ne publie aucun port : on ne peut pas s'y connecter. Le service `server` a son propre cache Gradle, distinct de celui de `dev`.
+- **Modèles :** au démarrage, `WseeModelPack` convertit `assets/models/*.bbmodel` vers `run/wsee/`. Avec `requireModels=true` (la valeur de `gradle.properties`), chaque unité est un modèle WSEE ; avec `-PrequireModels=false`, une unité sans `.bbmodel` reste un bloc de laine (`FallbackRenderer`, [ADR 0015](decisions/0015-verdict-spike-wsee.md#conséquences)).
+- **Se connecter :** client Minecraft 26.4.1, multijoueur, serveur `localhost:${FORTLISA_MC_PORT:-25565}` (hors ligne : aucun compte vérifié). Les commandes sont celles d'[architecture.md §Serveur](architecture.md#serveur-minestom-appsserver) ; `/scenario load <id>` change de scénario en jeu, et `/trace record on` écrit dans `<dépôt>/run/traces/`.
+- **Pack de ressources, étape manuelle jusqu'à J2** ([ADR 0015 §Conséquences](decisions/0015-verdict-spike-wsee.md#conséquences)), **non vérifiée en client réel** : le serveur ne sert pas encore le pack. Copier `<dépôt>/run/wsee/resourcepack/` dans `resourcepacks/fortlisa/` du client, y ajouter ce `pack.mcmeta` (version de pack 104.0, celle de `MinecraftConstants.RESOURCE_PACK_VERSION` dans Minestom 26.4.1 ; WSEE n'en écrit pas), puis activer le pack :
 
   ```json
   {"pack": {"description": "fort-lisa", "min_format": [104, 0], "max_format": [104, 0]}}
   ```
 
   Sans le pack, chaque os s'affiche avec l'item de base de WSEE (de la crème de magma). Le journal du serveur rappelle le chemin au démarrage.
+
+**Sortie du chat** (`ChatLines`, aux formats du CLI quand il en a un) :
+
+| Ligne | Quand |
+|---|---|
+| `SCENARIO <id> seed=<n> [(replay)]` | une nouvelle session commence (chargement, reset, replay) |
+| `RESULT winner=<red\|blue\|draw> reason=<…> tick=<n> hash=<hex>` | fin de la bataille |
+| `REPLAY OK tick=<n> hash=<hex>` | fin d'un replay conforme à ses hashs attendus |
+| `DIVERGED tick=<n> expected=<hex> actual=<hex>` | premier écart d'un replay (`actual` = 0 si le tick n'est pas atteint) |
+| `FINGERPRINT_MISMATCH <arena\|scenario\|content>` | `/replay play` d'un replay enregistré sur un autre contenu : il n'est pas joué |
+| `WARN engineVersion=<a>→<b>` | `/replay play` d'un replay d'une autre version du moteur : il est joué quand même |
+| `TRACE <fichier>`, `TRACE stopped <fichier>`, `no trace active`, `TRACE not recorded: the battle has ended` | `/trace record on\|off` |
+| `ERROR <fichier\|sujet>: <message>` | contenu illisible, bloc d'arène inconnu, ou commande refusée : `/battle start` pendant un replay, `/battle` ou `/trace record on\|off` sans scénario chargé |
 
 ## Tâches Gradle
 

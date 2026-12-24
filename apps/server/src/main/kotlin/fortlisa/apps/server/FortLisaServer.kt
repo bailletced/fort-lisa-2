@@ -38,7 +38,7 @@ class FortLisaServer(
     engineVersion: String,
     replayReader: ReplayReader,
     traceFiles: TraceFiles,
-    hasModel: (UnitDef) -> Boolean = { false },
+    hasModel: (UnitDef) -> Boolean,
 ) {
     val instance: InstanceContainer = process.instance().createInstanceContainer()
     val matchRunner: MatchRunner
@@ -59,7 +59,7 @@ class FortLisaServer(
 
         process.command().register(ScenarioCommand(contentCatalog, matchRunner))
         process.command().register(BattleCommand(matchRunner))
-        process.command().register(ReplayCommand(contentCatalog, replayReader, matchRunner))
+        process.command().register(ReplayCommand(contentCatalog, replayReader, matchRunner, engineVersion))
         process.command().register(TraceCommand(matchRunner))
         process.command().register(DebugCommand(navDebugOverlay))
 

@@ -2,9 +2,13 @@ package fortlisa.apps.server.render
 
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BattleEvent
+import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.Died
 import fortlisa.battle.domain.api.KnockedBack
+import fortlisa.battle.domain.api.MatchEnded
+import fortlisa.battle.domain.api.ProjectileExpired
+import fortlisa.battle.domain.api.ProjectileLaunched
 import fortlisa.battle.domain.api.Removed
 import fortlisa.battle.domain.api.StateChanged
 import fortlisa.battle.domain.api.UnitSpawned
@@ -50,6 +54,7 @@ class FallbackRenderer(
         placeholderRenderer.clear()
     }
 
+    /** The unit an event is about, null for the events about the battle or a projectile. */
     private fun subjectOf(event: BattleEvent): Int? = when (event) {
         is UnitSpawned -> event.unitId
         is StateChanged -> event.unitId
@@ -58,6 +63,6 @@ class FallbackRenderer(
         is KnockedBack -> event.unitId
         is Died -> event.unitId
         is Removed -> event.unitId
-        else -> null
+        is BattleStarted, is ProjectileLaunched, is ProjectileExpired, is MatchEnded -> null
     }
 }

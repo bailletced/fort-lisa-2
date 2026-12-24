@@ -1,6 +1,6 @@
 package fortlisa.apps.server.command
 
-import fortlisa.apps.server.runner.ChatLines
+import fortlisa.apps.server.chat.ChatLines
 import fortlisa.apps.server.runner.MatchRunner
 import fortlisa.battle.domain.api.StartBattle
 import net.minestom.server.command.builder.Command

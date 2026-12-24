@@ -2,10 +2,12 @@ package fortlisa.apps.server.runner
 
 import fortlisa.apps.server.RecordingTraceFiles
 import fortlisa.apps.server.ServerHarness
+import fortlisa.apps.server.chat.ChatLines
 import fortlisa.battle.application.fixtures.RecordingTraceSink
 import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.hash.StateHash
 import fortlisa.battle.infra.trace.JsonReplayReader
 import fortlisa.battle.infra.trace.JsonReplayWriter
 import net.minestom.server.entity.EntityType
@@ -63,6 +65,19 @@ internal class MatchRunnerTest {
         assertEquals(0, newTrace.ticks.first())
         assertEquals(MatchPhase.DEPLOY, newTrace.outputs.first().phase)
         assertEquals(40, unitDisplays(harness))
+    }
+
+    @Test
+    fun `a command left before a reset does not reach the new session`(env: Env) {
+        val traceFiles = RecordingTraceFiles()
+        val harness = ServerHarness(env, traceFiles)
+        harness.type("scenario load mixed-20v20")
+        harness.tickUntil { harness.chatLines().any { it.startsWith("SCENARIO") } }
+
+        harness.type("battle start", "battle reset", "trace record on") // in one tick
+        harness.tickUntil { traceFiles.sinks.singleOrNull()?.ticks?.isNotEmpty() == true }
+
+        assertEquals(MatchPhase.DEPLOY, traceFiles.sinks.single().outputs.first().phase)
     }
 
     @Test
@@ -130,7 +145,7 @@ internal class MatchRunnerTest {
         harness.tickUntil { harness.chatLines().any { it.startsWith("RESULT") } }
 
         assertTrue("SCENARIO pikemen-vs-troll seed=1 (replay)" in harness.chatLines(), harness.chatLines().toString())
-        val replayOk = "REPLAY OK tick=${expected.endTick} hash=${hex(expected.finalHash)}"
+        val replayOk = "REPLAY OK tick=${expected.endTick} hash=${StateHash.toHex(expected.finalHash)}"
         assertTrue(replayOk in harness.chatLines(), harness.chatLines().toString())
     }
 
@@ -149,7 +164,7 @@ internal class MatchRunnerTest {
         harness.type("replay play $changed")
         harness.tickUntil { harness.chatLines().any { it.startsWith("RESULT") } }
 
-        val diverged = "DIVERGED tick=100 expected=0000000000000001 actual=${hex(realHash)}"
+        val diverged = "DIVERGED tick=100 expected=0000000000000001 actual=${StateHash.toHex(realHash)}"
         assertEquals(
             listOf(diverged),
             harness.chatLines().filter { it.startsWith("DIVERGED") || it.startsWith("REPLAY") },

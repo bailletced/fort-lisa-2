@@ -1,7 +1,7 @@
 package fortlisa.apps.server.command
 
+import fortlisa.apps.server.chat.ChatLines
 import fortlisa.apps.server.debug.NavDebugOverlay
-import fortlisa.apps.server.runner.ChatLines
 import net.minestom.server.command.builder.Command
 import net.minestom.server.command.builder.arguments.ArgumentType
 
@@ -9,7 +9,7 @@ import net.minestom.server.command.builder.arguments.ArgumentType
 class DebugCommand(navDebugOverlay: NavDebugOverlay) : Command("debug") {
     init {
         addSyntax({ sender, _ ->
-            sender.sendMessage(ChatLines.debugNav(navDebugOverlay.toggle()))
+            sender.sendMessage(if (navDebugOverlay.toggle()) ChatLines.DEBUG_NAV_ON else ChatLines.DEBUG_NAV_OFF)
         }, ArgumentType.Literal("nav"))
     }
 }

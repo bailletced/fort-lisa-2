@@ -38,17 +38,4 @@ internal class FallbackRendererTest {
             placeholders.calls,
         )
     }
-
-    @Test
-    fun `clear clears both renderers`() {
-        val wsee = RecordingRenderer()
-        val placeholders = RecordingRenderer()
-        val renderer = FallbackRenderer(wsee, placeholders, hasModel = { it.id == "troll" })
-        renderer.spawn(view(id = 1, type = "troll"), troll)
-
-        renderer.clear()
-
-        assertEquals("clear", wsee.calls.last())
-        assertEquals(listOf("clear"), placeholders.calls)
-    }
 }

@@ -1,7 +1,6 @@
 package fortlisa.apps.server.command
 
-import fortlisa.apps.server.arena.ArenaGenerator
-import fortlisa.apps.server.runner.ChatLines
+import fortlisa.apps.server.chat.ChatLines
 import fortlisa.apps.server.runner.MatchRunner
 import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.battle.application.reader.ContentCatalog
@@ -14,11 +13,16 @@ import net.minestom.server.command.builder.arguments.ArgumentType
 /**
  * `/replay play <file>`: a new session from the replay, whose commands are submitted at their tick and whose expected
  * hashes are compared, `DIVERGED tick=…` going to the chat (architecture.md §Serveur). As `cli verify` does
- * (data-formats.md §Replay), a replay recorded on other content is refused with `FINGERPRINT_MISMATCH <which>`. The
+ * (data-formats.md §Replay « Vérification »), a replay recorded on other content is refused with
+ * `FINGERPRINT_MISMATCH <which>`, and one recorded by another engine version is only warned about, then played. The
  * reader refuses a replay that ReplayFormat cannot play, with a ContentException.
  */
-class ReplayCommand(contentCatalog: ContentCatalog, replayReader: ReplayReader, matchRunner: MatchRunner) :
-    Command("replay") {
+class ReplayCommand(
+    contentCatalog: ContentCatalog,
+    replayReader: ReplayReader,
+    matchRunner: MatchRunner,
+    engineVersion: String,
+) : Command("replay") {
     init {
         val file = ArgumentType.Word("file")
         addSyntax({ sender, context ->
@@ -29,13 +33,12 @@ class ReplayCommand(contentCatalog: ContentCatalog, replayReader: ReplayReader, 
             } catch (error: ContentException) {
                 return@addSyntax sender.sendMessage(ChatLines.error(error))
             }
-            fingerprintMismatch(replay, scenario)?.let { mismatch ->
-                return@addSyntax sender.sendMessage(ChatLines.verdict(mismatch, tick = 0, stateHash = 0L))
+            arenaRefusal(scenario.definition.arena)?.let { return@addSyntax sender.sendMessage(it) }
+            fingerprintMismatch(replay, scenario)?.let {
+                return@addSyntax sender.sendMessage(ChatLines.fingerprintMismatch(it.which))
             }
-            try {
-                ArenaGenerator.check(scenario.definition.arena)
-            } catch (error: IllegalArgumentException) {
-                return@addSyntax sender.sendMessage(ChatLines.error(location, error.message))
+            if (replay.engineVersion != engineVersion) {
+                sender.sendMessage(ChatLines.engineVersionDiffers(replay.engineVersion, engineVersion))
             }
             matchRunner.replaceSession(SessionPlan(scenario, replay.seed, replay))
             sender.sendMessage(ChatLines.replaying(location, replay.scenarioId, replay.seed))

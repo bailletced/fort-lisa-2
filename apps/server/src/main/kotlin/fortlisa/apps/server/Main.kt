@@ -25,8 +25,8 @@ fun main() {
     // ADR 0015 §Conséquences: the models are converted once, at startup; the client needs the resource pack.
     WseeModelPack.load(MODELS_DIR, WSEE_DIR)
     LoggerFactory.getLogger("fortlisa.apps.server").info(
-        "WSEE resource pack in {}: see docs/tooling.md §Serveur to load it in the client",
-        WSEE_DIR.resolve("resourcepack").toAbsolutePath(),
+        "WSEE resource pack in <repository>/{}: see docs/tooling.md §Serveur to load it in the client",
+        WSEE_DIR.resolve("resourcepack"),
     )
     val contentCatalog = YamlContentCatalog(Path.of(System.getProperty("fortlisa.data", "data")))
     val server = FortLisaServer(

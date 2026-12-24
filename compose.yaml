@@ -20,7 +20,14 @@ services:
   server:
     <<: *dev
     profiles: ["server"]
-    command: ["./gradlew", "--no-daemon", ":apps:server:run"]
+    # Its own Gradle home and project cache: shared with a running `dev` container they would deadlock (see `volumes`).
+    volumes:
+      - .:/workspace
+      - server-gradle-cache:/cache/gradle
+    environment:
+      GRADLE_ARGS: "${GRADLE_ARGS:-}"
+    # `make server ARGS="-Pfortlisa.scenario=stress-100v100 -PrequireModels=false"` (docs/tooling.md §Serveur).
+    command: ["sh", "-c", "exec ./gradlew --no-daemon --project-cache-dir=/cache/gradle/project :apps:server:run $$GRADLE_ARGS"]
     ports:
       - "${FORTLISA_MC_PORT:-25565}:25565"
 
@@ -36,6 +43,7 @@ volumes:
   # One Gradle home per compose project (one per worktree): Gradle's cross-process locks talk over the
   # loopback network, which containers do not share, so a home shared between containers deadlocks.
   gradle-cache:
+  server-gradle-cache:
   npm-cache:
     name: fortlisa-npm-cache
   viz-node-modules:

@@ -1,7 +1,8 @@
 package fortlisa.apps.server.command
 
+import fortlisa.apps.server.RecordingTraceFiles
 import fortlisa.apps.server.ServerHarness
-import fortlisa.apps.server.runner.ChatLines
+import fortlisa.apps.server.chat.ChatLines
 import fortlisa.battle.infra.content.YamlContentCatalog
 import fortlisa.battle.infra.trace.JsonReplayReader
 import fortlisa.battle.infra.trace.JsonReplayWriter
@@ -51,13 +52,17 @@ internal class ServerCommandsTest {
     }
 
     @Test
-    fun `battle and trace commands without a scenario say that none is loaded`(env: Env) {
-        val harness = ServerHarness(env)
+    fun `battle and trace commands without a scenario say that none is loaded, and leave nothing behind`(env: Env) {
+        val traceFiles = RecordingTraceFiles()
+        val harness = ServerHarness(env, traceFiles)
 
-        harness.type("battle start", "battle reset", "trace record on")
+        harness.type("battle start", "battle reset", "trace record on", "trace record off")
         harness.tick()
+        harness.type("scenario load mixed-20v20")
+        harness.tickUntil { harness.chatLines().any { it.startsWith("SCENARIO") } }
 
-        assertEquals(List(3) { ChatLines.NO_SCENARIO }, harness.chatLines())
+        assertEquals(List(4) { ChatLines.NO_SCENARIO }, harness.chatLines().take(4))
+        assertEquals(emptyList(), traceFiles.sinks) // no trace request was waiting for the session
     }
 
     @Test
@@ -130,19 +135,33 @@ internal class ServerCommandsTest {
     }
 
     @Test
-    fun `an arena with a block Minecraft does not know answers ERROR and plans nothing`(env: Env, @TempDir dir: Path) {
+    fun `an arena with a block Minecraft does not know is refused by scenario load and replay play`(
+        env: Env,
+        @TempDir dir: Path,
+    ) {
         File("data").copyRecursively(dir.toFile())
         val arenaFile = dir.resolve("arenas/flat-small.yaml")
         arenaFile.writeText(arenaFile.readText().replace("floorBlock: grass_block", "floorBlock: grass_blok"))
         val harness = ServerHarness(env, contentCatalog = YamlContentCatalog(dir))
 
-        harness.type("scenario load mixed-20v20")
+        harness.type("scenario load mixed-20v20", "replay play $GOLDEN")
 
         assertNull(harness.server.matchRunner.currentPlan)
-        assertEquals(
-            listOf("ERROR arenas/flat-small.yaml: unknown block 'grass_blok' in arena 'flat-small'"),
-            harness.chatLines(),
-        )
+        val lines = harness.chatLines()
+        assertEquals(2, lines.size, lines.toString())
+        assertTrue(lines.all { it.startsWith("ERROR arenas/flat-small.yaml: ") }, lines.toString())
+    }
+
+    @Test
+    fun `a replay recorded by another engine version is warned about, then played`(env: Env, @TempDir dir: Path) {
+        val harness = ServerHarness(env)
+        val older = dir.resolve("older.replay.json").toString()
+        JsonReplayWriter().write(older, JsonReplayReader().read(GOLDEN).copy(engineVersion = "0.0.9"))
+
+        harness.type("replay play $older")
+
+        assertEquals("WARN engineVersion=0.0.9→${ServerHarness.ENGINE_VERSION}", harness.chatLines().first())
+        assertEquals("mixed-20v20", harness.server.matchRunner.currentPlan?.scenarioId)
     }
 
     @Test

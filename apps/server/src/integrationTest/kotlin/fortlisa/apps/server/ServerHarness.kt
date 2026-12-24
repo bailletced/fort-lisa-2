@@ -74,7 +74,7 @@ internal class ServerHarness(
         checkNotNull(CONTENT.find(packet.toString())) { "no text in $packet" }.groupValues[1]
 
     companion object {
-        const val ENGINE_VERSION = "test"
+        const val ENGINE_VERSION = "0.1.0" // the version the goldens were recorded with: no engineVersion warning
         private const val SPAWN_Y = 100.0
         private const val TIMEOUT_MINUTES = 2L
         private val CONTENT = Regex("""content='(.*?)', children=""", RegexOption.DOT_MATCHES_ALL)

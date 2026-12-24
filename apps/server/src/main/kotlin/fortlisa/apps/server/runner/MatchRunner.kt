@@ -1,5 +1,6 @@
 package fortlisa.apps.server.runner
 
+import fortlisa.apps.server.chat.ChatLines
 import fortlisa.apps.server.render.RenderDriver
 import fortlisa.battle.application.session.MatchSession
 import fortlisa.battle.application.usecase.ReplayPlayback
@@ -21,7 +22,7 @@ class MatchRunner(
     private val traceFiles: TraceFiles,
     private val listener: MatchRunnerListener,
 ) {
-    private val commands = ConcurrentLinkedQueue<Command>()
+    private val commands = ConcurrentLinkedQueue<QueuedCommand>()
     private val traceRequests = ConcurrentLinkedQueue<TraceRequest>()
 
     /** The single source of truth for plans: the latest one asked for, and whether the tick task has taken it. */
@@ -31,13 +32,14 @@ class MatchRunner(
     private var active: ActiveSession? = null
 
     /**
-     * The plan of the latest load, reset or replay, applied or not yet. `/battle start`, `/battle reset` and
-     * `/trace record on` read it to refuse without a scenario; `/battle reset` resets it.
+     * The plan of the latest load, reset or replay, applied or not yet. `/battle start|reset` and `/trace record`
+     * read it to refuse without a scenario; `/battle start` also refuses during a replay; `/battle reset` resets it.
      */
     val currentPlan: SessionPlan? get() = plans.get()?.latest
 
+    /** Applied to the session of the current plan only: a command left before a reset or a load is dropped. */
     fun submit(command: Command) {
-        commands.add(command)
+        commands.add(QueuedCommand(currentPlan, command))
     }
 
     /** The next tick replaces the session with a new one made from [plan]. */
@@ -56,13 +58,13 @@ class MatchRunner(
     }
 
     fun tick() {
-        // 1. Replace the session if a load, reset or replay asked for it: stopTrace() on the old one, then reset.
-        takePendingPlan()?.let(::startSession)
-        val active = active ?: return commands.clear() // no scenario loaded yet: nothing to command
-        // 2. Drain the queued commands into the session; the trace requests are applied at the same point.
+        // 1. Replace the session if a load, reset or replay asked for it.
+        replacePendingSession()
+        val active = active ?: return clearRequests() // no scenario loaded yet: nothing to command or record
+        // 2. Drain the queued commands of this session into it; the trace requests are applied at the same point.
         while (true) {
-            val command = commands.poll() ?: break
-            active.session.submit(command)
+            val queued = commands.poll() ?: break
+            if (queued.plan === active.plan) active.session.submit(queued.command)
         }
         applyTraceRequests(active)
         // 3. An ended battle is not stepped.
@@ -81,26 +83,33 @@ class MatchRunner(
         }
     }
 
-    private fun takePendingPlan(): SessionPlan? {
-        val taken = plans.getAndUpdate { it?.copy(pending = false) }
-        return taken?.latest?.takeIf { taken.pending }
-    }
-
-    private fun startSession(plan: SessionPlan) {
-        active?.session?.stopTrace()
-        renderDriver.reset()
-        val session = MatchSession(plan.scenario, plan.seed, engineVersion)
+    /**
+     * The listener comes first (it generates the arena): if it throws, the previous session keeps its trace, its
+     * display and its place, and the plan stays pending. Only then is the plan marked taken (unless a newer one came
+     * meanwhile), the old trace stopped (architecture.md §Serveur: stopTrace(), then RenderDriver.reset()).
+     */
+    private fun replacePendingSession() {
+        val pending = plans.get()?.takeIf { it.pending } ?: return
+        val plan = pending.latest
+        val session = MatchSession(plan.resolvedScenario, plan.seed, engineVersion)
         val next = ActiveSession(
             plan = plan,
             session = session,
             playback = plan.replay?.let { ReplayPlayback(it, session) },
             verdictAccumulator = plan.replay?.expected?.let(::VerdictAccumulator),
-            unitTypes = plan.scenario.definition.unitTypes.associateBy { it.id },
+            unitTypes = plan.resolvedScenario.definition.unitTypes.associateBy { it.id },
         )
-        // Before the switch: if the listener throws, the previous session stays whole rather than half replaced.
-        listener.sessionStarted(plan.scenario.definition)
+        listener.sessionStarted(plan.resolvedScenario.definition)
+        plans.compareAndSet(pending, pending.copy(pending = false))
+        active?.session?.stopTrace()
+        renderDriver.reset()
         active = next
-        listener.announce(ChatLines.scenario(plan))
+        listener.announce(ChatLines.scenario(plan.scenarioId, plan.seed, replaying = plan.replay != null))
+    }
+
+    private fun clearRequests() {
+        commands.clear()
+        traceRequests.clear()
     }
 
     private fun applyTraceRequests(active: ActiveSession) {
@@ -118,17 +127,20 @@ class MatchRunner(
         val traceFile = traceFiles.open(active.plan.scenarioId)
         active.session.startTrace(traceFile.traceSink) // closes the previous trace, if any
         active.traceLocation = traceFile.location
-        listener.announce(ChatLines.traceStarted(traceFile.location))
+        listener.announce(ChatLines.trace(traceFile.location))
     }
 
     private fun stopTrace(active: ActiveSession) {
         val location = active.traceLocation ?: return listener.announce(ChatLines.NO_TRACE)
         active.session.stopTrace()
         active.traceLocation = null
-        listener.announce(ChatLines.traceStopped(location))
+        listener.announce(ChatLines.trace(location, stopped = true))
     }
 
     private data class Plans(val latest: SessionPlan, val pending: Boolean)
+
+    /** A command with the plan that was current when it was left: compared by identity, a reset makes a new plan. */
+    private class QueuedCommand(val plan: SessionPlan?, val command: Command)
 
     private class ActiveSession(
         val plan: SessionPlan,
@@ -141,5 +153,6 @@ class MatchRunner(
         var traceLocation: String? = null
     }
 
+    /** Left by `/trace record on|off` for the tick task: `TraceRequest` in the glossary. */
     private enum class TraceRequest { START, STOP }
 }
