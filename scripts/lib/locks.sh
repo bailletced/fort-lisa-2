@@ -2,7 +2,7 @@
 # Sourced by scripts/dc and scripts/down-idle (host side, bash 3.2): machine-wide Gradle slots and container use
 # markers, under one directory shared by every worktree of this user.
 #
-# A slot is a directory slot-<n> created with mkdir, which is atomic: no flock on macOS. Its `owner` file holds
+# A slot is a directory <kind>-<n> created with mkdir, which is atomic: no flock on macOS. Its `owner` file holds
 # the PID of the scripts/dc that took it; a slot whose owner is dead (killed terminal, SIGKILL) is reclaimed.
 
 # macOS gives each process tree its own TMPDIR at times (sandboxes); DARWIN_USER_TEMP_DIR is the same for every
@@ -25,18 +25,19 @@ fortlisa_project() {
   basename "$(pwd)" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-'
 }
 
-# Prints the slot directory taken; waits (polling every 2 s) while every slot is busy.
+# fortlisa_acquire_slot <what> [<kind> <count>]: takes one of <count> slots of <kind> (default: the
+# FORTLISA_GRADLE_SLOTS (2) Gradle slots), prints its directory; waits, polling every 2 s, while all are busy.
 fortlisa_acquire_slot() {
-  local what="$1" dir slots i slot waited=0
+  local what="$1" kind="${2:-gradle}" dir slots i slot waited=0
   dir="$(fortlisa_lock_dir)"
-  slots="${FORTLISA_GRADLE_SLOTS:-2}"
+  slots="${3:-${FORTLISA_GRADLE_SLOTS:-2}}"
   while :; do
     i=1
     while (( i <= slots )); do
-      slot="$dir/slot-$i"
+      slot="$dir/$kind-$i"
       if mkdir "$slot" 2>/dev/null; then
         printf '%s\n%s\n%s\n' "$$" "$(date +%s)" "$what" > "$slot/owner"
-        if (( waited )); then echo "scripts/dc: got Gradle slot $i" >&2; fi
+        if (( waited )); then echo "fort-lisa: got $kind slot $i" >&2; fi
         printf '%s\n' "$slot"
         return 0
       fi
@@ -44,8 +45,8 @@ fortlisa_acquire_slot() {
       if ! fortlisa_reclaim_if_stale "$slot"; then i=$((i + 1)); fi
     done
     if (( ! waited )); then
-      echo "scripts/dc: all $slots Gradle slots of this machine are busy, waiting:" >&2
-      for slot in "$dir"/slot-*; do
+      echo "fort-lisa: all $slots $kind slots of this machine are busy, waiting:" >&2
+      for slot in "$dir/$kind"-*; do
         if [[ -f "$slot/owner" ]]; then
           echo "  - $(sed -n 3p "$slot/owner") (pid $(sed -n 1p "$slot/owner"))" >&2
         fi
@@ -71,7 +72,7 @@ fortlisa_reclaim_if_stale() {
     if [[ -f "$slot/owner" ]]; then
       pid="$(sed -n 1p "$slot/owner")"
       if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
-        echo "scripts/dc: reclaiming $(basename "$slot") from dead pid $pid" >&2
+        echo "fort-lisa: reclaiming $(basename "$slot") from dead pid $pid" >&2
         rm -rf "$slot"; reclaimed=0
       fi
     else

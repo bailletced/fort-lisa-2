@@ -3,7 +3,9 @@
    <configuration>
       <verify-metadata>true</verify-metadata>
       <verify-signatures>false</verify-signatures>
+      <!-- IDE imports (Qodana, IntelliJ) download sources and the Gradle source zip: never executed (ADR 0020). -->
       <trusted-artifacts>
+         <!-- The Gradle sources the IDE fetches from "Gradle distributions": matched by coordinates, not file name. -->
          <trust group="gradle" name="gradle"/>
          <trust file=".*-javadoc[.]jar" regex="true"/>
          <trust file=".*-sources[.]jar" regex="true"/>

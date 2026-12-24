@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Run Qodana as the quality workflow does (qodana.yaml, no baseline, any problem fails), locally in Docker
+# (docs/tooling.md §Préflight). Results: build/qodana/ (qodana.sarif.json, report/). Exit 3 if Docker cannot run it.
+# It analyses a clean copy of the working tree (tracked and new files) inside its container: an IDE import of the
+# mounted worktree would share its .gradle/ with the dev container. Its Gradle home lives in the
+# fortlisa-qodana-gradle-home volume, so later runs do not download every dependency again; the IDE caches do not
+# persist (as in CI): they point at a JDK set up inside the container, gone in the next one. Host side, bash 3.2 compatible.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+# shellcheck source=scripts/lib/locks.sh
+. scripts/lib/locks.sh
+# Same tag as `linter:` in qodana.yaml (what CI runs), pinned by digest like every other image.
+tag=2026.3
+image="jetbrains/qodana-jvm-community:$tag@sha256:68b958e80146950bbd4b45972ac319a74f564a29cb9d46ce016d81e6613ef663"
+out="$root/build/qodana"
+
+grep -qx "linter: jetbrains/qodana-jvm-community:$tag" qodana.yaml || {
+  echo "qodana: qodana.yaml no longer names jetbrains/qodana-jvm-community:$tag: update the image in scripts/qodana" >&2
+  exit 1
+}
+if ! docker info >/dev/null 2>&1; then
+  echo "qodana: skipped, Docker is not running" >&2
+  exit 3
+fi
+if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull -q "$image" >/dev/null; then
+  echo "qodana: skipped, cannot pull $image" >&2
+  exit 3
+fi
+
+held=()
+release() {
+  local s
+  for s in ${held[@]+"${held[@]}"}; do fortlisa_release_slot "$s"; done
+}
+trap release EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+# One run at a time per Gradle home volume, then every Gradle slot: the IDE, its Gradle daemon and its import weigh more
+# than a build, and next to one they starved the Docker VM. The cache lock comes first, so two runs never each hold
+# part of the slots.
+held+=("$(fortlisa_acquire_slot "$(fortlisa_project): qodana" qodana-gradle-home 1)")
+if [[ -z "${FORTLISA_GRADLE_SLOT_HELD:-}" ]]; then
+  n=1
+  while (( n <= ${FORTLISA_GRADLE_SLOTS:-2} )); do
+    held+=("$(fortlisa_acquire_slot "$(fortlisa_project): qodana")")
+    n=$((n + 1))
+  done
+fi
+
+rm -rf "$out" && mkdir -p "$out"
+status=0
+git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf - | docker run --rm -i \
+  --memory 7g \
+  -v fortlisa-qodana-gradle-home:/data/gradle-home \
+  -v "$out:/data/results" \
+  -e GRADLE_USER_HOME=/data/gradle-home \
+  --entrypoint bash "$image" -c '
+    set -euo pipefail
+    cd /data/project && tar -xf -
+    # The import only configures the build: a smaller daemon than gradle.properties sizes for a full build, so the
+    # IDE (70 % of the container limit) and the daemon fit under --memory, leaving the VM room for the rest.
+    printf "org.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8\n" > /data/gradle-home/gradle.properties
+    # Qodana reads the repository (CI checks out the history): a one-commit repository stands for it.
+    git init -q && git add -A && git -c user.name=preflight -c user.email=preflight@localhost commit -qm preflight
+    exec /opt/idea/bin/qodana scan --print-problems --results-dir /data/results
+  ' || status=$?
+release
+held=()
+if (( status == 0 )); then
+  echo "qodana: no problem (report: build/qodana/report/index.html)"
+else
+  echo "qodana: failed with exit code $status; problems above, SARIF in build/qodana/qodana.sarif.json" >&2
+fi
+exit "$status"
