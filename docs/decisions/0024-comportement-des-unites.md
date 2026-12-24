@@ -47,8 +47,8 @@ La machine tient en un fichier. Une bibliothèque tiendrait son propre état à 
 Chaque étape est une PR ; celles qui touchent un contrat suivent la règle `contract: …`.
 
 1. **Fonction de transition** sur les états actuels, `FLEEING` compris. Goldens inchangés.
-2. **`MOVING`, le champ `behavior` et la liste réduite à `engage`**, la fuite devenant un comportement forcé. Le hash, la trace et le visualiseur changent : les goldens sont régénérés, mais positions, coups, morts et vainqueurs doivent rester identiques.
-3. **Perception bornée, `advance` et `hold`**, avec un scénario dédié.
+2. **`MOVING` et le champ `behavior`**, la fuite devenant un comportement forcé. Le hash, la trace et le visualiseur changent : les goldens sont régénérés, mais positions, coups, morts et vainqueurs doivent rester identiques.
+3. **Liste de comportements en YAML, perception bornée, `advance` et `hold`**, avec un scénario dédié.
 
 À chaque étape, `make stress` doit tenir 1 000 unités dans le budget serveur de l'[ADR 0013](0013-cible-100v100.md), dont les seuils ne changent pas.
 

@@ -15,7 +15,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Tag | `UnitTag` | Catégorie utilisée par les bonus et le ciblage : `INFANTRY`, `RANGED`, `LARGE` | `Category` |
 | État d'unité | `UnitStateKind` | Où en est l'action, jamais pourquoi : `IDLE`, `MOVING`, `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `DEAD` | `Status` |
 | Comportement | `BehaviorKind`, `behavior`, `World.adopt` | Ce que l'unité veut : `ENGAGE` (combattre), `FLEE` (fuir) | `Goal`, `Strategy`, `Mode` |
-| Déclencheur | `UnitTrigger`, `World.fire` | Ce qui fait changer une unité d'état : `MOVE`, `STAND_DOWN`, `START_ATTACK`, `STRIKE`, `START_CHARGE`, `END_CHARGE`, `INTERRUPT`, `KNOCK_BACK`, `DIE`. `STRIKE` est la fin du windup, que le coup porte ou non | `Event` (réservé à `BattleEvent`), `Action` |
+| Déclencheur | `UnitTrigger`, `World.fire` | Ce qui fait changer une unité d'état : `MOVE`, `STAND_DOWN`, `START_ATTACK`, `STRIKE`, `START_CHARGE`, `END_CHARGE`, `INTERRUPT`, `KNOCK_BACK`, `DIE`. `STRIKE` est la fin du windup, que le coup porte ou non. `MOVE` : l'unité se met en route d'elle-même ; `INTERRUPT` : la peur coupe l'action en cours | `Event` (réservé à `BattleEvent`), `Action` |
 | Vivant | `alive` | `hp > 0` | — |
 | Cible | `targetId` | Ennemi choisi par une décision | `Enemy`, `Focus` |
 | Décision | `DecisionSystem`, `AbilityChoice`, `DecisionTrace` | Choix de la cible et de la capacité, tous les 5 ticks ou quand la cible meurt | `Think` |

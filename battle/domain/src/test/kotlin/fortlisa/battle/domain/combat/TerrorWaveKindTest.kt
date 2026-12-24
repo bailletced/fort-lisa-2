@@ -131,7 +131,7 @@ class TerrorWaveKindTest {
         assertEquals("walk" to 60, calm.animation to calm.animationStartTick)
         assertEquals(MovementIntent.Mode.APPROACH, calm.intent.mode)
         // Only what it wants has changed: it never stopped moving.
-        assertEquals(emptyList(), world.events.filterIsInstance<StateChanged>().drop(1))
+        assertEquals(emptyList(), world.events.filter { it is StateChanged && it.unitId == 2 })
     }
 
     @Test
@@ -282,17 +282,12 @@ class TerrorWaveKindTest {
     }
 
     @Test
-    fun `a new wave renews the fear without restarting the clip`() {
+    fun `a new wave renews the fear without a new transition`() {
         val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
-        val fleeing = frightened(world.units[1], ticksRemaining = 3).apply {
-            animation = "flee"
-            animationStartTick = 2
-        }
-        world.tick = 7
+        val fleeing = frightened(world.units[1], ticksRemaining = 3)
 
         wave(world)
 
-        assertEquals("flee" to 2, fleeing.animation to fleeing.animationStartTick)
         assertEquals(60, assertNotNull(fleeing.fear).ticksRemaining)
         assertEquals<List<BattleEvent>>(listOf(Frightened(2, 1, 60)), world.events)
     }

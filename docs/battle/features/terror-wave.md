@@ -22,8 +22,9 @@ tête, en regardant derrière eux. Elle le dégage quand il est encerclé ; sans
 
 ## Contrat observable
 
-- Phase 4, par ennemi : `Frightened(unitId, sourceId, ticks)`, puis `StateChanged(→MOVING)` si l'état change. Une unité déjà en `MOVING` n'en émet pas : le champ `behavior`
-  de la trace vaut `flee` pendant toute la fuite.
+- Phase 4, par ennemi : `Frightened(unitId, sourceId, ticks)`, puis `StateChanged(→MOVING)` si l'état change. Une unité déjà en
+  `MOVING` n'en émet pas : dans la trace, une unité fuit quand `state` vaut `moving` et `behavior` vaut `flee`. Ce champ
+  reste figé en `KNOCKED_BACK` et en `DEAD`.
 - `animations.flee`, requis pour chaque unité, joué en boucle ; le renderer joue d'abord `hit`, un sursaut.
 - Clés YAML : `kind: terror_wave`, `range` (le rayon), `fearTicks`, `utility.perExtraTarget` ; `damage` et `bonus` interdits.
 

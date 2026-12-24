@@ -70,9 +70,8 @@ battent dans un ordre illisible, et le replay diverge.
   entre deux tirs. Le critère est la portée de la capacité en attente, pas la vitesse réelle : `ARRIVE_ZONE` fait
   approcher `stopDistance` sans jamais l'atteindre, et la séparation pousse les unités, un clip piloté par la vitesse
   clignoterait.
-
-- Le ciblage parcourt toutes les unités plutôt que `SpatialQuery` : au J1 la perception couvre l'arène entière, une
-  requête spatiale n'élaguerait rien.
+- L'état et le comportement sont séparés : un état par intention ou par effet demanderait des transitions vers tous les
+  autres (ADR 0024).
 - `AbilitiesMatchAKnownKindRule` est la quatrième règle d'engine.md §4 : un kind inconnu, ou des paramètres d'un autre
   kind, doivent échouer au chargement, jamais au premier impact.
 - Les systèmes émettent un déclencheur au lieu de nommer l'état d'arrivée : les transitions légales tiennent en une table, sans
