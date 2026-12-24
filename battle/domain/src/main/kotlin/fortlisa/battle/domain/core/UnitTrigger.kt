@@ -11,8 +11,8 @@ import fortlisa.battle.domain.api.UnitStateKind.RECOVER
 import fortlisa.battle.domain.api.UnitStateKind.WINDUP
 
 /**
- * The whole lifecycle of a unit (engine.md §5.5): what makes it change state, the one state each trigger leads [to],
- * and the states it is legal [from]. Systems fire triggers, they never name the state they lead to.
+ * Every state change of a unit (engine.md §5.5). Systems fire a trigger and never name the next state; a trigger is
+ * illegal outside its [from] states.
  */
 enum class UnitTrigger(val to: UnitStateKind, val from: List<UnitStateKind>) {
     /** It has a target to go to. */
@@ -28,9 +28,14 @@ enum class UnitTrigger(val to: UnitStateKind, val from: List<UnitStateKind>) {
     /** The windup of a `charge` is over, and the unit runs. */
     START_CHARGE(to = CHARGING, from = listOf(WINDUP)),
     END_CHARGE(to = RECOVER, from = listOf(CHARGING)),
+
+    /** Also from KNOCKED_BACK: it restarts. */
     KNOCK_BACK(to = KNOCKED_BACK, from = UnitStateKind.entries - DEAD),
 
-    /** Not from FLEEING: a renewed fear does not restart the flight (engine.md §6.5). */
+    /**
+     * From KNOCKED_BACK, only on landing. Not from FLEEING: a renewed fear does not restart the flight (engine.md
+     * §6.5).
+     */
     FLEE(to = FLEEING, from = UnitStateKind.entries - DEAD - FLEEING),
     DIE(to = DEAD, from = UnitStateKind.entries - DEAD),
 }

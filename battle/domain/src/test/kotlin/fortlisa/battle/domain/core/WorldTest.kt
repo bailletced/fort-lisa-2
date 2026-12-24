@@ -84,7 +84,9 @@ class WorldTest {
     fun `WINDUP needs a pending ability`() {
         val u = world.units[0].apply { state = UnitStateKind.APPROACH }
 
-        assertFailsWith<IllegalStateException> { world.fire(u, UnitTrigger.START_ATTACK) }
+        val failure = assertFailsWith<IllegalStateException> { world.fire(u, UnitTrigger.START_ATTACK) }
+
+        assertEquals("WINDUP without pendingAbility", failure.message)
     }
 
     @Test

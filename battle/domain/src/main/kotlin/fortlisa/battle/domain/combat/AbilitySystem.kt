@@ -37,7 +37,7 @@ class AbilitySystem : TickSystem {
         val ability = unit.def.abilities[abilityIndex]
         if (unit.stateTicks != ability.windupTicks) return
         if (unit.alive) abilityKinds.of(ability).impact(world, unit, abilityIndex)
-        // even if the attacker died (engine.md §5.5)
+        // the windup ends even if the attacker died (engine.md §5.5)
         world.fire(unit, if (unit.charge == null) UnitTrigger.STRIKE else UnitTrigger.START_CHARGE)
     }
 
