@@ -32,13 +32,22 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
         set(next) {
             val previous = field
             field = next
-            if (next == null || viewers.isEmpty()) return
+            if (next == null || audience.isEmpty()) return
             for (i in next.indices) {
                 val shown = previous?.get(i)
                 if (shown != null && shown.looksLike(next[i])) continue
                 send(EntityMetaDataPacket(bones[i].entityId, next[i].metadataAfter(shown)))
             }
         }
+
+    /** The pose WSEE computes for the clips it is playing on this model. */
+    fun computePose(): List<BonePose> {
+        draw()
+        return bones.map { bone ->
+            val meta = bone.entityMeta as ItemDisplayMeta
+            BonePose(meta.translation, meta.scale, meta.rightRotation)
+        }
+    }
 
     /** The yaw the viewers see, once [turn] has changed the one the model was spawned with. */
     private var turnedYaw: Float? = null
@@ -53,9 +62,25 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
         for (bone in bones) send(EntityRotationPacket(bone.entityId, boneYaw, 0f, false))
     }
 
-    private fun send(packet: ServerPacket) = PacketSendingUtils.sendGroupedPacket(viewers, packet)
+    private fun send(packet: ServerPacket) = PacketSendingUtils.sendGroupedPacket(audience, packet)
+
+    /** The viewers as a list: going through WSEE's concurrent set for each packet was a sixth of a tick. */
+    private var audience: List<Player> = emptyList()
+
+    /** Where [setPosition] last put the model; WSEE's own field, which only it can write, keeps the first place. */
+    private var movedTo: Pos? = null
+    private val roots = mutableListOf<BoneEntity>()
 
     override fun getId(): String = modelId
+
+    override fun getPosition(): Pos = movedTo ?: super.getPosition()
+
+    /** Moves the roots, which carry the bones: WSEE would go through every bone to find them. */
+    override fun setPosition(position: Pos) {
+        movedTo = position
+        val rootPosition = position.withView(0f, 0f)
+        for (root in roots) root.refreshPosition(rootPosition, true)
+    }
 
     /** A new viewer is sent the bones as their entities hold them: with the current yaw and pose. */
     override fun addViewer(player: Player): Boolean {
@@ -68,10 +93,12 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
             meta.rightRotation = bonePose.rotation
             meta.setNotifyAboutChanges(true)
         }
-        return super.addViewer(player)
+        return super.addViewer(player).also { audience = viewers.toList() }
     }
 
-    override fun generateRoot(): BoneEntity = EmptyEquipmentRootBone(this)
+    override fun removeViewer(player: Player): Boolean = super.removeViewer(player).also { audience = viewers.toList() }
+
+    override fun generateRoot(): BoneEntity = EmptyEquipmentRootBone(this).also(roots::add)
 
     private companion object {
         /** WSEE models look along −Z, Minecraft yaws turn from +Z. */

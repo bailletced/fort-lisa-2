@@ -53,7 +53,9 @@ internal class ServerStressTest {
         }
 
         measure(harness, unitCounts.first()) // warms the JIT up
-        val steps = unitCounts.map { unitCount -> measure(harness, unitCount).also { println(it.line("$renderer viewer=$viewer")) } }
+        val steps = unitCounts.map { unitCount ->
+            measure(harness, unitCount).also { println(it.line("$renderer viewer=$viewer")) }
+        }
 
         val maxUnits = steps.filter(Step::holds).maxOfOrNull(Step::units) ?: "none"
         println("STRESS renderer=$renderer viewer=$viewer max_units_within_budget=$maxUnits")

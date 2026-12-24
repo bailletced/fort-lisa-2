@@ -90,10 +90,13 @@ Limites : charge synthétique (voir plus haut) ; `TestConnection` garde les paqu
 
 ## Mise à jour (2026-12-24, après le J1)
 Les mesures et constats ci-dessus sont ceux du spike. Depuis, `WseeRenderer` a changé sur ces points :
-- **Un clip unique s'arrête :** `getAnimation(clip).stop()` le permet. Une course (`move`, `charge.run`) coupe donc le clip unique en cours au lieu d'attendre sa fin, et l'unité ne glisse plus sans bouger les jambes (`ShownUnit.playLoop`).
+- **WSEE ne joue plus les clips, il les calcule une fois.** Une pose ne dépend que du modèle, du clip et du tick : au premier spawn d'un modèle, `sampleClips` fait jouer chaque clip à WSEE sur un modèle que personne ne voit et garde la pose de chaque os à chaque tick (`ClipPoses`). Toutes les unités partagent ces poses ; `ClipPlayer` tient, par unité, la boucle, le clip unique et le fondu de 3 ticks. Recalculer chaque pose pour chaque unité prenait 69 % d'un tick à 1 000 unités. C'est le point (4) du plan B, sans le reste : la conversion du pack et les entités restent celles de WSEE.
+- **`BlockbenchModel` écrit lui-même les paquets des os**, sans passer par les métadonnées des entités, mises à jour à l'arrivée d'un spectateur. L'échelle n'est envoyée que si elle change, et un `yaw` coûte un paquet par os au lieu de deux : le client ignore la rotation de tête d'un `display` (vérifié dans le client 26.4.1).
+- **Une boucle fermée ne marque plus d'arrêt :** WSEE montrait deux fois de suite sa pose de départ, égale à celle de fin.
+- **Un clip unique s'arrête :** une course (`move`, `charge.run`) le coupe au lieu d'attendre sa fin, et l'unité ne glisse plus sans bouger les jambes (`ClipPlayer.cutToLoop`).
 - **`hit` n'interrompt pas tout :** ni une course, ni une fuite, ni les attaques d'une grande unité (`ShownUnit.steadyClips`).
 - **Le `yaw` n'est envoyé que s'il se voit :** un client le reçoit en 256 pas par tour ; en deçà d'un pas, rien ne part.
-- **Un modèle sans spectateur à moins de 32 blocs est dessiné un tick sur deux** (`BlockbenchModel.draw`), les os étant de toute façon interpolés sur 2 ticks par le client. L'animation était plus de la moitié du coût d'une bataille de 800 unités.
+- **Un modèle sans spectateur à moins de 32 blocs est dessiné un tick sur deux** (`ShownUnit.animate`), les os étant de toute façon interpolés sur 2 ticks par le client.
 - **Combien d'unités :** `make stress` ([tooling.md §Stress test](../tooling.md#stress-test)) remplace l'extrapolation depuis 200 modèles.
 
 ## Alternatives écartées

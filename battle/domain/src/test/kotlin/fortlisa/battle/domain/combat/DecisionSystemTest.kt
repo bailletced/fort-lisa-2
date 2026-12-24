@@ -3,6 +3,7 @@ package fortlisa.battle.domain.combat
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.StateChanged
+import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.api.UnitTag
 import fortlisa.battle.domain.core.KnockbackMotion
@@ -10,6 +11,8 @@ import fortlisa.battle.domain.core.MovementIntent
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.math.EngineMath
+import fortlisa.battle.domain.tuning.Tuning
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -147,6 +150,32 @@ class DecisionSystemTest {
         decisions.run(nearer) // archer: 2.5 − 2.5 = 0.0 < 0.2
 
         assertEquals(3, nearer.units[0].targetId)
+    }
+
+    @Test
+    fun `reading the nearby enemies only chooses the same targets as reading them all`() {
+        val types = listOf("footman", "archer", "pikeman", "troll")
+        val random = Random(SEED)
+        var changes = 0
+        repeat(BATTLES) { _ ->
+            val placements = Array(UNITS) { i ->
+                val team = if (i < UNITS / 2) Team.RED else Team.BLUE
+                // Half-block steps, so that some scores are equal.
+                Placement(team, types.random(random), 10 + random.nextInt(40) / 2.0, 10 + random.nextInt(40) / 2.0)
+            }
+            val targets = List(UNITS) { i -> if (i < UNITS / 2) random.nextInt(UNITS / 2, UNITS) + 1 else null }
+            // With a debug collector, every enemy is scored.
+            val (nearby, all) = listOf(false, true).map { debug ->
+                val world = CombatWorlds.world(*placements, debug = debug)
+                for (i in 0 until UNITS / 2) approaching(world.units[i], checkNotNull(targets[i]))
+                for (tick in 0 until Tuning.DECISION_PERIOD) decisions.run(world.apply { this.tick = tick })
+                world.units.map { unit -> unit.targetId }
+            }
+
+            assertEquals(all, nearby)
+            changes += (0 until UNITS / 2).count { i -> nearby[i] != targets[i] }
+        }
+        assertTrue(changes > BATTLES, "only $changes targets changed: the comparison proves little")
     }
 
     @Test
@@ -559,5 +588,11 @@ class DecisionSystemTest {
         this.targetId = targetId
         pendingAbility = 0
         knockback = KnockbackMotion(1.0, 0.0, 0.375, 1.5, totalTicks = 8, elapsed = elapsed)
+    }
+
+    private companion object {
+        const val SEED = 7
+        const val BATTLES = 50
+        const val UNITS = 40
     }
 }

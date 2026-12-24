@@ -54,9 +54,9 @@ internal class WseeRendererTest {
         val viewer = scene.connect()
         for (tick in 0..BLEND_IN_TICKS) scene.play(tick, listOf(walker))
 
-        val packetsPerTick = (BLEND_IN_TICKS + 1..BLEND_IN_TICKS + 10).map { tick ->
+        val packetsPerTick = (BLEND_IN_TICKS + 1..BLEND_IN_TICKS + WALK_CYCLES_TICKS).map { tick ->
             viewer.received(EntityMetaDataPacket::class.java) {
-                scene.play(tick, listOf(walker.copy(x = 0.5 + tick * 0.2)))
+                scene.play(tick, listOf(walker.copy(x = 0.5 + tick * 0.1)))
             }.size
         }
 
@@ -127,16 +127,17 @@ internal class WseeRendererTest {
         scene.play(0, listOf(walker))
         val shown = mutableMapOf<Int, Metadata.Entry<*>?>()
         val turned = walker.copy(yaw = 0.3)
-        early.received(EntityMetaDataPacket::class.java) { for (tick in 1..LATE_TICKS) scene.play(tick, listOf(turned)) }
-            .forEach { shown[it.entityId] = it.entries()[MetadataDef.Display.ROTATION_RIGHT.index()] }
+        early.received(EntityMetaDataPacket::class.java) {
+            for (tick in 1..LATE_TICKS) scene.play(tick, listOf(turned))
+        }.forEach { shown[it.entityId] = it.entries()[MetadataDef.Display.ROTATION_RIGHT.index()] }
         val late = scene.connect(watch = false)
 
         val packets = late.received(ServerPacket::class.java) { scene.renderer.addViewer(late.player) }
 
         val bones = scene.displayedBones().map { it.entityId }
-        val spawnYaws = packets.filterIsInstance<SpawnEntityPacket>().filter { it.entityId in bones }.map { it.position.yaw }
+        val spawns = packets.filterIsInstance<SpawnEntityPacket>().filter { it.entityId in bones }
         val poses = packets.filterIsInstance<EntityMetaDataPacket>().filter { it.entityId in shown }
-        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, spawnYaws)
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, spawns.map { it.position.yaw })
         assertEquals(shown.keys, poses.map { it.entityId }.toSet())
         assertTrue(poses.all { rotationIn(it) == rotationIn(shown.getValue(it.entityId)) })
     }
@@ -422,7 +423,9 @@ internal class WseeRendererTest {
         // `hit`, which also moves the hooves, would still play at the last of these ticks.
         scene.play(walkTick, riders, listOf(damaged(targetId = 1)))
         for (tick in walkTick + 1 until walkTick + BLEND_IN_TICKS) scene.play(tick, riders)
-        val lastTick = viewer.received(EntityMetaDataPacket::class.java) { scene.play(walkTick + BLEND_IN_TICKS, riders) }
+        val lastTick = viewer.received(EntityMetaDataPacket::class.java) {
+            scene.play(walkTick + BLEND_IN_TICKS, riders)
+        }
 
         val (wounded, unhurt) = scene.bones("fore_hoof_right").map { hoof ->
             rotationIn(lastTick.single { it.entityId == hoof.entityId })
@@ -566,7 +569,8 @@ internal class WseeRendererTest {
     private fun rotationIn(packet: EntityMetaDataPacket) =
         rotationIn(packet.entries()[MetadataDef.Display.ROTATION_RIGHT.index()])
 
-    private fun rotationIn(entry: Metadata.Entry<*>?): List<Float> = (checkNotNull(entry).value() as FloatArray).toList()
+    private fun rotationIn(entry: Metadata.Entry<*>?): List<Float> =
+        (checkNotNull(entry).value() as FloatArray).toList()
 
     private fun WseeScene.displayedBones() =
         instance.entities.filterIsInstance<BoneEntity>().filter { bone -> bone.name != "root" }
@@ -607,6 +611,7 @@ internal class WseeRendererTest {
         Damaged(sourceId = 9, targetId = targetId, amount = 16.0, type = DamageType.HACK, hpAfter = 104.0)
 
     private companion object {
+        const val WALK_CYCLES_TICKS = 45 // more than two walk cycles: the end of one must not pause
         const val LATE_TICKS = 7
         const val FAR_Z = -40.0 // beyond ShownUnit.NEAR_BLOCKS
         const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (ClipPlayer.FADE_TICKS), plus 2 of margin

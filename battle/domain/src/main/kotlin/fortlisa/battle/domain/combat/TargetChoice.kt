@@ -1,0 +1,98 @@
+package fortlisa.battle.domain.combat
+
+import fortlisa.battle.domain.api.ScoredId
+import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.def.UnitDef
+import fortlisa.battle.domain.tuning.Tuning
+
+/** engine.md §5.2: the living enemy of lowest score; on a tie, the lowest id. */
+internal class TargetChoice {
+    /** Debug only: the best candidates of the last choice, by increasing score then id. */
+    private val topIds = IntArray(TOP_CANDIDATES)
+    private val topScores = DoubleArray(TOP_CANDIDATES)
+    private var topCount = 0
+
+    val topCandidates: List<ScoredId> get() = List(topCount) { ScoredId(topIds[it], topScores[it]) }
+
+    fun choose(world: World, unit: UnitState): UnitState? {
+        topCount = 0
+        val recordTop = world.debug != null
+        var best = world.livingTargetOf(unit)
+        var bestId = best?.id ?: Int.MAX_VALUE
+        var bestScore = if (best == null) Double.MAX_VALUE else score(unit, best, preference(unit.def, best.def))
+        val candidates = if (best == null || recordTop) world.units else contenders(world, unit, bestScore)
+        // Enemies of one type follow each other, by id: their preference is summed once per run, not once per enemy.
+        var preferenceDef: UnitDef? = null
+        var preference = 0.0
+        for (i in 0 until candidates.size) {
+            val enemy = candidates[i]
+            if (!enemy.alive || enemy.team == unit.team) continue
+            if (enemy.def !== preferenceDef) {
+                preferenceDef = enemy.def
+                preference = preference(unit.def, enemy.def)
+            }
+            val score = score(unit, enemy, preference)
+            if (score < bestScore || (score == bestScore && enemy.id < bestId)) {
+                best = enemy
+                bestId = enemy.id
+                bestScore = score
+            }
+            if (recordTop) recordCandidate(enemy.id, score)
+        }
+        return best
+    }
+
+    /** Every enemy that may reach [scoreToBeat], whatever its type, among other units: sorted by id. */
+    private fun contenders(world: World, unit: UnitState, scoreToBeat: Double): List<UnitState> {
+        val reach = scoreToBeat + largestPreference(world, unit.def) // an enemy further than this scores higher
+        return if (reach > NEARBY_REACH) world.units else world.unitsNear(unit, maxOf(reach, 0.0))
+    }
+
+    private fun score(unit: UnitState, enemy: UnitState, preference: Double): Double {
+        val hysteresis = if (unit.targetId == enemy.id) Tuning.HYSTERESIS else 0.0
+        return edge(unit, enemy) - hysteresis - preference
+    }
+
+    /** Σ preferTags of the tags of [enemyDef], in tag order. */
+    private fun preference(unitDef: UnitDef, enemyDef: UnitDef): Double {
+        val preferTags = unitDef.targeting.preferTags
+        if (preferTags.isEmpty()) return 0.0
+        var preference = 0.0
+        for (k in 0 until tagOrder.size) {
+            val tag = tagOrder[k]
+            if (tag in enemyDef.tags) preference += preferTags[tag] ?: 0.0
+        }
+        return preference
+    }
+
+    private fun largestPreference(world: World, unitDef: UnitDef): Double {
+        if (unitDef.targeting.preferTags.isEmpty()) return 0.0
+        val unitTypes = world.definition.unitTypes
+        var largest = Double.NEGATIVE_INFINITY
+        for (i in 0 until unitTypes.size) largest = maxOf(largest, preference(unitDef, unitTypes[i]))
+        return largest
+    }
+
+    /** Inserts a candidate in the top list; candidates come by increasing id, so an equal score goes after. */
+    private fun recordCandidate(id: Int, score: Double) {
+        var at = topCount
+        while (at > 0 && topScores[at - 1] > score) at--
+        if (at >= TOP_CANDIDATES) return
+        for (k in minOf(topCount, TOP_CANDIDATES - 1) downTo at + 1) {
+            topIds[k] = topIds[k - 1]
+            topScores[k] = topScores[k - 1]
+        }
+        topIds[at] = id
+        topScores[at] = score
+        if (topCount < TOP_CANDIDATES) topCount++
+    }
+
+    private companion object {
+        /** DecisionTrace.topCandidates holds at most 3 entries (contracts.md C1). */
+        const val TOP_CANDIDATES = 3
+
+        /** Blocks. Beyond, most of the battle is near: reading every unit costs less than asking the index. */
+        const val NEARBY_REACH = 8.0
+    }
+}

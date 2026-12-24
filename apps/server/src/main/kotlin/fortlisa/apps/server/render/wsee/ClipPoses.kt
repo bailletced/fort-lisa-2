@@ -1,24 +1,23 @@
 package fortlisa.apps.server.render.wsee
 
 import net.minestom.server.coordinate.Point
+import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.Metadata
 import net.minestom.server.entity.MetadataDef
-import net.minestom.server.entity.metadata.display.ItemDisplayMeta
-import net.worldseed.multipart.GenericModelImpl
-import net.worldseed.multipart.ModelLoader
+import net.minestom.server.instance.Instance
 import net.worldseed.multipart.animations.AnimationHandler.AnimationDirection
 import net.worldseed.multipart.animations.AnimationHandlerImpl
-import net.worldseed.multipart.model_bones.ModelBoneImpl
-import net.worldseed.multipart.model_bones.ModelBoneViewable
 import kotlin.math.sqrt
 
 /** The transform of one bone's display. Immutable, and shared by every unit in the same pose. */
 internal class BonePose(val translation: Point, val scale: Point, val rotation: FloatArray) {
     private val movement: Map<Int, Metadata.Entry<*>> by lazy(LazyThreadSafetyMode.NONE) {
-        java.util.Map.of(
-            MetadataDef.Display.INTERPOLATION_DELAY.index(), Metadata.VarInt(0),
-            MetadataDef.Display.TRANSLATION.index(), Metadata.Vector3(translation),
-            MetadataDef.Display.ROTATION_RIGHT.index(), Metadata.Quaternion(rotation),
+        java.util.Map.copyOf(
+            mapOf(
+                MetadataDef.Display.INTERPOLATION_DELAY.index() to Metadata.VarInt(0),
+                MetadataDef.Display.TRANSLATION.index() to Metadata.Vector3(translation),
+                MetadataDef.Display.ROTATION_RIGHT.index() to Metadata.Quaternion(rotation),
+            ),
         )
     }
 
@@ -34,7 +33,7 @@ internal class BonePose(val translation: Point, val scale: Point, val rotation: 
         if (previous != null && previous.scale == scale) movement else movementAndScale
 
     fun looksLike(other: BonePose): Boolean = this === other ||
-        translation == other.translation && scale == other.scale && rotation.contentEquals(other.rotation)
+        (translation == other.translation && scale == other.scale && rotation.contentEquals(other.rotation))
 
     /** The pose at [share] (0 to 1) of the way to [target]. */
     fun towards(target: BonePose, share: Double) = BonePose(
@@ -76,42 +75,23 @@ internal class ClipPoses(val name: String, private val frames: List<List<BonePos
 }
 
 /**
- * The clips of the model [modelId], by name. WSEE plays each clip once, on a model no one sees, and the pose of every
- * tick is kept: a pose depends on the clip and the tick only, and computing it again for each unit was over half the
- * cost of a battle of 1000 units.
+ * The clips of the model [modelId], by name. WSEE plays each clip once, on a model that stands at [position] without a
+ * viewer and goes at once, and the pose of every tick is kept: a pose depends on the clip and the tick only, and
+ * computing it again for each unit was over half the cost of a battle of 1000 units.
  */
-internal fun sampleClips(modelId: String): Map<String, ClipPoses> {
-    val model = UnseenModel(modelId)
+internal fun sampleClips(modelId: String, instance: Instance, position: Pos): Map<String, ClipPoses> {
+    val model = BlockbenchModel(modelId)
+    model.init(instance, position)
     val animations = AnimationHandlerImpl(model)
     animations.destroy() // its scheduled task: the clips are played here
-    return animations.animationPriorities().keys.associateWith { name ->
+    val clips = animations.animationPriorities().keys.associateWith { name ->
         val clip = checkNotNull(animations.getAnimation(name)) { "no clip $name in $modelId" }
         clip.setDirection(AnimationDirection.FORWARD)
         clip.play(false)
-        val frames = List(clip.animationTime() + 1) { model.pose().also { clip.tick() } }
+        val frames = List(clip.animationTime() + 1) { model.computePose().also { clip.tick() } }
         clip.stop()
         ClipPoses(name, frames)
     }
-}
-
-/** A model with its bones, in no instance. */
-private class UnseenModel(private val modelId: String) : GenericModelImpl() {
-    private val bones: List<ModelBoneImpl>
-
-    init {
-        loadBones(ModelLoader.loadModel(modelId), 1f)
-        // The bones of GenericModelImpl.viewableBones, which only `init` fills, and in its order.
-        bones = parts.values.filterIsInstance<ModelBoneViewable>().map { it as ModelBoneImpl }
-            .filter { it.entity != null }
-    }
-
-    override fun getId(): String = modelId
-
-    fun pose(): List<BonePose> {
-        draw()
-        return bones.map { bone ->
-            val meta = bone.entity.entityMeta as ItemDisplayMeta
-            BonePose(meta.translation, meta.scale, meta.rightRotation)
-        }
-    }
+    model.destroy()
+    return clips
 }
