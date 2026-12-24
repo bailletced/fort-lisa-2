@@ -1,11 +1,13 @@
 package fortlisa.apps.server.render.wsee
 
+import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.ProjectileView
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.api.UnitTag
+import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.UnitDef
@@ -317,19 +319,53 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a wound interrupts the walk of a large unit, but not the halt of its charge`(env: Env) {
+    fun `a wound does not interrupt the halt of a large unit's charge`(env: Env) {
         val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
+        val halting = walker.copy(type = "dread_rider", state = UnitStateKind.RECOVER, animation = "halt")
+        scene.play(0, listOf(halting))
+        scene.play(1, listOf(halting), listOf(damaged(targetId = 1)))
+        scene.playUntilCompleted("halt", firstTick = 2, listOf(halting))
+
+        assertEquals(listOf("halt"), scene.completedClips)
+    }
+
+    @Test
+    fun `a unit wounded on the move keeps moving its legs`(env: Env) {
+        val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
+        val viewer = scene.connect()
         val walking = walker.copy(type = "dread_rider")
-        scene.play(0, listOf(walking))
-        scene.play(1, listOf(walking), listOf(damaged(targetId = 1)))
-        val next = scene.playUntilCompleted("hit", firstTick = 2, listOf(walking))
+        for (tick in 0..SETTLING_TICKS) scene.play(tick, listOf(walking))
 
-        val halting = walking.copy(state = UnitStateKind.RECOVER, animation = "halt", animationStartTick = next)
-        scene.play(next, listOf(halting))
-        scene.play(next + 1, listOf(halting), listOf(damaged(targetId = 1)))
-        scene.playUntilCompleted("halt", firstTick = next + 2, listOf(halting))
+        val moves = hoofMoves(scene, viewer, firstTick = SETTLING_TICKS + 1, walking, listOf(damaged(targetId = 1)))
 
-        assertEquals(listOf("hit", "halt"), scene.completedClips)
+        assertTrue(moves >= MIN_HOOF_MOVES, "the hoof moved in $moves ticks")
+        repeat(HOOF_TICKS) { scene.play(SETTLING_TICKS + HOOF_TICKS + 1 + it, listOf(walking)) }
+        assertEquals(emptyList(), scene.completedClips) // no `hit`
+    }
+
+    @Test
+    fun `every charge of a unit gallops, not only the first`(env: Env) {
+        val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
+        val viewer = scene.connect()
+        val walking = walker.copy(type = "dread_rider")
+        var tick = 0
+        val moves = List(2) {
+            val rearing = walking.copy(state = UnitStateKind.WINDUP, animation = "rear", animationStartTick = tick)
+            repeat(REAR_TICKS) { scene.play(tick++, listOf(rearing)) }
+            val charging = walking.copy(
+                state = UnitStateKind.CHARGING,
+                animation = "gallop",
+                animationStartTick = tick,
+            )
+            repeat(SETTLING_TICKS) { scene.play(tick++, listOf(charging)) }
+            val moves = hoofMoves(scene, viewer, tick, charging)
+            tick += HOOF_TICKS
+            val away = walking.copy(animationStartTick = tick)
+            repeat(SETTLING_TICKS) { scene.play(tick++, listOf(away)) }
+            moves
+        }
+
+        assertTrue(moves.all { it >= MIN_HOOF_MOVES }, "the hoof moved in $moves ticks")
     }
 
     @Test
@@ -339,12 +375,8 @@ internal class WseeRendererTest {
         val charging = walker.copy(type = "dread_rider", state = UnitStateKind.CHARGING, animation = "gallop")
         for (tick in 0..GALLOP_CYCLES_TICKS) scene.play(tick, listOf(charging))
 
-        val hoof = scene.bones("fore_hoof_right").single().entityId
-        val moves = viewer.received(EntityMetaDataPacket::class.java) {
-            repeat(times = 4) { scene.play(GALLOP_CYCLES_TICKS + 1 + it, listOf(charging)) }
-        }.count { it.entityId == hoof }
-
-        assertEquals(4, moves)
+        val moves = hoofMoves(scene, viewer, firstTick = GALLOP_CYCLES_TICKS + 1, charging)
+        assertTrue(moves >= MIN_HOOF_MOVES, "the hoof moved in $moves ticks")
     }
 
     @Test
@@ -435,6 +467,22 @@ internal class WseeRendererTest {
     private fun WseeScene.displayedBones() =
         instance.entities.filterIsInstance<BoneEntity>().filter { bone -> bone.name != "root" }
 
+    /** In how many of the next [HOOF_TICKS] ticks a hoof of [rider] turns on screen; [events] come with the first. */
+    private fun hoofMoves(
+        scene: WseeScene,
+        viewer: SceneViewer,
+        firstTick: Int,
+        rider: UnitView,
+        events: List<BattleEvent> = emptyList(),
+    ): Int {
+        val hoof = scene.bones("fore_hoof_right").single().entityId
+        return (0 until HOOF_TICKS).count { tick ->
+            viewer.received(EntityMetaDataPacket::class.java) {
+                scene.play(firstTick + tick, listOf(rider), if (tick == 0) events else emptyList())
+            }.any { it.entityId == hoof }
+        }
+    }
+
     private fun chargingRider(): UnitDef {
         val rider = SpikeUnits.unitDef("dread_rider", attackClip = "rear")
         val params = ChargeParams(
@@ -457,6 +505,10 @@ internal class WseeRendererTest {
     private companion object {
         const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (WseeRenderer.BLEND_TICKS), plus 2 of margin
         const val SLASH_END_TICK = 14 // footman.yaml: 8 ticks of windup, 6 of recovery
+        const val REAR_TICKS = 18 // dread_rider.yaml: the windup of the charge, as long as its clip
+        const val SETTLING_TICKS = 8 // the end of a blend
+        const val HOOF_TICKS = 6 // as long as the hit clip
+        const val MIN_HOOF_MOVES = 4 // a planted hoof may keep still for a tick or two
         const val GALLOP_CYCLES_TICKS = 30 // the gallop lasts 9 ticks
         const val LANDING_TICKS = 3 // WseeRenderer.LANDING_TICKS
         const val MAX_ATTACK_TICKS = 40 // longer than every clip of attackClips (≤ 1.4 s)

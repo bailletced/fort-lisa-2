@@ -173,8 +173,12 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
         private val loops = setOf(animations.idle, animations.move, animations.flee) +
             def.abilities.mapNotNull { (it.params as? ChargeParams)?.runAnimation }
 
-        /** The clips no wound interrupts: a large unit is hit so often that its attacks would never be seen whole. */
-        private val steadyClips = if (UnitTag.LARGE in def.tags) attackClips(def) else emptySet()
+        /**
+         * The clips no wound interrupts: those of a run, whose legs would freeze while the unit goes on, and the
+         * attacks of a large unit, hit so often that they would never be seen whole.
+         */
+        private val steadyClips = loops - animations.idle +
+            if (UnitTag.LARGE in def.tags) attackClips(def) else emptySet()
         private var clip: String? = null
         private var clipStartTick = Int.MIN_VALUE
 
@@ -194,7 +198,7 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
             clip = animation
             clipStartTick = animationStartTick
             when (animation) {
-                in loops -> animationHandler.playRepeat(animation, BLEND_TICKS)
+                in loops -> playLoop(animation)
 
                 animations.death -> {
                     // A dead unit must not fall back to its walk cycle when the one-shot ends.
@@ -209,6 +213,16 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
                     playOnce(animation)
                 }
             }
+        }
+
+        /**
+         * WSEE leaves a loop that has once been blended out at weight 0, and forgets to raise it when the loop is asked
+         * for in the last ticks of a one-shot: the unit would then slide without moving a limb.
+         */
+        private fun playLoop(animation: String) {
+            val oneShotPlaying = animationHandler.playing.let { it != null && it !in loops }
+            animationHandler.playRepeat(animation, BLEND_TICKS)
+            if (oneShotPlaying) animationHandler.getAnimation(animation)?.setWeight(1.0)
         }
 
         fun flinch() {
