@@ -102,6 +102,12 @@ class PoseSolver {
     return add(position, rotate(rotation, sub(restPoint, origin)));
   }
 
+  /** The inverse of `pointOf`: the point of the rest model which, attached to a bone, is now at `point`. */
+  restPointOf(name, point) {
+    const { position, rotation, origin } = this.worlds[name];
+    return add(origin, rotate(transpose(rotation), sub(point, position)));
+  }
+
   /** Bends `upper` and `lower` so that `tip`, a point of the rest model attached to `lower`, gets to `target`. */
   placeLimb([upper, lower], { tip, target, pole, hingeSign }) {
     const { byName } = this.rig;
@@ -126,7 +132,7 @@ class PoseSolver {
     if (goal.thigh) {
       this.place(thigh, fromEuler(goal.thigh));
       this.place(shin, fromEuler([goal.shin, 0, 0]));
-      this.place(foot, fromEuler([goal.ankle, 0, 0]));
+      this.place(foot, fromEuler(goal.ankle));
       return;
     }
     const { at, heel = 0 } = goal;
@@ -169,7 +175,7 @@ class PoseSolver {
  * Solves a pose. Root space means the model's own axes, carried along when the root turns or moves. The fields are:
  * - `root`, `hips`, `torso`, `chest`, `head` and any bone not listed below: `{ rot, pos }` relative to the parent;
  * - `feet.right|left`: `{ at, heel }`, the sole under the ankle in root space, flat unless the heel is up by `heel`
- *   degrees; or the angles `{ thigh, shin, ankle }`;
+ *   degrees; or the angles `{ thigh, shin, ankle }`, where only the shin is a single angle;
  * - `hands.right|left`: `{ at, space, pole }`, the grip in root space, or attached to the chest with `space: 'chest'`;
  *   or `{ onto, along, pole }`, a point of the weapon the other hand holds; `pole` is where the elbow points;
  * - `held.<weapon>`: `{ dir, up, space, at, scale }`: where its -Z and +Y point, relative to the bone `space` (default
@@ -207,16 +213,16 @@ export function dressBones(bones, cubesOf) {
   }
 }
 
-/** The leg angles of a pose, per side, as `[thigh x, y, z, shin, ankle]`: where a fall starts from. */
+/** The leg angles of a pose, per side, as `[...thigh, shin, ...ankle]`: where a fall starts from. */
 export function legAngles(rig, pose) {
   const { locals } = solve(rig, pose);
   return Object.fromEntries(Object.keys(SIDES).map((side) => [
-    side, [...locals[`thigh_${side}`].rotation, locals[`shin_${side}`].rotation[0], locals[`foot_${side}`].rotation[0]],
+    side, [...locals[`thigh_${side}`].rotation, locals[`shin_${side}`].rotation[0], ...locals[`foot_${side}`].rotation],
   ]));
 }
 
 /** The `feet` entry of a pose for the angles `legAngles` gives. */
-export const bentLeg = ([x, y, z, shin, ankle]) => ({ thigh: [x, y, z], shin, ankle });
+export const bentLeg = ([x, y, z, shin, ...ankle]) => ({ thigh: [x, y, z], shin, ankle });
 
 /** Solves a falling body: raised or lowered so that it always just touches the ground, whatever is in its hands. */
 export function solveGrounded(rig, pose, previous) {

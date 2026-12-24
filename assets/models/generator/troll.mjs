@@ -225,7 +225,7 @@ function death(r, stance, ticks) {
   // What is left of the stance: it fades while the knees give way.
   const stood = track([[0, 1], [knees, 0], [end, 0]]);
   const standing = legAngles(r, stance);
-  const leg = (side, roll, spread) => track([[0, standing[side]], [knees, [22 + spread, 0, roll, -98, -30]], [ground, [6 + spread, 0, roll, -16, -18]], [end, [6 + spread, 0, roll, -16, -18]]]);
+  const leg = (side, roll, spread) => track([[0, standing[side]], [knees, [22 + spread, 0, roll, -98, -30, 0, 0]], [ground, [6 + spread, 0, roll, -16, -18, 0, 0]], [end, [6 + spread, 0, roll, -16, -18, 0, 0]]]);
   const [rightLeg, leftLeg] = [leg('right', 5, 0), leg('left', -5, -6)];
   const spine = track([[0, 0], [0.2, 12], [knees, -14], [ground, 0], [end, 0]]);
   const neck = track([[0, [0, 0, 0]], [0.2, [26, 0, 0]], [knees, [-14, 0, 0]], [ground, [30, 28, 0]], [end, [30, 28, 0]]]);

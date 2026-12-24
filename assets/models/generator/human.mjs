@@ -1,7 +1,7 @@
 // The body shared by the three human units, 31 px (1.9 block) tall, and the way they fall.
 import { add, scale, track } from './math.mjs';
 import { bake } from './clips.mjs';
-import { bentLeg, biped, cube, dressBones, inRootSpace, legAngles, rigOf } from './rig.mjs';
+import { bentLeg, biped, cube, dressBones, inRootSpace, legAngles, rigOf, solve } from './rig.mjs';
 import { drawing } from './painter.mjs';
 import { seconds } from './units.mjs';
 
@@ -81,15 +81,16 @@ export function humanDeath(rig, stance, { ticks, forward = false, drop }) {
   // What is left of the stance: it fades while the knees give way.
   const stood = track([[0, 1], [buckle, 0], [end, 0]]);
   const standing = legAngles(rig, stance);
-  const leg = (side, roll, thigh, shin) => track([[0, standing[side]], [buckle, [38, 0, roll, -72, 25]], [ground, [thigh, 0, roll, shin, -18]], [end, [thigh, 0, roll, shin, -18]]]);
+  const leg = (side, roll, thigh, shin) => track([[0, standing[side]], [buckle, [38, 0, roll, -72, 25, 0, 0]], [ground, [thigh, 0, roll, shin, -18, 0, 0]], [end, [thigh, 0, roll, shin, -18, 0, 0]]]);
   // Lying on its back a bent knee points up; face down, a bent shin does.
   const [right, left] = forward ? [leg('right', 8, 4, -28), leg('left', -7, -3, -6)] : [leg('right', 8, 28, -52), leg('left', -7, 3, -5)];
   const spine = track([[0, 0], [0.1, 14], [buckle, forward ? -18 : 10], [ground, forward ? 6 : 0], [end, forward ? 6 : 0]]);
   const turn = track([[0, 0], [buckle, 4], [ground, 12], [end, 12]]);
   const neck = track([[0, [0, 0, 0]], [0.1, [18, -10, 0]], [ground, forward ? [22, 48, 0] : [2, -38, 6]], [end, forward ? [22, 48, 0] : [2, -38, 6]]]);
+  const solved = solve(rig, stance);
   const hands = {};
   for (const [side, x] of [['right', 1], ['left', -1]]) {
-    const from = stance.hands[side].at ?? [x * 5, 16, -5];
+    const from = solved.restPointOf('chest', solved.pointOf(`hand_${side}`, rig.grip[side]));
     const flung = side === 'right' ? [13.2, 25.5, forward ? -0.8 : 0.8] : [-12, 17.5, forward ? -0.8 : 0.8];
     hands[side] = track([[0, from], [0.1, [from[0] + x, from[1] + 2, from[2]]], [buckle, [x * 8, 19, -5]], [ground, flung], [end, flung]]);
   }
