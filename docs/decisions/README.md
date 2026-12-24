@@ -27,3 +27,4 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | [0019](0019-analyse-statique.md) | Outillage d'analyse statique, sans baseline | Acceptée |
 | [0020](0020-exceptions-analyse-statique.md) | Exceptions aux règles d'analyse statique posées par J0 | Acceptée |
 | [0021](0021-rendu-blockbench-devtools.md) | Voir les modèles Blockbench avec `bbview` (DevTools), pas de MCP | Acceptée |
+| [0022](0022-injection-de-dependances-koin.md) | Injection de dépendances : Koin, dans les apps seulement | Proposée |
