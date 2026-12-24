@@ -16,6 +16,7 @@ pitest-plugin = "1.19.0"
 pitest = "1.31.1"
 pitest-junit5 = "1.2.3"
 dependency-analysis = "3.21.0"
+koin = "4.2.2"
 
 [libraries]
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinx-serialization" }
@@ -32,6 +33,7 @@ junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
+koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 detekt-ktlint-wrapper = { module = "dev.detekt:detekt-rules-ktlint-wrapper", version.ref = "detekt" }
 
 # Gradle plugins, as dependencies of build-logic

@@ -61,8 +61,8 @@ Toute dépendance hors de cette liste demande un ADR. Le graphe Gradle **est** l
 | `:battle:application` | `:battle:domain` | JUnit 6, kotlin-test, testFixtures du domaine |
 | `:battle:infra-content` | `:battle:application`, `:battle:domain`, kotlinx-serialization-core et json, kaml | JUnit 6, kotlin-test, testFixtures de `:battle:domain` |
 | `:battle:infra-trace` | `:battle:application`, `:battle:domain`, kotlinx-serialization-json, kotlinx-serialization-core | JUnit 6, kotlin-test, json-schema-validator (networknt), testFixtures de `:battle:domain` |
-| `:apps:cli` | les quatre modules `battle`, clikt | JUnit 6, kotlin-test, testFixtures de `:battle:application` |
-| `:apps:server` | les quatre modules `battle`, Minestom, slf4j + logback ; WSEE via `apps/server/wsee.gradle.kts` (stream G) | JUnit 6, kotlin-test, `net.minestom:testing`, testFixtures de `:battle:application` |
+| `:apps:cli` | les quatre modules `battle`, clikt, Koin ([ADR 0022](decisions/0022-injection-de-dependances-koin.md)) | JUnit 6, kotlin-test, Koin (`CliTest`, `CliModuleTest`), testFixtures de `:battle:application` |
+| `:apps:server` | les quatre modules `battle`, Minestom, slf4j + logback, Koin ([ADR 0022](decisions/0022-injection-de-dependances-koin.md)) ; WSEE via `apps/server/wsee.gradle.kts` (stream G) | JUnit 6, kotlin-test, `net.minestom:testing`, Koin (`ServerHarness`, `ServerModulesTest`), testFixtures de `:battle:application` |
 | `:architecture-tests` | — | Konsist, JUnit 6, `gradleTestKit()` |
 | outillage (`build-logic`) | detekt 2 + wrapper ktlint (`detekt-rules-ktlint-wrapper`), Kover, `info.solidsoft.pitest`, `com.autonomousapps.dependency-analysis` | — |
 | `visualizer/` | three, Vite, TypeScript strict | Vitest, ajv ; lint : ESLint, typescript-eslint, Prettier, knip, dependency-cruiser |
