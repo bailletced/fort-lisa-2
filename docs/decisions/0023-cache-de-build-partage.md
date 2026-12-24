@@ -1,6 +1,6 @@
 # 0023 — Cache de build Gradle partagé entre worktrees, deux builds à la fois
 
-**Statut :** Proposée (2026-12-24).
+**Statut :** Acceptée (2026-12-24).
 
 ## Contexte
 Le jalon J1 a fait tourner jusqu'à quatre agents en parallèle, chacun dans son worktree et son conteneur `dev` (ADR 0018). Chaque worktree recompilait tout depuis zéro, et trois ou quatre builds simultanés affamaient la VM Docker : daemons tués, puis limites de mémoire passées à la main (`-Xmx1g`, `--max-workers=1`) qui ralentissaient tout. La VM a maintenant 12 Go et 8 CPU ; un `check` complet culmine vers 5,6 Go dans son conteneur.
