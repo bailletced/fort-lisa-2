@@ -11,6 +11,9 @@ fun main(args: Array<String>) {
     val out = PrintStream(FileOutputStream(FileDescriptor.out), true, Charsets.UTF_8)
     val err = PrintStream(FileOutputStream(FileDescriptor.err), true, Charsets.UTF_8)
     // Composition root (ADR 0022): objects come from Koin here, by constructor injection everywhere else.
-    val cli = koinApplication { modules(cliModule(out, err)) }.koin.get<Cli>()
+    val cli = koinApplication {
+        allowOverride(false)
+        modules(cliModule(out, err))
+    }.koin.get<Cli>()
     exitProcess(cli.execute(args.toList()))
 }

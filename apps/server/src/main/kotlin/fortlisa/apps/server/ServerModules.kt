@@ -9,7 +9,6 @@ import fortlisa.apps.server.debug.NavDebugOverlay
 import fortlisa.apps.server.render.FallbackRenderer
 import fortlisa.apps.server.render.PlaceholderRenderer
 import fortlisa.apps.server.render.RenderDriver
-import fortlisa.apps.server.render.UnitRenderer
 import fortlisa.apps.server.render.wsee.WseeRenderer
 import fortlisa.apps.server.runner.JsonlTraceFiles
 import fortlisa.apps.server.runner.MatchRunner
@@ -30,14 +29,13 @@ import java.nio.file.Path
 import java.time.Clock
 import kotlin.io.path.isRegularFile
 
+// Koin keys definitions by class: a String and a function type cannot be told apart without a qualifier.
+
 /** Qualifies the engine version string recorded in traces and replays (docs/data-formats.md §Empreintes). */
 internal val ENGINE_VERSION_QUALIFIER: Qualifier = named("engineVersion")
 
 /** Qualifies the `(UnitDef) -> Boolean` telling whether a unit type has a converted model (FallbackRenderer). */
 internal val HAS_MODEL_QUALIFIER: Qualifier = named("hasModel")
-
-/** The directory ModelValidator (battle:infra-content) checks the models in. */
-internal val MODELS_DIR: Path = Path.of("assets", "models")
 
 /**
  * The game on a Minestom process (architecture.md §Serveur, ADR 0022): the instance holding the arena, the renderers
@@ -52,10 +50,11 @@ internal fun serverModule(): Module = module {
     single { WseeRenderer(get<InstanceContainer>()) }
     single { NavDebugOverlay(get<InstanceContainer>()) }
     single { ArenaStage(get<InstanceContainer>(), get()) }
-    single<UnitRenderer> {
-        FallbackRenderer(get<WseeRenderer>(), PlaceholderRenderer(get<InstanceContainer>()), get(HAS_MODEL_QUALIFIER))
+    single {
+        val placeholderRenderer = PlaceholderRenderer(get<InstanceContainer>())
+        val renderer = FallbackRenderer(get<WseeRenderer>(), placeholderRenderer, get(HAS_MODEL_QUALIFIER))
+        MatchRunner(RenderDriver(renderer), get(ENGINE_VERSION_QUALIFIER), get(), get<ArenaStage>())
     }
-    single { MatchRunner(RenderDriver(get()), get(ENGINE_VERSION_QUALIFIER), get(), get<ArenaStage>()) }
 
     single {
         val matchRunner = get<MatchRunner>()
@@ -80,16 +79,16 @@ internal fun serverModule(): Module = module {
 /**
  * The adapters of the local server (docs/tooling.md §Serveur): [process] (`MinecraftServer.process()` in `main`, the
  * process of an `Env` in ServerModulesTest), the content of [dataRoot], the replay files, the trace files of
- * `run/traces/` stamped by the system clock, and the models of [MODELS_DIR].
+ * `run/traces/` stamped by the system clock, and the models of [modelsDir].
  */
-internal fun localServerModule(process: ServerProcess, dataRoot: Path, engineVersion: String): Module = module {
-    single { process }
-    single<ContentCatalog> { YamlContentCatalog(dataRoot) }
-    single<ReplayReader> { JsonReplayReader() }
-    single<Clock> { Clock.systemDefaultZone() }
-    single<TraceFiles> { JsonlTraceFiles(Path.of("run", "traces"), get()) }
-    single(ENGINE_VERSION_QUALIFIER) { engineVersion }
-    single<(UnitDef) -> Boolean>(HAS_MODEL_QUALIFIER) {
-        { unitDef -> MODELS_DIR.resolve("${unitDef.model}.bbmodel").isRegularFile() }
+internal fun localServerModule(process: ServerProcess, dataRoot: Path, modelsDir: Path, engineVersion: String): Module =
+    module {
+        single { process }
+        single<ContentCatalog> { YamlContentCatalog(dataRoot) }
+        single<ReplayReader> { JsonReplayReader() }
+        single<TraceFiles> { JsonlTraceFiles(Path.of("run", "traces"), Clock.systemDefaultZone()) }
+        single(ENGINE_VERSION_QUALIFIER) { engineVersion }
+        single<(UnitDef) -> Boolean>(HAS_MODEL_QUALIFIER) {
+            { unitDef -> modelsDir.resolve("${unitDef.model}.bbmodel").isRegularFile() }
+        }
     }
-}

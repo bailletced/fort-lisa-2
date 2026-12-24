@@ -99,7 +99,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Demande de spectateur | `ViewerRequest` | Arrivée ou départ d'un joueur, déposé par les écouteurs de Minestom ; la tâche du tick l'applique à `WseeRenderer` (`addViewer`, `removeViewer`) | — |
 | Demande de trace | `TraceRequest` | `START` ou `STOP`, déposé par `/trace record on\|off` ; la tâche du tick ouvre ou ferme le fichier de trace de la session | — |
 | Racine de composition | `main` de `:apps:cli` et de `:apps:server` | Le seul endroit qui demande des objets à Koin (`koinApplication { … }.koin.get()`) dans le code de production ; les tests construisent le même graphe. Partout ailleurs, injection par constructeur ([ADR 0022](decisions/0022-injection-de-dependances-koin.md)) | `ServiceLocator` |
-| Module Koin | `cliModule`, `serverModule`, `localServerModule` | Définitions Koin d'une app : quels adaptateurs, cas d'usage et objets du jeu construire, et avec quoi. `serverModule` décrit le jeu sur un processus Minestom ; `localServerModule` lui donne les adaptateurs de `make server`, les tests leurs faux | `Container`, `Injector` |
+| Module Koin | `cliModule`, `serverModule`, `localServerModule` | Définitions Koin d'une app : quels adaptateurs, commandes et objets du jeu construire, et avec quoi. `serverModule` décrit le jeu sur un processus Minestom ; `localServerModule` lui donne les adaptateurs de `make server`, les tests, leurs propres valeurs (faux ou adaptateurs réels) | `Container`, `Injector` |
 
 ## Méthode
 

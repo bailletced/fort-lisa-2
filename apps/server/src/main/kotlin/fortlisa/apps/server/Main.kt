@@ -28,8 +28,11 @@ fun main() {
     // Composition root (ADR 0022): objects come from Koin here, by constructor injection everywhere else.
     val dataRoot = Path.of(System.getProperty("fortlisa.data", "data"))
     val engineVersion = System.getProperty("fortlisa.version", "dev")
-    val localServer = localServerModule(MinecraftServer.process(), dataRoot, engineVersion)
-    val koin = koinApplication { modules(serverModule(), localServer) }.koin
+    val localServer = localServerModule(MinecraftServer.process(), dataRoot, MODELS_DIR, engineVersion)
+    val koin = koinApplication {
+        allowOverride(false)
+        modules(serverModule(), localServer)
+    }.koin
     val server = koin.get<FortLisaServer>()
     val startup = koin.get<ContentCatalog>().resolve(System.getProperty("fortlisa.scenario", "mixed-20v20"))
     ArenaGenerator.check(startup.definition.arena)
@@ -37,5 +40,7 @@ fun main() {
     minecraftServer.start("0.0.0.0", PORT)
 }
 
+/** The directory ModelValidator (battle:infra-content) checks the models in. */
+private val MODELS_DIR: Path = Path.of("assets", "models")
 private val WSEE_DIR: Path = Path.of("run", "wsee")
 private const val PORT = 25565

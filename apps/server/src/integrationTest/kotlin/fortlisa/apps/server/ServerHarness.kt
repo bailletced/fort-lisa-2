@@ -30,6 +30,7 @@ internal class ServerHarness(
 ) {
     /** The server of `main` (serverModule), on the process of [env] and with the given ports. */
     val server: FortLisaServer = koinApplication {
+        // Mirrors localServerModule, with the values of the test.
         val testPorts = module {
             single<ServerProcess> { env.process() }
             single<ContentCatalog> { contentCatalog }
@@ -38,6 +39,7 @@ internal class ServerHarness(
             single(ENGINE_VERSION_QUALIFIER) { ENGINE_VERSION }
             single(HAS_MODEL_QUALIFIER) { hasModel }
         }
+        allowOverride(false)
         modules(serverModule(), testPorts)
     }.koin.get()
     val connection: TestConnection = env.createConnection()

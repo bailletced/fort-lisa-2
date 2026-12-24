@@ -15,10 +15,9 @@ import java.io.PrintStream
 import java.nio.file.Path
 
 /**
- * The Koin module of the CLI (ADR 0022): the replay adapters, the commands and the Cli. What depends on the data
- * root, known only once `--data` is parsed, is built per run by the functions the commands receive (the catalog and
- * the use cases over it), and so is the trace sink of `--trace`. [out] receives the machine lines, [err] the `ERROR`
- * lines.
+ * The Koin module of the CLI (ADR 0022): the replay adapters, the commands and the Cli. The data root is known only
+ * once `--data` is parsed. So the catalog and the use cases over it are built per run, by the functions the commands
+ * receive; so is the trace sink of `--trace`. [out] receives the machine lines, [err] the `ERROR` lines.
  */
 internal fun cliModule(out: PrintStream, err: PrintStream): Module = module {
     single<ReplayReader> { JsonReplayReader() }
@@ -28,6 +27,7 @@ internal fun cliModule(out: PrintStream, err: PrintStream): Module = module {
     factory { ReplayCommand(out, ::replayBattleOn, traceSinkFor = ::JsonlTraceSink, replayReader = get()) }
     factory { VerifyCommand(out, ::verifyReplayOn, replayReader = get()) }
     factory { GoldenCommand(out, ::runBattleOn, replayWriter = get()) }
+    // Bench times MatchSession itself, without a use case: it receives the catalog and the engine version.
     factory { BenchCommand(out, contentCatalogFor = ::YamlContentCatalog, engineVersion = EngineVersion.value) }
     factory {
         val commands = listOf(

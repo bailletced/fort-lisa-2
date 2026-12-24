@@ -24,21 +24,13 @@ class CliModuleTest {
     private val discard = PrintStream(OutputStream.nullOutputStream())
 
     @Test
-    fun `cliModule resolves every root type`() {
-        val koin = koinApplication { modules(cliModule(discard, discard)) }.koin
-
-        koin.get<Cli>()
+    fun `cliModule resolves every root type, and every command reads the data root it is given`() {
+        val koin = koinApplication {
+            allowOverride(false)
+            modules(cliModule(discard, discard))
+        }.koin
         koin.get<ReplayReader>()
         koin.get<ReplayWriter>()
-        koin.get<RunCommand>()
-        koin.get<ReplayCommand>()
-        koin.get<VerifyCommand>()
-        koin.get<GoldenCommand>()
-        koin.get<BenchCommand>()
-    }
-
-    @Test
-    fun `every command reads the content of the data root it is given`() {
         // A data root whose only scenario exists nowhere else: a command that ignored --data would not find it.
         val dataRoot = dir.resolve("data")
         for (folder in listOf("units", "arenas")) {
@@ -49,8 +41,9 @@ class CliModuleTest {
         dataRoot.resolve("scenarios").createDirectories().resolve("$SCENARIO.yaml").writeText(scenario)
         val data = arrayOf("--data", dataRoot.toString())
         val replay = dir.resolve("wiring.replay.json").toString()
-        fun cli(vararg args: String): Int =
-            koinApplication { modules(cliModule(discard, discard)) }.koin.get<Cli>().execute(args.toList())
+
+        // A Cli per command line, as in main: it resolves every command.
+        fun cli(vararg args: String): Int = koin.get<Cli>().execute(args.toList())
 
         val codes = listOf(
             cli("run", "--scenario", SCENARIO, "--replay-out", replay, *data),

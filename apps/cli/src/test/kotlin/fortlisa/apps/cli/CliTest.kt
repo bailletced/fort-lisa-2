@@ -36,8 +36,10 @@ class CliTest {
     }
 
     /** The Cli of `main`, built by cliModule (ADR 0022). */
-    private fun cliOf(out: PrintStream, err: PrintStream): Cli =
-        koinApplication { modules(cliModule(out, err)) }.koin.get()
+    private fun cliOf(out: PrintStream, err: PrintStream): Cli = koinApplication {
+        allowOverride(false)
+        modules(cliModule(out, err))
+    }.koin.get()
 
     private fun file(name: String) = dir.resolve(name).toString()
 
