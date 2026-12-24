@@ -175,21 +175,19 @@ class DecisionSystem : TickSystem {
                 val ability = unit.def.abilities[abilityIndex]
                 val stop = unit.def.preferredRange ?: (ability.range * Tuning.STOP_FACTOR)
                 unit.intent.approach(target.x, target.z, target.def.radius, stop)
-                val inRange = edge(unit, target) <= ability.range
-                playClip(world, unit, if (inRange) unit.def.animations.idle else unit.def.animations.move)
+                // A different clip restarts at this tick; the same clip keeps playing from its start (§5.6).
+                val animations = unit.def.animations
+                val clip = if (edge(unit, target) <= ability.range) animations.idle else animations.move
+                if (unit.animation != clip) {
+                    unit.animation = clip
+                    unit.animationStartTick = world.tick
+                }
             }
 
             UnitStateKind.IDLE -> unit.intent.separateOnly()
 
             else -> unit.intent.hold()
         }
-    }
-
-    /** A different clip restarts at this tick; the same clip keeps playing from its start (engine.md §5.6). */
-    private fun playClip(world: World, unit: UnitState, clip: String) {
-        if (unit.animation == clip) return
-        unit.animation = clip
-        unit.animationStartTick = world.tick
     }
 
     /** Inserts a candidate in the top list; candidates come by increasing id, so an equal score goes after. */
