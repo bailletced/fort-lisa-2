@@ -68,7 +68,7 @@ function twoBoneIk({ start, upper, lower, target, pole, hingeSign, parentRotatio
 }
 
 /** A pose being solved: the bones placed so far, in local terms (what a clip stores) and in model space. */
-class PoseSolver {
+export class PoseSolver {
   constructor(rig, pose, previous) {
     Object.assign(this, { rig, pose, previous, locals: {}, worlds: {}, misses: [] });
   }
@@ -86,8 +86,8 @@ class PoseSolver {
 
   /** Places a bone with the angles and offset the pose gives it, or at rest. */
   placeFree(name) {
-    const { rot = [0, 0, 0], pos = [0, 0, 0] } = this.pose[name] ?? {};
-    this.place(name, fromEuler(rot), pos);
+    const { rot = [0, 0, 0], pos = [0, 0, 0], scale: boneScale = 1 } = this.pose[name] ?? {};
+    this.place(name, fromEuler(rot), pos, boneScale);
   }
 
   /** Turns a bone to an orientation given in model space. */
@@ -135,15 +135,15 @@ class PoseSolver {
       this.place(foot, fromEuler(goal.ankle));
       return;
     }
-    const { at, heel = 0 } = goal;
+    const { at, heel = 0, space = 'root' } = goal;
     const ankle = this.rig.byName[foot].origin;
     // The heel lifts around the ball of the foot, which stays where the sole is.
     const ball = [0, 0, this.rig.ball];
-    const raised = add(ball, rotate(fromEuler([-heel, 0, 0]), sub([0, ankle[1], ankle[2]], ball)));
-    const { rotation } = this.worlds.root;
+    const raised = add(ball, rotate(fromEuler([-heel, 0, 0]), sub([0, ankle[1] - (this.rig.sole ?? 0), ankle[2]], ball)));
+    const { rotation } = this.worlds[space];
     this.placeLimb([thigh, shin], {
       tip: ankle,
-      target: this.pointOf('root', add(at, raised)),
+      target: this.pointOf(space, add(at, raised)),
       pole: rotate(this.worlds.hips.rotation, [SIDES[side] * 0.15, 0, -1]),
       hingeSign: -1,
     });
@@ -156,7 +156,7 @@ class PoseSolver {
       ? this.pointOf(onto, add(this.rig.byName[onto].origin, [0, 0, -along]))
       : this.pointOf(space, at);
     this.placeLimb([`upper_arm_${side}`, `forearm_${side}`], {
-      tip: this.rig.grip[side], target, pole: rotate(this.worlds.root.rotation, pole), hingeSign: 1,
+      tip: this.rig.grip[side], target, pole: rotate(this.worlds[this.rig.mount ?? 'root'].rotation, pole), hingeSign: 1,
     });
     this.placeFree(`hand_${side}`);
     for (const bone of this.rig.bones) if (bone.held && bone.parent === `hand_${side}`) this.placeHeld(bone);
@@ -173,18 +173,20 @@ class PoseSolver {
 
 /**
  * Solves a pose. Root space means the model's own axes, carried along when the root turns or moves. The fields are:
- * - `root`, `hips`, `torso`, `chest`, `head` and any bone not listed below: `{ rot, pos }` relative to the parent;
- * - `feet.right|left`: `{ at, heel }`, the sole under the ankle in root space, flat unless the heel is up by `heel`
+ * - `root`, `hips`, `torso`, `chest`, `head` and any bone not listed below: `{ rot, pos, scale }` relative to the parent;
+ * - `feet.right|left`: `{ at, heel, space }`, the sole under the ankle in root space (or in that of a mount), flat unless the heel is up by `heel`
  *   degrees; or the angles `{ thigh, shin, ankle }`, where only the shin is a single angle;
  * - `hands.right|left`: `{ at, space, pole }`, the grip in root space, or attached to the chest with `space: 'chest'`;
  *   or `{ onto, along, pole }`, a point of the weapon the other hand holds; `pole` is where the elbow points;
  * - `held.<weapon>`: `{ dir, up, space, at, scale }`: where its -Z and +Y point, relative to the bone `space` (default
  *   `root`) or to the `model`; `at: { point, weight }` pulls it out of the hand towards a point of the model space;
  *   scale 0 hides it.
+ * A rig that is not a plain biped brings `prepare(solver)`, which places what the biped stands or sits on.
  */
 export function solve(rig, pose, previous = {}) {
   const solver = new PoseSolver(rig, pose, previous);
-  for (const name of ['root', 'hips', 'torso', 'chest', 'head']) solver.placeFree(name);
+  rig.prepare?.(solver);
+  for (const name of ['root', 'hips', 'torso', 'chest', 'head']) if (!solver.locals[name]) solver.placeFree(name);
   for (const side of Object.keys(SIDES)) solver.placeLeg(side);
   // A hand put on a weapon waits for the hand that holds this weapon.
   for (const side of Object.keys(SIDES).sort((a, b) => Boolean(pose.hands[a].onto) - Boolean(pose.hands[b].onto))) solver.placeArm(side);
@@ -194,7 +196,7 @@ export function solve(rig, pose, previous = {}) {
 
 /**
  * Completes the bones into a rig the solver can use. `grip` is the middle of the right fist, where a weapon is held;
- * `ball` is the Z of the ball of the foot.
+ * `ball` is the Z of the ball of the foot. A bone marked `buried` rests under the ground on purpose.
  */
 export function rigOf(bones, { grip, ball }) {
   return {
@@ -226,7 +228,7 @@ export const bentLeg = ([x, y, z, shin, ...ankle]) => ({ thigh: [x, y, z], shin,
 
 /** Solves a falling body: raised or lowered so that it always just touches the ground, whatever is in its hands. */
 export function solveGrounded(rig, pose, previous) {
-  const body = rig.bones.filter((bone) => !bone.held && !rig.byName[bone.parent]?.held);
+  const body = rig.bones.filter((bone) => !bone.held && !bone.buried && !rig.byName[bone.parent]?.held);
   const { y } = lowestPoint(body, solve(rig, pose, previous));
   const { pos = [0, 0, 0] } = pose.root ?? {};
   return solve(rig, { ...pose, root: { ...pose.root, pos: [pos[0], pos[1] - y, pos[2]] } }, previous);

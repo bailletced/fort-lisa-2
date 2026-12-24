@@ -23,7 +23,7 @@ export function bake(rig, { name, ticks, loop = 'once', keep = [], falling = fal
     const solved = (falling ? solveGrounded : solve)(rig, pose(seconds(tick)), frames[tick - 1]);
     solved.misses.forEach((miss) => misses.add(miss));
     frames.push(solved.locals);
-    const lowest = lowestPoint(rig.bones, solved);
+    const lowest = lowestPoint(rig.bones.filter((bone) => !bone.buried), solved);
     if (lowest.y < deepest.y) deepest = { ...lowest, tick };
   }
   if (misses.size > 0) console.warn(`  ${name}: ${[...misses].slice(0, 3).join(', ')}`);

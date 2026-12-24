@@ -40,6 +40,13 @@ const MATERIALS = {
   trollBelly: { ramp: ramp('#4a4a2f', '#69683f', '#878554', '#a5a16c', '#bfba87', '#d8d3a8'), noise: 0.06, gradient: 0.3, pattern: blotches },
   fur: { ramp: ramp('#1f1610', '#35271b', '#4e3a28', '#6a5138', '#876b4c', '#a58a68'), noise: 0.06, gradient: 0.25, pattern: strands },
   dark: { ramp: ramp('#0b0a0a', '#100e0e', '#161313', '#1d1919', '#262020', '#302828'), noise: 0.04, gradient: 0 },
+  horseCoat: { ramp: ramp('#08090c', '#101218', '#1a1d25', '#262a34', '#353a46', '#4a505e'), noise: 0.05, gradient: 0.25, pattern: (x, y, w, h, key) => 0.6 * strands(x, y, w, h, key) },
+  mane: { ramp: ramp('#050507', '#0c0d11', '#15171d', '#20232b', '#2f333d', '#444956'), noise: 0.05, gradient: 0.2, pattern: strands },
+  shroud: { ramp: ramp('#070709', '#0f0f13', '#19191f', '#24242c', '#32323c', '#454551'), noise: 0.05, gradient: 0.3, pattern: (x, y, w) => 1.6 * folds(x, y, w) },
+  blackIron: { ramp: ramp('#0d0f13', '#1b1f26', '#2c323b', '#434b56', '#626c78', '#8d98a4'), noise: 0.08, gradient: 0.25, bevel: 0.25 },
+  paleSteel: { ramp: ramp('#2c3a42', '#50666f', '#7d989f', '#a9c3c6', '#d2e4e3', '#f4fffc'), noise: 0.05, gradient: 0.1, bevel: 0.2 },
+  glint: { ramp: ramp('#3fb3b8', '#6fd6d4', '#9beee6', '#c4fbf2', '#e4fffa', '#ffffff'), noise: 0.02, gradient: 0 },
+  dread: { ramp: ramp('#07060b', '#120f1c', '#211b33', '#372e55', '#5a4f86', '#8f86bd'), noise: 0.12, gradient: -0.5, pattern: strands },
   mouth: { ramp: ramp('#1d0808', '#300f0e', '#481917', '#612522', '#7c3732', '#964e47'), noise: 0.05, gradient: 0.2 },
 };
 

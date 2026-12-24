@@ -2,7 +2,7 @@
 // (tintable) and an iron-bound club.
 import { add, scale, track } from './math.mjs';
 import { bake } from './clips.mjs';
-import { hit, idle, walk } from './gaits.mjs';
+import { flee, hit, idle, walk } from './gaits.mjs';
 import { drawing, rivets } from './painter.mjs';
 import { bentLeg, biped, cube, dressBones, inRootSpace, legAngles, mirrored, rigOf } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
@@ -162,6 +162,10 @@ export function troll() {
     held: { club: { space: 'chest', dir: [0.05, 0.16, -1], up: [0, 1, 0] } },
   };
   const walkStance = { ...stance, held: { club: { ...stance.held.club, dir: [-0.1, 0.5, -0.9] } } };
+  const gait = {
+    ticks: 20, speed, contact: 0.42, lift: 4, crouch: 2.7, bob: 0.7, lean: -12, twist: 8, sway: 4, armSwing: [0, 1, 2.8], footX: 6.4,
+    extra: (p) => ({ belly: { pos: [0, 0.7 * Math.sin(4 * Math.PI * p), 0] } }),
+  };
   return {
     bones: r.bones, texture: { size: 128, density: 1 },
     animations: [
@@ -169,9 +173,14 @@ export function troll() {
         ticks: 60, breath: 2,
         extra: (lungs) => ({ belly: { pos: [0, 0.2 * lungs, -0.9 * lungs] }, jaw: { rot: [-5 * lungs, 0, 0] } }),
       }),
-      walk(r, walkStance, {
-        ticks: 20, speed, contact: 0.42, lift: 4, crouch: 2.7, bob: 0.7, lean: -12, twist: 8, sway: 4, armSwing: [0, 1, 2.8], footX: 6.4,
-        extra: (p) => ({ belly: { pos: [0, 0.7 * Math.sin(4 * Math.PI * p), 0] } }),
+      walk(r, walkStance, gait),
+      flee(r, stance, {
+        gait,
+        hands: {
+          right: { space: 'chest', at: [13, 48, -8], pole: [1, 0, 0.2] },
+          left: { space: 'chest', at: [-9, 48, -10], pole: [-1, 0, 0.2] },
+        },
+        held: { club: { space: 'chest', dir: [0.5, 0.5, 0.7], up: [0, 0.8, -0.6] } },
       }),
       hit(r, stance, { recoil: 0.8, extra: (s) => ({ jaw: { rot: [-18 * s, 0, 0] }, belly: { pos: [0, 0.4 * s, 0.8 * s] } }) }),
       death(r, stance, deathTicks),

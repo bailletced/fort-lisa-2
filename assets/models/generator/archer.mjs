@@ -3,7 +3,7 @@
 import { add, track } from './math.mjs';
 import { arrowCubes } from './arrow.mjs';
 import { bake } from './clips.mjs';
-import { hit, idle, walk } from './gaits.mjs';
+import { flee, hit, idle, walk } from './gaits.mjs';
 import { GRIP, human, humanDeath } from './human.mjs';
 import { cube, inRootSpace } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
@@ -128,11 +128,23 @@ export function archer() {
       arrow_nocked: { space: 'chest', dir: [-0.42, -0.3, -0.85], up: [0, 1, 0] },
     },
   };
+  const gait = { ticks: 12, speed, contact: 0.29, lift: 4, crouch: 1.7, bob: 0.6, lean: -13, twist: 9, armSwing: [0, 0.6, 1.6], footX: 1.9 };
   return {
     bones: r.bones, texture: { size: 128, density: 2 },
     animations: [
       idle(r, stance, { ticks: 50, breath: 0.9 }),
-      walk(r, stance, { ticks: 12, speed, contact: 0.29, lift: 4, crouch: 1.7, bob: 0.6, lean: -13, twist: 9, armSwing: [0, 0.6, 1.6], footX: 1.9 }),
+      walk(r, stance, gait),
+      flee(r, stance, {
+        gait,
+        hands: {
+          right: { space: 'chest', at: [4.2, 30.4, -1.5], pole: [1, 0.3, 0.1] },
+          left: { space: 'chest', at: [-5, 31, -1], pole: [-1, 0.3, 0.1] },
+        },
+        held: {
+          bow: { space: 'chest', dir: [-0.5, 0.8, -0.2], up: [-0.3, 0, 1] },
+          arrow_nocked: { space: 'chest', dir: [0.4, 0.8, 0.5], up: [0, 0, 1] },
+        },
+      }),
       hit(r, stance, { recoil: 1.1 }),
       humanDeath(r, stance, {
         ticks: deathTicks,

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Regenerates the unit models and the arrow in the real Blockbench, through scripts/bbview.mjs (ADR 0021, host only):
 //
-//   node assets/models/build-models.mjs [footman|archer|pikeman|troll|arrow …]     (default: all)
+//   node assets/models/build-models.mjs [footman|archer|pikeman|troll|dread_rider|arrow …]     (default: all)
 //
 // Every model is described in generator/ as data (bones, cubes) and pose functions (clips), then built with
 // Blockbench's own API and saved by Blockbench, so the .bbmodel is exactly what Blockbench (and WSEE) read. UUIDs are
@@ -25,6 +25,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { archer } from './generator/archer.mjs';
 import { arrow } from './generator/arrow.mjs';
+import { dreadRider } from './generator/dread_rider.mjs';
 import { footman } from './generator/footman.mjs';
 import { paintAtlas } from './generator/painter.mjs';
 import { pikeman } from './generator/pikeman.mjs';
@@ -33,7 +34,7 @@ import { TICKS_PER_SECOND } from './generator/units.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BBVIEW = join(HERE, '..', '..', 'scripts', 'bbview.mjs');
-const MODELS = { footman, archer, pikeman, troll, arrow };
+const MODELS = { footman, archer, pikeman, troll, dread_rider: dreadRider, arrow };
 
 /** Runs inside Blockbench (serialised with toString): builds the project from the spec. */
 async function buildInBlockbench(spec) {
