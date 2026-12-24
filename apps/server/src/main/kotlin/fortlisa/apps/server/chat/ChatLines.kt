@@ -60,6 +60,6 @@ object ChatLines {
             "actual=${StateHash.toHex(verdict.actual)}"
 
         is Verdict.FingerprintMismatch, is Verdict.EngineVersionDiffers ->
-            kotlin.error("VerdictAccumulator does not build $verdict")
+            error("VerdictAccumulator does not build $verdict")
     }
 }

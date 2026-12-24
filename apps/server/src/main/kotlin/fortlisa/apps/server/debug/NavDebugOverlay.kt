@@ -9,6 +9,9 @@ import fortlisa.battle.domain.nav.NavGrid
 import net.minestom.server.instance.Instance
 import net.minestom.server.network.packet.server.play.ParticlePacket
 import net.minestom.server.particle.Particle
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * `/debug nav` (architecture.md §Serveur): particles where the engine sees things, not where Minestom shows them — the
@@ -70,8 +73,8 @@ class NavDebugOverlay(private val instance: Instance) {
         const val ABOVE_BLOCK = 1.2
         const val ABOVE_FEET = 0.1
         const val CIRCLE_POINTS = 12
-        val COS = DoubleArray(CIRCLE_POINTS) { Math.cos(2 * Math.PI * it / CIRCLE_POINTS) }
-        val SIN = DoubleArray(CIRCLE_POINTS) { Math.sin(2 * Math.PI * it / CIRCLE_POINTS) }
+        val COS = DoubleArray(CIRCLE_POINTS) { cos(2 * PI * it / CIRCLE_POINTS) }
+        val SIN = DoubleArray(CIRCLE_POINTS) { sin(2 * PI * it / CIRCLE_POINTS) }
         const val DRAW_PERIOD_TICKS = 5 // the particles last longer than that: no need to resend every tick
 
         // Particles that carry their colour: a coloured dust would need Adventure's RGBLike, outside the allowed
