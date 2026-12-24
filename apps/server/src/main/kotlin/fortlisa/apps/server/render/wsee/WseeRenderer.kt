@@ -9,9 +9,11 @@ import fortlisa.battle.domain.api.ProjectileView
 import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.AnimationSet
 import fortlisa.battle.domain.def.UnitDef
+import fortlisa.battle.domain.tuning.Tuning
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.Player
 import net.minestom.server.instance.Instance
+import net.minestom.server.timer.TaskSchedule
 import net.worldseed.multipart.animations.AnimationHandler
 import net.worldseed.multipart.animations.AnimationHandlerImpl
 
@@ -27,6 +29,9 @@ import net.worldseed.multipart.animations.AnimationHandlerImpl
 class WseeRenderer(private val instance: Instance, projectileModel: String) : UnitRenderer {
     private val shownUnits = mutableMapOf<Int, ShownUnit>()
     private val shownProjectiles = mutableMapOf<Int, BlockbenchModel>()
+
+    /** Projectiles that have hit, or lost their target, and are still flying their last blocks in the client. */
+    private val landingProjectiles = mutableSetOf<BlockbenchModel>()
     private val viewers = mutableSetOf<Player>()
 
     /** The projectiles, as WSEE models of the same viewers: a C4 ProjectileRenderer, driven by RenderDriver. */
@@ -36,13 +41,13 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
     fun addViewer(player: Player) {
         if (!viewers.add(player)) return
         shownUnits.values.forEach { it.blockbenchModel.addViewer(player) }
-        shownProjectiles.values.forEach { it.addViewer(player) }
+        (shownProjectiles.values + landingProjectiles).forEach { it.addViewer(player) }
     }
 
     fun removeViewer(player: Player) {
         if (!viewers.remove(player)) return
         shownUnits.values.forEach { it.blockbenchModel.removeViewer(player) }
-        shownProjectiles.values.forEach { it.removeViewer(player) }
+        (shownProjectiles.values + landingProjectiles).forEach { it.removeViewer(player) }
     }
 
     override fun spawn(unit: UnitView, def: UnitDef) {
@@ -89,6 +94,9 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
      * turn past the global rotation, which brings +Z, not a unit's −Z, onto the heading's yaw.
      */
     private inner class WseeProjectileRenderer(private val model: String) : ProjectileRenderer {
+        /** Where each shown projectile will hit: the chest of its target, as last published. */
+        private val aims = mutableMapOf<Int, Pos>()
+
         override fun spawn(projectile: ProjectileView, target: UnitView?) {
             check(projectile.id !in shownProjectiles) { "projectile ${projectile.id} is already shown" }
             val blockbenchModel = BlockbenchModel(WseeModelPack.convertedModelId(model))
@@ -96,28 +104,45 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
             blockbenchModel.turnTo(projectile, target)
             viewers.forEach(blockbenchModel::addViewer)
             shownProjectiles[projectile.id] = blockbenchModel
+            aimAt(projectile.id, target)
         }
 
         override fun update(projectile: ProjectileView, target: UnitView?) {
             val blockbenchModel = shownProjectile(projectile.id)
             blockbenchModel.position = projectile.position()
             blockbenchModel.turnTo(projectile, target)
+            aimAt(projectile.id, target)
         }
 
+        /**
+         * The engine drops a projectile on the tick it arrives, so its last published point is one step short of the
+         * target, and a client shows a model LANDING_TICKS late: the model covers this last step before it goes.
+         */
         override fun despawn(projectileId: Int) {
-            shownProjectile(projectileId).destroy()
+            val blockbenchModel = shownProjectile(projectileId)
             shownProjectiles.remove(projectileId)
+            aims.remove(projectileId)?.let { blockbenchModel.position = it }
+            landingProjectiles += blockbenchModel
+            instance.scheduler().buildTask {
+                if (landingProjectiles.remove(blockbenchModel)) blockbenchModel.destroy()
+            }.delay(TaskSchedule.tick(LANDING_TICKS)).schedule()
         }
 
         override fun clear() {
-            shownProjectiles.values.forEach(BlockbenchModel::destroy)
+            (shownProjectiles.values + landingProjectiles).forEach(BlockbenchModel::destroy)
             shownProjectiles.clear()
+            landingProjectiles.clear()
+            aims.clear()
         }
 
         private fun shownProjectile(projectileId: Int): BlockbenchModel =
             checkNotNull(shownProjectiles[projectileId]) { "projectile $projectileId is not shown" }
 
         private fun ProjectileView.position() = Pos(x, y, z)
+
+        private fun aimAt(projectileId: Int, target: UnitView?) {
+            if (target != null) aims[projectileId] = Pos(target.x, target.y + Tuning.HIT_HEIGHT, target.z)
+        }
 
         /** Without a heading (no target, or already on its point), the model keeps its rotation. */
         private fun BlockbenchModel.turnTo(projectile: ProjectileView, target: UnitView?) {
@@ -179,6 +204,9 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
     private companion object {
         const val HIT_CLIP = "hit"
         const val BLEND_TICKS = 3
+
+        /** Ticks over which a client moves the root of a model, an armor stand, to a new position. */
+        const val LANDING_TICKS = 3
         const val MINECRAFT_YAW_OFFSET = 90.0
         const val HALF_TURN = 180.0
     }

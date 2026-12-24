@@ -300,7 +300,7 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a projectile shows as the arrow model to the viewers, turned onto its heading, and leaves on despawn`(
+    fun `a projectile shows as the arrow model to the viewers, turned onto its heading, and leaves once it has reached its target`(
         env: Env,
     ) {
         val scene = WseeScene(env)
@@ -314,14 +314,35 @@ internal class WseeRendererTest {
         scene.tickServer()
         val root = scene.instance.entities.filterIsInstance<BoneEntity>().single { it.name == "root" }
         val shaft = scene.displayedBones().single()
+        val lastPublished = root.position
         scene.renderer.projectiles.despawn(1)
         scene.tickServer()
+        val landed = root.position
+        val shownWhileLanding = !shaft.isRemoved
+        repeat(LANDING_TICKS) { scene.tickServer() }
 
-        assertEquals(Pos(2.5, SpikeUnits.FLOOR_Y + 4.0, 0.5), root.position)
+        assertEquals(Pos(2.5, SpikeUnits.FLOOR_Y + 4.0, 0.5), lastPublished)
+        assertEquals(Pos(4.5, SpikeUnits.FLOOR_Y + 2.0, 0.5), landed) // the chest of the target
+        assertTrue(shownWhileLanding, "the arrow left before the client could show it reach its target")
         // The arrow flies along +Z in Blockbench, so its bone turns to the heading itself: towards +X is mcYaw −90°,
         // 2 down over 2 ahead a pitch of 45°.
         assertEquals(-90f to 45f, shaft.position.yaw to shaft.position.pitch)
         assertTrue(viewer.player in shaft.viewers, "the viewer does not see the arrow")
+        assertEquals(emptyList(), scene.instance.entities.filterIsInstance<BoneEntity>())
+    }
+
+    @Test
+    fun `clearing removes an arrow that is still landing`(env: Env) {
+        val scene = WseeScene(env)
+        scene.connect()
+        val target = SpikeUnits.view(id = 2, x = 4.5, z = 0.5)
+        val arrow = ProjectileView(id = 1, ownerId = 9, targetId = 2, x = 0.5, y = SpikeUnits.FLOOR_Y + 2.0, z = 0.5)
+        scene.renderer.projectiles.spawn(arrow, target)
+        scene.renderer.projectiles.despawn(1)
+
+        scene.renderer.projectiles.clear()
+        scene.tickServer()
+
         assertEquals(emptyList(), scene.instance.entities.filterIsInstance<BoneEntity>())
     }
 
@@ -339,6 +360,7 @@ internal class WseeRendererTest {
 
     private companion object {
         const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (WseeRenderer.BLEND_TICKS), plus 2 of margin
+        const val LANDING_TICKS = 3 // WseeRenderer.LANDING_TICKS
         const val MAX_ATTACK_TICKS = 40 // longer than every attack clip of stream H (≤ 1.2 s)
     }
 }
