@@ -99,6 +99,16 @@ Les mesures et constats ci-dessus sont ceux du spike. Depuis, `WseeRenderer` a c
 - **Un modèle sans spectateur à moins de 32 blocs est dessiné un tick sur deux** (`ShownUnit.animate`), les os étant de toute façon interpolés sur 2 ticks par le client.
 - **Combien d'unités :** `make stress` ([tooling.md §Stress test](../tooling.md#stress-test)) remplace l'extrapolation depuis 200 modèles.
 
+**Pour afficher plus d'unités encore :** le serveur n'est plus la limite, ce que le client reçoit et dessine l'est (un `item_display` par os, soit 20 000 pour 1 000 unités). Pistes mesurées à 1 000 unités vues de loin (339 Ko par tick), non retenues à ce stade car elles se voient peut-être, ce que seul un essai en client dira :
+
+| Piste | Données par tick |
+|---|---|
+| ne pas envoyer un os qui bouge de moins de 2 cm et 2° depuis le dernier envoi | 262 Ko (−23 %) |
+| dessiner un tick sur quatre au-delà de 64 blocs, avec une interpolation de 4 ticks | 192 Ko (−43 %) |
+| les deux | 161 Ko (−53 %) |
+
+Piste non mesurée, la seule qui allège aussi le dessin : un second modèle de 5 ou 6 os par unité, montré de loin.
+
 ## Alternatives écartées
 - **Renderer maison tout de suite :** WSEE fonctionne et tient le budget ; le plan B reste prêt.
 - **bbstom (EmortalMC), hephaestus-engine :** non évalués : l'ADR 0006 ne demande que WSEE, avec un renderer maison pour plan B.
