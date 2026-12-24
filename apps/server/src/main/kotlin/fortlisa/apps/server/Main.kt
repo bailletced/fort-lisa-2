@@ -25,10 +25,11 @@ fun main() {
         "WSEE resource pack in <repository>/{}: see docs/tooling.md §Serveur to load it in the client",
         WSEE_DIR.resolve("resourcepack"),
     )
-    // The composition root (ADR 0022): the only place that asks Koin for objects.
+    // Composition root (ADR 0022): objects come from Koin here, by constructor injection everywhere else.
     val dataRoot = Path.of(System.getProperty("fortlisa.data", "data"))
     val engineVersion = System.getProperty("fortlisa.version", "dev")
-    val koin = koinApplication { modules(serverModule(), localServerModule(dataRoot, engineVersion)) }.koin
+    val localServer = localServerModule(MinecraftServer.process(), dataRoot, engineVersion)
+    val koin = koinApplication { modules(serverModule(), localServer) }.koin
     val server = koin.get<FortLisaServer>()
     val startup = koin.get<ContentCatalog>().resolve(System.getProperty("fortlisa.scenario", "mixed-20v20"))
     ArenaGenerator.check(startup.definition.arena)

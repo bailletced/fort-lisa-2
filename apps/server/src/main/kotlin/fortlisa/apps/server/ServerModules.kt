@@ -19,7 +19,6 @@ import fortlisa.battle.application.reader.ReplayReader
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.infra.content.YamlContentCatalog
 import fortlisa.battle.infra.trace.JsonReplayReader
-import net.minestom.server.MinecraftServer
 import net.minestom.server.ServerProcess
 import net.minestom.server.instance.InstanceContainer
 import net.minestom.server.instance.LightingChunk
@@ -58,23 +57,19 @@ internal fun serverModule(): Module = module {
     }
     single { MatchRunner(RenderDriver(get()), get(ENGINE_VERSION_QUALIFIER), get(), get<ArenaStage>()) }
 
-    single { ScenarioCommand(get(), get()) }
-    single { BattleCommand(get()) }
-    single { ReplayCommand(get(), get(), get(), get(ENGINE_VERSION_QUALIFIER)) }
-    single { TraceCommand(get()) }
-    single { DebugCommand(get()) }
     single {
+        val matchRunner = get<MatchRunner>()
         val commands = listOf(
-            get<ScenarioCommand>(),
-            get<BattleCommand>(),
-            get<ReplayCommand>(),
-            get<TraceCommand>(),
-            get<DebugCommand>(),
+            ScenarioCommand(get(), matchRunner),
+            BattleCommand(matchRunner),
+            ReplayCommand(get(), get(), matchRunner, get(ENGINE_VERSION_QUALIFIER)),
+            TraceCommand(matchRunner),
+            DebugCommand(get()),
         )
         FortLisaServer(
             process = get(),
             instance = get(),
-            matchRunner = get(),
+            matchRunner = matchRunner,
             wseeRenderer = get(),
             arenaStage = get(),
             commands = commands,
@@ -83,12 +78,12 @@ internal fun serverModule(): Module = module {
 }
 
 /**
- * The adapters of the local server (docs/tooling.md §Serveur): the process of `MinecraftServer.init`, the content
- * of [dataRoot], the replay files, the trace files of `run/traces/` stamped by the system clock, and the models of
- * [MODELS_DIR].
+ * The adapters of the local server (docs/tooling.md §Serveur): [process] (`MinecraftServer.process()` in `main`, the
+ * process of an `Env` in ServerModulesTest), the content of [dataRoot], the replay files, the trace files of
+ * `run/traces/` stamped by the system clock, and the models of [MODELS_DIR].
  */
-internal fun localServerModule(dataRoot: Path, engineVersion: String): Module = module {
-    single<ServerProcess> { MinecraftServer.process() }
+internal fun localServerModule(process: ServerProcess, dataRoot: Path, engineVersion: String): Module = module {
+    single { process }
     single<ContentCatalog> { YamlContentCatalog(dataRoot) }
     single<ReplayReader> { JsonReplayReader() }
     single<Clock> { Clock.systemDefaultZone() }
