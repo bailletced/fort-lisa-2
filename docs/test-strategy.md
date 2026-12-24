@@ -43,11 +43,13 @@ La Definition of Done est dans [CLAUDE.md](../CLAUDE.md#definition-of-done), et 
 | `apps:cli` · `DeterminismTest` | D | Chaque scénario de `data/`, joué 2 fois, donne la même liste de hashs |
 | `apps:cli` · `MirrorTest` | D | Pour `pikemen-vs-troll` et `archers-vs-troll`, en échangeant les équipes et en appliquant `x → sizeX − x`, la même composition gagne, et le nombre de survivants du vainqueur diffère d'au plus `max(1, 10 % des survivants du vainqueur de la partie d'origine)` |
 | `apps:cli` · `CounterTest` | D (écrit) / C (équilibre) | `pikemen-vs-troll` : `winner == red` ; `archers-vs-troll` : `winner == blue`, et le troll garde au moins 50 % de ses PV. Si les valeurs de départ ne passent pas : règle des tests dépendants ([roadmap.md §Parallélisme](roadmap.md#j1--bac-à-sable--bataille-100v100)), avec `needs stream C` ; C, dans sa PR `j1/c-balance`, ajuste `data/units/**` et réactive le test |
+| `apps:cli` · `CliModuleTest` | [ADR 0022](decisions/0022-injection-de-dependances-koin.md) | `cliModule` résout chaque type racine (`Cli`, chaque commande, les adaptateurs de replay) ; chaque commande lit le contenu de la racine passée par `--data` (un dossier temporaire dont le seul scénario n'existe pas dans `data/`) |
 | `apps:server` · `ArenaGenerationTest` | F | Les blocs de l'instance correspondent à l'`ArenaDef` |
 | `apps:server` · `ServerHeadlessParityTest` | F | `mixed-20v20` : `StartBattle(0)` est déposée avant le premier tick planifié ; les hashs des lignes `tick`, captés par un `RecordingTraceSink` branché sur la session du `MatchRunner`, sont égaux à ceux d'un `RecordingTraceSink` passé à `RunBattle` |
 | `apps:server` · `RenderDriverTest` | F | Avec un renderer espion (un fake qui enregistre), l'ordre des appels suit C4, un id n'est despawné qu'une fois, et `reset()` permet de spawner à nouveau |
 | `visualizer` · Vitest | E | Parse `minimal.jsonl` et sa version `.gz` (générée par le test) ; une erreur de schéma donne son numéro de ligne ; l'index par tick et par unité restitue les tuples ; sans ligne `debug`, les calques de debug sont désactivés |
 | `apps:server` · `ServerPerfTest` | F | `stress-100v100` dans l'`Env` avec `PlaceholderRenderer` ; seuils de l'ADR 0013 |
+| `apps:server` · `ServerModulesTest` | [ADR 0022](decisions/0022-injection-de-dependances-koin.md) | Dans l'`Env`, `serverModule()` et `localServerModule(…)` résolvent `FortLisaServer` et les adaptateurs locaux ; `hasModel` est vrai pour `troll`, faux pour un modèle inventé |
 
 ## Arènes ASCII (Unit/Domain)
 

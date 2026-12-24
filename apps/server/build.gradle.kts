@@ -55,6 +55,7 @@ dependencies {
     implementation(project(":battle:infra-trace"))
     implementation(libs.minestom)
     implementation(libs.slf4j.api)
+    implementation(libs.koin.core)
     runtimeOnly(libs.logback.classic)
 
     "integrationTestImplementation"(project(":battle:domain"))
@@ -64,6 +65,7 @@ dependencies {
     "integrationTestImplementation"(testFixtures(project(":battle:application")))
     "integrationTestImplementation"(libs.minestom)
     "integrationTestImplementation"(libs.minestom.testing)
+    "integrationTestImplementation"(libs.koin.core)
     "integrationTestImplementation"(platform(libs.junit.bom))
     "integrationTestImplementation"(kotlin("test-junit5"))
     "integrationTestRuntimeOnly"(libs.junit.jupiter)

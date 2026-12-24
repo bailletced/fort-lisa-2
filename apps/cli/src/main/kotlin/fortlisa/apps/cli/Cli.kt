@@ -15,18 +15,13 @@ import java.util.Properties
 
 /**
  * The headless entry point (docs/tooling.md §CLI): one machine line per result, starting with an upper-case keyword.
- * A content or argument error prints `ERROR <file|argument>: <message>` on [err] and returns 2.
+ * A content or argument error prints `ERROR <file|argument>: <message>` on [err] and returns 2. Built anew for each
+ * command line (a cliModule factory): clikt [commands] keep the options they parsed.
  */
-class Cli(private val out: PrintStream, private val err: PrintStream) {
+class Cli(private val out: PrintStream, private val err: PrintStream, private val commands: List<CliktCommand>) {
     /** Runs one command line and returns its exit code. */
     fun execute(args: List<String>): Int {
-        val root = Root().subcommands(
-            RunCommand(out),
-            ReplayCommand(out),
-            VerifyCommand(out),
-            GoldenCommand(out),
-            BenchCommand(out),
-        )
+        val root = Root().subcommands(commands)
         return try {
             root.parse(args)
             0

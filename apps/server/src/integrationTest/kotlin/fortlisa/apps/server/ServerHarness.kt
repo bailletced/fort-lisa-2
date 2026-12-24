@@ -2,14 +2,18 @@ package fortlisa.apps.server
 
 import fortlisa.apps.server.runner.TraceFiles
 import fortlisa.battle.application.reader.ContentCatalog
+import fortlisa.battle.application.reader.ReplayReader
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.infra.content.YamlContentCatalog
 import fortlisa.battle.infra.trace.JsonReplayReader
+import net.minestom.server.ServerProcess
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.Player
 import net.minestom.server.network.packet.server.play.SystemChatPacket
 import net.minestom.testing.Env
 import net.minestom.testing.TestConnection
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
 import java.nio.file.Path
 import java.time.Duration
 
@@ -24,7 +28,20 @@ internal class ServerHarness(
     hasModel: (UnitDef) -> Boolean = { false },
     val contentCatalog: ContentCatalog = YamlContentCatalog(Path.of("data")),
 ) {
-    val server = FortLisaServer(env.process(), contentCatalog, ENGINE_VERSION, JsonReplayReader(), traceFiles, hasModel)
+    /** The server of `main` (serverModule), on the process of [env] and with the given ports. */
+    val server: FortLisaServer = koinApplication {
+        // Mirrors localServerModule, with the values of the test.
+        val testPorts = module {
+            single<ServerProcess> { env.process() }
+            single<ContentCatalog> { contentCatalog }
+            single<ReplayReader> { JsonReplayReader() }
+            single<TraceFiles> { traceFiles }
+            single(ENGINE_VERSION_QUALIFIER) { ENGINE_VERSION }
+            single(HAS_MODEL_QUALIFIER) { hasModel }
+        }
+        allowOverride(false)
+        modules(serverModule(), testPorts)
+    }.koin.get()
     val connection: TestConnection = env.createConnection()
     val player: Player = connection.connect(server.instance, Pos(0.0, SPAWN_Y, 0.0))
     private var chat = connection.trackIncoming(SystemChatPacket::class.java)

@@ -55,11 +55,21 @@ class LayersTest {
             .assertFalse { file -> WSEE.containsMatchIn(file.text) }
     }
 
+    /** ADR 0022: Koin is a tool of the composition roots in the apps; no other module names Koin. */
+    @Test
+    fun `only the apps name Koin`() {
+        Konsist.scopeFromProject().files
+            .filterNot { APPS_DIRECTORY.containsMatchIn(it.path) }
+            .assertFalse { file -> KOIN.containsMatchIn(file.text) }
+    }
+
     companion object {
         private const val DOMAIN = "fortlisa.battle.domain."
         private val WSEE = Regex("""\bnet\.worldseed\.""")
         private val WSEE_PACKAGE_DIRECTORY =
             Regex("""/apps/server/src/[^/]+/kotlin/fortlisa/apps/server/render/wsee/""")
+        private val KOIN = Regex("""\borg\.koin\b""")
+        private val APPS_DIRECTORY = Regex("""/apps/(cli|server)/src/""")
         val ENGINE_INTERNALS = Regex("""\bfortlisa\.battle\.domain\.(core\b|api\.Match\b)""")
     }
 }
