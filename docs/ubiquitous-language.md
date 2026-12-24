@@ -82,7 +82,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Os | `BONES`, `bones` | Partie articulée d'un modèle Blockbench, affichée par une entité d'affichage | `Part`, `Joint` |
 | Pack de modèles | `WseeModelPack` | Conversion des `.bbmodel` en pack de ressources et en données d'os que WSEE lit à l'exécution | `ResourceManager` |
 | Spectateur | `addViewer`, `removeViewer` | Joueur à qui un renderer envoie les modèles des unités | `Watcher`, `Observer` |
-| Pilote de rendu | `RenderDriver` | Seul appelant d'un renderer : traduit chaque `TickOutput` en apparitions, événements, mises à jour et disparitions ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) | — |
+| Pilote de rendu | `RenderDriver` | Seul appelant d'un renderer : traduit chaque `TickOutput` en apparitions, événements, mises à jour et disparitions, des unités puis des projectiles ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) | — |
 | Renderer provisoire | `PlaceholderRenderer` | Renderer sans modèle : un bloc de laine par unité | `DebugRenderer` |
 | Génération de l'arène | `ArenaGenerator` | Pose dans l'instance les blocs décrits par l'`ArenaDef` ([ADR 0009](decisions/0009-arene-generee-source-unique.md)) | `WorldEdit`, `Schematic` |
 | Boucle du serveur | `MatchRunner` | Tâche planifiée à chaque tick : remplace la session demandée, lui transmet les commandes, la fait avancer et pilote le rendu ([architecture.md §Serveur](architecture.md#serveur-minestom-appsserver)) | `GameLoop` |

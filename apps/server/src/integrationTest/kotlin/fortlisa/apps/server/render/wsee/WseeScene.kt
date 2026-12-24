@@ -1,6 +1,7 @@
 package fortlisa.apps.server.render.wsee
 
 import fortlisa.apps.server.ServerTestData
+import fortlisa.apps.server.render.RecordingProjectileRenderer
 import fortlisa.apps.server.render.RenderDriver
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.UnitView
@@ -35,7 +36,7 @@ internal class WseeScene(
         WseeModelPack.load(bbmodelDir, packDir)
         instance = env.createFlatInstance()
         renderer = WseeRenderer(instance)
-        driver = RenderDriver(renderer)
+        driver = RenderDriver(renderer, RecordingProjectileRenderer())
         env.process().eventHandler().addListener(AnimationCompleteEvent::class.java) { event ->
             completedClips += event.animation()
         }
