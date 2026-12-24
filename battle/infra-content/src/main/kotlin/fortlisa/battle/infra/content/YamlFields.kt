@@ -15,6 +15,9 @@ import fortlisa.battle.application.reader.ContentException
 internal class YamlFields(val file: String, private val path: String, map: YamlMap) {
     private val nodes: Map<String, YamlNode> = map.entries.entries.associate { (key, node) -> key.content to node }
 
+    /** In file order. */
+    val keys: Set<String> get() = nodes.keys
+
     fun keyPath(key: String): String = if (path.isEmpty()) key else "$path.$key"
 
     fun fail(keyPath: String?, message: String): Nothing = failIn(file, keyPath, message)

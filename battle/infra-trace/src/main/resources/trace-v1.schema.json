@@ -336,7 +336,10 @@
         {
           "enum": [
             "engage",
-            "flee"
+            "flee",
+            "avoid",
+            "advance",
+            "hold"
           ]
         }
       ],

@@ -83,7 +83,7 @@ describe("parseTrace on the fixtures", () => {
             null,
             "idle",
             0,
-            "engage",
+            "hold",
         ]);
         expect([...trace.debug.keys()]).toEqual([1]);
         expect(trace.end?.winner).toBe("red");

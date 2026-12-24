@@ -1,0 +1,11 @@
+# Hostile raiders against peaceful villagers, who run to their refuge, and neutral hermits, who strike back.
+id: temperaments
+arena: village
+seed: 1
+maxTicks: 1200
+armies:
+  red:
+    - { unit: raider, at: [14.0, 20.0], count: 6, rows: 2, spacing: 1.0 }
+  blue:
+    - { unit: villager, at: [50.0, 24.0], count: 4, rows: 2, spacing: 1.5 }
+    - { unit: hermit, at: [46.0, 18.0], count: 2, rows: 1, spacing: 2.0 }

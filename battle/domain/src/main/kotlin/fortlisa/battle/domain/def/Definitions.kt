@@ -22,7 +22,11 @@ data class ArenaDef(
     val borderBlock: String,
     val borderHeight: Int,
     val deployZones: Map<Team, CellRect>,
+    /** By name, besides the bases that every arena has ([Place]). */
+    val places: Map<String, PlaceDef> = emptyMap(),
 )
+
+data class PlaceDef(val x: Double, val z: Double)
 
 /** Bounds included. */
 data class CellRect(val minX: Int, val maxX: Int, val minZ: Int, val maxZ: Int)
@@ -43,7 +47,28 @@ data class UnitDef(
     val abilities: List<AbilityDef>,
     val animations: AnimationSet,
     val deathTicks: Int,
+    /** Null: the unit perceives the whole arena. */
+    val perception: PerceptionDef? = null,
+    /** The first valid one wins (engine.md §5.1). */
+    val behaviors: List<BehaviorDef> = listOf(BehaviorDef.Engage(EnemyCondition.ENEMY_PERCEIVED)),
 )
+
+/** Edge to edge, in blocks: an enemy is noticed within [radius], and given up beyond [leash]. */
+data class PerceptionDef(val radius: Double, val leash: Double)
+
+sealed interface BehaviorDef {
+    data class Engage(val condition: EnemyCondition) : BehaviorDef
+
+    data class Avoid(val condition: EnemyCondition) : BehaviorDef
+
+    /** To the place named [to] ([Place]). */
+    data class Advance(val to: String) : BehaviorDef
+
+    data object Hold : BehaviorDef
+}
+
+/** Each condition names the enemy that the behavior is about. */
+enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED }
 
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
 

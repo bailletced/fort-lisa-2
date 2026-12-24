@@ -3,10 +3,17 @@ package fortlisa.battle.domain.core
 import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.UnitDef
 
 /** Mutable state of one unit. Initial values are those of engine.md §4; WorldFactory sets the position. */
-class UnitState(val id: Int, val team: Team, val def: UnitDef) {
+class UnitState(
+    val id: Int,
+    val team: Team,
+    val def: UnitDef,
+    /** Where its `advance` leads; null without one. */
+    val destination: PlaceDef? = null,
+) {
     var x: Double = 0.0
     var z: Double = 0.0
     var y: Double = 0.0
@@ -18,8 +25,16 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef) {
     var stateTicks: Int = 0
 
     /** Changed by World.adopt. */
-    var behavior: BehaviorKind = BehaviorKind.ENGAGE
+    var behavior: BehaviorKind = BehaviorKind.HOLD
+
+    /** The last choice from its list: what the unit goes back to after a flight (engine.md §5.5). */
+    var chosenBehavior: BehaviorKind = BehaviorKind.HOLD
+
+    /** The enemy that ENGAGE attacks or AVOID runs from. */
     var targetId: Int? = null
+
+    /** The enemy that struck it, until that enemy dies or is out of the leash (engine.md §5.2). */
+    var attackerId: Int? = null
 
     /** Index in def.abilities. */
     var pendingAbility: Int? = null

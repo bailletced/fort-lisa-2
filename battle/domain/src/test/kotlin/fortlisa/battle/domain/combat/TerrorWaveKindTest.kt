@@ -111,10 +111,7 @@ class TerrorWaveKindTest {
     @Test
     fun `a fear of 60 ticks ends 60 ticks later, and the unit fights again`() {
         val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
-        world.units[1].apply {
-            targetId = 1
-            pendingAbility = 0
-        }
+        world.units[1].fights(targetId = 1)
         wave(world)
 
         repeat(59) {
@@ -139,8 +136,7 @@ class TerrorWaveKindTest {
         val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
         val victim = world.units[1].apply {
             state = UnitStateKind.MOVING
-            targetId = 1
-            pendingAbility = 0
+            fights(targetId = 1)
         }
         world.tick = 7
 
@@ -154,10 +150,8 @@ class TerrorWaveKindTest {
     @Test
     fun `a fleeing unit does not attack an enemy within reach`() {
         val world = world(red("rider", 10.0, 10.0), blue("footman", 11.5, 10.0)) // edge 0.1, sword range 0.6
-        val fleeing = frightened(world.units[1], ticksRemaining = 50).apply {
-            targetId = 1
-            pendingAbility = 0
-        }
+        val fleeing = frightened(world.units[1], ticksRemaining = 50)
+        fleeing.fights(targetId = 1)
 
         decisions.run(world)
 
@@ -169,8 +163,7 @@ class TerrorWaveKindTest {
     fun `a fleeing unit does not choose another target`() {
         val world = world(red("rider", 30.0, 10.0), red("rider", 12.0, 10.0), blue("footman", 10.0, 10.0))
         val fleeing = frightened(world.units[2], ticksRemaining = 50).apply {
-            targetId = 1 // the furthest
-            pendingAbility = 0
+            fights(targetId = 1) // the furthest
         }
         world.tick = 2 // (2 + 3) % 5 = 0: a decision tick
 
@@ -186,7 +179,7 @@ class TerrorWaveKindTest {
 
         decisions.run(world)
 
-        assertEquals(UnitStateKind.IDLE to BehaviorKind.ENGAGE, fleeing.state to fleeing.behavior)
+        assertEquals(UnitStateKind.IDLE to BehaviorKind.HOLD, fleeing.state to fleeing.behavior)
         assertEquals(MovementIntent.Mode.SEPARATE_ONLY, fleeing.intent.mode)
     }
 
@@ -196,8 +189,7 @@ class TerrorWaveKindTest {
         val victim = world.units[1].apply {
             state = UnitStateKind.WINDUP
             stateTicks = 7
-            targetId = 1
-            pendingAbility = 0
+            fights(targetId = 1)
             cooldowns[0] = 13
         }
 
@@ -271,8 +263,7 @@ class TerrorWaveKindTest {
         val flying = frightened(world.units[1], ticksRemaining = 1).apply {
             state = UnitStateKind.KNOCKED_BACK
             knockback = KnockbackMotion(1.0, 0.0, 0.25, 1.0, totalTicks = 8, elapsed = 8)
-            targetId = 1
-            pendingAbility = 0
+            fights(targetId = 1)
         }
 
         decisions.run(world)

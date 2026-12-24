@@ -3,7 +3,9 @@ package fortlisa.battle.domain.rule
 import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.nav.NavGrid
 import kotlin.test.Test
@@ -62,6 +64,20 @@ class MatchDefinitionRulesTest {
         assertEquals("no deploy zone for the red army", error.message)
         val redZoneOnly = base.arena.copy(deployZones = base.arena.deployZones - Team.BLUE)
         assertEquals(null, violation(base.copy(arena = redZoneOnly)))
+    }
+
+    @Test
+    fun `a unit that advances to a place unknown in the arena, or where it cannot stand, is refused`() {
+        val base = redFootmanAt(10.0, 10.0)
+        val scout = TestDefinitions.footman.copy(behaviors = listOf(BehaviorDef.Advance("mill")))
+        val definition = base.copy(unitTypes = listOf(scout))
+
+        assertEquals("BehaviorsLeadToAPlaceRule", violation(definition))
+        val onTheRing = PlaceDef(0.5, 10.0)
+        val onTheFloor = PlaceDef(32.0, 20.0)
+        for ((mill, expected) in listOf(onTheRing to "BehaviorsLeadToAPlaceRule", onTheFloor to null)) {
+            assertEquals(expected, violation(definition.copy(arena = base.arena.copy(places = mapOf("mill" to mill)))))
+        }
     }
 
     @Test

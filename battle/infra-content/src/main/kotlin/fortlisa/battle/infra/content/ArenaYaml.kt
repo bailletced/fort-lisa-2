@@ -3,10 +3,14 @@ package fortlisa.battle.infra.content
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.Place
+import fortlisa.battle.domain.def.PlaceDef
 
 /** `data/arenas/<id>.yaml` → [ArenaDef] (data-formats.md §Arène). */
 internal object ArenaYaml {
     val ID = Regex("[a-z0-9-]+")
+
+    val PLACE = Regex("[a-z_]+")
 
     /** Minecraft block ids are written without the `minecraft:` namespace. */
     private val BLOCK = Regex("[a-z0-9_]+")
@@ -19,7 +23,7 @@ internal object ArenaYaml {
     private const val MAX_BORDER_HEIGHT = 10.0
 
     fun read(fields: YamlFields): ArenaDef {
-        fields.allowOnly(listOf("id", "size", "floorY", "floorBlock", "border", "deployZones"))
+        fields.allowOnly(listOf("id", "size", "floorY", "floorBlock", "border", "deployZones", "places"))
         val id = fields.required("id").string(ID)
         val size = fields.required("size").fields()
         size.allowOnly(listOf("x", "z"))
@@ -46,7 +50,22 @@ internal object ArenaYaml {
             borderBlock = borderBlock,
             borderHeight = borderHeight,
             deployZones = mapOf(Team.RED to red, Team.BLUE to blue),
+            places = readPlaces(fields),
         )
+    }
+
+    private fun readPlaces(fields: YamlFields): Map<String, PlaceDef> {
+        val places = fields.optional("places")?.fields() ?: return emptyMap()
+        return places.keys.associateWith { name ->
+            val keyPath = places.keyPath(name)
+            if (!PLACE.matches(name)) places.fail(keyPath, "'$name' does not match $PLACE")
+            if (name == Place.OWN_BASE || name == Place.ENEMY_BASE) {
+                places.fail(keyPath, "reserved: the centre of a deploy zone")
+            }
+            val at = places.required(name).items()
+            if (at.size != 2) places.fail(keyPath, "expected [x, z]")
+            PlaceDef(at[0].double(), at[1].double())
+        }
     }
 
     /** `1 ≤ min ≤ max ≤ size − 2`: the zone stays off the border ring. */

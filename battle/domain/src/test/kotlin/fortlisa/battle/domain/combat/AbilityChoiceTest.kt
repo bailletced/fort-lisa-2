@@ -48,8 +48,7 @@ class AbilityChoiceTest {
         val world = bruteAmong(blue("footman", 11.25, 10.0), blue("footman", 10.0, 11.5), blue("footman", 10.0, 8.5))
         world.units[0].apply {
             state = UnitStateKind.MOVING
-            targetId = 2
-            pendingAbility = 0
+            fights(targetId = 2)
         }
         world.tick = 4 // (4 + 1) % 5 == 0
 
@@ -125,8 +124,7 @@ class AbilityChoiceTest {
         val world = riderAgainst(footmanX = 16.3)
         world.units[0].apply {
             state = UnitStateKind.MOVING
-            targetId = 2
-            pendingAbility = 1
+            fights(targetId = 2, ability = 1)
         }
 
         DecisionSystem().run(world)
@@ -197,8 +195,7 @@ class AbilityChoiceTest {
         )
         world.units[0].apply {
             state = UnitStateKind.MOVING
-            targetId = 2
-            pendingAbility = 0
+            fights(targetId = 2)
         }
         world.tick = 4 // (4 + 1) % 5 == 0: unit 1 decides
 
@@ -248,8 +245,7 @@ class AbilityChoiceTest {
         val world = CombatWorlds.world(red("footman", 10.0, 10.0), blue("footman", 30.0, 10.0), debug = true)
         world.units[0].apply {
             state = UnitStateKind.MOVING
-            targetId = 2
-            pendingAbility = 0
+            fights(targetId = 2)
         }
         world.tick = 1 // (1 + 1) % 5 != 0 and the target lives
 

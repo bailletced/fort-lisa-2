@@ -18,9 +18,9 @@ Les unités devront avancer vers un lieu, tenir une position, fuir, subir des ef
 
 ### 2. Le comportement est une liste de priorités
 - Chaque unité a une liste ordonnée de comportements en YAML. **Le premier dont la condition est vraie gagne** ; une entrée sans condition est toujours valide.
-- Comme pour les capacités ([ADR 0005](0005-donnees-yaml.md)), comportements et conditions sont des ensembles **fermés**, codés en Kotlin et paramétrés en YAML. Premiers comportements : `engage`, `advance` (vers un lieu nommé de l'arène), `hold`.
-- L'ordre de décision est fixe : **comportement, puis cible, puis capacité**. La cible garde son score en blocs (§5.2) et la capacité son utilité (§5.3). Seul un comportement qui combat choisit une cible et peut engager une attaque.
-- Un comportement peut être **forcé** par un effet, comme la fuite par la peur : il passe avant la liste.
+- Comme pour les capacités ([ADR 0005](0005-donnees-yaml.md)), comportements et conditions sont des ensembles **fermés**, codés en Kotlin et paramétrés en YAML. Premiers comportements : `engage`, `avoid` (s'éloigner d'un ennemi sans attaquer, pour les unités pacifiques), `advance` (vers un lieu nommé de l'arène), `hold`.
+- L'ordre de décision est fixe : **comportement, puis cible, puis capacité**. La cible garde son score en blocs (§5.2) et la capacité son utilité (§5.3). Une condition désigne l'ennemi concerné ; seul `engage` choisit une capacité et peut attaquer.
+- Un comportement peut être **forcé** par un effet, comme la fuite par la peur (`flee`, absent du YAML) : il passe avant la liste, et l'unité revient ensuite à son dernier choix.
 
 Forme indicative ; [data-formats.md](../data-formats.md) fixera les clés :
 

@@ -85,18 +85,23 @@ class World(
     fun adopt(u: UnitState, behavior: BehaviorKind) {
         if (u.behavior == behavior) return
         u.behavior = behavior
-        if (u.state == UnitStateKind.MOVING) play(u, movingClip(u))
+        if (u.state == UnitStateKind.MOVING) switchClip(u, movingClip(u))
+    }
+
+    /** Like [play], but a clip already playing goes on. */
+    fun switchClip(u: UnitState, clip: String) {
+        if (u.animation != clip) play(u, clip)
     }
 
     /** Starts [clip] at this tick. */
-    fun play(u: UnitState, clip: String) {
+    private fun play(u: UnitState, clip: String) {
         u.animation = clip
         u.animationStartTick = tick
     }
 
     private fun movingClip(u: UnitState): String = when (u.behavior) {
-        BehaviorKind.ENGAGE -> u.def.animations.move
-        BehaviorKind.FLEE -> u.def.animations.flee
+        BehaviorKind.FLEE, BehaviorKind.AVOID -> u.def.animations.flee
+        BehaviorKind.ENGAGE, BehaviorKind.ADVANCE, BehaviorKind.HOLD -> u.def.animations.move
     }
 
     private fun chargeParams(u: UnitState): ChargeParams? =

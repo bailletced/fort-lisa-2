@@ -33,7 +33,7 @@ internal object UnitYaml {
 
     private val UNIT_KEYS = listOf(
         "id", "model", "tags", "cost", "hp", "radius", "speed", "armor", "preferredRange",
-        "targeting", "deathTicks", "animations", "abilities",
+        "targeting", "deathTicks", "animations", "abilities", "perception", "behaviors",
     )
     private val ABILITY_KEYS = listOf(
         "id",
@@ -79,6 +79,7 @@ internal object UnitYaml {
             id = id, model = model, tags = tags, cost = cost, hp = hp, radius = radius, speed = speed,
             armor = armor, preferredRange = preferredRange, targeting = targeting, abilities = abilities,
             animations = animations, deathTicks = deathTicks,
+            perception = BehaviorYaml.readPerception(fields), behaviors = BehaviorYaml.readBehaviors(fields),
         )
     }
 

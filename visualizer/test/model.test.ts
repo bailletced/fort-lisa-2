@@ -85,10 +85,12 @@ describe("units", () => {
         expect(hpFraction(1, 0)).toBe(0);
     });
 
-    it("are labelled by their state, or by their flight", () => {
+    it("are labelled by their state, or by why they move", () => {
         expect(unitLabel({ state: "knocked_back", behavior: "flee" })).toBe("KNOCKED BACK");
         expect(unitLabel({ state: "moving", behavior: "engage" })).toBe("MOVING");
         expect(unitLabel({ state: "moving", behavior: "flee" })).toBe("FLEEING");
+        expect(unitLabel({ state: "moving", behavior: "avoid" })).toBe("AVOIDING");
+        expect(unitLabel({ state: "moving", behavior: "advance" })).toBe("ADVANCING");
     });
 
     it("carry the fields of their tuple and their type", () => {
