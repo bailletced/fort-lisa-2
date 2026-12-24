@@ -3,7 +3,8 @@ x-dev: &dev
   build:
     context: docker/dev
   image: fortlisa-dev:local
-  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  # No default: a wrong UID creates volumes the host user cannot write. Set by scripts/dc and the Makefile.
+  user: "${HOST_UID:?run through make or scripts/dc}:${HOST_GID:?run through make or scripts/dc}"
   init: true
   working_dir: /workspace
   environment:
