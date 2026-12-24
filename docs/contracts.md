@@ -158,12 +158,14 @@ data class KnockbackMotion(val dirX: Double, val dirZ: Double, val perTick: Doub
                            val height: Double, val totalTicks: Int, var elapsed: Int)
 /** Produit par A (phase 3), consommé par B (phase 6). Un par unité, modifié sur place. */
 class MovementIntent(var mode: Mode = Mode.HOLD, var targetX: Double = 0.0, var targetZ: Double = 0.0,
-                     var targetRadius: Double = 0.0, var stopDistance: Double = 0.0) {
+                     var targetRadius: Double = 0.0, var stopDistance: Double = 0.0,
+                     var facesTarget: Boolean = false) {                       // engine.md §8, étape 3
     enum class Mode { HOLD, SEPARATE_ONLY, APPROACH }
     fun hold() { mode = Mode.HOLD }
     fun separateOnly() { mode = Mode.SEPARATE_ONLY }
-    fun approach(x: Double, z: Double, radius: Double, stop: Double) {
-        mode = Mode.APPROACH; targetX = x; targetZ = z; targetRadius = radius; stopDistance = stop }
+    fun approach(x: Double, z: Double, radius: Double, stop: Double, facesTarget: Boolean = false) {
+        mode = Mode.APPROACH; targetX = x; targetZ = z; targetRadius = radius; stopDistance = stop
+        this.facesTarget = facesTarget }
 }
 class Projectile(val id: Int, val ownerId: Int, val ownerTeam: Team, val ownerDef: UnitDef,   // survit au retrait du tireur
                  val targetId: Int, val abilityIndex: Int,
@@ -265,7 +267,7 @@ interface ProjectileRenderer {
 6. `update` de chaque projectile, par id ;
 7. `despawn` des ids de projectile qui ont disparu de la sortie.
 
-Un projectile est donc affiché tant qu'il figure dans `TickOutput.projectiles` : de son lancement à son impact ou à son expiration (engine.md §6.2). Celui qui touche dans le tick même de son lancement n'est jamais affiché. `RenderDriver.reset()` vide les ensembles d'ids affichés, puis appelle `clear()` sur le renderer d'unités, puis sur celui de projectiles. Le clip `hit` est joué par le renderer quand il reçoit `Damaged`.
+Un projectile est donc affiché tant qu'il figure dans `TickOutput.projectiles` : de son lancement à son impact ou à son expiration (engine.md §6.2). Celui qui touche dans le tick même de son lancement n'est jamais affiché. Au `despawn`, un renderer peut garder le projectile **3 ticks** de plus au plus, le temps que le client le montre arriver sur sa cible ; `clear()` retire aussi ceux-là. `RenderDriver.reset()` vide les ensembles d'ids affichés, puis appelle `clear()` sur le renderer d'unités, puis sur celui de projectiles. Le clip `hit` est joué par le renderer quand il reçoit `Damaged`.
 
 ## C5 — Couche application (`fortlisa.battle.application`)
 

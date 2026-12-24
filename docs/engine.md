@@ -212,7 +212,7 @@ Au début de la phase 6, on photographie les positions de toutes les unités. Le
    - `SEPARATE_ONLY` : 0, plus la séparation ;
    - `APPROACH` : `d = dist − r − targetRadius` ; `v = (speed/20) × clamp((d − stopDistance) / ARRIVE_ZONE, 0, 1)` ; vitesse = `normalize(cible − centre) × v`, plus la séparation.
 2. **Séparation :** en sommant les alliés par id croissant, pour chaque allié vivant tel que `dist < r + rA + SEP_MARGIN`, on ajoute `normalize(p − pA) × (1 − dist / (r + rA + SEP_MARGIN))`. Si les centres sont confondus : `(+1, 0)` pour l'id le plus grand, `(−1, 0)` pour l'autre. La somme est multipliée par `SEP_WEIGHT × speed/20`.
-3. **Plafond :** `|vel| ≤ speed/20`. On stocke `vx`, `vz`. Si `|vel| > YAW_EPSILON` (constante, 1e-6) : `yaw = atan2(vz, vx)`. Si `world.debug` existe, on enregistre une `SteeringTrace` (`desired` = vitesse de l'étape 1 avant séparation et plafond ; `separation` = somme pondérée de l'étape 2).
+3. **Plafond :** `|vel| ≤ speed/20`. On stocke `vx`, `vz`. Le `yaw` : une unité en `APPROACH` **à portée** de sa cible (`edge ≤ range(pendingAbility)`) regarde cette cible, où que la séparation la pousse (centres confondus : `yaw` inchangé) ; pour les autres, si `|vel| > YAW_EPSILON` (constante, 1e-6) : `yaw = atan2(vz, vx)`. Si `world.debug` existe, on enregistre une `SteeringTrace` (`desired` = vitesse de l'étape 1 avant séparation et plafond ; `separation` = somme pondérée de l'étape 2).
 4. **Intégration :** on tente `p + vel`. Si la position n'est pas valide, on essaie `(x + vx, z)`, puis `(x, z + vz)`, puis on reste sur place.
 5. **Knockback actif :** on tente `p + dir × perTick` (même repli), puis `elapsed += 1`, et `y = floorY + 1 + 4·height·t·(1 − t)` avec `t = elapsed / totalTicks`.
 

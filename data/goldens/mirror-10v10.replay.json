@@ -24,16 +24,16 @@
         "endTick": 739,
         "winner": "red",
         "reason": "elimination",
-        "finalHash": "dddaa75eac8f18e2",
+        "finalHash": "fcf8b71517af98b7",
         "hashes": {
             "0": "307fbfbf817684c2",
-            "100": "ecca591a387de7e9",
-            "200": "f75721bdc4b1c443",
-            "300": "c0eef1ec2aeb6b17",
-            "400": "595eaa14bf07bbb7",
-            "500": "c9ef414d5b85740e",
+            "100": "fc3d086c5260f22c",
+            "200": "66e773cc344bd70b",
+            "300": "3e700eba8350f812",
+            "400": "56f43c6046220d97",
+            "500": "feeebc9e3e0940ea",
             "600": "0014efd43d648fb3",
-            "700": "4a177668171dcce0"
+            "700": "ec77337789036203"
         }
     }
 }

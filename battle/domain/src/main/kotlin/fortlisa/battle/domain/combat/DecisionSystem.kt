@@ -174,10 +174,11 @@ class DecisionSystem : TickSystem {
                 val abilityIndex = checkNotNull(unit.pendingAbility) { "unit ${unit.id} approaches without ability" }
                 val ability = unit.def.abilities[abilityIndex]
                 val stop = unit.def.preferredRange ?: (ability.range * Tuning.STOP_FACTOR)
-                unit.intent.approach(target.x, target.z, target.def.radius, stop)
+                val inRange = edge(unit, target) <= ability.range
+                unit.intent.approach(target.x, target.z, target.def.radius, stop, facesTarget = inRange)
                 // A different clip restarts at this tick; the same clip keeps playing from its start (§5.6).
                 val animations = unit.def.animations
-                val clip = if (edge(unit, target) <= ability.range) animations.idle else animations.move
+                val clip = if (inRange) animations.idle else animations.move
                 if (unit.animation != clip) {
                     unit.animation = clip
                     unit.animationStartTick = world.tick

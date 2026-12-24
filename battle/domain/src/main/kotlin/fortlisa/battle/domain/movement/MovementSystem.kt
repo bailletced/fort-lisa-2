@@ -61,9 +61,20 @@ class MovementSystem : TickSystem {
         }
         u.vx = vx
         u.vz = vz
-        // min(magnitude, speed) is |vel| after the cap.
-        if (EngineMath.min(magnitude, speed) > Tuning.YAW_EPSILON) u.yaw = EngineMath.atan2(vz, vx)
+        turn(p, u, EngineMath.min(magnitude, speed)) // |vel| after the cap
         world.debug?.steering(SteeringTrace(u.id, desiredX, desiredZ, separationX, separationZ))
+    }
+
+    /** Step 3, the yaw: along the velocity, except for a unit waiting in range, which keeps looking at its target. */
+    private fun turn(p: Int, u: UnitState, velocity: Double) {
+        val intent = u.intent
+        if (intent.mode == MovementIntent.Mode.APPROACH && intent.facesTarget) {
+            val dx = intent.targetX - photo.x[p]
+            val dz = intent.targetZ - photo.z[p]
+            if (dx != 0.0 || dz != 0.0) u.yaw = EngineMath.atan2(dz, dx) // coinciding centres: no direction, keep yaw
+        } else if (velocity > Tuning.YAW_EPSILON) {
+            u.yaw = EngineMath.atan2(u.vz, u.vx)
+        }
     }
 
     /** Step 1: zero unless approaching; then towards the target, slowed over the arrive zone. */

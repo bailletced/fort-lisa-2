@@ -188,6 +188,32 @@ class MovementSystemTest {
     }
 
     @Test
+    fun `a unit waiting in range faces its target even when an ally pushes it the other way`() {
+        val waiting = unit(1, 5.0, 4.0).apply {
+            yaw = 1.0
+            intent.approach(9.0, 4.0, radius = 0.4, stop = 5.0, facesTarget = true)
+        }
+        val pushing = unit(2, 5.9, 4.0).apply { intent.hold() }
+
+        move(waiting, pushing)
+
+        assertEquals(-0.0181818181818, waiting.vx, 1e-12) // pushed away from the target
+        assertEquals(0.0, waiting.yaw)
+    }
+
+    @Test
+    fun `a unit waiting on the centre of its target keeps its yaw`() {
+        val waiting = unit(1, 5.0, 4.0).apply {
+            yaw = 1.0
+            intent.approach(5.0, 4.0, radius = 0.4, stop = 5.0, facesTarget = true)
+        }
+
+        move(waiting)
+
+        assertEquals(1.0, waiting.yaw)
+    }
+
+    @Test
     fun `an approaching unit slows down over the arrive zone and stops at its stop distance`() {
         // d = 2 − 0.4 − 0.4 = 1.2; (1.2 − 0.7) / ARRIVE_ZONE 1.0 = 0.5 of full speed.
         val slowing = unit(1, 5.0, 2.0).apply { intent.approach(7.0, 2.0, radius = 0.4, stop = 0.7) }
