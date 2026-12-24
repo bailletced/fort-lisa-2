@@ -1,12 +1,10 @@
 package fortlisa.apps.server
 
-import fortlisa.apps.server.render.wsee.WseeModelPack
+import fortlisa.apps.server.render.wsee.ConvertedModels
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Path
 import java.util.Locale
 import kotlin.test.assertTrue
 
@@ -38,11 +36,8 @@ internal class ServerPerfTest {
     }
 
     @Test
-    fun `stress-100v100 with the WSEE models reports its figures and stays within a loose bound`(
-        env: Env,
-        @TempDir packDir: Path,
-    ) {
-        WseeModelPack.load(Path.of("assets/models"), packDir)
+    fun `stress-100v100 with the WSEE models reports its figures and stays within a loose bound`(env: Env) {
+        ConvertedModels.ensureLoaded()
         val traceFiles = RecordingTraceFiles(keepOutputs = false)
         val bench = measure(ServerHarness(env, traceFiles, hasModel = { true }), traceFiles, renderer = "wsee")
 

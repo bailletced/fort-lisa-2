@@ -13,9 +13,7 @@ import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import java.lang.management.ManagementFactory
-import java.nio.file.Path
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -35,8 +33,8 @@ import kotlin.test.assertTrue
 @Tag("perf")
 internal class WseeRendererPerfTest {
     @Test
-    fun `200 animated models are rendered in a few milliseconds per tick`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `200 animated models are rendered in a few milliseconds per tick`(env: Env) {
+        val scene = WseeScene(env)
         val viewer = scene.connect()
         var tick = 0
         repeat(WARMUP_TICKS) {
