@@ -86,11 +86,7 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 - **Démarrer :** `make server` lance le service `server` de `compose.yaml`, qui publie le port 25565 (`FORTLISA_MC_PORT` pour un autre port de l'hôte) et charge `mixed-20v20`. Des options passent par `ARGS` : `make server ARGS="-Pfortlisa.scenario=stress-100v100 -PrequireModels=false"` (de même `-Pfortlisa.data=<dir>`). `scripts/dc ./gradlew :apps:server:run` tourne dans `dev`, qui ne publie aucun port : on ne peut pas s'y connecter. Le service `server` a son propre cache Gradle, distinct de celui de `dev`.
 - **Modèles :** au démarrage, `WseeModelPack` convertit `assets/models/*.bbmodel` vers `run/wsee/`. Avec `requireModels=true` (la valeur de `gradle.properties`), chaque unité est un modèle WSEE ; avec `-PrequireModels=false`, une unité sans `.bbmodel` reste un bloc de laine (`FallbackRenderer`, [ADR 0015](decisions/0015-verdict-spike-wsee.md#conséquences)).
 - **Se connecter :** client Minecraft 26.4.1, multijoueur, serveur `localhost:${FORTLISA_MC_PORT:-25565}` (hors ligne : aucun compte vérifié). Les commandes sont celles d'[architecture.md §Serveur](architecture.md#serveur-minestom-appsserver) ; `/scenario load <id>` change de scénario en jeu, et `/trace record on` écrit dans `<dépôt>/run/traces/`.
-- **Pack de ressources, étape manuelle jusqu'à J2** ([ADR 0015 §Conséquences](decisions/0015-verdict-spike-wsee.md#conséquences)), **non vérifiée en client réel** : le serveur ne sert pas encore le pack. Copier `<dépôt>/run/wsee/resourcepack/` dans `resourcepacks/fortlisa/` du client, y ajouter ce `pack.mcmeta` (version de pack 104.0, celle de `MinecraftConstants.RESOURCE_PACK_VERSION` dans Minestom 26.4.1 ; WSEE n'en écrit pas), puis activer le pack :
-
-  ```json
-  {"pack": {"description": "fort-lisa", "min_format": [104, 0], "max_format": [104, 0]}}
-  ```
+- **Pack de ressources, étape manuelle jusqu'à J2** ([ADR 0015 §Conséquences](decisions/0015-verdict-spike-wsee.md#conséquences)) : le serveur ne sert pas encore le pack. Copier `<dépôt>/run/wsee/resourcepack/` dans `resourcepacks/fortlisa/` du client, puis activer le pack. `WseeModelPack` y écrit le `pack.mcmeta` (format de pack 104.0, celui de `MinecraftConstants.RESOURCE_PACK_VERSION` dans Minestom 26.4.1 ; WSEE n'en écrit pas). Vérifié avec un client 26.4.1 réel le 2026-12-24 : les modèles s'affichent.
 
   Sans le pack, chaque os s'affiche avec l'item de base de WSEE (de la crème de magma). Le journal du serveur rappelle le chemin au démarrage.
 
@@ -105,6 +101,7 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `FINGERPRINT_MISMATCH <arena\|scenario\|content>` | `/replay play` d'un replay enregistré sur un autre contenu : il n'est pas joué |
 | `WARN engineVersion=<a>→<b>` | `/replay play` d'un replay d'une autre version du moteur : il est joué quand même |
 | `TRACE <fichier>`, `TRACE stopped <fichier>`, `no trace active`, `TRACE not recorded: the battle has ended` | `/trace record on\|off` |
+| `usage: /<commande> …` | une commande tapée sans les arguments qu'il lui faut (`/battle`, `/scenario`, `/replay`, `/trace`, `/debug`) |
 | `ERROR <fichier\|sujet>: <message>` | contenu illisible, bloc d'arène inconnu, ou commande refusée : `/battle start` pendant un replay, `/battle` ou `/trace record on\|off` sans scénario chargé |
 
 ## Tâches Gradle

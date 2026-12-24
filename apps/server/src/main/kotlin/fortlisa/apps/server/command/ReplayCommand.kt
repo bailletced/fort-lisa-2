@@ -24,6 +24,7 @@ class ReplayCommand(
     engineVersion: String,
 ) : Command("replay") {
     init {
+        setDefaultExecutor { sender, _ -> sender.sendMessage(ChatLines.USAGE_REPLAY) }
         val file = ArgumentType.Word("file")
         addSyntax({ sender, context ->
             val location = context.get(file)

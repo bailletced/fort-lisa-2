@@ -12,6 +12,7 @@ import net.minestom.server.command.builder.arguments.ArgumentType
  */
 class BattleCommand(matchRunner: MatchRunner) : Command("battle") {
     init {
+        setDefaultExecutor { sender, _ -> sender.sendMessage(ChatLines.USAGE_BATTLE) }
         addSyntax({ sender, _ ->
             val plan = matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(ChatLines.NO_SCENARIO)
             if (plan.replay != null) return@addSyntax sender.sendMessage(ChatLines.START_DURING_REPLAY)

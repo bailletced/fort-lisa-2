@@ -174,6 +174,26 @@ internal class ServerCommandsTest {
         assertEquals(listOf("debug nav on", "debug nav off"), harness.chatLines())
     }
 
+    @Test
+    fun `battle typed alone answers its usage and asks nothing of the MatchRunner`(env: Env) {
+        val harness = ServerHarness(env)
+
+        harness.type("battle")
+        harness.tick()
+
+        assertNull(harness.server.matchRunner.currentPlan)
+        assertEquals(listOf("usage: /battle start|reset"), harness.chatLines())
+    }
+
+    @Test
+    fun `every player command has a default executor, so that none typed alone stays silent`(env: Env) {
+        ServerHarness(env)
+
+        val commands = env.process().command().commands
+        assertEquals(setOf("scenario", "battle", "replay", "trace", "debug"), commands.map { it.name }.toSet())
+        assertEquals(emptyList(), commands.filter { it.defaultExecutor == null }.map { it.name })
+    }
+
     private companion object {
         const val GOLDEN = "data/goldens/mixed-20v20.replay.json"
     }
