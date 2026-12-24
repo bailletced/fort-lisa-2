@@ -13,7 +13,8 @@ import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.EquipmentSlot
-import net.minestom.server.entity.metadata.display.ItemDisplayMeta
+import net.minestom.server.entity.Metadata
+import net.minestom.server.entity.MetadataDef
 import net.minestom.server.item.ItemStack
 import net.minestom.server.network.packet.server.ServerPacket
 import net.minestom.server.network.packet.server.play.EntityEquipmentPacket
@@ -99,21 +100,45 @@ internal class WseeRendererTest {
             scene.play(2, listOf(facing.copy(yaw = 0.031)))
         }
 
-        assertEquals(0 to true, tooSmall.size to visible.isNotEmpty())
-        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.031) }, scene.displayedBones().map { it.position.yaw })
+        assertEquals(emptyList(), tooSmall)
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.031) }, visible.map { it.yaw })
     }
 
     @Test
     fun `an update moves the root to the unit position and turns every bone to its yaw`(env: Env) {
         val scene = WseeScene(env)
+        val viewer = scene.connect()
         scene.play(0, listOf(walker))
 
-        scene.play(1, listOf(walker.copy(x = 3.25, z = 1.5, yaw = 0.3)))
+        val turns = viewer.received(EntityRotationPacket::class.java) {
+            scene.play(1, listOf(walker.copy(x = 3.25, z = 1.5, yaw = 0.3)))
+        }
 
         // engine.md §1: mcYaw = toDegrees(yaw) − 90. WSEE leaves the root's yaw at 0 and turns each bone instead; a
         // Blockbench model looks along −Z, a Minecraft one along +Z, hence the extra half-turn.
         assertEquals(listOf(Pos(3.25, SpikeUnits.FLOOR_Y + 1.0, 1.5)), scene.bones("root").map { it.position })
-        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, scene.displayedBones().map { it.position.yaw })
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, turns.map { it.yaw })
+    }
+
+    @Test
+    fun `a viewer who joins late sees the current pose and yaw`(env: Env) {
+        val scene = WseeScene(env)
+        val early = scene.connect()
+        scene.play(0, listOf(walker))
+        val shown = mutableMapOf<Int, Metadata.Entry<*>?>()
+        val turned = walker.copy(yaw = 0.3)
+        early.received(EntityMetaDataPacket::class.java) { for (tick in 1..LATE_TICKS) scene.play(tick, listOf(turned)) }
+            .forEach { shown[it.entityId] = it.entries()[MetadataDef.Display.ROTATION_RIGHT.index()] }
+        val late = scene.connect(watch = false)
+
+        val packets = late.received(ServerPacket::class.java) { scene.renderer.addViewer(late.player) }
+
+        val bones = scene.displayedBones().map { it.entityId }
+        val spawnYaws = packets.filterIsInstance<SpawnEntityPacket>().filter { it.entityId in bones }.map { it.position.yaw }
+        val poses = packets.filterIsInstance<EntityMetaDataPacket>().filter { it.entityId in shown }
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, spawnYaws)
+        assertEquals(shown.keys, poses.map { it.entityId }.toSet())
+        assertTrue(poses.all { rotationIn(it) == rotationIn(shown.getValue(it.entityId)) })
     }
 
     @Test
@@ -387,7 +412,7 @@ internal class WseeRendererTest {
     @Test
     fun `a unit wounded in the tick of its first step walks like an unhurt one`(env: Env) {
         val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
-        scene.connect() // unseen, the two riders would be drawn at different ticks
+        val viewer = scene.connect() // unseen, the two riders would be drawn at different ticks
         val resting = walker.copy(type = "dread_rider", state = UnitStateKind.IDLE, animation = "idle")
         for (tick in 0..SETTLING_TICKS) scene.play(tick, listOf(resting, resting.copy(id = 2)))
         val walkTick = SETTLING_TICKS + 1
@@ -396,10 +421,11 @@ internal class WseeRendererTest {
 
         // `hit`, which also moves the hooves, would still play at the last of these ticks.
         scene.play(walkTick, riders, listOf(damaged(targetId = 1)))
-        for (tick in walkTick + 1..walkTick + BLEND_IN_TICKS) scene.play(tick, riders)
+        for (tick in walkTick + 1 until walkTick + BLEND_IN_TICKS) scene.play(tick, riders)
+        val lastTick = viewer.received(EntityMetaDataPacket::class.java) { scene.play(walkTick + BLEND_IN_TICKS, riders) }
 
         val (wounded, unhurt) = scene.bones("fore_hoof_right").map { hoof ->
-            (hoof.entityMeta as ItemDisplayMeta).let { it.leftRotation.toList() + it.rightRotation.toList() }
+            rotationIn(lastTick.single { it.entityId == hoof.entityId })
         }
         assertEquals(unhurt, wounded)
     }
@@ -537,6 +563,11 @@ internal class WseeRendererTest {
         return (if (degrees >= 180.0) degrees - 360.0 else degrees).toFloat()
     }
 
+    private fun rotationIn(packet: EntityMetaDataPacket) =
+        rotationIn(packet.entries()[MetadataDef.Display.ROTATION_RIGHT.index()])
+
+    private fun rotationIn(entry: Metadata.Entry<*>?): List<Float> = (checkNotNull(entry).value() as FloatArray).toList()
+
     private fun WseeScene.displayedBones() =
         instance.entities.filterIsInstance<BoneEntity>().filter { bone -> bone.name != "root" }
 
@@ -576,8 +607,9 @@ internal class WseeRendererTest {
         Damaged(sourceId = 9, targetId = targetId, amount = 16.0, type = DamageType.HACK, hpAfter = 104.0)
 
     private companion object {
-        const val FAR_Z = -40.0 // beyond BlockbenchModel.NEAR_BLOCKS
-        const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (ShownUnit.BLEND_TICKS), plus 2 of margin
+        const val LATE_TICKS = 7
+        const val FAR_Z = -40.0 // beyond ShownUnit.NEAR_BLOCKS
+        const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (ClipPlayer.FADE_TICKS), plus 2 of margin
         const val SLASH_END_TICK = 14 // footman.yaml: 8 ticks of windup, 6 of recovery
         const val REAR_TICKS = 18 // dread_rider.yaml: the windup of the charge, as long as its clip
         const val SETTLING_TICKS = 8 // the end of a blend

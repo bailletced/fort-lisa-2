@@ -6,6 +6,10 @@ import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.infra.content.YamlContentCatalog
+import net.minestom.server.coordinate.Pos
+import net.minestom.server.network.ConnectionState
+import net.minestom.server.network.packet.PacketWriting
+import net.minestom.server.network.packet.server.ServerPacket
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Tag
@@ -19,8 +23,9 @@ import kotlin.test.assertEquals
 /**
  * `make stress` (docs/tooling.md §Stress test): how many units the server holds at 20 TPS. The battle of
  * stress-100v100 grows step by step; each step prints a `STRESS` line, with the ADR 0013 budget as its verdict. It
- * reports and asserts no threshold: the figures are those of the machine. As in ServerPerfTest, one viewer, and
- * neither the encoding of the packets nor the network is measured.
+ * reports and asserts no threshold: the figures are those of the machine. As in ServerPerfTest, one viewer. The test
+ * connection keeps the packets as objects: their number, their size and the time to encode them are measured apart, on
+ * [PACKET_SAMPLES] ticks spread over the battle, whose own duration is not counted. No network, no compression.
  */
 @EnvTest
 @Tag("stress")
@@ -30,6 +35,8 @@ internal class ServerStressTest {
         val unitCounts = System.getProperty("fortlisa.stress.units").split(",").map { it.trim().toInt() }
         val renderer = System.getProperty("fortlisa.stress.renderer")
         require(unitCounts.all { it in UNIT_COUNTS && it % 2 == 0 }) { "even counts in $UNIT_COUNTS: $unitCounts" }
+        val viewer = System.getProperty("fortlisa.stress.viewer")
+        require(viewer in VIEWERS) { "viewer is one of $VIEWERS: $viewer" }
         require(renderer in RENDERERS) { "renderer is one of $RENDERERS: $renderer" }
         if (renderer == WSEE) ConvertedModels.ensureLoaded()
         val template = YamlContentCatalog(Path.of("data")).resolve("stress-100v100")
@@ -39,11 +46,17 @@ internal class ServerStressTest {
             contentCatalog = InMemoryContentCatalog(unitCounts.distinct().map { template.withUnits(it) }),
         )
 
+        // Where the armies meet, or where a player joins: 64 blocks or more from there, so that no model is near.
+        val arena = template.definition.arena
+        if (viewer == MELEE) {
+            harness.player.teleport(Pos(arena.sizeX / 2.0, arena.floorY + MELEE_HEIGHT, arena.sizeZ / 2.0)).join()
+        }
+
         measure(harness, unitCounts.first()) // warms the JIT up
-        val steps = unitCounts.map { unitCount -> measure(harness, unitCount).also { println(it.line(renderer)) } }
+        val steps = unitCounts.map { unitCount -> measure(harness, unitCount).also { println(it.line("$renderer viewer=$viewer")) } }
 
         val maxUnits = steps.filter(Step::holds).maxOfOrNull(Step::units) ?: "none"
-        println("STRESS renderer=$renderer max_units_within_budget=$maxUnits")
+        println("STRESS renderer=$renderer viewer=$viewer max_units_within_budget=$maxUnits")
         assertEquals(emptyList(), harness.chatLines().filter { it.startsWith("ERROR") })
     }
 
@@ -54,12 +67,20 @@ internal class ServerStressTest {
         harness.tickUntil { harness.chatLines().count { it.startsWith("SCENARIO") } > loaded }
         harness.tick(SETTLING_TICKS)
         harness.type("battle start")
-        val tickNanos = LongArray(MEASURED_TICKS) {
+        val packets = mutableListOf<ServerPacket>()
+        val tickNanos = LongArray(MEASURED_TICKS) { tick ->
+            if (tick % (MEASURED_TICKS / PACKET_SAMPLES) == 0) packets += packetsOfATick(harness)
             val start = System.nanoTime()
             harness.tick()
             System.nanoTime() - start
         }
-        return Step(unitCount, tickNanos.sortedArray())
+        return Step(unitCount, tickNanos.sortedArray(), PacketLoad.of(packets))
+    }
+
+    private fun packetsOfATick(harness: ServerHarness): List<ServerPacket> {
+        val collector = harness.connection.trackIncoming(ServerPacket::class.java)
+        harness.tick()
+        return collector.collect()
     }
 
     /** The armies of stress-100v100, 60 % of footmen before 40 % of archers, for [unitCount] units in all. */
@@ -88,7 +109,7 @@ internal class ServerStressTest {
     private fun ranks(count: Int) = ceil(count / FILES).toInt()
 
     /** One battle size and its tick durations, sorted. */
-    private class Step(val units: Int, private val sortedTickNanos: LongArray) {
+    private class Step(val units: Int, private val sortedTickNanos: LongArray, private val load: PacketLoad) {
         private val meanMs = sortedTickNanos.average() / NANOS_PER_MS
         private val p99Ms = percentileMs(PERCENT_99)
         val holds = meanMs < MEAN_BUDGET_MS && p99Ms < TICK_MS
@@ -98,6 +119,7 @@ internal class ServerStressTest {
                 "p50_ms=${percentileMs(PERCENT_50).ms()} p99_ms=${p99Ms.ms()} " +
                 "max_ms=${(sortedTickNanos.last() / NANOS_PER_MS).ms()} " +
                 "late_ticks=${sortedTickNanos.count { it > TICK_MS * NANOS_PER_MS }} " +
+                "packets=${load.packets} kbytes=${load.kbytes} encode_ms=${load.encodeMs.ms()} " +
                 "budget=${if (holds) "held" else "exceeded"}"
 
         private fun percentileMs(percent: Int) = sortedTickNanos[sortedTickNanos.size * percent / 100] / NANOS_PER_MS
@@ -105,9 +127,28 @@ internal class ServerStressTest {
         private fun Double.ms() = String.format(Locale.ROOT, "%.1f", this)
     }
 
+    /** What one viewer is sent per tick, on average. */
+    private class PacketLoad(val packets: Int, val kbytes: Int, val encodeMs: Double) {
+        companion object {
+            fun of(sample: List<ServerPacket>): PacketLoad {
+                val bytes = sample.sumOf(::encodedSize) // also warms the encoder up
+                val start = System.nanoTime()
+                sample.forEach(::encodedSize)
+                val encodeMs = (System.nanoTime() - start) / NANOS_PER_MS / PACKET_SAMPLES
+                return PacketLoad(sample.size / PACKET_SAMPLES, bytes / PACKET_SAMPLES / BYTES_PER_KB, encodeMs)
+            }
+
+            private fun encodedSize(packet: ServerPacket): Int =
+                PacketWriting.allocateTrimmedPacket(ConnectionState.PLAY, packet, NO_COMPRESSION).writeIndex().toInt()
+        }
+    }
+
     private companion object {
         const val WSEE = "wsee"
         val RENDERERS = setOf(WSEE, "placeholder")
+        const val MELEE = "melee"
+        val VIEWERS = setOf("far", MELEE)
+        const val MELEE_HEIGHT = 5.0
 
         /** Fewer would end the battle within the measure; more would not fit the deploy zones of flat-large. */
         val UNIT_COUNTS = 200..2000
@@ -117,6 +158,9 @@ internal class ServerStressTest {
         const val FRONT_X = 28.0
         const val SETTLING_TICKS = 20 // the spawn of hundreds of models is a pause before the battle, not its cost
         const val MEASURED_TICKS = 700
+        const val PACKET_SAMPLES = 20
+        const val NO_COMPRESSION = -1
+        const val BYTES_PER_KB = 1024
         const val PERCENT_50 = 50
         const val PERCENT_99 = 99
         const val NANOS_PER_MS = 1_000_000.0

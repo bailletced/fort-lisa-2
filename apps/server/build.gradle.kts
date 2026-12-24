@@ -70,6 +70,7 @@ val stressTestTask = tasks.register<Test>("stressTest") {
     val renderer = providers.gradleProperty("fortlisa.stress.renderer").orElse("wsee")
     systemProperty("fortlisa.stress.units", units.get())
     systemProperty("fortlisa.stress.renderer", renderer.get())
+    systemProperty("fortlisa.stress.viewer", providers.gradleProperty("fortlisa.stress.viewer").orElse("far").get())
     testLogging.showStandardStreams = true
     doNotTrackState("a measure of this machine, now: never up to date nor cached")
 }

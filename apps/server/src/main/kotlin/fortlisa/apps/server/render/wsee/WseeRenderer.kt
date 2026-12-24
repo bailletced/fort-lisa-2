@@ -9,10 +9,11 @@ import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.ProjectileView
 import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.UnitDef
+import net.minestom.server.MinecraftServer
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.Player
 import net.minestom.server.instance.Instance
-import net.worldseed.multipart.animations.AnimationHandlerImpl
+import net.minestom.server.timer.TaskSchedule
 
 /**
  * Renders each unit as a WSEE model (ADR 0006, spike of stream G, verdict in ADR 0015), and through [projectiles] each
@@ -27,9 +28,29 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
     private val shownUnits = mutableMapOf<Int, ShownUnit>()
     private val viewers = mutableSetOf<Player>()
 
+    /** The clips of each model shown so far, by model id. */
+    private val clipsByModel = mutableMapOf<String, Map<String, ClipPoses>>()
+    private var serverTick = 0
+
     /** The projectiles, as WSEE models of the same viewers: a C4 ProjectileRenderer, driven by RenderDriver. */
     val projectiles: ProjectileRenderer
         field = WseeProjectileRenderer(instance, projectileModel, viewers)
+
+    init {
+        scheduleAnimation()
+    }
+
+    /**
+     * At the start of each server tick, so before the tick task calls this renderer. The next tick is scheduled first,
+     * as in FortLisaServer: Minestom drops a task that throws, and every model would freeze.
+     */
+    private fun scheduleAnimation() {
+        MinecraftServer.getSchedulerManager().buildTask {
+            scheduleAnimation()
+            serverTick++
+            shownUnits.values.forEach { it.animate(serverTick) }
+        }.delay(TaskSchedule.nextTick()).schedule()
+    }
 
     /** WSEE bones are not auto-viewable: every player who must see the units and projectiles is registered here. */
     fun addViewer(player: Player) {
@@ -46,14 +67,16 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
 
     override fun spawn(unit: UnitView, def: UnitDef) {
         check(unit.id !in shownUnits) { "unit ${unit.id} is already shown" }
+        val modelId = WseeModelPack.convertedModelId(def.model)
+        val clips = clipsByModel.getOrPut(modelId) { sampleClips(modelId) }
         val position = unit.position()
-        val blockbenchModel = BlockbenchModel(WseeModelPack.convertedModelId(def.model), drawOffset = unit.id)
+        val blockbenchModel = BlockbenchModel(modelId)
         blockbenchModel.init(instance, position)
         // A unit that never moves gets no later turn: its facing must not rest on the yaw WSEE gives each display
         // when it spawns it.
         blockbenchModel.globalRotation = position.yaw.toDouble()
         viewers.forEach(blockbenchModel::addViewer)
-        val shownUnit = ShownUnit(blockbenchModel, AnimationHandlerImpl(blockbenchModel), def, position)
+        val shownUnit = ShownUnit(unit.id, blockbenchModel, ClipPlayer(clips, blockbenchModel), def, position)
         shownUnit.play(unit.animation, unit.animationStartTick)
         shownUnits[unit.id] = shownUnit
     }

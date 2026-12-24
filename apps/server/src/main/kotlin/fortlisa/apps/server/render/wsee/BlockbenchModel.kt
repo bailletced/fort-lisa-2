@@ -1,38 +1,81 @@
 package fortlisa.apps.server.render.wsee
 
+import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.EquipmentSlot
+import net.minestom.server.entity.Player
+import net.minestom.server.entity.metadata.display.ItemDisplayMeta
 import net.minestom.server.item.ItemStack
+import net.minestom.server.network.packet.server.ServerPacket
 import net.minestom.server.network.packet.server.play.EntityEquipmentPacket
+import net.minestom.server.network.packet.server.play.EntityMetaDataPacket
+import net.minestom.server.network.packet.server.play.EntityRotationPacket
+import net.minestom.server.utils.PacketSendingUtils
 import net.worldseed.multipart.GenericModel
 import net.worldseed.multipart.GenericModelImpl
 import net.worldseed.multipart.model_bones.BoneEntity
 import net.worldseed.multipart.model_bones.display_entity.RootBoneEntity
 
 /**
- * One WSEE multipart model: a display entity per bone, read from the data [WseeModelPack] produced. Drawing the bones
- * every tick was over half the cost of a battle of 800 units, so a model without a viewer within [NEAR_BLOCKS] is drawn
- * every other tick: a client glides each bone over 2 ticks anyway. [drawOffset] spreads the models over even and odd
- * ticks.
+ * One WSEE multipart model: a display entity per bone, read from the data [WseeModelPack] produced. It shows the
+ * [pose] it is given.
  */
-internal class BlockbenchModel(private val modelId: String, private val drawOffset: Int = 0) : GenericModelImpl() {
-    private var draws = 0
+internal class BlockbenchModel(private val modelId: String) : GenericModelImpl() {
+    /** Read once the model is initialised, which creates the bones. */
+    private val bones: List<BoneEntity> by lazy(LazyThreadSafetyMode.NONE) { viewableBones.mapNotNull { it.entity } }
+
+    /**
+     * The pose the viewers see, one entry per bone: only the bones that move are sent. Null before the first one, while
+     * the model rests. The packets are written here and not through the metadata of the entities, whose bookkeeping for
+     * thousands of bones cost more than the poses; [addViewer] brings the entities up to date.
+     */
+    var pose: List<BonePose>? = null
+        set(next) {
+            val previous = field
+            field = next
+            if (next == null || viewers.isEmpty()) return
+            for (i in next.indices) {
+                val shown = previous?.get(i)
+                if (shown != null && shown.looksLike(next[i])) continue
+                send(EntityMetaDataPacket(bones[i].entityId, next[i].metadataAfter(shown)))
+            }
+        }
+
+    /** The yaw the viewers see, once [turn] has changed the one the model was spawned with. */
+    private var turnedYaw: Float? = null
+
+    /**
+     * Turns every bone to [yaw]. As for [pose], the packets are written here: WSEE would also send each bone a head
+     * rotation, which a client ignores on a display (checked in Minecraft 26.4.1).
+     */
+    fun turn(yaw: Float) {
+        turnedYaw = yaw
+        val boneYaw = Pos.fixYaw(yaw + HALF_TURN)
+        for (bone in bones) send(EntityRotationPacket(bone.entityId, boneYaw, 0f, false))
+    }
+
+    private fun send(packet: ServerPacket) = PacketSendingUtils.sendGroupedPacket(viewers, packet)
 
     override fun getId(): String = modelId
 
-    override fun draw() {
-        val first = draws == 0 // a new model takes its pose at once
-        val due = (draws++ + drawOffset) % FAR_DRAW_PERIOD == 0
-        if (first || due || isSeenClosely()) super.draw()
+    /** A new viewer is sent the bones as their entities hold them: with the current yaw and pose. */
+    override fun addViewer(player: Player): Boolean {
+        turnedYaw?.let { globalRotation = it.toDouble() }
+        pose?.forEachIndexed { i, bonePose ->
+            val meta = bones[i].entityMeta as ItemDisplayMeta
+            meta.setNotifyAboutChanges(false)
+            meta.translation = bonePose.translation
+            meta.scale = bonePose.scale.asVec()
+            meta.rightRotation = bonePose.rotation
+            meta.setNotifyAboutChanges(true)
+        }
+        return super.addViewer(player)
     }
-
-    private fun isSeenClosely(): Boolean =
-        viewers.any { it.position.distanceSquared(position) < NEAR_BLOCKS * NEAR_BLOCKS }
 
     override fun generateRoot(): BoneEntity = EmptyEquipmentRootBone(this)
 
     private companion object {
-        const val NEAR_BLOCKS = 32.0
-        const val FAR_DRAW_PERIOD = 2 // the bone interpolation of WSEE 13.0.4, in ticks: longer would jerk
+        /** WSEE models look along −Z, Minecraft yaws turn from +Z. */
+        const val HALF_TURN = 180f
     }
 }
 
