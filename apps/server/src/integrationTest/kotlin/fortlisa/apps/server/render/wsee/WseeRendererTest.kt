@@ -12,8 +12,10 @@ import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
+import net.minestom.server.coordinate.Vec
 import net.minestom.server.entity.EquipmentSlot
-import net.minestom.server.entity.metadata.display.ItemDisplayMeta
+import net.minestom.server.entity.Metadata
+import net.minestom.server.entity.MetadataDef
 import net.minestom.server.item.ItemStack
 import net.minestom.server.network.packet.server.ServerPacket
 import net.minestom.server.network.packet.server.play.EntityEquipmentPacket
@@ -29,6 +31,7 @@ import net.minestom.testing.EnvTest
 import net.worldseed.multipart.model_bones.BoneEntity
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -53,9 +56,9 @@ internal class WseeRendererTest {
         val viewer = scene.connect()
         for (tick in 0..BLEND_IN_TICKS) scene.play(tick, listOf(walker))
 
-        val packetsPerTick = (BLEND_IN_TICKS + 1..BLEND_IN_TICKS + 10).map { tick ->
+        val packetsPerTick = (BLEND_IN_TICKS + 1..BLEND_IN_TICKS + WALK_CYCLES_TICKS).map { tick ->
             viewer.received(EntityMetaDataPacket::class.java) {
-                scene.play(tick, listOf(walker.copy(x = 0.5 + tick * 0.2)))
+                scene.play(tick, listOf(walker.copy(x = 0.5 + tick * 0.1)))
             }.size
         }
 
@@ -85,6 +88,20 @@ internal class WseeRendererTest {
     }
 
     @Test
+    fun `seen from afar only, a unit still turns, once`(env: Env) {
+        val scene = WseeScene(env)
+        val viewer = scene.connect()
+        viewer.player.teleport(Pos(0.0, SpikeUnits.FLOOR_Y + 1.0, FAR_Z)).join()
+        scene.play(0, listOf(walker))
+
+        val turns = viewer.received(EntityRotationPacket::class.java) {
+            for (tick in 1..4) scene.play(tick, listOf(walker.copy(yaw = 0.3)))
+        }
+
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, turns.map { it.yaw })
+    }
+
+    @Test
     fun `a turn too small for a client to show sends nothing, until the turns add up to a visible one`(env: Env) {
         val scene = WseeScene(env)
         val viewer = scene.connect()
@@ -99,21 +116,70 @@ internal class WseeRendererTest {
             scene.play(2, listOf(facing.copy(yaw = 0.031)))
         }
 
-        assertEquals(0 to true, tooSmall.size to visible.isNotEmpty())
-        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.031) }, scene.displayedBones().map { it.position.yaw })
+        assertEquals(emptyList(), tooSmall)
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.031) }, visible.map { it.yaw })
     }
 
     @Test
     fun `an update moves the root to the unit position and turns every bone to its yaw`(env: Env) {
         val scene = WseeScene(env)
+        val viewer = scene.connect()
         scene.play(0, listOf(walker))
 
-        scene.play(1, listOf(walker.copy(x = 3.25, z = 1.5, yaw = 0.3)))
+        val turns = viewer.received(EntityRotationPacket::class.java) {
+            scene.play(1, listOf(walker.copy(x = 3.25, z = 1.5, yaw = 0.3)))
+        }
 
         // engine.md §1: mcYaw = toDegrees(yaw) − 90. WSEE leaves the root's yaw at 0 and turns each bone instead; a
         // Blockbench model looks along −Z, a Minecraft one along +Z, hence the extra half-turn.
         assertEquals(listOf(Pos(3.25, SpikeUnits.FLOOR_Y + 1.0, 1.5)), scene.bones("root").map { it.position })
-        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, scene.displayedBones().map { it.position.yaw })
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, turns.map { it.yaw })
+    }
+
+    @Test
+    fun `a unit that starts walking glides from its rest to the walk over 3 ticks`(env: Env) {
+        val scene = WseeScene(env)
+        val viewer = scene.connect()
+        val still = walker.copy(state = UnitStateKind.IDLE, animation = "idle")
+        val walking = listOf(walker.copy(animationStartTick = 5))
+        for (tick in 0..4) scene.play(tick, listOf(still))
+        val leg = scene.bones("leg_left").single().entityId
+        fun legSwingOf(tick: Int) = viewer.received(EntityMetaDataPacket::class.java) { scene.play(tick, walking) }
+            .singleOrNull { it.entityId == leg }?.let { abs(rotationIn(it).first()) } ?: 0f
+
+        val fading = (5..7).map(::legSwingOf)
+        val faded = legSwingOf(8)
+        // The same ticks of the walk, two whole cycles later, without the fade.
+        for (tick in 9 until 5 + 2 * WALK_CYCLE_TICKS) scene.play(tick, walking)
+        val walkingAlone = (0..3).map { legSwingOf(5 + 2 * WALK_CYCLE_TICKS + it) }
+
+        assertEquals(0f, fading[0], "the first pose is the one the unit rested in")
+        assertTrue(fading[1] > 0f && fading[1] < walkingAlone[1], "$fading, then $walkingAlone")
+        assertTrue(fading[2] > fading[1] && fading[2] < walkingAlone[2], "$fading, then $walkingAlone")
+        assertEquals(walkingAlone[3], faded)
+    }
+
+    @Test
+    fun `a viewer who joins late sees the current pose and yaw`(env: Env) {
+        // The rings of its wave grow: a clip that changes the scale of bones, not only their place and rotation.
+        val scene = WseeScene(env, mapOf("dread_rider" to SpikeUnits.unitDef("dread_rider", attackClip = "terror")))
+        val early = scene.connect()
+        val rider = walker.copy(type = "dread_rider", state = UnitStateKind.WINDUP, animation = "terror")
+        val shown = mutableMapOf<Int, Map<Int, Metadata.Entry<*>>>()
+        early.received(EntityMetaDataPacket::class.java) {
+            scene.play(0, listOf(rider))
+            for (tick in 1..LATE_TICKS) scene.play(tick, listOf(rider.copy(yaw = 0.3)))
+        }.forEach { shown[it.entityId] = shown[it.entityId].orEmpty() + it.entries() }
+        val late = scene.connect(watch = false)
+
+        val packets = late.received(ServerPacket::class.java) { scene.renderer.addViewer(late.player) }
+
+        val bones = scene.displayedBones().map { it.entityId }
+        val spawns = packets.filterIsInstance<SpawnEntityPacket>().filter { it.entityId in bones }
+        val poses = packets.filterIsInstance<EntityMetaDataPacket>().associate { it.entityId to poseIn(it.entries()) }
+        assertEquals(List(bones.size) { boneYaw(0.3) }, spawns.map { it.position.yaw })
+        assertEquals(bones.associateWith { poseIn(shown.getValue(it)) }, poses.filterKeys { it in bones })
+        assertTrue(poses.values.map { it.first() }.distinct().size > 1, "no bone grows: the scale is not tested")
     }
 
     @Test
@@ -387,7 +453,7 @@ internal class WseeRendererTest {
     @Test
     fun `a unit wounded in the tick of its first step walks like an unhurt one`(env: Env) {
         val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
-        scene.connect() // unseen, the two riders would be drawn at different ticks
+        val viewer = scene.connect() // unseen, the two riders would be drawn at different ticks
         val resting = walker.copy(type = "dread_rider", state = UnitStateKind.IDLE, animation = "idle")
         for (tick in 0..SETTLING_TICKS) scene.play(tick, listOf(resting, resting.copy(id = 2)))
         val walkTick = SETTLING_TICKS + 1
@@ -396,10 +462,13 @@ internal class WseeRendererTest {
 
         // `hit`, which also moves the hooves, would still play at the last of these ticks.
         scene.play(walkTick, riders, listOf(damaged(targetId = 1)))
-        for (tick in walkTick + 1..walkTick + BLEND_IN_TICKS) scene.play(tick, riders)
+        for (tick in walkTick + 1 until walkTick + BLEND_IN_TICKS) scene.play(tick, riders)
+        val lastTick = viewer.received(EntityMetaDataPacket::class.java) {
+            scene.play(walkTick + BLEND_IN_TICKS, riders)
+        }
 
         val (wounded, unhurt) = scene.bones("fore_hoof_right").map { hoof ->
-            (hoof.entityMeta as ItemDisplayMeta).let { it.leftRotation.toList() + it.rightRotation.toList() }
+            rotationIn(lastTick.single { it.entityId == hoof.entityId })
         }
         assertEquals(unhurt, wounded)
     }
@@ -476,6 +545,19 @@ internal class WseeRendererTest {
     }
 
     @Test
+    fun `a clip the model lacks fails loudly, naming both`(env: Env) {
+        val scene = WseeScene(env)
+        scene.play(0, listOf(walker))
+
+        val failure = assertFailsWith<IllegalArgumentException> {
+            scene.renderer.update(walker.copy(animation = "moonwalk", animationStartTick = 1))
+        }
+
+        val message = failure.message.orEmpty()
+        assertTrue("moonwalk" in message && SpikeUnits.TYPE in message, "message: $message")
+    }
+
+    @Test
     fun `clear removes every model from the instance`(env: Env) {
         val scene = WseeScene(env)
         scene.play(0, listOf(walker, SpikeUnits.view(id = 2, x = 3.5, z = 0.5)))
@@ -537,6 +619,16 @@ internal class WseeRendererTest {
         return (if (degrees >= 180.0) degrees - 360.0 else degrees).toFloat()
     }
 
+    /** Its scale, translation and rotation; a scale of 1 is the client's default, not always sent. */
+    private fun poseIn(entries: Map<Int, Metadata.Entry<*>>): List<Any?> = listOf(
+        entries[MetadataDef.Display.SCALE.index()]?.value() ?: Vec.ONE,
+        entries[MetadataDef.Display.TRANSLATION.index()]?.value(),
+        (entries[MetadataDef.Display.ROTATION_RIGHT.index()]?.value() as FloatArray?)?.toList(),
+    )
+
+    private fun rotationIn(packet: EntityMetaDataPacket): List<Float> =
+        (checkNotNull(packet.entries()[MetadataDef.Display.ROTATION_RIGHT.index()]).value() as FloatArray).toList()
+
     private fun WseeScene.displayedBones() =
         instance.entities.filterIsInstance<BoneEntity>().filter { bone -> bone.name != "root" }
 
@@ -576,8 +668,11 @@ internal class WseeRendererTest {
         Damaged(sourceId = 9, targetId = targetId, amount = 16.0, type = DamageType.HACK, hpAfter = 104.0)
 
     private companion object {
-        const val FAR_Z = -40.0 // beyond BlockbenchModel.NEAR_BLOCKS
-        const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (ShownUnit.BLEND_TICKS), plus 2 of margin
+        const val WALK_CYCLE_TICKS = 20
+        const val WALK_CYCLES_TICKS = 45 // more than two walk cycles: the end of one must not pause
+        const val LATE_TICKS = 20
+        const val FAR_Z = -40.0 // beyond ShownUnit.NEAR_BLOCKS
+        const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (ClipPlayer.FADE_TICKS), plus 2 of margin
         const val SLASH_END_TICK = 14 // footman.yaml: 8 ticks of windup, 6 of recovery
         const val REAR_TICKS = 18 // dread_rider.yaml: the windup of the charge, as long as its clip
         const val SETTLING_TICKS = 8 // the end of a blend

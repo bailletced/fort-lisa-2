@@ -127,15 +127,16 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 `make stress` cherche combien d'unités le serveur tient à 20 ticks par seconde (`ServerStressTest`). Il joue les 700 premiers ticks de batailles de plus en plus grandes, avec les armées de `stress-100v100` agrandies, et écrit une ligne `STRESS` par palier, puis le plus grand palier dans le budget de l'[ADR 0013](decisions/0013-cible-100v100.md) :
 
 ```
-STRESS units=800 renderer=wsee ticks=700 mean_ms=17.4 p50_ms=17.6 p99_ms=38.5 max_ms=61.3 late_ticks=2 budget=held
-STRESS renderer=wsee max_units_within_budget=800
+STRESS units=1600 renderer=wsee viewer=far ticks=700 mean_ms=10.0 p50_ms=9.2 p99_ms=24.1 max_ms=95.8 late_ticks=1 packets=16953 kbytes=567 encode_ms=4.6 budget=held
+STRESS renderer=wsee viewer=far max_units_within_budget=1600
 ```
 
-- `UNITS=200,1000,2000` choisit les paliers (total des deux armées, pair, de 200 à 2 000) ; par défaut `400,600,800,1000,1200`, en 2 à 3 minutes.
+- `UNITS=200,1000,2000` choisit les paliers (total des deux armées, pair, de 200 à 2 000) ; par défaut `400,600,800,1000,1200`, en 2 minutes environ.
 - `RENDERER=placeholder` remplace les modèles animés par des blocs de laine : le coût du moteur, à peu près seul.
 - Les chiffres sont ceux de la machine : arrêter les autres charges avant, et ne comparer que des mesures d'une même machine. Le p99 tient à 7 ticks par palier, souvent des pauses du ramasse-miettes : relancer avant de conclure sur un palier limite. Aucun seuil ne fait échouer la commande.
-- Le spectateur est à plus de 32 blocs de la plupart des unités, que le serveur anime alors un tick sur deux (`BlockbenchModel`). Avec un joueur au cœur de la mêlée, les unités proches coûtent le double : le maximum est plus bas.
-- Ni l'encodage des paquets, ni le réseau, ni la fluidité du client ne sont mesurés, et il n'y a qu'un spectateur.
+- `VIEWER=melee` place le spectateur au-dessus du point de rencontre des armées. Par défaut (`far`), il est à plus de 32 blocs des unités, que le serveur anime alors un tick sur deux (`ShownUnit`) ; de près, il reçoit presque deux fois plus de paquets.
+- `packets`, `kbytes` et `encode_ms` sont ce qu'un spectateur reçoit par tick, en moyenne sur 20 ticks répartis dans la bataille, sans compression. L'encodage n'est **pas** compris dans `mean_ms`, ni dans le verdict : le serveur le fait sur le fil de la connexion.
+- Ni le réseau ni la fluidité du client ne sont mesurés, et il n'y a qu'un spectateur.
 
 ## Tâches Gradle
 

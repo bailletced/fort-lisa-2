@@ -2,13 +2,11 @@ package fortlisa.battle.domain.combat
 
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.DecisionTrace
-import fortlisa.battle.domain.api.ScoredId
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.AbilityDef
-import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.tuning.Tuning
 
@@ -17,12 +15,8 @@ import fortlisa.battle.domain.tuning.Tuning
  * At most one transition per unit and per tick.
  */
 class DecisionSystem : TickSystem {
+    private val targetChoice = TargetChoice()
     private val abilityChoice = AbilityChoice()
-
-    /** Debug only: the best candidates of the current decision, by increasing score then id. */
-    private val topIds = IntArray(TOP_CANDIDATES)
-    private val topScores = DoubleArray(TOP_CANDIDATES)
-    private var topCount = 0
 
     override fun run(world: World) {
         for (i in 0 until world.units.size) {
@@ -69,7 +63,7 @@ class DecisionSystem : TickSystem {
         val decides = (unit.state == UnitStateKind.IDLE || unit.state == UnitStateKind.APPROACH) &&
             ((world.tick + unit.id) % Tuning.DECISION_PERIOD == 0 || world.livingTargetOf(unit) == null)
         if (!decides) return false
-        val target = chooseTarget(world, unit)
+        val target = targetChoice.choose(world, unit)
         if (target == null) {
             unit.targetId = null
             unit.pendingAbility = null
@@ -86,45 +80,6 @@ class DecisionSystem : TickSystem {
         }
         if (next != null) world.enterState(unit, next)
         return next != null
-    }
-
-    /** engine.md §5.2: the living enemy of lowest score; on a tie, the lowest id (units come by id). */
-    private fun chooseTarget(world: World, unit: UnitState): UnitState? {
-        val recordTop = world.debug != null
-        topCount = 0
-        val currentTargetId = unit.targetId ?: NO_TARGET // unboxed once, not once per candidate
-        var best: UnitState? = null
-        var bestScore = 0.0
-        // Enemies of one type follow each other, by id: their preference is summed once per run, not once per enemy.
-        var preferenceDef: UnitDef? = null
-        var preference = 0.0
-        for (i in 0 until world.units.size) {
-            val enemy = world.units[i]
-            if (!enemy.alive || enemy.team == unit.team) continue
-            if (enemy.def !== preferenceDef) {
-                preferenceDef = enemy.def
-                preference = preference(unit.def, enemy.def)
-            }
-            val hysteresis = if (enemy.id == currentTargetId) Tuning.HYSTERESIS else 0.0
-            val score = edge(unit, enemy) - hysteresis - preference
-            if (best == null || score < bestScore) {
-                best = enemy
-                bestScore = score
-            }
-            if (recordTop) recordCandidate(enemy.id, score)
-        }
-        return best
-    }
-
-    /** Σ preferTags of the tags of [enemyDef], in tag order. */
-    private fun preference(unitDef: UnitDef, enemyDef: UnitDef): Double {
-        val preferTags = unitDef.targeting.preferTags
-        var preference = 0.0
-        for (k in 0 until tagOrder.size) {
-            val tag = tagOrder[k]
-            if (tag in enemyDef.tags) preference += preferTags[tag] ?: 0.0
-        }
-        return preference
     }
 
     /** Step 3: APPROACH → WINDUP when the target is in range and the pending ability ready (engine.md §5.5). */
@@ -179,36 +134,14 @@ class DecisionSystem : TickSystem {
         }
     }
 
-    /** Inserts a candidate in the top list; candidates come by increasing id, so an equal score goes after. */
-    private fun recordCandidate(id: Int, score: Double) {
-        var at = topCount
-        while (at > 0 && topScores[at - 1] > score) at--
-        if (at >= TOP_CANDIDATES) return
-        for (k in minOf(topCount, TOP_CANDIDATES - 1) downTo at + 1) {
-            topIds[k] = topIds[k - 1]
-            topScores[k] = topScores[k - 1]
-        }
-        topIds[at] = id
-        topScores[at] = score
-        if (topCount < TOP_CANDIDATES) topCount++
-    }
-
     private fun trace(unit: UnitState): DecisionTrace {
         val abilityIndex = unit.pendingAbility
         return DecisionTrace(
             unitId = unit.id,
             chosenTargetId = unit.targetId,
-            topCandidates = List(topCount) { ScoredId(topIds[it], topScores[it]) },
+            topCandidates = targetChoice.topCandidates,
             chosenAbilityId = abilityIndex?.let { unit.def.abilities[it].id },
             abilityUtilities = abilityChoice.utilities.toList(),
         )
-    }
-
-    private companion object {
-        /** DecisionTrace.topCandidates holds at most 3 entries (contracts.md C1). */
-        const val TOP_CANDIDATES = 3
-
-        /** No unit has this id: ids start at 1 (engine.md §4). */
-        const val NO_TARGET = -1
     }
 }

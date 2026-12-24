@@ -23,12 +23,21 @@ val perfTag = "perf"
 // Minutes of ever larger battles, on demand only: `make stress`.
 val stressTag = "stress"
 
+/**
+ * Minestom ticks every entity, and each bone of a model is one: about 40 000 for 2000 units, which cost its single
+ * default thread 3 ms per tick. Several threads share the chunks.
+ */
+fun JavaForkOptions.entityThreads() {
+    systemProperty("minestom.dispatcher-threads", "4")
+}
+
 fun Test.serverTests() {
     group = "verification"
     testClassesDirs = integrationTest.output.classesDirs
     classpath = integrationTest.runtimeClasspath
     // Minestom asserts that players are created on virtual threads, except inside tests (TestConnection.connect).
     systemProperty("minestom.inside-test", "true")
+    entityThreads()
     // Scenario content and goldens are read from data/ at the repository root: editing them must rerun the tests.
     inputs.files(layout.settingsDirectory.dir("data").asFileTree)
         .withPropertyName("content")
@@ -70,6 +79,7 @@ val stressTestTask = tasks.register<Test>("stressTest") {
     val renderer = providers.gradleProperty("fortlisa.stress.renderer").orElse("wsee")
     systemProperty("fortlisa.stress.units", units.get())
     systemProperty("fortlisa.stress.renderer", renderer.get())
+    systemProperty("fortlisa.stress.viewer", providers.gradleProperty("fortlisa.stress.viewer").orElse("far").get())
     testLogging.showStandardStreams = true
     doNotTrackState("a measure of this machine, now: never up to date nor cached")
 }
@@ -87,6 +97,7 @@ kover {
 val engineVersion = version.toString()
 tasks.named<JavaExec>("run") {
     systemProperty("fortlisa.version", engineVersion)
+    entityThreads()
     // `./gradlew :apps:server:run -Pfortlisa.scenario=stress-100v100` (the same for `fortlisa.data`).
     for (name in listOf("fortlisa.scenario", "fortlisa.data")) {
         providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
