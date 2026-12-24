@@ -86,6 +86,8 @@ into `check` (or the listed task) in the same PR.
   and says no human is available, or you run non-interactively (headless, cloud, scheduled).
   Otherwise you are *interactive*. Delegated agents never wait for answers: they record
   questions under "Spec questions" and take the most conservative reading.
+- **Delegating:** spawn the `stream` agent (`.claude/agents/stream.md`); the brief states only the task,
+  branch, scope and exceptions to its defaults.
 - Extreme programming: small steps, each green and worth a commit. A bug starts with a
   failing test. Non-obvious design choices are explained (why, options rejected).
 - Commits: `type(scope): summary`, ≤ 72 chars, scopes in ADR 0017. No `Co-Authored-By` trailer
