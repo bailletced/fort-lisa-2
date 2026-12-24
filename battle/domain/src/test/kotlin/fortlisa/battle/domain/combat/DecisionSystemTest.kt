@@ -351,6 +351,68 @@ class DecisionSystemTest {
     }
 
     @Test
+    fun `an approaching unit waiting in range for its cooldown plays idle, and walks again once out of range`() {
+        // edge = 1.5 − 0.5 − 0.5 = 0.5 = range: in range, but the ability recharges
+        val world = CombatWorlds.world(red("duelist", 10.0, 10.0), blue("duelist", 10.0, 11.5), unitTypes = withDuelist)
+        val unit = approaching(world.units[0], targetId = 2).apply {
+            cooldowns[0] = 10
+            animation = "walk"
+            animationStartTick = 0
+        }
+        world.tick = 2
+
+        decisions.run(world)
+
+        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals("idle" to 2, unit.animation to unit.animationStartTick)
+
+        world.nextTick()
+        decisions.run(world)
+
+        assertEquals("idle" to 2, unit.animation to unit.animationStartTick) // still waiting: the clip goes on
+
+        world.units[1].z = 11.5625 // edge = 0.5625 > range
+        world.nextTick()
+        decisions.run(world)
+
+        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals("walk" to 4, unit.animation to unit.animationStartTick)
+    }
+
+    @Test
+    fun `an archer whose recover ends in range before its cooldown waits idle, not walking in place`() {
+        // edge = 9 − 0.35 − 0.35 = 8.3 ≤ range 10; cooldown 30 > windup 12 + recover 8
+        val world = CombatWorlds.world(red("archer", 10.0, 10.0), blue("archer", 19.0, 10.0))
+        val unit = approaching(world.units[0], targetId = 2).apply {
+            state = UnitStateKind.RECOVER
+            stateTicks = 8 // recoverTicks = 8
+            cooldowns[0] = 10
+            animation = "shoot"
+        }
+        world.tick = 21
+
+        decisions.run(world)
+
+        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals("idle" to 21, unit.animation to unit.animationStartTick)
+        assertEquals(MovementIntent.Mode.APPROACH, unit.intent.mode)
+    }
+
+    @Test
+    fun `an approaching unit out of range plays its walk clip from the tick it started approaching`() {
+        val world = CombatWorlds.world(red("footman", 10.0, 10.0), blue("footman", 30.0, 10.0))
+        world.tick = 3
+
+        decisions.run(world)
+        world.nextTick()
+        decisions.run(world)
+
+        val unit = world.units[0]
+        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals("walk" to 3, unit.animation to unit.animationStartTick)
+    }
+
+    @Test
     fun `engaging a target on the same centre keeps the yaw`() {
         val world = CombatWorlds.world(red("duelist", 10.0, 10.0), blue("duelist", 10.0, 10.0), unitTypes = withDuelist)
         val unit = approaching(world.units[0], targetId = 2).apply { yaw = 1.0 }

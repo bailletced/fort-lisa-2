@@ -126,7 +126,7 @@ Seules les unités vivantes en `IDLE` ou en `APPROACH` décident. Elles le font 
 1. **Transition temporelle :** `RECOVER` avec `stateTicks == recoverTicks`, ou `KNOCKED_BACK` avec `knockback.elapsed == totalTicks`. Si l'une a lieu, on s'arrête là pour ce tick.
 2. **Décision**, si §5.1 l'autorise. Si elle provoque `IDLE↔APPROACH`, on s'arrête là.
 3. **Engagement :** en `APPROACH`, si la cible est vivante, que `edge ≤ range(pendingAbility)` et que sa recharge est à 0, on passe en `WINDUP`.
-4. On met à jour l'intent selon l'état final (§5.5). Cette étape s'exécute **toujours**, même après un arrêt anticipé aux étapes 1 ou 2.
+4. On met à jour l'intent selon l'état final (§5.5) et, en `APPROACH`, le clip d'attente (§5.6). Cette étape s'exécute **toujours**, même après un arrêt anticipé aux étapes 1 ou 2.
 
 Il y a donc **au plus une transition par unité et par tick** en phase 3.
 
@@ -154,12 +154,14 @@ Il y a donc **au plus une transition par unité et par tick** en phase 3.
 
 Au J1, une unité à distance ne recule jamais : pas de *kiting*.
 
-### 5.6 Animations (posées par `World.enterState`)
+### 5.6 Animations
+
+`World.enterState` pose le clip de l'état et son `animationStartTick`. En `APPROACH`, l'étape 4 du §5.4 le revoit ensuite à chaque tick : une unité **à portée** de sa cible (`edge ≤ range(pendingAbility)`) qui n'est pas passée en `WINDUP` attend sa recharge sur place et joue `animations.idle` ; hors de portée, elle joue `animations.move`. Un changement de clip pose `animationStartTick = tick` ; le même clip continue sans redémarrer.
 
 | État | Clip | `animationStartTick` |
 |---|---|---|
 | `IDLE`, `KNOCKED_BACK` | `animations.idle` | tick de l'entrée |
-| `APPROACH` | `animations.move` | tick de l'entrée |
+| `APPROACH` | `animations.idle` à portée de la cible, sinon `animations.move` (revu à l'étape 4 du §5.4) | tick de l'entrée, puis tick de chaque changement de clip |
 | `WINDUP` | `abilities[pendingAbility].animation` | tick de l'entrée |
 | `RECOVER` | inchangé (le clip d'attaque continue) | inchangé |
 | `DEAD` | `animations.death` | tick de l'entrée |

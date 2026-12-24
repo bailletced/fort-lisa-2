@@ -21,6 +21,8 @@ battent dans un ordre illisible, et le replay diverge.
   engagement ; l'intent suit toujours l'état final (`DecisionSystem`, §5.4–5.5).
 - Engagement : en `APPROACH`, cible vivante à `edge ≤ range` et recharge à 0 ⇒ `WINDUP`, recharge armée, `yaw` vers la
   cible (conservé si les centres sont confondus) (`DecisionSystem`, §5.5).
+- Clip : celui de l'état, posé à l'entrée (`World`, §5.6) ; en `APPROACH`, une unité à portée de sa cible qui attend sa
+  recharge joue `idle`, hors de portée `move` ; seul un changement de clip le redémarre (`DecisionSystem`, §5.4 étape 4).
 - Phase 4 : les recharges des unités vivantes baissent d'abord toutes, puis les impacts ont lieu par id, à
   `stateTicks == windupTicks` ; un attaquant mort ne frappe pas mais passe quand même en `RECOVER` (`AbilitySystem`, §5.5, §6).
 - Dégâts : `base × (1 − armure) × Π bonus`, tags dans l'ordre de `UnitTag` ; une cible déjà morte n'en reçoit plus ; le
@@ -53,11 +55,16 @@ battent dans un ordre illisible, et le replay diverge.
 ## Tests de référence
 
 - Unit/Domain : `DecisionSystemTest` (`a pikeman prefers a large target`, `the current target keeps its HYSTERESIS
-  bonus…`), `AbilityChoiceTest`, `AbilitySystemTest` (`impacts go by id…`), `DamageTest`, `DeathSystemTest`,
+  bonus…`, `an approaching unit waiting in range for its cooldown plays idle…`), `AbilityChoiceTest`, `AbilitySystemTest` (`impacts go by id…`), `DamageTest`, `DeathSystemTest`,
   `AbilitiesMatchAKnownKindRuleTest`.
 - Unit/Domain, partie entière : `CombatScenarioTest` (`two footmen in reach trade blows…`).
 
 ## Décisions
+
+- Une unité en `APPROACH` qui attend sa recharge à portée joue `idle`, pas `move` : sinon l'archer marche sur place
+  entre deux tirs. Le critère est la portée de la capacité en attente, pas la vitesse réelle : `ARRIVE_ZONE` fait
+  approcher `stopDistance` sans jamais l'atteindre, et la séparation pousse les unités, un clip piloté par la vitesse
+  clignoterait.
 
 - Le ciblage parcourt toutes les unités plutôt que `SpatialQuery` : au J1 la perception couvre l'arène entière, une
   requête spatiale n'élaguerait rien.

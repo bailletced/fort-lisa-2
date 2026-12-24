@@ -163,20 +163,33 @@ class DecisionSystem : TickSystem {
         world.events += AttackStarted(unit.id, target.id, ability.id)
     }
 
-    /** Step 4: the intent of the final state (engine.md §5.5, "Intent selon l'état"). */
+    /**
+     * Step 4: the intent of the final state (engine.md §5.5, "Intent selon l'état"), and in APPROACH the clip of a
+     * unit waiting in range (engine.md §5.6).
+     */
     private fun updateIntent(world: World, unit: UnitState) {
         when (unit.state) {
             UnitStateKind.APPROACH -> {
                 val target = checkNotNull(world.livingTargetOf(unit)) { "unit ${unit.id} approaches no living target" }
                 val abilityIndex = checkNotNull(unit.pendingAbility) { "unit ${unit.id} approaches without ability" }
-                val stop = unit.def.preferredRange ?: (unit.def.abilities[abilityIndex].range * Tuning.STOP_FACTOR)
+                val ability = unit.def.abilities[abilityIndex]
+                val stop = unit.def.preferredRange ?: (ability.range * Tuning.STOP_FACTOR)
                 unit.intent.approach(target.x, target.z, target.def.radius, stop)
+                val inRange = edge(unit, target) <= ability.range
+                playClip(world, unit, if (inRange) unit.def.animations.idle else unit.def.animations.move)
             }
 
             UnitStateKind.IDLE -> unit.intent.separateOnly()
 
             else -> unit.intent.hold()
         }
+    }
+
+    /** A different clip restarts at this tick; the same clip keeps playing from its start (engine.md §5.6). */
+    private fun playClip(world: World, unit: UnitState, clip: String) {
+        if (unit.animation == clip) return
+        unit.animation = clip
+        unit.animationStartTick = world.tick
     }
 
     /** Inserts a candidate in the top list; candidates come by increasing id, so an equal score goes after. */
