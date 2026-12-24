@@ -8,6 +8,7 @@ import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.AbilityDef
+import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.tuning.Tuning
 
@@ -94,10 +95,18 @@ class DecisionSystem : TickSystem {
         val currentTargetId = unit.targetId ?: NO_TARGET // unboxed once, not once per candidate
         var best: UnitState? = null
         var bestScore = 0.0
+        // Enemies of one type follow each other, by id: their preference is summed once per run, not once per enemy.
+        var preferenceDef: UnitDef? = null
+        var preference = 0.0
         for (i in 0 until world.units.size) {
             val enemy = world.units[i]
             if (!enemy.alive || enemy.team == unit.team) continue
-            val score = score(unit, enemy, currentTargetId)
+            if (enemy.def !== preferenceDef) {
+                preferenceDef = enemy.def
+                preference = preference(unit.def, enemy.def)
+            }
+            val hysteresis = if (enemy.id == currentTargetId) Tuning.HYSTERESIS else 0.0
+            val score = edge(unit, enemy) - hysteresis - preference
             if (best == null || score < bestScore) {
                 best = enemy
                 bestScore = score
@@ -107,15 +116,15 @@ class DecisionSystem : TickSystem {
         return best
     }
 
-    private fun score(unit: UnitState, enemy: UnitState, currentTargetId: Int): Double {
-        val hysteresis = if (enemy.id == currentTargetId) Tuning.HYSTERESIS else 0.0
-        val preferTags = unit.def.targeting.preferTags
+    /** Σ preferTags of the tags of [enemyDef], in tag order. */
+    private fun preference(unitDef: UnitDef, enemyDef: UnitDef): Double {
+        val preferTags = unitDef.targeting.preferTags
         var preference = 0.0
         for (k in 0 until tagOrder.size) {
             val tag = tagOrder[k]
-            if (tag in enemy.def.tags) preference += preferTags[tag] ?: 0.0
+            if (tag in enemyDef.tags) preference += preferTags[tag] ?: 0.0
         }
-        return edge(unit, enemy) - hysteresis - preference
+        return preference
     }
 
     /** Step 3: APPROACH → WINDUP when the target is in range and the pending ability ready (engine.md §5.5). */
