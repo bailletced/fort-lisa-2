@@ -10,6 +10,7 @@ import fortlisa.battle.domain.core.ChargeMotion
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.fixtures.TestDefinitions
+import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.movement.MovementSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,8 +27,8 @@ class ChargeKindTest {
     private fun world(vararg placements: Placement): World =
         CombatWorlds.world(*placements, unitTypes = TestDefinitions.allUnits + TestDefinitions.rider)
 
-    private fun charging(rider: UnitState, elapsed: Int = 1): ChargeMotion {
-        val motion = ChargeMotion(dirX = 1.0, dirZ = 0.0, perTick = 0.5, totalTicks = 20)
+    private fun charging(rider: UnitState, elapsed: Int = 1, dirX: Double = 1.0, dirZ: Double = 0.0): ChargeMotion {
+        val motion = ChargeMotion(dirX, dirZ, perTick = 0.5, totalTicks = 20)
         motion.elapsed = elapsed
         rider.apply {
             state = UnitStateKind.CHARGING
@@ -54,6 +55,7 @@ class ChargeKindTest {
         assertEquals(0.6, charge.dirX, 1e-12)
         assertEquals(0.8, charge.dirZ, 1e-12)
         assertEquals(24, charge.totalTicks) // (10 + 2) / 0.5
+        assertEquals(EngineMath.atan2(8.0, 6.0), rider.yaw, 1e-12)
         assertEquals("gallop", rider.animation)
         assertEquals<List<BattleEvent>>(
             listOf(StateChanged(1, UnitStateKind.WINDUP, UnitStateKind.CHARGING)),
@@ -104,6 +106,25 @@ class ChargeKindTest {
         abilities.run(world)
         assertEquals(emptyList(), world.events)
         assertEquals(UnitStateKind.CHARGING, rider.state)
+    }
+
+    @Test
+    fun `a slanting charge runs along its heading and strikes ahead of it only`() {
+        val world = world(
+            red("rider", 10.0, 10.0),
+            blue("footman", 11.4, 9.5), // ahead: 0.6 * 1.4 - 0.8 * 0.5 > 0
+            blue("footman", 11.0, 8.8), // behind: 0.6 * 1.0 - 0.8 * 1.2 < 0
+            blue("footman", 9.4, 11.4), // ahead: -0.6 * 0.6 + 0.8 * 1.4 > 0
+        )
+        val rider = world.units[0]
+        charging(rider, dirX = 0.6, dirZ = 0.8)
+
+        abilities.run(world)
+        assertEquals(listOf(2, 4), world.events.filterIsInstance<Damaged>().map { it.targetId })
+
+        MovementSystem().run(world)
+        assertEquals(0.3, rider.vx, 1e-12)
+        assertEquals(0.4, rider.vz, 1e-12)
     }
 
     @Test
@@ -164,6 +185,19 @@ class ChargeKindTest {
 
         assertEquals(61.8, rider.x)
         assertEquals(20, motion.elapsed)
+    }
+
+    @Test
+    fun `a unit slain during its charge stops charging`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 30.0, 10.0))
+        val rider = world.units[0]
+        charging(rider)
+        rider.hp = 0.0
+
+        DeathSystem().run(world)
+
+        assertEquals(UnitStateKind.DEAD, rider.state)
+        assertNull(rider.charge)
     }
 
     @Test

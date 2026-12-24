@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.StateChanged
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.combat.kinds.TerrorWaveKind
+import fortlisa.battle.domain.core.ChargeMotion
 import fortlisa.battle.domain.core.Fear
 import fortlisa.battle.domain.core.KnockbackMotion
 import fortlisa.battle.domain.core.MovementIntent
@@ -79,16 +80,17 @@ class TerrorWaveKindTest {
         val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
         val fleeing = frightened(world.units[1], ticksRemaining = 50)
         world.units[0].x = 20.0
+        world.units[0].z = 12.0
 
         decisions.run(world)
-        assertEquals(20.0 to 10.0, fleeing.intent.targetX to fleeing.intent.targetZ)
+        assertEquals(20.0 to 12.0, fleeing.intent.targetX to fleeing.intent.targetZ)
 
         world.units[0].apply {
             hp = 0.0
             x = 0.0
         }
         decisions.run(world)
-        assertEquals(20.0 to 10.0, fleeing.intent.targetX to fleeing.intent.targetZ)
+        assertEquals(20.0 to 12.0, fleeing.intent.targetX to fleeing.intent.targetZ)
     }
 
     @Test
@@ -130,6 +132,43 @@ class TerrorWaveKindTest {
         assertEquals(UnitStateKind.FLEEING, victim.state)
         assertEquals(900.0, world.units[0].hp)
         assertEquals(12, victim.cooldowns[0])
+    }
+
+    @Test
+    fun `fear breaks a charge`() {
+        val world = world(red("rider", 10.0, 10.0), blue("rider", 18.0, 10.0))
+        val victim = world.units[1].apply {
+            state = UnitStateKind.CHARGING
+            pendingAbility = 1
+            charge = ChargeMotion(dirX = -1.0, dirZ = 0.0, perTick = 0.5, totalTicks = 20)
+        }
+
+        wave(world)
+
+        assertEquals(UnitStateKind.FLEEING, victim.state)
+        assertNull(victim.charge)
+    }
+
+    @Test
+    fun `a frightened unit starts to run in the very tick of the wave`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
+
+        wave(world)
+        MovementSystem().run(world)
+
+        assertEquals(15.2, world.units[1].x, 1e-12)
+    }
+
+    @Test
+    fun `a unit slain while it flees is afraid no more`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
+        val victim = frightened(world.units[1], ticksRemaining = 50)
+        victim.hp = 0.0
+
+        DeathSystem().run(world)
+
+        assertEquals(UnitStateKind.DEAD, victim.state)
+        assertNull(victim.fear)
     }
 
     @Test

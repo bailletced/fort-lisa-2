@@ -269,8 +269,8 @@ internal class WseeRendererTest {
         val attacks = units.map { it.copy(state = UnitStateKind.WINDUP, animation = attackClips.getValue(it.type)) }
         for (tick in 1..MAX_ATTACK_TICKS) scene.play(tick, attacks)
 
-        // Bones holding cubes get a display, plus one armor stand per bone without a parent: `root`, which holds no cube,
-        // and the two rings of the dread rider's wave.
+        // Bones holding cubes get a display, plus one armor stand per bone without a parent: `root`, which holds no
+        // cube, and the two rings of the dread rider's wave.
         val expected = mapOf(
             "archer" to 21 + 1,
             "dread_rider" to 42 + 3,
