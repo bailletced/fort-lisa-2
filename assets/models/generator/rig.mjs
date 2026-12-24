@@ -68,7 +68,7 @@ function twoBoneIk({ start, upper, lower, target, pole, hingeSign, parentRotatio
 }
 
 /** A pose being solved: the bones placed so far, in local terms (what a clip stores) and in model space. */
-export class PoseSolver {
+class PoseSolver {
   constructor(rig, pose, previous) {
     Object.assign(this, { rig, pose, previous, locals: {}, worlds: {}, misses: [] });
   }
@@ -196,7 +196,9 @@ export function solve(rig, pose, previous = {}) {
 
 /**
  * Completes the bones into a rig the solver can use. `grip` is the middle of the right fist, where a weapon is held;
- * `ball` is the Z of the ball of the foot. A bone marked `buried` rests under the ground on purpose.
+ * `ball` is the Z of the ball of the foot. A bone marked `buried` rests under the ground on purpose. A rig may also get
+ * `sole`, the height of the soles at rest (0 on foot), and `mount`, the bone the unit sits on, whose turn the elbows
+ * follow instead of the root's.
  */
 export function rigOf(bones, { grip, ball }) {
   return {

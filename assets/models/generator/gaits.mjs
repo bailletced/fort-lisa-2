@@ -87,7 +87,7 @@ export function walk(rig, stance, { name = 'walk', ticks, speed, contact, lift, 
 }
 
 /**
- * Panic: the walk of the unit in a hurry, hands over its head, looking back over one shoulder then the other, trembling.
+ * Fear: the walk of the unit in a hurry, hands over its head, looking back over one shoulder then the other, trembling.
  * `hands` and `held` replace those of the stance.
  */
 export function flee(rig, stance, { gait, hands, held }) {

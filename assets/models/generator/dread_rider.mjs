@@ -1,6 +1,6 @@
 // Dread rider: a faceless hooded horseman in a torn shroud, on a black barded horse, with a long pale blade. Its wave
 // of terror is a ring of dark spikes, buried under its feet until the clip lets it burst out to the ability's range.
-import { add, track } from './math.mjs';
+import { add, fromEuler, rotate, sub, track } from './math.mjs';
 import { bake } from './clips.mjs';
 import { shifted, wave } from './gaits.mjs';
 import { blendHooves, gaitHooves, horseBones, mountRider, standing } from './horse.mjs';
@@ -58,7 +58,7 @@ function waveRing(name, tall) {
   for (let i = 0; i < segments; i += 1) {
     const turn = { origin: [0, -depth, 0], rotation: [0, (360 / segments) * i, 0] };
     const spike = i % 2 === 0 ? tall : tall * 0.62;
-    const shard = (name, x, width, height, extra) => cubes.push(cube(name, 'dread', [x, -depth, -radius - 0.1], [x + width, -depth + height, -radius + 0.1], { ...turn, ...extra }));
+    const shard = (cubeName, x, width, height, extra) => cubes.push(cube(cubeName, 'dread', [x, -depth, -radius - 0.1], [x + width, -depth + height, -radius + 0.1], { ...turn, ...extra }));
     cubes.push(cube('wave_base', 'dread', [-2.05, -depth, -radius - 0.18], [2.05, -depth + 0.14, -radius + 0.2], turn));
     shard('wave_spike', -0.5, 0.55, spike);
     shard('wave_shoulder', -0.75, 1.05, spike * 0.55);
@@ -168,8 +168,8 @@ export function dreadRider() {
     bones: r.bones, texture: { size: 256, density: 2 },
     animations: [
       idle(r),
-      trot(r, 'walk', speed, {}),
-      gallop(r, 'gallop', charge.chargeSpeed, { ticks: 9, held: blade(-4, 0.05), right: [8.2, 38.6, -10] }),
+      trot(r, 'walk', speed),
+      gallop(r, charge.chargeSpeed),
       flee(r, speed),
       hit(r),
       death(r, deathTicks),
@@ -207,7 +207,7 @@ function idle(r) {
 }
 
 /** Diagonal pairs, the body rising twice a cycle; the rider rises with it. */
-function trot(r, name, speed, { ticks = 9, extra = () => ({}), fields = () => ({}) }) {
+function trot(r, name, speed, { ticks = 9, extra = () => ({}), fields = () => ({}) } = {}) {
   const period = seconds(ticks);
   const phases = { fore_right: 0, hind_left: 0, fore_left: 0.5, hind_right: 0.5 };
   return bake(r, {
@@ -234,11 +234,12 @@ function trot(r, name, speed, { ticks = 9, extra = () => ({}), fields = () => ({
 }
 
 /** Hind hooves then fore ones, a gathered flight, the back arching and stretching; the blade levelled at the enemy. */
-function gallop(r, name, speed, { ticks, held, right }) {
+function gallop(r, speed) {
+  const ticks = 9;
   const period = seconds(ticks);
   const phases = { hind_left: 0, hind_right: 0.12, fore_left: 0.42, fore_right: 0.54 };
   return bake(r, {
-    name, ticks, loop: 'loop',
+    name: 'gallop', ticks, loop: 'loop',
     pose: (t) => {
       const p = t / period;
       const rock = Math.sin(2 * Math.PI * (p + 0.03));
@@ -254,13 +255,13 @@ function gallop(r, name, speed, { ticks, held, right }) {
         cloak: { rot: [-34 + 5 * rock, 0, 0] }, cloak_mid: { rot: [40 - 12 * rock, 0, 0] }, cloak_low: { rot: [-54 + 20 * stretch, 0, 4 * stretch] },
       }, {
         hooves: gaitHooves(p, { period, speed, contact: 0.17, lift: 8.5, phases, gather: 1.5 }),
-        feet: seat(1), hands: hands(right, [-2.6, 35.4, -9.6]), held,
+        feet: seat(1), hands: hands([8.2, 38.6, -10], [-2.6, 35.4, -9.6]), held: blade(-4, 0.05),
       });
     },
   });
 }
 
-/** Panic of the mount: head thrown up, eyes back, while the rider ducks behind his arm. */
+/** The mount in fear: head thrown up, eyes back, while the rider ducks behind his arm. */
 const flee = (r, speed) => trot(r, 'flee', speed, {
   ticks: 8,
   extra: (p) => {
@@ -314,7 +315,7 @@ function blow(r, windupTicks, ticks) {
     pose: (t) => {
       const [lean, turn, roll] = body(t);
       return posed({
-        barrel: { pos: [0, -0.6 - 0.9 * Math.abs(horse(t)) + 0.6, -1.4 * Math.max(0, -horse(t))], rot: [6 * horse(t), 0, 0.25 * roll] },
+        barrel: { pos: [0, -0.9 * Math.abs(horse(t)), -1.4 * Math.max(0, -horse(t))], rot: [6 * horse(t), 0, 0.25 * roll] },
         neck: { rot: [12 * neck(t), 9 * Math.abs(neck(t)), 0] }, horse_head: { rot: [-12 * neck(t), 5 * neck(t), 0] }, horse_jaw: { rot: [-12 * Math.abs(neck(t)), 0, 0] },
         mane: { rot: [0, 0, 6 * neck(t)] }, tail: { rot: [-12 * Math.abs(horse(t)), 0, 8 * horse(t)] },
         hips: { pos: rise(t), rot: [0, turn * 0.15, 0] }, torso: { rot: [lean * 0.4, turn * 0.35, roll * 0.5] }, chest: { rot: [lean * 0.6, turn * 0.5, roll * 0.5] },
@@ -346,7 +347,7 @@ function rear(r, ticks) {
         fore_right: { at: [4, 6 + 3 * kick, -17 - 2.5 * kick], tilt: 60, space: 'barrel' },
         fore_left: { at: [-4, 8 - 3 * kick, -16 + 2.5 * kick], tilt: 60, space: 'barrel' },
       };
-      const hooves = foreInAir(r, standing(), folded, a, posed({ barrel: { rot: [p, 0, 0], pos: pos(t) } }));
+      const hooves = foreInAir(r, folded, a, { rot: [p, 0, 0], pos: pos(t) });
       return posed({
         barrel: { pos: pos(t), rot: [p, 0, 0] }, croup: { rot: [-p * 0.22, 0, 0] },
         neck: { rot: [neck(t), 0, 0] }, horse_head: { rot: [-neck(t) * 0.7, 0, 0] }, horse_jaw: { rot: [-24 * a, 0, 0] }, mane: { rot: [0, 0, 5 * kick] },
@@ -358,19 +359,14 @@ function rear(r, ticks) {
   });
 }
 
-/** The fore hooves `weight` of the way from the ground to a place given in the space of the barrel. */
-function foreInAir(r, ground, folded, weight, body) {
+/** The fore hooves `weight` of the way from the ground to a place given in the space of the barrel, posed at rot, pos. */
+function foreInAir(r, folded, weight, { rot, pos }) {
   const { origin } = r.byName.barrel;
-  const { rot = [0, 0, 0], pos = [0, 0, 0] } = body.barrel;
-  const pitch = (rot[0] * Math.PI) / 180;
-  const inRoot = ([x, y, z]) => {
-    const [dy, dz] = [y - origin[1], z - origin[2]];
-    return [x + pos[0], origin[1] + pos[1] + dy * Math.cos(pitch) - dz * Math.sin(pitch), origin[2] + pos[2] + dy * Math.sin(pitch) + dz * Math.cos(pitch)];
-  };
+  const inRoot = (at) => add(add(origin, pos), rotate(fromEuler(rot), sub(at, origin)));
   const raised = Object.fromEntries(Object.entries(folded).map(([key, hoof]) => [
     key, hoof.space ? { at: inRoot(hoof.at), tilt: hoof.tilt - rot[0] } : hoof,
   ]));
-  return blendHooves(ground, raised, weight);
+  return blendHooves(standing(), raised, weight);
 }
 
 /** End of the charge: sits on its haunches, fore legs braced, the shroud flying past, then steps back into the stance. */
@@ -398,6 +394,16 @@ function halt(r, ticks) {
   });
 }
 
+/** A ring of the wave: bursts out of the ground at `start`, grows to `full` size, then sinks at the edge of its range. */
+function ringRun(start, end, full) {
+  const stop = Math.min(end, start + 0.6);
+  const sunk = WAVE.depth - 24; // 24 px under the ground: more than the tallest spike at full size
+  const rest = (value) => (stop < end ? [[end, value]] : []);
+  const size = track([[0, 1], [start - 0.05, 1], [start, 1.6, 'linear'], [stop, full, 'out'], ...rest(full)]);
+  const height = track([[0, 0], [start - 0.05, 0], [start, WAVE.depth, 'linear'], [stop - 0.2, WAVE.depth], [stop, sunk, 'in'], ...rest(sunk)]);
+  return (t) => ({ scale: size(t), pos: [0, height(t), 0] });
+}
+
 /**
  * The rider rises in the stirrups and raises blade and claw while the horse lifts its fore hand; at the impact the
  * hooves stamp, the blade falls, and two rings of spikes run over the ground to the edge of the wave.
@@ -412,16 +418,7 @@ function terrorWave(r, { windupTicks, attackTicks: ticks, range, radius }) {
   const right = track([[0, SWORD_HAND.at], [lifted, [9.6, 50, -2]], [top, [9.6, 51, -1.4]], [impact, [8.4, 36.6, -10], 'in'], [impact + 0.3, [8.4, 36.6, -10]], [end, SWORD_HAND.at]]);
   const left = track([[0, REINS], [lifted, [-10.4, 47.6, -3]], [top, [-10.8, 48.6, -2.6]], [impact, [-9.6, 40, -10], 'in'], [impact + 0.3, [-9.6, 40, -10]], [end, REINS]]);
   const full = ((range + radius) * 16) / WAVE.radius;
-  const sunk = WAVE.depth - 24;
-  const ring = (delay) => {
-    const start = impact + delay;
-    const stop = Math.min(end, start + 0.6);
-    const size = track([[0, 1], [start - 0.05, 1], [start, 1.6, 'linear'], [stop, full, 'out'], ...(stop < end ? [[end, full]] : [])]);
-    // Out of the ground at the impact, then back into it as the wave dies at the edge of its range.
-    const height = track([[0, 0], [start - 0.05, 0], [start, WAVE.depth, 'linear'], [stop - 0.2, WAVE.depth], [stop, sunk, 'in'], ...(stop < end ? [[end, sunk]] : [])]);
-    return (t) => ({ scale: size(t), pos: [0, height(t), 0] });
-  };
-  const [front, back] = [ring(0), ring(0.15)];
+  const [front, back] = [ringRun(impact, end, full), ringRun(impact + 0.15, end, full)];
   return bake(r, {
     name: 'terror', ticks, keep: [windupTicks],
     pose: (t) => {
@@ -441,7 +438,7 @@ function terrorWave(r, { windupTicks, attackTicks: ticks, range, radius }) {
           hips: { pos: [0, 3.4 * Math.max(0, l), 0], rot: [-pitch * 0.7, 0, 0] }, torso: { rot: [6 * l - 12 * s, 0, 0] }, chest: { rot: [9 * l - 15 * s, 0, 0] }, head: { rot: [8 * l + 16 * s, 0, 2 * tremble] },
           cloak: { rot: [-24 * Math.abs(w), 0, 0] }, cloak_mid: { rot: [34 * Math.abs(w) - 4 * tremble, 0, 0] }, cloak_low: { rot: [-46 * Math.abs(w) + 9 * tremble, 0, 0] },
         }, {
-          hooves: foreInAir(r, standing(), folded, Math.max(0, l), { barrel: { rot: [pitch, 0, 0], pos } }),
+          hooves: foreInAir(r, folded, Math.max(0, l), { rot: [pitch, 0, 0], pos }),
           hands: hands(right(t), left(t)), held: blade(angle(t), 0.12),
         }),
         wave_front: front(t), wave_back: back(t),
