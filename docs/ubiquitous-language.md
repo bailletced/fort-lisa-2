@@ -101,7 +101,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Racine de composition | `main` de `:apps:cli` et de `:apps:server` | Le seul endroit qui demande des objets à Koin (`koinApplication { … }.koin.get()`) dans le code de production ; les tests construisent le même graphe. Partout ailleurs, injection par constructeur ([ADR 0022](decisions/0022-injection-de-dependances-koin.md)) | `ServiceLocator` |
 | Module Koin | `cliModule`, `serverModule`, `localServerModule` | Définitions Koin d'une app : quels adaptateurs, commandes et objets du jeu construire, et avec quoi. `serverModule` décrit le jeu sur un processus Minestom ; `localServerModule` lui donne les adaptateurs de `make server`, les tests, leurs propres valeurs (faux ou adaptateurs réels) | `Container`, `Injector` |
 | Rig | `rig`, `rigOf` | Squelette d'un modèle dans le générateur (`assets/models/generator`) : ses os, la prise des mains et l'appui des pieds ; sans rapport avec le moteur | `Skeleton` |
-| Garde | `stance` | Pose dont partent et où reviennent les clips d'une unité, sauf `death` | `Idle` (c'est un clip) |
+| Garde | `stance` | Pose dont partent et où reviennent les clips d'une unité, sauf `death` qui n'y revient pas ; `walk` peut en prendre une variante (`walkStance`) | `Idle` (c'est un clip) |
 | Prise | `grip`, `held` | `grip` : point du poing où une arme est tenue ; `held` : os d'une arme, orienté par la pose et non par la main | `Socket` |
 
 ## Méthode

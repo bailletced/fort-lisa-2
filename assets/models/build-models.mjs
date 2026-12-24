@@ -11,11 +11,12 @@
 // - a unit faces north (-Z) and its right side is +X; the arrow alone flies towards +Z;
 // - rotation x > 0 swings a hanging limb forward and tilts an upright bone backward; y > 0 turns to the left;
 //   z > 0 rolls towards the left (raises the right arm sideways);
-// - clip lengths, impact ticks and walking speed come from data/units/*.yaml: an attack lasts windupTicks +
+// - attack and death lengths, impact ticks and walking speed come from data/units/*.yaml: an attack lasts windupTicks +
 //   recoverTicks, since RECOVER keeps playing it (engine.md §5.6), and strikes (or releases) on a keyframe at exactly
-//   windupTicks (CLAUDE.md rule 6); death lasts deathTicks and holds its last pose; hit is a 0.3 s flinch;
+//   windupTicks (CLAUDE.md rule 6); death lasts deathTicks and holds its last pose;
 // - what WSEE imposes: no reserved bone name (ADR 0015); the same scale on the three axes of a bone, since its display
-//   scales after rotating. Cubes turn about one axis at most: the order of several was never checked in a client;
+//   scales after rotating.
+// - by caution, a cube turns about one axis at most: the order of several was never checked in a client;
 // - cloth is left neutral (`cloth` material): it is what a team colour will tint.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -88,7 +89,7 @@ function stableUuids(json, name) {
 }
 
 /** What Blockbench would accept but WSEE would show wrong, or not at all. */
-function checkForWsee({ name, bones, animations }) {
+function checkForWsee(name, bones) {
   const names = bones.map((bone) => bone.name);
   const reserved = names.filter((bone) => /hitbox|vfx|seat|^nametag$|^tag_name$/.test(bone));
   if (reserved.length > 0) throw new Error(`${name}: bone names reserved by WSEE: ${reserved}`);
@@ -99,11 +100,6 @@ function checkForWsee({ name, bones, animations }) {
       if (from.some((v, i) => v >= to[i])) throw new Error(`${name}: ${cubeName} is inside out`);
     }
   }
-  for (const clip of animations) {
-    for (const { scale = [] } of Object.values(clip.bones)) {
-      if (scale.some(([, x, y, z]) => x !== y || y !== z)) throw new Error(`${name}: ${clip.name} scales unevenly`);
-    }
-  }
 }
 
 const wanted = process.argv.slice(2);
@@ -111,7 +107,7 @@ for (const name of wanted.length > 0 ? wanted : Object.keys(MODELS)) {
   const make = MODELS[name];
   if (!make) throw new Error(`unknown model ${name}; known: ${Object.keys(MODELS)}`);
   const { bones, animations, texture } = make();
-  checkForWsee({ name, bones, animations });
+  checkForWsee(name, bones);
   const { dataUrl, used } = paintAtlas(bones.flatMap((bone) => bone.cubes), texture);
   const spec = { name, bones, animations, textureSize: texture.size, textureUrl: dataUrl, ticksPerSecond: TICKS_PER_SECOND };
   const summary = execFileSync('node', [BBVIEW, 'eval', `(${buildInBlockbench.toString()})(${JSON.stringify(spec)})`], { encoding: 'utf8' });

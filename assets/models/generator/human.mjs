@@ -1,7 +1,7 @@
 // The body shared by the three human units, 31 px (1.9 block) tall, and the way they fall.
-import { track } from './math.mjs';
+import { add, scale, track } from './math.mjs';
 import { bake } from './clips.mjs';
-import { biped, cube, mirrored, rigOf } from './rig.mjs';
+import { bentLeg, biped, cube, dressBones, inRootSpace, legAngles, rigOf } from './rig.mjs';
 import { drawing } from './painter.mjs';
 import { seconds } from './units.mjs';
 
@@ -9,7 +9,8 @@ const JOINTS = {
   hips: [0, 13, 0], torso: [0, 15, 0], chest: [0, 18.5, 0], head: [0, 25, 0.2],
   shoulder: [5.3, 23.4, 0], elbow: [5.3, 18.4, 0], wrist: [5.3, 13.9, 0], hip: [2, 13, 0], knee: [2, 6.7, 0], ankle: [2, 1.9, 0],
 };
-const GRIP = [5.3, 12.8, 0];
+/** Middle of the right fist; the weapons are built around it. */
+export const GRIP = [5.3, 12.8, 0];
 
 const FACE = [
   'hhhhhhhhhh',
@@ -64,11 +65,7 @@ export function human({ materials: m, dress, weapons, slim = 0 }) {
       cube('hair', 'hair', [-2.7, 27.4, -0.2], [2.7, 31.2, 2.95]),
     ],
   };
-  for (const bone of bones) {
-    const unsided = bone.name.replace(/_(right|left)$/, '');
-    const cubes = [...(body[unsided] ?? limb[unsided] ?? []), ...(dress[unsided] ?? [])];
-    bone.cubes = bone.name.endsWith('_left') ? mirrored(cubes) : cubes;
-  }
+  dressBones(bones, (name) => [...(body[name] ?? limb[name] ?? []), ...(dress[name] ?? [])]);
   return rigOf([...bones, ...weapons], { grip: GRIP, ball: -2.6 });
 }
 
@@ -81,10 +78,12 @@ export function humanDeath(rig, stance, { ticks, forward = false, drop }) {
   const s = forward ? -1 : 1;
   const [buckle, ground, settle] = [0.3, 0.75, 0.9];
   const tilt = track([[0, 0], [0.1, 5 * s], [buckle, 9 * s], [ground, 92 * s, 'in'], [ground + 0.08, 87 * s, 'out'], [settle, 90 * s, 'in'], [end, 90 * s]]);
-  const knee = (thigh, shin) => track([[0, [4, -8, 4]], [buckle, [38, -72, 25]], [ground, [thigh, shin, -18]], [end, [thigh, shin, -18]]]);
-  const leg = ([thigh, shin, ankle], roll) => ({ thigh: [thigh, 0, roll], shin, ankle });
+  // What is left of the stance: it fades while the knees give way.
+  const stood = track([[0, 1], [buckle, 0], [end, 0]]);
+  const standing = legAngles(rig, stance);
+  const leg = (side, roll, thigh, shin) => track([[0, standing[side]], [buckle, [38, 0, roll, -72, 25]], [ground, [thigh, 0, roll, shin, -18]], [end, [thigh, 0, roll, shin, -18]]]);
   // Lying on its back a bent knee points up; face down, a bent shin does.
-  const [right, left] = forward ? [knee(4, -28), knee(-3, -6)] : [knee(28, -52), knee(3, -5)];
+  const [right, left] = forward ? [leg('right', 8, 4, -28), leg('left', -7, -3, -6)] : [leg('right', 8, 28, -52), leg('left', -7, 3, -5)];
   const spine = track([[0, 0], [0.1, 14], [buckle, forward ? -18 : 10], [ground, forward ? 6 : 0], [end, forward ? 6 : 0]]);
   const turn = track([[0, 0], [buckle, 4], [ground, 12], [end, 12]]);
   const neck = track([[0, [0, 0, 0]], [0.1, [18, -10, 0]], [ground, forward ? [22, 48, 0] : [2, -38, 6]], [end, forward ? [22, 48, 0] : [2, -38, 6]]]);
@@ -94,11 +93,12 @@ export function humanDeath(rig, stance, { ticks, forward = false, drop }) {
     const flung = side === 'right' ? [13.2, 25.5, forward ? -0.8 : 0.8] : [-12, 17.5, forward ? -0.8 : 0.8];
     hands[side] = track([[0, from], [0.1, [from[0] + x, from[1] + 2, from[2]]], [buckle, [x * 8, 19, -5]], [ground, flung], [end, flung]]);
   }
-  // The elbows spread sideways rather than under the body, which would lie on them.
+  // The elbows end up pointing at the feet, along the ground, rather than under the body, which would lie on them.
   const elbows = track([[0, [1, -0.6, 1]], [buckle, [1, -0.6, 0.6]], [ground, [0.3, -1, 0]], [end, [0.3, -1, 0]]]);
+  const { held } = inRootSpace(rig, stance);
   const weapons = Object.entries(drop).map(([name, place]) => [name, {
-    dir: track([[0, stance.held[name].dir], [buckle, stance.held[name].dir], [ground, place.dir], [end, place.dir]]),
-    up: track([[0, stance.held[name].up], [buckle, stance.held[name].up], [ground, place.up], [end, place.up]]),
+    dir: track([[0, held[name].dir], [buckle, held[name].dir], [ground, place.dir], [end, place.dir]]),
+    up: track([[0, held[name].up], [buckle, held[name].up], [ground, place.up], [end, place.up]]),
     weight: track([[0, 0], [buckle, 0], [ground, 1, 'in'], [end, 1]]),
     point: place.point,
   }]);
@@ -106,10 +106,11 @@ export function humanDeath(rig, stance, { ticks, forward = false, drop }) {
     name: 'death', ticks, loop: 'hold', falling: true,
     pose: (t) => ({
       root: { rot: [tilt(t), 0, 0] },
+      hips: { pos: scale(stance.hips.pos, stood(t)), rot: scale(stance.hips.rot, stood(t)) },
       torso: { rot: [spine(t) * 0.5, 0, 0] },
-      chest: { rot: [spine(t) * 0.5, turn(t), 0] },
-      head: { rot: neck(t) },
-      feet: { right: leg(right(t), 8), left: leg(left(t), -7) },
+      chest: { rot: add([spine(t) * 0.5, turn(t), 0], scale(stance.chest.rot, stood(t))) },
+      head: { rot: add(neck(t), scale(stance.head.rot, stood(t))) },
+      feet: { right: bentLeg(right(t)), left: bentLeg(left(t)) },
       hands: {
         right: { space: 'chest', at: hands.right(t), pole: elbows(t) },
         left: { space: 'chest', at: hands.left(t), pole: [-elbows(t)[0], elbows(t)[1], elbows(t)[2]] },

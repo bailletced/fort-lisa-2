@@ -4,7 +4,7 @@ import { add, track } from './math.mjs';
 import { arrowCubes } from './arrow.mjs';
 import { bake } from './clips.mjs';
 import { hit, idle, walk } from './gaits.mjs';
-import { human, humanDeath } from './human.mjs';
+import { GRIP, human, humanDeath } from './human.mjs';
 import { cube, inRootSpace } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
 
@@ -15,7 +15,7 @@ const FULL_DRAW = 6.4;
 const STRING_LENGTH = Math.hypot(TIE_Y, FULL_DRAW);
 
 function rig() {
-  const [gx, gy] = [5.3, 12.8];
+  const [gx, gy] = GRIP;
   const dress = {
     head: [
       cube('hood_top', 'wool', [-3.1, 29.7, -3.2], [3.1, 32, 3.3]),
@@ -114,51 +114,6 @@ export function archer() {
       arrow_nocked: { space: 'chest', dir: [-0.42, -0.3, -0.85], up: [0, 1, 0] },
     },
   };
-  const ready = inRootSpace(r, stance);
-  const restYaw = stance.hips.rot[1] + stance.chest.rot[1];
-  const [release, end] = [seconds(windupTicks), seconds(attackTicks)];
-  const [raised, drawn, hold] = [0.2, release - 0.15, release - 0.05];
-  const BOW = [-2.2, 24.3, -14.4];
-  // Nocked with the bow close to the chest, which is then pushed away while the string is pulled.
-  const NOCKING = [-1.2, 20.6, -9.4];
-  const quiverMouth = [0.6, 27.6, 5.6];
-  const bowAt = track([[0, ready.hands.left.at], [raised, NOCKING], [drawn, BOW], [release + 0.1, BOW], [end, ready.hands.left.at]]);
-  const bowDir = track([[0, ready.held.bow.dir], [raised, [0, 0, -1]], [release + 0.1, [0, 0, -1]], [end, ready.held.bow.dir]]);
-  const bowUp = track([[0, ready.held.bow.up], [raised, [0.12, 1, 0]], [release + 0.1, [0.12, 1, 0]], [end, ready.held.bow.up]]);
-  const pull = track([[0, 0], [raised, 0], [drawn, FULL_DRAW], [hold, FULL_DRAW], [release, -0.5, 'linear'], [release + 0.05, 0.3], [release + 0.1, 0], [end, 0]]);
-  // Nock, draw to the jaw, let go: the hand flies back, fetches the next arrow and comes down with it.
-  const onString = (t) => add(bowAt(t), [0.3, 0, BRACE + pull(t)]);
-  const handAt = track([
-    [0, ready.hands.right.at], [raised, onString(raised)], [hold, onString(hold)],
-    [release, [0.6, 24.6, -1.4], 'linear'], [release + 0.1, [3.4, 25.6, 3.4], 'out'], [release + 0.2, quiverMouth], [end, ready.hands.right.at],
-  ]);
-  const drawAt = (t) => (t >= raised && t <= hold ? onString(t) : handAt(t));
-  const elbow = track([[0, stance.hands.right.pole], [raised, [1, 0.1, 0.8]], [release, [1, 0.25, 1]], [release + 0.2, [1, 0.6, 0.2]], [end, stance.hands.right.pole]]);
-  const arrowDir = track([[0, ready.held.arrow_nocked.dir], [raised, [0, 0, -1]], [release, [0, 0, -1]], [release + 0.2, [-0.2, -0.95, -0.2]], [end, ready.held.arrow_nocked.dir]]);
-  const turn = track([[0, restYaw], [raised, -46], [drawn, -64], [release, -64], [release + 0.1, -58], [release + 0.2, -54], [end, restYaw]]);
-  const lean = track([[0, -2], [raised, 0], [drawn, 4], [hold, 4], [release, 1], [release + 0.1, 3], [end, -2]]);
-  const shoot = bake(r, {
-    name: 'shoot', ticks: attackTicks, keep: [windupTicks],
-    pose: (t) => {
-      const yaw = turn(t);
-      const angle = (Math.atan2(pull(t), TIE_Y) * 180) / Math.PI;
-      const flying = t > release - 1e-6 && t < release + 0.2 - 1e-6;
-      return {
-        hips: { pos: [0, -0.6, 0], rot: [0, -16 + (yaw - restYaw) * 0.35, 0] },
-        torso: { rot: [lean(t) * 0.5, (yaw - restYaw) * 0.3, 0] },
-        chest: { rot: [lean(t) * 0.5, -10 + (yaw - restYaw) * 0.35, 0] },
-        head: { rot: [-lean(t) * 0.6, 24 - (yaw - restYaw) * 0.94, 0] },
-        feet: stance.feet,
-        hands: { left: { at: bowAt(t), pole: [-1, -0.8, 0.2] }, right: { at: drawAt(t), pole: elbow(t) } },
-        held: {
-          bow: { dir: bowDir(t), up: bowUp(t) },
-          arrow_nocked: { dir: arrowDir(t), up: [0, 1, 0], scale: flying ? 0 : 1 },
-        },
-        bowstring: { rot: [-angle, 0, 0] },
-        bowstring_lower: { rot: [angle, 0, 0] },
-      };
-    },
-  });
   return {
     bones: r.bones, texture: { size: 128, density: 2 },
     animations: [
@@ -172,7 +127,56 @@ export function archer() {
           arrow_nocked: { point: [15, 0.5, 22], dir: [0.6, 0, -0.8], up: [0, 1, 0] },
         },
       }),
-      shoot,
+      shoot(r, stance, windupTicks, attackTicks),
     ],
   };
+}
+
+/** Nocks, draws to the jaw, lets go: the hand flies back, fetches the next arrow and comes down with it. */
+function shoot(r, stance, windupTicks, attackTicks) {
+  const ready = inRootSpace(r, stance);
+  const restYaw = stance.hips.rot[1] + stance.chest.rot[1];
+  const [release, end] = [seconds(windupTicks), seconds(attackTicks)];
+  const [raised, drawn, hold] = [0.2, release - 0.15, release - 0.05];
+  const BOW = [-2.2, 24.3, -14.4];
+  // Nocked with the bow close to the chest, which is then pushed away while the string is pulled.
+  const NOCKING = [-1.2, 20.6, -9.4];
+  const quiverMouth = [0.6, 27.6, 5.6];
+  const bowAt = track([[0, ready.hands.left.at], [raised, NOCKING], [drawn, BOW], [release + 0.1, BOW], [end, ready.hands.left.at]]);
+  const bowDir = track([[0, ready.held.bow.dir], [raised, [0, 0, -1]], [release + 0.1, [0, 0, -1]], [end, ready.held.bow.dir]]);
+  const bowUp = track([[0, ready.held.bow.up], [raised, [0.12, 1, 0]], [release + 0.1, [0.12, 1, 0]], [end, ready.held.bow.up]]);
+  const pull = track([[0, 0], [raised, 0], [drawn, FULL_DRAW], [hold, FULL_DRAW], [release, -0.5, 'linear'], [release + 0.05, 0.3], [release + 0.1, 0], [end, 0]]);
+  const onString = (t) => add(bowAt(t), [0.3, 0, BRACE + pull(t)]);
+  const handAt = track([
+    [0, ready.hands.right.at], [raised, onString(raised)], [hold, onString(hold)],
+    [release, [0.6, 24.6, -1.4], 'linear'], [release + 0.1, [3.4, 25.6, 3.4], 'out'], [release + 0.2, quiverMouth], [end, ready.hands.right.at],
+  ]);
+  // While drawing, the hand follows the string itself: easing between two keys would leave it.
+  const drawAt = (t) => (t >= raised && t <= hold ? onString(t) : handAt(t));
+  const elbow = track([[0, stance.hands.right.pole], [raised, [1, 0.1, 0.8]], [release, [1, 0.25, 1]], [release + 0.2, [1, 0.6, 0.2]], [end, stance.hands.right.pole]]);
+  const arrowDir = track([[0, ready.held.arrow_nocked.dir], [raised, [0, 0, -1]], [release, [0, 0, -1]], [release + 0.2, [-0.2, -0.95, -0.2]], [end, ready.held.arrow_nocked.dir]]);
+  const turn = track([[0, restYaw], [raised, -46], [drawn, -64], [release, -64], [release + 0.1, -58], [release + 0.2, -54], [end, restYaw]]);
+  const lean = track([[0, 0], [raised, 0], [drawn, 4], [hold, 4], [release, 1], [release + 0.1, 3], [end, 0]]);
+  return bake(r, {
+    name: 'shoot', ticks: attackTicks, keep: [windupTicks],
+    pose: (t) => {
+      const turned = turn(t) - restYaw;
+      const angle = (Math.atan2(pull(t), TIE_Y) * 180) / Math.PI;
+      const flying = t > release - 1e-6 && t < release + 0.2 - 1e-6;
+      return {
+        hips: { pos: stance.hips.pos, rot: [0, stance.hips.rot[1] + turned * 0.35, 0] },
+        torso: { rot: [lean(t) * 0.5, turned * 0.3, 0] },
+        chest: { rot: [stance.chest.rot[0] + lean(t) * 0.5, stance.chest.rot[1] + turned * 0.35, 0] },
+        head: { rot: [stance.head.rot[0] - lean(t) * 0.6, stance.head.rot[1] - turned * 0.94, 0] },
+        feet: stance.feet,
+        hands: { left: { at: bowAt(t), pole: [-1, -0.8, 0.2] }, right: { at: drawAt(t), pole: elbow(t) } },
+        held: {
+          bow: { dir: bowDir(t), up: bowUp(t) },
+          arrow_nocked: { dir: arrowDir(t), up: [0, 1, 0], scale: flying ? 0 : 1 },
+        },
+        bowstring: { rot: [-angle, 0, 0] },
+        bowstring_lower: { rot: [angle, 0, 0] },
+      };
+    },
+  });
 }

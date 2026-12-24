@@ -4,7 +4,7 @@ import { add, normalize, scale, track } from './math.mjs';
 import { bake } from './clips.mjs';
 import { hit, idle, walk } from './gaits.mjs';
 import { drawing, rivets } from './painter.mjs';
-import { biped, cube, inRootSpace, mirrored, rigOf } from './rig.mjs';
+import { bentLeg, biped, cube, dressBones, inRootSpace, legAngles, mirrored, rigOf } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
 
 const JOINTS = {
@@ -91,10 +91,7 @@ function rig() {
     ],
   };
   const bones = biped(JOINTS);
-  for (const bone of bones) {
-    const cubes = cubesOf[bone.name.replace(/_(right|left)$/, '')] ?? [];
-    bone.cubes = bone.name.endsWith('_left') ? mirrored(cubes) : cubes;
-  }
+  dressBones(bones, (name) => cubesOf[name] ?? []);
   bones.find((bone) => bone.name === 'upper_arm_left').cubes.push(
     cube('pauldron', 'darkSteel', [-19.8, 32.4, -5.6], [-10.6, 38.6, 5.8], { decal: rivets }),
     ...[-3.4, 2].map((z) => cube('pauldron_spike', 'steel', [-17, 38.4, z], [-15, 41.4, z + 2], { light: 0.1 })),
@@ -156,28 +153,28 @@ export function troll() {
     },
     held: { club: { space: 'chest', dir: [0.05, 0.16, -1], up: [0, 1, 0] } },
   };
-  const marching = { ...stance, held: { club: { ...stance.held.club, dir: [-0.1, 0.5, -0.9] } } };
-  const [impact, end] = [seconds(windupTicks), seconds(attackTicks)];
+  const walkStance = { ...stance, held: { club: { ...stance.held.club, dir: [-0.1, 0.5, -0.9] } } };
   return {
     bones: r.bones, texture: { size: 128, density: 1 },
     animations: [
       idle(r, stance, {
         ticks: 60, breath: 2,
-        extra: (t, lungs) => ({ belly: { pos: [0, 0.2 * lungs, -0.9 * lungs] }, jaw: { rot: [-5 * lungs, 0, 0] } }),
+        extra: (lungs) => ({ belly: { pos: [0, 0.2 * lungs, -0.9 * lungs] }, jaw: { rot: [-5 * lungs, 0, 0] } }),
       }),
-      walk(r, marching, {
+      walk(r, walkStance, {
         ticks: 20, speed, contact: 0.42, lift: 4, crouch: 2.7, bob: 0.7, lean: -12, twist: 8, sway: 4, armSwing: [0, 1, 2.8], footX: 6.4,
-        extra: (t, p) => ({ belly: { pos: [0, 0.7 * Math.sin(4 * Math.PI * p), 0] } }),
+        extra: (p) => ({ belly: { pos: [0, 0.7 * Math.sin(4 * Math.PI * p), 0] } }),
       }),
       hit(r, stance, { recoil: 0.8, extra: (s) => ({ jaw: { rot: [-18 * s, 0, 0] }, belly: { pos: [0, 0.4 * s, 0.8 * s] } }) }),
       death(r, stance, deathTicks),
-      smash(r, stance, { impact, end, windupTicks, attackTicks }),
+      smash(r, stance, windupTicks, attackTicks),
     ],
   };
 }
 
 /** Both hands raise the club behind the head, then bring it down on the ground in front, bending the whole back. */
-function smash(r, stance, { impact, end, windupTicks, attackTicks }) {
+function smash(r, stance, windupTicks, attackTicks) {
+  const [impact, end] = [seconds(windupTicks), seconds(attackTicks)];
   const ready = inRootSpace(r, stance);
   const from = ready.held.club;
   const [cocked, over] = [impact - 0.25, impact - 0.1];
@@ -186,7 +183,7 @@ function smash(r, stance, { impact, end, windupTicks, attackTicks }) {
   const up = track([[0, from.up], [cocked * 0.5, [0, 0.8, 0.5]], [cocked, [0, 1, -0.3]], [over, [0, 0.3, 0.95], 'in'], [impact, [0, 0.95, -0.3], 'linear'], [end, from.up]]);
   const joined = track([[0, 0], [cocked * 0.7, 1], [impact + 0.15, 1], [end - 0.1, 0], [end, 0]]);
   const back = track([[0, 0], [cocked, 20], [over, 8, 'in'], [impact, -44, 'linear'], [impact + 0.15, -46], [end, 0]]);
-  const hips = track([[0, [0, -1, 0]], [cocked, [0, -0.6, 1.8]], [impact, [0, -3, -2], 'in'], [impact + 0.15, [0, -3.2, -2]], [end, [0, -1, 0]]]);
+  const hips = track([[0, stance.hips.pos], [cocked, [0, -0.6, 1.8]], [impact, [0, -3, -2], 'in'], [impact + 0.15, [0, -3.2, -2]], [end, stance.hips.pos]]);
   const mouth = track([[0, 0], [cocked, -26], [impact, -32], [impact + 0.15, -14], [end, 0]]);
   return bake(r, {
     name: 'smash', ticks: attackTicks, keep: [windupTicks],
@@ -196,10 +193,10 @@ function smash(r, stance, { impact, end, windupTicks, attackTicks }) {
       const j = joined(t);
       const twist = 1 - j;
       return {
-        hips: { pos: hips(t), rot: [back(t) * 0.15, -5 * twist, 0] },
-        torso: { rot: [-5 + back(t) * 0.4, 0, 0] },
-        chest: { rot: [-7 + back(t) * 0.45, -4 * twist, 0] },
-        head: { rot: [9 - back(t) * 0.6, 8 * twist, 0] },
+        hips: { pos: hips(t), rot: [back(t) * 0.15, stance.hips.rot[1] * twist, 0] },
+        torso: { rot: [stance.torso.rot[0] + back(t) * 0.4, 0, 0] },
+        chest: { rot: [stance.chest.rot[0] + back(t) * 0.45, stance.chest.rot[1] * twist, 0] },
+        head: { rot: [stance.head.rot[0] - back(t) * 0.6, stance.head.rot[1] * twist, 0] },
         jaw: { rot: [mouth(t), 0, 0] },
         belly: { pos: [0, back(t) * 0.02, back(t) * 0.03] },
         feet: stance.feet,
@@ -215,26 +212,30 @@ function death(r, stance, ticks) {
   const end = seconds(ticks);
   const [knees, ground, settle] = [0.6, 1.1, 1.3];
   const tilt = track([[0, 0], [0.2, 6], [knees, -8], [ground, -92, 'in'], [ground + 0.1, -86, 'out'], [settle, -90, 'in'], [end, -90]]);
-  const thigh = track([[0, 4], [knees, 22], [ground, 6], [end, 6]]);
-  const shin = track([[0, -8], [knees, -98], [ground, -16], [end, -16]]);
-  const ankle = track([[0, 4], [knees, -30], [ground, -18], [end, -18]]);
-  const spine = track([[0, -6], [0.2, 12], [knees, -14], [ground, 0], [end, 0]]);
-  const neck = track([[0, [9, 8, 0]], [0.2, [26, 0, 0]], [knees, [-14, 0, 0]], [ground, [30, 28, 0]], [end, [30, 28, 0]]]);
+  // What is left of the stance: it fades while the knees give way.
+  const stood = track([[0, 1], [knees, 0], [end, 0]]);
+  const standing = legAngles(r, stance);
+  const leg = (side, roll, spread) => track([[0, standing[side]], [knees, [22 + spread, 0, roll, -98, -30]], [ground, [6 + spread, 0, roll, -16, -18]], [end, [6 + spread, 0, roll, -16, -18]]]);
+  const [rightLeg, leftLeg] = [leg('right', 5, 0), leg('left', -5, -6)];
+  const spine = track([[0, 0], [0.2, 12], [knees, -14], [ground, 0], [end, 0]]);
+  const neck = track([[0, [0, 0, 0]], [0.2, [26, 0, 0]], [knees, [-14, 0, 0]], [ground, [30, 28, 0]], [end, [30, 28, 0]]]);
   const mouth = track([[0, 0], [0.2, -30], [knees, -10], [ground, -4], [end, -4]]);
   const arm = (from, x, y) => track([[0, from], [0.2, [from[0] * 1.1, 22, -8]], [knees, [x * 16, 14, -8]], [ground, [x * 26, y, -6]], [end, [x * 26, y, -6]]]);
   const right = arm(stance.hands.right.at, 1, 44);
   const left = arm(stance.hands.left.at, -1, 24);
-  const clubDir = track([[0, stance.held.club.dir], [knees, [0.4, -0.12, -0.9]], [ground, [0.75, 0, -0.65]], [end, [0.75, 0, -0.65]]]);
+  const { held } = inRootSpace(r, stance);
+  const clubDir = track([[0, held.club.dir], [knees, [0.4, -0.12, -0.9]], [ground, [0.75, 0, -0.65]], [end, [0.75, 0, -0.65]]]);
   const drop = track([[0, 0], [knees, 0], [ground, 1, 'in'], [end, 1]]);
   return bake(r, {
     name: 'death', ticks, loop: 'hold', falling: true,
     pose: (t) => ({
       root: { rot: [tilt(t), 0, 0] },
-      torso: { rot: [spine(t) * 0.5, 0, 0] },
-      chest: { rot: [spine(t) * 0.5, 0, 0] },
-      head: { rot: neck(t) },
+      hips: { pos: scale(stance.hips.pos, stood(t)), rot: scale(stance.hips.rot, stood(t)) },
+      torso: { rot: add([spine(t) * 0.5, 0, 0], scale(stance.torso.rot, stood(t))) },
+      chest: { rot: add([spine(t) * 0.5, 0, 0], scale(stance.chest.rot, stood(t))) },
+      head: { rot: add(neck(t), scale(stance.head.rot, stood(t))) },
       jaw: { rot: [mouth(t), 0, 0] },
-      feet: { right: { thigh: [thigh(t), 0, 5], shin: shin(t), ankle: ankle(t) }, left: { thigh: [thigh(t) - 6, 0, -5], shin: shin(t), ankle: ankle(t) } },
+      feet: { right: bentLeg(rightLeg(t)), left: bentLeg(leftLeg(t)) },
       hands: { right: { space: 'chest', at: right(t), pole: [1, 0, 1] }, left: { space: 'chest', at: left(t), pole: [-1, 0, 1] } },
       held: { club: { space: 'model', dir: clubDir(t), up: [0, 1, 0], at: { point: [27, 5, -34], weight: drop(t) } } },
     }),

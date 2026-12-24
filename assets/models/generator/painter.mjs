@@ -1,5 +1,5 @@
-// Paints the texture of a model: every face of every cube gets its own region of one opaque atlas, drawn from a
-// material (colour ramp, grain, pattern) and an optional decal. Regions are shared by mirrored and repeated cubes.
+// Paints the texture of a model: one opaque atlas with one region per distinct face, drawn from a material (colour
+// ramp, grain, pattern) and an optional decal. Mirrored and repeated cubes share their regions.
 import { deflateSync, crc32 } from 'node:zlib';
 import { clamp, noise } from './math.mjs';
 
@@ -94,25 +94,10 @@ export const rivets = ({ face, w, h, set }) => {
   for (const [x, y] of [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]]) set(x, y, 'steel', 1);
 };
 
-/** Paints all the cubes; returns the PNG as a data URL and sets `cube.uv` (per face, in pixels). */
-export function paintAtlas(cubes, { size, density }) {
-  const regions = new Map();
-  for (const cube of cubes) {
-    const dimensions = cube.to.map((v, i) => v - cube.from[i]);
-    cube.regions = {};
-    for (const [face, faceSize] of Object.entries(FACE_SIZE)) {
-      const [w, h] = faceSize(dimensions).map((v) => Math.max(1, Math.round(v * density)));
-      // Same name, material and size: same picture (left and right limbs, both faces of a plate).
-      const side = cube.decal ? face : { south: 'north', west: 'east' }[face] ?? face;
-      const key = [cube.name, cube.material, cube.light ?? 0, side, w, h].join('/');
-      if (!regions.has(key)) regions.set(key, { key, w, h, pixels: paintFace(cube, side, w, h, key) });
-      cube.regions[face] = regions.get(key);
-    }
-  }
-  // Skyline packing, tallest first: each region goes where it sticks out the least.
-  const atlas = new Uint8Array(size * size * 3).fill(96);
+/** Places the regions (sets `x`, `y`), tallest first, each where it sticks out the least; returns the height used, 0..1. */
+function pack(regions, size) {
   const skyline = new Array(size).fill(0);
-  for (const region of [...regions.values()].sort((a, b) => b.h - a.h || b.w - a.w || (a.key < b.key ? -1 : 1))) {
+  for (const region of regions.sort((a, b) => b.h - a.h || b.w - a.w || (a.key < b.key ? -1 : 1))) {
     const { w, h } = region;
     let [x, y] = [0, Infinity];
     for (let left = 0; left + w <= size; left += 1) {
@@ -121,17 +106,40 @@ export function paintAtlas(cubes, { size, density }) {
     }
     if (y + h > size) throw new Error(`the faces do not fit a ${size}×${size} texture: lower the density`);
     skyline.fill(y + h, x, x + w);
-    region.pixels.forEach((c, i) => atlas.set(c, ((y + Math.floor(i / w)) * size + x + (i % w)) * 3));
     Object.assign(region, { x, y });
+  }
+  return Math.max(...skyline) / size;
+}
+
+/** Paints all the cubes; returns the PNG as a data URL and sets `cube.uv` (per face, in pixels). */
+export function paintAtlas(cubes, { size, density }) {
+  const regions = new Map();
+  const regionsOf = new Map();
+  for (const cube of cubes) {
+    const dimensions = cube.to.map((v, i) => v - cube.from[i]);
+    const faces = {};
+    for (const [face, faceSize] of Object.entries(FACE_SIZE)) {
+      const [w, h] = faceSize(dimensions).map((v) => Math.max(1, Math.round(v * density)));
+      // Same name, material and size: same picture (left and right limbs, both faces of a plate).
+      const side = cube.decal ? face : { south: 'north', west: 'east' }[face] ?? face;
+      const key = [cube.name, cube.material, cube.light ?? 0, side, w, h].join('/');
+      if (!regions.has(key)) regions.set(key, { key, w, h, pixels: paintFace(cube, side, w, h, key) });
+      faces[face] = regions.get(key);
+    }
+    regionsOf.set(cube, faces);
+  }
+  const used = pack([...regions.values()], size);
+  const atlas = new Uint8Array(size * size * 3).fill(96);
+  for (const { x, y, w, pixels } of regions.values()) {
+    pixels.forEach((c, i) => atlas.set(c, ((y + Math.floor(i / w)) * size + x + (i % w)) * 3));
   }
   // A hair inside the region, so that a face never samples its neighbour.
   const inset = 0.02;
   for (const cube of cubes) {
     cube.uv = {};
-    for (const [face, r] of Object.entries(cube.regions)) cube.uv[face] = [r.x + inset, r.y + inset, r.x + r.w - inset, r.y + r.h - inset];
-    delete cube.regions;
+    for (const [face, r] of Object.entries(regionsOf.get(cube))) cube.uv[face] = [r.x + inset, r.y + inset, r.x + r.w - inset, r.y + r.h - inset];
   }
-  return { dataUrl: `data:image/png;base64,${png(atlas, size).toString('base64')}`, used: Math.max(...skyline) / size };
+  return { dataUrl: `data:image/png;base64,${png(atlas, size).toString('base64')}`, used };
 }
 
 function png(pixels, size) {

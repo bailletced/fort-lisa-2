@@ -33,7 +33,7 @@ export function idle(rig, stance, { ticks, breath, extra = () => ({}) }) {
         torso: { rot: [1.2 * breath * lungs, 0, 0] },
         chest: { pos: [0, 0.3 * breath * lungs, 0], rot: [1.5 * breath * lungs, 0, 0] },
         head: { rot: [-1.5 * lungs, 5 * wave(t, period), 0] },
-        ...extra(t, lungs),
+        ...extra(lungs),
       });
     },
   });
@@ -45,6 +45,8 @@ const PUSH_OFF = 45;
 /**
  * Running cycle. During `contact` (a fraction of the cycle) a foot moves back exactly at the unit's speed, so it does
  * not slide on the ground; then it swings forward. `crouch` lowers the hips, `bob` is their vertical amplitude.
+ * `armSwing` is the offset of a hand when the foot of its side is in front, reversed half a cycle later; `lift` is how high
+ * a foot rises and `footX` how far it stays from the middle. Lengths are in px; `lean`, `twist` and `sway` in degrees.
  */
 export function walk(rig, stance, { ticks, speed, contact, lift, crouch, bob, lean, twist, sway = 0, armSwing, footX, extra = () => ({}) }) {
   const period = seconds(ticks);
@@ -76,7 +78,7 @@ export function walk(rig, stance, { ticks, speed, contact, lift, crouch, bob, le
           torso: { rot: [lean * 0.3, -twist * 0.6 * stride, 0] },
           chest: { rot: [lean * 0.35, -twist * 1.2 * stride, 0] },
           head: { rot: [-lean * 0.8, twist * 0.8 * stride, 0] },
-          ...extra(t, p, stride),
+          ...extra(p),
         }),
         feet: { right: foot(1, p), left: foot(-1, p + 0.5) },
       };

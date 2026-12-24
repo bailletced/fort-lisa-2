@@ -3,7 +3,7 @@
 import { track } from './math.mjs';
 import { bake } from './clips.mjs';
 import { hit, idle, walk } from './gaits.mjs';
-import { human, humanDeath } from './human.mjs';
+import { GRIP, human, humanDeath } from './human.mjs';
 import { rivets } from './painter.mjs';
 import { cube, inRootSpace } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
@@ -12,7 +12,7 @@ import { seconds, unitNumbers } from './units.mjs';
 const GUIDE = 7;
 
 function rig() {
-  const [gx, gy] = [5.3, 12.8];
+  const [gx, gy] = GRIP;
   const dress = {
     head: [
       cube('arming_cap', 'gambeson', [2.4, 25.4, -2], [2.95, 29.6, 2.9]),
@@ -89,48 +89,52 @@ export function pikeman() {
     },
     held: { pike: { space: 'chest', dir: [-0.6, 0.68, -0.42], up: [0, 0.7, 0.7] } },
   };
-  const charge = { ...stance, held: { pike: { ...stance.held.pike, dir: [-0.56, 0.36, -0.7] } } };
-  const ready = inRootSpace(r, stance);
-  const restYaw = stance.hips.rot[1] + stance.chest.rot[1];
-  const [impact, end] = [seconds(windupTicks), seconds(attackTicks)];
-  const back = impact * 0.55;
-  const { dir: carried, up: carriedUp } = ready.held.pike;
-  // Level the pike while drawing it back, then drive it home with the whole body behind it.
-  const at = track([[0, ready.hands.right.at], [back, [4.2, 16.2, 5.4]], [impact, [2, 18, -6], 'in'], [impact + 0.1, [2, 18, -6.4], 'out'], [end, ready.hands.right.at]]);
-  const dir = track([[0, carried], [back, [-0.12, 0.05, -1]], [impact, [-0.04, 0.01, -1]], [impact + 0.1, [-0.04, 0.02, -1]], [end, carried]]);
-  const up = track([[0, carriedUp], [back, [0, 1, 0]], [impact + 0.1, [0, 1, 0]], [end, carriedUp]]);
-  const along = track([[0, GUIDE], [back, GUIDE], [impact, 5.5], [impact + 0.1, 5.5], [end, GUIDE]]);
-  const hips = track([[0, [0, -0.8, 0]], [back, [0, -1, 1.4]], [impact, [0, -2.5, -3.2], 'in'], [impact + 0.1, [0, -2.6, -3.4]], [end, [0, -0.8, 0]]]);
-  const turn = track([[0, [-3, restYaw]], [back, [4, -62]], [impact, [-17, -26], 'in'], [impact + 0.1, [-18, -24]], [end, [-3, restYaw]]]);
-  const step = track([[0, -2.8], [back, -2.8], [impact, -8], [impact + 0.15, -8], [end, -2.8]]);
-  const stepUp = track([[0, 0], [back, 0], [(back + impact) / 2, 1.3], [impact, 0], [end - 0.1, 0.6], [end, 0]]);
-  const thrust = bake(r, {
-    name: 'thrust', ticks: attackTicks, keep: [windupTicks],
-    pose: (t) => {
-      const [pitch, yaw] = turn(t);
-      const turned = yaw - restYaw;
-      return {
-        hips: { pos: hips(t), rot: [0, -16 + turned * 0.35, 0] },
-        torso: { rot: [(pitch + 3) * 0.4, turned * 0.3, 0] },
-        chest: { rot: [-3 + (pitch + 3) * 0.6, -24 + turned * 0.35, 0] },
-        head: { rot: [2 - (pitch + 3) * 0.75, 36 - turned * 0.9, 0] },
-        feet: { right: { at: [3.1, 0, 3] }, left: { at: [-2.4, stepUp(t), step(t)] } },
-        hands: { right: { at: at(t), pole: stance.hands.right.pole }, left: { onto: 'pike', along: along(t), pole: stance.hands.left.pole } },
-        held: { pike: { dir: dir(t), up: up(t) } },
-      };
-    },
-  });
+  const walkStance = { ...stance, held: { pike: { ...stance.held.pike, dir: [-0.56, 0.36, -0.7] } } };
   return {
     bones: r.bones, texture: { size: 128, density: 2 },
     animations: [
       idle(r, stance, { ticks: 50, breath: 1 }),
-      walk(r, charge, { ticks: 12, speed, contact: 0.32, lift: 3.4, crouch: 1.7, bob: 0.5, lean: -12, twist: 6, armSwing: [0, 0.3, 0.7], footX: 2 }),
+      walk(r, walkStance, { ticks: 12, speed, contact: 0.32, lift: 3.4, crouch: 1.7, bob: 0.5, lean: -12, twist: 6, armSwing: [0, 0.3, 0.7], footX: 2 }),
       hit(r, stance, { recoil: 1 }),
       humanDeath(r, stance, {
         ticks: deathTicks, forward: true,
         drop: { pike: { point: [15, 0.7, -12], dir: [-0.25, 0, -1], up: [1, 0, 0] } },
       }),
-      thrust,
+      thrust(r, stance, windupTicks, attackTicks),
     ],
   };
+}
+
+/** Levels the pike while drawing it back, then drives it home with the whole body behind it. */
+function thrust(r, stance, windupTicks, attackTicks) {
+  const ready = inRootSpace(r, stance);
+  const restYaw = stance.hips.rot[1] + stance.chest.rot[1];
+  const [impact, end] = [seconds(windupTicks), seconds(attackTicks)];
+  const back = impact * 0.55;
+  const { dir: carried, up: carriedUp } = ready.held.pike;
+  const at = track([[0, ready.hands.right.at], [back, [4.2, 16.2, 5.4]], [impact, [2, 18, -6], 'in'], [impact + 0.1, [2, 18, -6.4], 'out'], [end, ready.hands.right.at]]);
+  const dir = track([[0, carried], [back, [-0.12, 0.05, -1]], [impact, [-0.04, 0.01, -1]], [impact + 0.1, [-0.04, 0.02, -1]], [end, carried]]);
+  const up = track([[0, carriedUp], [back, [0, 1, 0]], [impact + 0.1, [0, 1, 0]], [end, carriedUp]]);
+  const along = track([[0, GUIDE], [back, GUIDE], [impact, 5.5], [impact + 0.1, 5.5], [end, GUIDE]]);
+  const hips = track([[0, stance.hips.pos], [back, [0, -1, 1.4]], [impact, [0, -2.5, -3.2], 'in'], [impact + 0.1, [0, -2.6, -3.4]], [end, stance.hips.pos]]);
+  const turn = track([[0, [stance.chest.rot[0], restYaw]], [back, [4, -62]], [impact, [-17, -26], 'in'], [impact + 0.1, [-18, -24]], [end, [stance.chest.rot[0], restYaw]]]);
+  const [leftX, , leftZ] = stance.feet.left.at;
+  const step = track([[0, leftZ], [back, leftZ], [impact, -8], [impact + 0.15, -8], [end, leftZ]]);
+  const stepUp = track([[0, 0], [back, 0], [(back + impact) / 2, 1.3], [impact, 0], [end - 0.1, 0.6], [end, 0]]);
+  return bake(r, {
+    name: 'thrust', ticks: attackTicks, keep: [windupTicks],
+    pose: (t) => {
+      const [pitch, yaw] = turn(t);
+      const [leaned, turned] = [pitch - stance.chest.rot[0], yaw - restYaw];
+      return {
+        hips: { pos: hips(t), rot: [0, stance.hips.rot[1] + turned * 0.35, 0] },
+        torso: { rot: [leaned * 0.4, turned * 0.3, 0] },
+        chest: { rot: [stance.chest.rot[0] + leaned * 0.6, stance.chest.rot[1] + turned * 0.35, 0] },
+        head: { rot: [stance.head.rot[0] - leaned * 0.75, stance.head.rot[1] - turned * 0.9, 0] },
+        feet: { right: stance.feet.right, left: { at: [leftX, stepUp(t), step(t)] } },
+        hands: { right: { at: at(t), pole: stance.hands.right.pole }, left: { onto: 'pike', along: along(t), pole: stance.hands.left.pole } },
+        held: { pike: { dir: dir(t), up: up(t) } },
+      };
+    },
+  });
 }

@@ -3,7 +3,7 @@ import { track } from './math.mjs';
 import { bake } from './clips.mjs';
 import { cube, inRootSpace } from './rig.mjs';
 import { hit, idle, walk } from './gaits.mjs';
-import { human, humanDeath } from './human.mjs';
+import { GRIP, human, humanDeath } from './human.mjs';
 import { rivets } from './painter.mjs';
 import { seconds, unitNumbers } from './units.mjs';
 
@@ -15,7 +15,7 @@ const surcoatCross = ({ face, w, h, set }) => {
 };
 
 function rig() {
-  const [gx, gy] = [5.3, 12.8];
+  const [gx, gy] = GRIP;
   const dress = {
     head: [
       cube('coif_side', 'mail', [2.4, 24.6, -2.4], [3, 29, 2.9]),
@@ -123,39 +123,6 @@ export function footman() {
       shield: { space: 'chest', dir: [-0.22, 0.04, -1], up: [0.05, 1, 0] },
     },
   };
-  const ready = inRootSpace(r, stance);
-  const restYaw = stance.hips.rot[1] + stance.chest.rot[1];
-  const [impact, end] = [seconds(windupTicks), seconds(attackTicks)];
-  const back = impact * 0.6;
-  // Cocked over the right shoulder, cut down across the body, then the arm swings through and comes back.
-  const from = ready.held.sword;
-  const at = track([[0, ready.hands.right.at], [back, [8.2, 25.6, 1.5]], [impact, [1.8, 19.5, -9.6], 'in'], [impact + 0.1, [-4.2, 14.2, -7], 'out'], [end, ready.hands.right.at]]);
-  const dir = track([[0, from.dir], [back, [0.25, 0.75, 0.6]], [impact - 0.05, [0.12, 0.75, -0.65], 'in'], [impact, [-0.1, -0.05, -1], 'linear'], [impact + 0.1, [-0.7, -0.6, -0.4], 'out'], [end, from.dir]]);
-  const up = track([[0, from.up], [back, [0.1, 0.6, -0.8]], [impact, [0.25, 1, 0]], [impact + 0.1, [0.5, 0.6, -0.6]], [end, from.up]]);
-  const shieldAt = track([[0, ready.hands.left.at], [back, [-3.6, 18.6, -7]], [impact, [-7.6, 17.6, -3.4]], [impact + 0.1, [-7.8, 17.2, -2.6]], [end, ready.hands.left.at]]);
-  const shieldDir = track([[0, ready.held.shield.dir], [back, [-0.1, 0.05, -1]], [impact, [-0.75, 0.05, -0.7]], [end, ready.held.shield.dir]]);
-  const hips = track([[0, [0, -0.7, 0]], [back, [0.3, -0.5, 0.9]], [impact, [-0.4, -1.9, -2.6], 'in'], [impact + 0.1, [-0.4, -2, -2.8]], [end, [0, -0.7, 0]]]);
-  const turn = track([[0, [-3, restYaw]], [back, [5, -44]], [impact, [-12, 22], 'in'], [impact + 0.1, [-15, 32], 'out'], [end, [-3, restYaw]]]);
-  const step = track([[0, -2.4], [back, -2.4], [impact, -6.2], [impact + 0.15, -6.2], [end, -2.4]]);
-  const stepUp = track([[0, 0], [back, 0], [(back + impact) / 2, 1.2], [impact, 0], [end - 0.1, 0.6], [end, 0]]);
-  const slash = bake(r, {
-    name: 'slash', ticks: attackTicks, keep: [windupTicks],
-    pose: (t) => {
-      const [pitch, yaw] = turn(t);
-      return {
-        hips: { pos: hips(t), rot: [0, -10 + (yaw - restYaw) * 0.35, 0] },
-        torso: { rot: [pitch * 0.4, (yaw - restYaw) * 0.25, 0] },
-        chest: { rot: [pitch * 0.6, -6 + (yaw - restYaw) * 0.4, 0] },
-        head: { rot: [2 - pitch * 0.5, 14 - (yaw - restYaw) * 0.85, 0] },
-        feet: { right: { at: [3.1, 0, 2.4] }, left: { at: [-2.6, stepUp(t), step(t)] } },
-        hands: {
-          right: { at: at(t), pole: stance.hands.right.pole },
-          left: { at: shieldAt(t), pole: stance.hands.left.pole },
-        },
-        held: { sword: { dir: dir(t), up: up(t) }, shield: { dir: shieldDir(t), up: ready.held.shield.up } },
-      };
-    },
-  });
   return {
     bones: r.bones, texture: { size: 128, density: 2 },
     animations: [
@@ -169,7 +136,45 @@ export function footman() {
           shield: { point: [-13, 1.2, 14], dir: [-0.12, 1, 0], up: [0.3, 0, 1] },
         },
       }),
-      slash,
+      slash(r, stance, windupTicks, attackTicks),
     ],
   };
+}
+
+/** Cocked over the right shoulder, cut down across the body, then the arm swings through and comes back. */
+function slash(r, stance, windupTicks, attackTicks) {
+  const ready = inRootSpace(r, stance);
+  const restYaw = stance.hips.rot[1] + stance.chest.rot[1];
+  const [impact, end] = [seconds(windupTicks), seconds(attackTicks)];
+  const back = impact * 0.6;
+  const from = ready.held.sword;
+  const at = track([[0, ready.hands.right.at], [back, [8.2, 25.6, 1.5]], [impact, [1.8, 19.5, -9.6], 'in'], [impact + 0.1, [-4.2, 14.2, -7], 'out'], [end, ready.hands.right.at]]);
+  const dir = track([[0, from.dir], [back, [0.25, 0.75, 0.6]], [impact - 0.05, [0.12, 0.75, -0.65], 'in'], [impact, [-0.1, -0.05, -1], 'linear'], [impact + 0.1, [-0.7, -0.6, -0.4], 'out'], [end, from.dir]]);
+  const up = track([[0, from.up], [back, [0.1, 0.6, -0.8]], [impact, [0.25, 1, 0]], [impact + 0.1, [0.5, 0.6, -0.6]], [end, from.up]]);
+  const shieldAt = track([[0, ready.hands.left.at], [back, [-3.6, 18.6, -7]], [impact, [-7.6, 17.6, -3.4]], [impact + 0.1, [-7.8, 17.2, -2.6]], [end, ready.hands.left.at]]);
+  const shieldDir = track([[0, ready.held.shield.dir], [back, [-0.1, 0.05, -1]], [impact, [-0.75, 0.05, -0.7]], [end, ready.held.shield.dir]]);
+  const hips = track([[0, stance.hips.pos], [back, [0.3, -0.5, 0.9]], [impact, [-0.4, -1.9, -2.6], 'in'], [impact + 0.1, [-0.4, -2, -2.8]], [end, stance.hips.pos]]);
+  const turn = track([[0, [stance.chest.rot[0], restYaw]], [back, [5, -44]], [impact, [-12, 22], 'in'], [impact + 0.1, [-15, 32], 'out'], [end, [stance.chest.rot[0], restYaw]]]);
+  const [leftX, , leftZ] = stance.feet.left.at;
+  const step = track([[0, leftZ], [back, leftZ], [impact, -6.2], [impact + 0.15, -6.2], [end, leftZ]]);
+  const stepUp = track([[0, 0], [back, 0], [(back + impact) / 2, 1.2], [impact, 0], [end - 0.1, 0.6], [end, 0]]);
+  return bake(r, {
+    name: 'slash', ticks: attackTicks, keep: [windupTicks],
+    pose: (t) => {
+      const [pitch, yaw] = turn(t);
+      const [leaned, turned] = [pitch - stance.chest.rot[0], yaw - restYaw];
+      return {
+        hips: { pos: hips(t), rot: [0, stance.hips.rot[1] + turned * 0.35, 0] },
+        torso: { rot: [leaned * 0.4, turned * 0.25, 0] },
+        chest: { rot: [stance.chest.rot[0] + leaned * 0.6, stance.chest.rot[1] + turned * 0.4, 0] },
+        head: { rot: [stance.head.rot[0] - leaned * 0.5, stance.head.rot[1] - turned * 0.85, 0] },
+        feet: { right: stance.feet.right, left: { at: [leftX, stepUp(t), step(t)] } },
+        hands: {
+          right: { at: at(t), pole: stance.hands.right.pole },
+          left: { at: shieldAt(t), pole: stance.hands.left.pole },
+        },
+        held: { sword: { dir: dir(t), up: up(t) }, shield: { dir: shieldDir(t), up: ready.held.shield.up } },
+      };
+    },
+  });
 }

@@ -196,6 +196,25 @@ export function rigOf(bones, { grip, ball }) {
   };
 }
 
+/** Gives each bone its cubes: `cubesOf(name without side)` is written for the right side and mirrored for the left. */
+export function dressBones(bones, cubesOf) {
+  for (const bone of bones) {
+    const cubes = cubesOf(bone.name.replace(/_(right|left)$/, ''));
+    bone.cubes = bone.name.endsWith('_left') ? mirrored(cubes) : cubes;
+  }
+}
+
+/** The leg angles of a pose, per side, as `[thigh x, y, z, shin, ankle]`: where a fall starts from. */
+export function legAngles(rig, pose) {
+  const { locals } = solve(rig, pose);
+  return Object.fromEntries(Object.keys(SIDES).map((side) => [
+    side, [...locals[`thigh_${side}`].rotation, locals[`shin_${side}`].rotation[0], locals[`foot_${side}`].rotation[0]],
+  ]));
+}
+
+/** The `feet` entry of a pose for the angles `legAngles` gives. */
+export const bentLeg = ([x, y, z, shin, ankle]) => ({ thigh: [x, y, z], shin, ankle });
+
 /** Solves a falling body: raised or lowered so that it always just touches the ground, whatever is in its hands. */
 export function solveGrounded(rig, pose, previous) {
   const body = rig.bones.filter((bone) => !bone.held && !rig.byName[bone.parent]?.held);
@@ -204,10 +223,9 @@ export function solveGrounded(rig, pose, previous) {
   return solve(rig, { ...pose, root: { ...pose.root, pos: [pos[0], pos[1] - y, pos[2]] } }, previous);
 }
 
-/** The same pose with its hands and weapons in root space, so that an attack can leave from it and come back to it. */
+/** The same pose, whose root must be at rest, with its hands and weapons in root space, so that an attack can leave from it and come back to it. */
 export function inRootSpace(rig, pose) {
   const { worlds } = solve(rig, pose);
-  const toRoot = transpose(worlds.root.rotation);
   const hands = {};
   for (const [side, hand] of Object.entries(pose.hands)) {
     const bone = worlds[`hand_${side}`];
@@ -215,7 +233,7 @@ export function inRootSpace(rig, pose) {
   }
   const held = {};
   for (const name of Object.keys(pose.held)) {
-    const m = multiply(toRoot, worlds[name].rotation);
+    const m = worlds[name].rotation;
     held[name] = { ...pose.held[name], space: 'root', dir: [-m[2], -m[5], -m[8]], up: [m[1], m[4], m[7]] };
   }
   return { ...pose, hands, held };
