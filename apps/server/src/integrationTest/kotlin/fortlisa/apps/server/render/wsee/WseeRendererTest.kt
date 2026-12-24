@@ -542,7 +542,7 @@ internal class WseeRendererTest {
         const val HOOF_TICKS = 6 // as long as the hit clip
         const val MIN_HOOF_MOVES = 4 // a planted hoof may keep still for a tick or two
         const val GALLOP_CYCLES_TICKS = 30 // the gallop lasts 9 ticks
-        const val LANDING_TICKS = 3 // WseeRenderer.LANDING_TICKS
+        const val LANDING_TICKS = 3 // contracts.md C4
         const val MAX_ATTACK_TICKS = 40 // longer than every clip of attackClips (≤ 1.4 s)
     }
 }

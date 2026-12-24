@@ -1,5 +1,6 @@
 package fortlisa.apps.server.render.wsee
 
+import fortlisa.apps.server.render.CLIENT_DELAY_TICKS
 import fortlisa.apps.server.render.ProjectileHeading
 import fortlisa.apps.server.render.ProjectileRenderer
 import fortlisa.apps.server.render.UnitRenderer
@@ -125,7 +126,7 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
 
         /**
          * The engine drops a projectile on the tick it arrives, so its last published point is one step short of the
-         * target, and a client shows a model LANDING_TICKS late: the model covers this last step before it goes.
+         * target, and a client shows a model CLIENT_DELAY_TICKS late: the model covers this last step before it goes.
          * One whose target died goes the same way, to where the target last stood.
          */
         override fun despawn(projectileId: Int) {
@@ -135,7 +136,7 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
             landingProjectiles += blockbenchModel
             instance.scheduler().buildTask {
                 if (landingProjectiles.remove(blockbenchModel)) blockbenchModel.destroy()
-            }.delay(TaskSchedule.tick(LANDING_TICKS)).schedule()
+            }.delay(TaskSchedule.tick(CLIENT_DELAY_TICKS)).schedule()
         }
 
         override fun clear() {
@@ -174,14 +175,21 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
             def.abilities.mapNotNull { (it.params as? ChargeParams)?.runAnimation }
 
         /** The clips that go on until the next one: the states they play in have no fixed length. */
-        private val loops = runs + animations.idle + animations.flee
+        private val loops = buildSet {
+            addAll(runs)
+            add(animations.idle)
+            add(animations.flee)
+        }
 
         /**
          * The clips no wound interrupts: those of a run, whose legs would freeze while the unit goes on, and the
          * attacks of a large unit, hit so often that they would never be seen whole.
          */
-        private val steadyClips = runs + animations.flee +
-            if (UnitTag.LARGE in def.tags) attackClips(def) else emptySet()
+        private val steadyClips = buildSet {
+            addAll(runs)
+            add(animations.flee)
+            if (UnitTag.LARGE in def.tags) addAll(attackClips(def))
+        }
         private var clip: String? = null
         private var clipStartTick = Int.MIN_VALUE
 
@@ -259,9 +267,6 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
     private companion object {
         const val HIT_CLIP = "hit"
         const val BLEND_TICKS = 3
-
-        /** Ticks over which a client moves the root of a model, an armor stand, to a new position. */
-        const val LANDING_TICKS = 3
         const val MINECRAFT_YAW_OFFSET = 90.0
         const val HALF_TURN = 180.0
     }

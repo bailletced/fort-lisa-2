@@ -30,9 +30,16 @@ internal class WoundRendererTest {
 
         renderer.onEvent(BattleStarted)
         for (amount in listOf(3.0, 45.0, 300.0)) renderer.onEvent(Damaged(9, 1, amount, DamageType.HACK, hpAfter = 1.0))
+        val unit = view(id = 1, x = 13.0, z = 11.0) // thrown back by the blow
+        repeat(3) { renderer.update(unit) } // the tick of the blow and the next 2
+        env.tick()
+        val early = particles.collect()
+        val burst = connection.trackIncoming(ParticlePacket::class.java)
+        renderer.update(unit)
         env.tick()
 
-        val packets = particles.collect()
+        val packets = burst.collect()
+        assertEquals(emptyList(), early) // the client has not seen the blow land yet
         assertEquals(listOf(5, 15, 25), packets.map { it.particleCount() }) // a third of the damage, from 5 to 25
         assertEquals(Triple(12.0, 66.0, 11.0), packets[0].run { Triple(x(), y(), z()) })
         assertEquals(Particle.BLOCK.withBlock(Block.REDSTONE_BLOCK), packets[0].particle())
