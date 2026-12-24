@@ -22,7 +22,7 @@ internal class WseeFallbackTest {
         @TempDir packDir: Path,
     ) {
         WseeModelPack.load(Path.of("assets/models"), packDir)
-        val harness = ServerHarness(env, hasModel = { it.id == "troll" })
+        val harness = ServerHarness(env, hasModel = { it == "troll" })
         harness.type("scenario load pikemen-vs-troll")
         harness.tickUntil { harness.chatLines().any { it.startsWith("SCENARIO") } }
         val shownBefore = bones(harness) to blockDisplays(harness)

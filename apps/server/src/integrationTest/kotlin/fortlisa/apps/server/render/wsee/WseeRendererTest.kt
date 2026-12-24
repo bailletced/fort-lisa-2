@@ -2,6 +2,7 @@ package fortlisa.apps.server.render.wsee
 
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
+import fortlisa.battle.domain.api.ProjectileView
 import fortlisa.battle.domain.api.UnitStateKind
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.EquipmentSlot
@@ -305,6 +306,33 @@ internal class WseeRendererTest {
         scene.play(1, emptyList())
 
         assertEquals(0, scene.instance.entities.size)
+    }
+
+    @Test
+    fun `a projectile shows as the arrow model to the viewers, turned onto its heading, and leaves on despawn`(
+        env: Env,
+        @TempDir packDir: Path,
+    ) {
+        val scene = WseeScene(env, packDir, bbmodelDir = Path.of("assets/models"))
+        val viewer = scene.connect()
+        // The target's chest is HIT_HEIGHT = 1.0 above its feet: 4 blocks along +X and 4 below the arrow.
+        val target = SpikeUnits.view(id = 2, x = 4.5, z = 0.5)
+        val arrow = ProjectileView(id = 1, ownerId = 9, targetId = 2, x = 0.5, y = SpikeUnits.FLOOR_Y + 6.0, z = 0.5)
+
+        scene.renderer.projectiles.spawn(arrow, target)
+        scene.renderer.projectiles.update(arrow.copy(x = 2.5, y = SpikeUnits.FLOOR_Y + 4.0), target)
+        scene.tickServer()
+        val root = scene.instance.entities.filterIsInstance<BoneEntity>().single { it.name == "root" }
+        val shaft = scene.displayedBones().single()
+        scene.renderer.projectiles.despawn(1)
+        scene.tickServer()
+
+        assertEquals(Pos(2.5, SpikeUnits.FLOOR_Y + 4.0, 0.5), root.position)
+        // The arrow flies along +Z in Blockbench, so its bone turns to the heading itself: towards +X is mcYaw −90°,
+        // 2 down over 2 ahead a pitch of 45°.
+        assertEquals(-90f to 45f, shaft.position.yaw to shaft.position.pitch)
+        assertTrue(viewer.player in shaft.viewers, "the viewer does not see the arrow")
+        assertEquals(emptyList(), scene.instance.entities.filterIsInstance<BoneEntity>())
     }
 
     /** WSEE's display yaw: half a turn past mcYaw (engine.md §1), which Minestom keeps in [−180, 180). */

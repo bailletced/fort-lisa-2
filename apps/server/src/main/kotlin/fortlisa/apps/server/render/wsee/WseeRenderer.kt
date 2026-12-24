@@ -1,8 +1,11 @@
 package fortlisa.apps.server.render.wsee
 
+import fortlisa.apps.server.render.ProjectileHeading
+import fortlisa.apps.server.render.ProjectileRenderer
 import fortlisa.apps.server.render.UnitRenderer
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.Damaged
+import fortlisa.battle.domain.api.ProjectileView
 import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.AnimationSet
 import fortlisa.battle.domain.def.UnitDef
@@ -13,24 +16,33 @@ import net.worldseed.multipart.animations.AnimationHandler
 import net.worldseed.multipart.animations.AnimationHandlerImpl
 
 /**
- * Renders each unit as a WSEE model (ADR 0006, spike of stream G, verdict in ADR 0015). Write-only: it reads
- * [UnitView]s and events, and nothing flows back to the engine. The models must have been converted by
+ * Renders each unit as a WSEE model (ADR 0006, spike of stream G, verdict in ADR 0015), and through [projectiles] each
+ * projectile as the model named `projectileModel`, shown to the same viewers. Write-only: it reads [UnitView]s,
+ * [ProjectileView]s and events, and nothing flows back to the engine. The models must have been converted by
  * [WseeModelPack.load] first.
  *
  * Not thread-safe: call it only from the MatchRunner tick task; join and disconnect listeners enqueue a request for
  * that task; a disconnect must end in [removeViewer].
  */
-class WseeRenderer(private val instance: Instance) : UnitRenderer {
+class WseeRenderer(private val instance: Instance, projectileModel: String) : UnitRenderer {
     private val shownUnits = mutableMapOf<Int, ShownUnit>()
+    private val shownProjectiles = mutableMapOf<Int, BlockbenchModel>()
     private val viewers = mutableSetOf<Player>()
 
-    /** WSEE bones are not auto-viewable: every player who must see the units is registered here. */
+    /** The projectiles, as WSEE models of the same viewers: a C4 ProjectileRenderer, driven by RenderDriver. */
+    val projectiles: ProjectileRenderer = WseeProjectileRenderer(projectileModel)
+
+    /** WSEE bones are not auto-viewable: every player who must see the units and projectiles is registered here. */
     fun addViewer(player: Player) {
-        if (viewers.add(player)) shownUnits.values.forEach { it.blockbenchModel.addViewer(player) }
+        if (!viewers.add(player)) return
+        shownUnits.values.forEach { it.blockbenchModel.addViewer(player) }
+        shownProjectiles.values.forEach { it.addViewer(player) }
     }
 
     fun removeViewer(player: Player) {
-        if (viewers.remove(player)) shownUnits.values.forEach { it.blockbenchModel.removeViewer(player) }
+        if (!viewers.remove(player)) return
+        shownUnits.values.forEach { it.blockbenchModel.removeViewer(player) }
+        shownProjectiles.values.forEach { it.removeViewer(player) }
     }
 
     override fun spawn(unit: UnitView, def: UnitDef) {
@@ -71,6 +83,48 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
 
     /** engine.md §1: mcYaw = toDegrees(yaw) − 90; y is the feet. */
     private fun UnitView.position(): Pos = Pos(x, y, z, (Math.toDegrees(yaw) - MINECRAFT_YAW_OFFSET).toFloat(), 0f)
+
+    /**
+     * Each projectile as one [model] model, whose Blockbench geometry flies towards +Z: WSEE turns each bone to half a
+     * turn past the global rotation, which brings +Z, not a unit's −Z, onto the heading's yaw.
+     */
+    private inner class WseeProjectileRenderer(private val model: String) : ProjectileRenderer {
+        override fun spawn(projectile: ProjectileView, target: UnitView?) {
+            check(projectile.id !in shownProjectiles) { "projectile ${projectile.id} is already shown" }
+            val blockbenchModel = BlockbenchModel(WseeModelPack.convertedModelId(model))
+            blockbenchModel.init(instance, projectile.position())
+            blockbenchModel.turnTo(projectile, target)
+            viewers.forEach(blockbenchModel::addViewer)
+            shownProjectiles[projectile.id] = blockbenchModel
+        }
+
+        override fun update(projectile: ProjectileView, target: UnitView?) {
+            val blockbenchModel = shownProjectile(projectile.id)
+            blockbenchModel.position = projectile.position()
+            blockbenchModel.turnTo(projectile, target)
+        }
+
+        override fun despawn(projectileId: Int) {
+            shownProjectile(projectileId).destroy()
+            shownProjectiles.remove(projectileId)
+        }
+
+        override fun clear() {
+            shownProjectiles.values.forEach(BlockbenchModel::destroy)
+            shownProjectiles.clear()
+        }
+
+        private fun shownProjectile(projectileId: Int): BlockbenchModel =
+            checkNotNull(shownProjectiles[projectileId]) { "projectile $projectileId is not shown" }
+
+        private fun ProjectileView.position() = Pos(x, y, z)
+
+        /** Without a heading (no target, or already on its point), the model keeps its rotation. */
+        private fun BlockbenchModel.turnTo(projectile: ProjectileView, target: UnitView?) {
+            val heading = ProjectileHeading.of(projectile, target) ?: return
+            setGlobalRotation(heading.yaw - HALF_TURN, heading.pitch.toDouble())
+        }
+    }
 
     private class ShownUnit(
         val blockbenchModel: BlockbenchModel,
@@ -126,5 +180,6 @@ class WseeRenderer(private val instance: Instance) : UnitRenderer {
         const val HIT_CLIP = "hit"
         const val BLEND_TICKS = 3
         const val MINECRAFT_YAW_OFFSET = 90.0
+        const val HALF_TURN = 180.0
     }
 }

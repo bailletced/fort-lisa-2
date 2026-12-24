@@ -4,7 +4,6 @@ import fortlisa.apps.server.runner.JsonlTraceFiles
 import fortlisa.apps.server.runner.TraceFiles
 import fortlisa.battle.application.reader.ContentCatalog
 import fortlisa.battle.application.reader.ReplayReader
-import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.infra.trace.JsonReplayReader
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
@@ -49,11 +48,11 @@ internal class ServerModulesTest {
         assertIs<JsonlTraceFiles>(koin.get<TraceFiles>())
         assertEquals("test", koin.get<String>(ENGINE_VERSION_QUALIFIER))
         val unitTypes = koin.get<ContentCatalog>().resolve(SCENARIO).definition.unitTypes
-        // assets/models holds troll.bbmodel, and no model of that made-up name.
-        val hasModel = koin.get<(UnitDef) -> Boolean>(HAS_MODEL_QUALIFIER)
-        val troll = unitTypes.single { it.id == "troll" }
-        assertTrue(hasModel(troll))
-        assertFalse(hasModel(troll.copy(model = "no-such-model")))
+        // assets/models holds troll.bbmodel and the projectile's arrow.bbmodel, and no model of that made-up name.
+        val hasModel = koin.get<(String) -> Boolean>(HAS_MODEL_QUALIFIER)
+        assertTrue(hasModel(unitTypes.single { it.id == "troll" }.model))
+        assertTrue(hasModel(PROJECTILE_MODEL))
+        assertFalse(hasModel("no-such-model"))
     }
 
     private companion object {

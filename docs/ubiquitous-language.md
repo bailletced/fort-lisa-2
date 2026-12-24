@@ -84,6 +84,10 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Spectateur | `addViewer`, `removeViewer` | Joueur à qui un renderer envoie les modèles des unités | `Watcher`, `Observer` |
 | Pilote de rendu | `RenderDriver` | Seul appelant d'un renderer : traduit chaque `TickOutput` en apparitions, événements, mises à jour et disparitions, des unités puis des projectiles ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) | — |
 | Renderer provisoire | `PlaceholderRenderer` | Renderer sans modèle : un bloc de laine par unité | `DebugRenderer` |
+| Renderer de projectiles | `ProjectileRenderer` | Affichage en écriture seule des projectiles d'un `TickOutput`, piloté par `RenderDriver` ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) ; `WseeRenderer.projectiles` montre le modèle `arrow` | — |
+| Renderer de projectiles provisoire | `PlaceholderProjectileRenderer` | Renderer de projectiles sans modèle : un `item_display` de flèche par projectile | — |
+| Cap d'un projectile | `ProjectileHeading` | Lacet et tangage Minecraft d'un projectile, vers la poitrine de sa cible : la direction de son vol | `Direction`, `Orientation` |
+| Projectile affiché | `shownProjectiles` | Projectile dont le renderer montre le modèle | — |
 | Génération de l'arène | `ArenaGenerator` | Pose dans l'instance les blocs décrits par l'`ArenaDef` ([ADR 0009](decisions/0009-arene-generee-source-unique.md)) | `WorldEdit`, `Schematic` |
 | Boucle du serveur | `MatchRunner` | Tâche planifiée à chaque tick : remplace la session demandée, lui transmet les commandes, la fait avancer et pilote le rendu ([architecture.md §Serveur](architecture.md#serveur-minestom-appsserver)) | `GameLoop` |
 | Plan de session | `SessionPlan` | Ce dont une nouvelle session est faite (scénario résolu, graine, replay éventuel) ; `/battle reset` en refait une session | — |
