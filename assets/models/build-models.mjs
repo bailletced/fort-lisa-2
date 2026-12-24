@@ -42,7 +42,8 @@ async function buildInBlockbench(spec) {
   Project.texture_width = spec.textureSize;
   Project.texture_height = spec.textureSize;
   const texture = new Texture({ name: `${spec.name}.png` }).fromDataURL(spec.textureUrl).add(false);
-  await new Promise((resolve) => setTimeout(resolve, 100)); // the texture reads its size when its image loads
+  // The texture reads its size when its image loads. No timer: Blockbench throttles them when its window is hidden.
+  await texture.img.decode();
   const groups = {};
   spec.bones.forEach((bone, index) => {
     const group = new Group({ name: bone.name, origin: bone.origin });
