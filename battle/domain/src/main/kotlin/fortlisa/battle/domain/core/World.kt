@@ -51,9 +51,13 @@ class World(
     /** Projectiles have their own sequence, starting at 1 (engine.md §4). */
     fun nextProjectileId(): Int = ++lastProjectileId
 
-    /** The only way to change state: stateTicks = 0, animation (engine.md §5.6), StateChanged. Allows from == to. */
-    fun enterState(u: UnitState, to: UnitStateKind) {
+    /**
+     * The only way to change state: the one [trigger] leads to (engine.md §5.5), stateTicks = 0, animation (§5.6),
+     * StateChanged. An illegal trigger is an IllegalStateException.
+     */
+    fun fire(u: UnitState, trigger: UnitTrigger) {
         val from = u.state
+        val to = checkNotNull(from.on(trigger)) { "unit ${u.id}: $trigger is illegal in $from" }
         u.state = to
         u.stateTicks = 0
         val clip = when (to) {

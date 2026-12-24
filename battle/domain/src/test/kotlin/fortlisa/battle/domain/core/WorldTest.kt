@@ -30,10 +30,10 @@ class WorldTest {
     }
 
     @Test
-    fun `entering a state resets its ticks, sets the clip of engine md 5_6 and emits StateChanged`() {
+    fun `a trigger enters its state, resets its ticks, sets the clip of engine md 5_6 and emits StateChanged`() {
         val u = world.units[0].apply { stateTicks = 9 }
 
-        world.enterState(u, UnitStateKind.APPROACH)
+        world.fire(u, UnitTrigger.PURSUE)
 
         assertEquals(UnitStateKind.APPROACH, u.state)
         assertEquals(0, u.stateTicks)
@@ -49,35 +49,42 @@ class WorldTest {
         val u = world.units[0]
         u.pendingAbility = 0
         val clips = listOf(
-            UnitStateKind.WINDUP to "slash",
-            UnitStateKind.KNOCKED_BACK to "idle",
-            UnitStateKind.WINDUP to "slash",
-            UnitStateKind.IDLE to "idle",
-            UnitStateKind.DEAD to "death",
+            UnitTrigger.PURSUE to "walk",
+            UnitTrigger.START_ATTACK to "slash",
+            UnitTrigger.KNOCK_BACK to "idle",
+            UnitTrigger.PURSUE to "walk",
+            UnitTrigger.STAND_DOWN to "idle",
+            UnitTrigger.PURSUE to "walk",
+            UnitTrigger.START_ATTACK to "slash",
         )
-        for ((state, clip) in clips) {
-            world.enterState(u, state)
-            assertEquals(clip, u.animation, "clip of $state")
+        for ((trigger, clip) in clips) {
+            world.fire(u, trigger)
+            assertEquals(clip, u.animation, "clip after $trigger")
         }
 
-        world.enterState(u, UnitStateKind.WINDUP)
         world.tick = 20
-        world.enterState(u, UnitStateKind.RECOVER)
+        world.fire(u, UnitTrigger.STRIKE)
         assertEquals("slash" to 12, u.animation to u.animationStartTick)
+        world.fire(u, UnitTrigger.DIE)
+        assertEquals("death" to 20, u.animation to u.animationStartTick)
     }
 
     @Test
-    fun `entering the current state is allowed and still emits`() {
-        val u = world.units[0]
+    fun `an illegal trigger fails, names the unit and changes nothing`() {
+        val u = world.units[0].apply { stateTicks = 9 }
 
-        world.enterState(u, UnitStateKind.IDLE)
+        val failure = assertFailsWith<IllegalStateException> { world.fire(u, UnitTrigger.STRIKE) }
 
-        assertEquals<List<BattleEvent>>(listOf(StateChanged(1, UnitStateKind.IDLE, UnitStateKind.IDLE)), world.events)
+        assertEquals("unit 1: STRIKE is illegal in IDLE", failure.message)
+        assertEquals(UnitStateKind.IDLE to 9, u.state to u.stateTicks)
+        assertEquals(emptyList(), world.events)
     }
 
     @Test
     fun `WINDUP needs a pending ability`() {
-        assertFailsWith<IllegalStateException> { world.enterState(world.units[0], UnitStateKind.WINDUP) }
+        val u = world.units[0].apply { state = UnitStateKind.APPROACH }
+
+        assertFailsWith<IllegalStateException> { world.fire(u, UnitTrigger.START_ATTACK) }
     }
 
     @Test

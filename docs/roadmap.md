@@ -27,7 +27,7 @@ Livrables (les garde-fous du point 6 sont branchés dès que le squelette compil
    - `Match` et la boucle de [engine.md §2](engine.md#2-temps-tick-commandes), avec les systèmes de C1b instanciés dans l'ordre : 6 stubs à corps vide, et `EndSystem` implémenté entièrement (§9) ;
    - `SpatialQuery` en force brute ;
    - `NavGrid` : `flat`, `cell`, `isValid` (§1, §8 « Grille ») ;
-   - `World.enterState` (§5.6) ;
+   - `World.fire` et `UnitTrigger` (§5.5, §5.6) ;
    - création du match et règles de validation (§4) ;
    - `Rng`, `EngineMath`, hash (§3) ;
    - `Tuning`, pré-rempli avec toutes les constantes d'engine.md.

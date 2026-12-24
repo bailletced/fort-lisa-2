@@ -17,6 +17,8 @@ battent dans un ordre illisible, et le replay diverge.
   (`DecisionSystem`, §5.2). Perception : toute l'arène.
 - Capacité : la plus haute utilité parmi celles prêtes et utilisables contre la cible (la première à égalité) ; sinon
   l'utilisable prête la première, sinon la première de l'unité (`AbilityChoice`, §5.3). Sans cible, aucune capacité.
+- Transitions : un système émet un déclencheur, `UnitStateKind.on` donne l'état suivant ; un déclencheur illégal dans l'état de
+  l'unité est une erreur (`UnitTrigger`, `World`, §5.5).
 - Phase 3, une transition au plus par unité et par tick : fin de `RECOVER`/`KNOCKED_BACK`/`FLEEING`, sinon décision, sinon
   engagement ; l'intent suit toujours l'état final (`DecisionSystem`, §5.4–5.5). La peur baisse avant tout (voir [terror-wave](terror-wave.md)).
 - Engagement : en `APPROACH`, cible vivante à `edge ≤ range`, capacité utilisable et recharge à 0 ⇒ `WINDUP`, recharge armée, `yaw` vers la
@@ -45,6 +47,7 @@ battent dans un ordre illisible, et le replay diverge.
 
 | Rôle | Classe |
 |---|---|
+| Transitions | `UnitTrigger` |
 | Système (phase 3) | `DecisionSystem` |
 | Choix de capacité | `AbilityChoice` |
 | Système (phase 4) | `AbilitySystem` |
@@ -55,7 +58,7 @@ battent dans un ordre illisible, et le replay diverge.
 
 ## Tests de référence
 
-- Unit/Domain : `DecisionSystemTest` (`a pikeman prefers a large target`, `the current target keeps its HYSTERESIS
+- Unit/Domain : `UnitTriggerTest` (`the legal transitions…`), `DecisionSystemTest` (`a pikeman prefers a large target`, `the current target keeps its HYSTERESIS
   bonus…`, `an approaching unit waiting in range for its cooldown plays idle…`), `AbilityChoiceTest`, `AbilitySystemTest` (`impacts go by id…`), `DamageTest`, `DeathSystemTest`,
   `AbilitiesMatchAKnownKindRuleTest`.
 - Unit/Domain, partie entière : `CombatScenarioTest` (`two footmen in reach trade blows…`).
