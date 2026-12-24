@@ -44,7 +44,7 @@ export function bake(rig, { name, ticks, loop = 'once', keep = [], falling = fal
   return { name, length: seconds(ticks), loop, bones };
 }
 
-/** Ramer-Douglas-Peucker on the ticks: the fewest keyframes whose linear interpolation stays within `tolerance`. */
+/** Ramer-Douglas-Peucker on the ticks: keeps few keyframes, whose linear interpolation stays within `tolerance`. */
 function keyTicks(values, tolerance, keep) {
   const last = values.length - 1;
   const kept = new Set([0, last, ...keep]);

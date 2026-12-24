@@ -11,8 +11,28 @@ import { seconds, unitNumbers } from './units.mjs';
 /** Where the left hand holds the pike, in front of the right one. */
 const GUIDE = 7;
 
-function rig() {
+function pike() {
   const [gx, gy] = GRIP;
+  const shaft = (name, material, half, z0, z1, extra) => cube(name, material, [gx - half, gy - half, z0], [gx + half, gy + half, z1], extra);
+  return {
+    name: 'pike', parent: 'hand_right', origin: [gx, gy, 0], held: true,
+    cubes: [
+      shaft('pike_shaft', 'wood', 0.5, -28.5, 12.4, { light: 0.05 }),
+      shaft('pike_butt', 'darkSteel', 0.65, 11.6, 13.2),
+      shaft('pike_wrap', 'darkLeather', 0.62, -9.5, -4.5),
+      shaft('pike_wrap_rear', 'darkLeather', 0.62, -2.4, 2.4),
+      shaft('pike_socket', 'darkSteel', 0.72, -29.8, -26.6),
+      cube('pike_lug', 'steel', [gx - 0.35, gy - 1.9, -29.9], [gx + 0.35, gy + 1.9, -29.1], { light: 0.1 }),
+      cube('pike_blade', 'steel', [gx - 0.35, gy - 1.25, -33], [gx + 0.35, gy + 1.25, -29.6], { light: 0.24 }),
+      cube('pike_blade_point', 'steel', [gx - 0.3, gy - 0.7, -34.2], [gx + 0.3, gy + 0.7, -33], { light: 0.28 }),
+      cube('pike_tip', 'steel', [gx - 0.2, gy - 0.3, -35], [gx + 0.2, gy + 0.3, -34.2], { light: 0.3 }),
+      cube('pennon', 'cloth', [gx - 0.15, gy - 4, -26.4], [gx + 0.15, gy - 0.4, -22.4]),
+      cube('pennon_tail', 'cloth', [gx - 0.12, gy - 3, -22.4], [gx + 0.12, gy - 0.5, -19.4]),
+    ],
+  };
+}
+
+function rig() {
   const dress = {
     head: [
       cube('arming_cap', 'gambeson', [2.4, 25.4, -2], [2.95, 29.6, 2.9]),
@@ -50,27 +70,10 @@ function rig() {
     ],
     forearm: [cube('gauntlet', 'leather', [3.95, 13.9, -1.5], [6.7, 16.2, 1.5])],
   };
-  const shaft = (name, material, half, z0, z1, extra) => cube(name, material, [gx - half, gy - half, z0], [gx + half, gy + half, z1], extra);
-  const pike = {
-    name: 'pike', parent: 'hand_right', origin: [gx, gy, 0], held: true,
-    cubes: [
-      shaft('pike_shaft', 'wood', 0.5, -28.5, 12.4, { light: 0.05 }),
-      shaft('pike_butt', 'darkSteel', 0.65, 11.6, 13.2),
-      shaft('pike_wrap', 'darkLeather', 0.62, -9.5, -4.5),
-      shaft('pike_wrap_rear', 'darkLeather', 0.62, -2.4, 2.4),
-      shaft('pike_socket', 'darkSteel', 0.72, -29.8, -26.6),
-      cube('pike_lug', 'steel', [gx - 0.35, gy - 1.9, -29.9], [gx + 0.35, gy + 1.9, -29.1], { light: 0.1 }),
-      cube('pike_blade', 'steel', [gx - 0.35, gy - 1.25, -33], [gx + 0.35, gy + 1.25, -29.6], { light: 0.24 }),
-      cube('pike_blade_point', 'steel', [gx - 0.3, gy - 0.7, -34.2], [gx + 0.3, gy + 0.7, -33], { light: 0.28 }),
-      cube('pike_tip', 'steel', [gx - 0.2, gy - 0.3, -35], [gx + 0.2, gy + 0.3, -34.2], { light: 0.3 }),
-      cube('pennon', 'cloth', [gx - 0.15, gy - 4, -26.4], [gx + 0.15, gy - 0.4, -22.4]),
-      cube('pennon_tail', 'cloth', [gx - 0.12, gy - 3, -22.4], [gx + 0.12, gy - 0.5, -19.4]),
-    ],
-  };
   return human({
     materials: { torso: 'gambeson', sleeve: 'gambeson', cuff: 'gambeson', glove: 'leather', breeches: 'hose', shin: 'hose', boot: 'darkLeather' },
     dress,
-    weapons: [pike],
+    weapons: [pike()],
   });
 }
 

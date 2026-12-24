@@ -18,7 +18,7 @@ function shifted(pose, changes) {
 const moveHands = (pose, offsets) => ({
   ...pose,
   hands: Object.fromEntries(Object.entries(pose.hands).map(([side, hand]) => [
-    side, hand.at && offsets[side] ? { ...hand, at: add(hand.at, offsets[side]) } : hand,
+    side, hand.at ? { ...hand, at: add(hand.at, offsets[side]) } : hand,
   ])),
 });
 

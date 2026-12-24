@@ -14,8 +14,56 @@ const surcoatCross = ({ face, w, h, set }) => {
   for (let x = c - 4; x < c + 4; x += 1) for (const y of [4, 5]) set(x, y, 'cloth', 0.12);
 };
 
-function rig() {
+function sword() {
   const [gx, gy] = GRIP;
+  return {
+    name: 'sword', parent: 'hand_right', origin: [gx, gy, 0], held: true,
+    cubes: [
+      cube('grip', 'darkLeather', [gx - 0.45, gy - 0.5, -1.7], [gx + 0.45, gy + 0.5, 1.9]),
+      cube('pommel', 'brass', [gx - 0.8, gy - 0.8, 1.8], [gx + 0.8, gy + 0.8, 3.1]),
+      cube('guard', 'brass', [gx - 0.55, gy - 2.7, -2.5], [gx + 0.55, gy + 2.7, -1.6]),
+      cube('blade', 'steel', [gx - 0.3, gy - 0.95, -14.5], [gx + 0.3, gy + 0.95, -2.4], { light: 0.24 }),
+      cube('fuller', 'steel', [gx - 0.4, gy - 0.25, -11], [gx + 0.42, gy + 0.25, -2.4]),
+      cube('blade_point', 'steel', [gx - 0.25, gy - 0.6, -15.7], [gx + 0.25, gy + 0.6, -14.5], { light: 0.28 }),
+      cube('blade_tip', 'steel', [gx - 0.2, gy - 0.25, -16.6], [gx + 0.2, gy + 0.25, -15.7], { light: 0.3 }),
+    ],
+  };
+}
+
+/** A heater shield in front of the fist: a flat centre and two wings folded back, narrowing to a point. */
+function shield() {
+  const [gx, gy] = GRIP;
+  const board = [
+    ['shield_centre', -2, 2, 6.2, -5], ['shield_low', -1.3, 1.3, -5, -7], ['shield_point', -0.6, 0.6, -7, -8.2],
+  ].map(([name, x0, x1, top, bottom]) => cube(name, 'cloth', [x0 - gx, gy + bottom, -3], [x1 - gx, gy + top, -2.2]));
+  const wing = (sign) => {
+    const hinge = [sign * 2 - gx, gy, -3];
+    const flap = (name, material, width, top, bottom, front, back) => {
+      const [a, b] = [hinge[0], hinge[0] + sign * width];
+      return cube(name, material, [Math.min(a, b), gy + bottom, front], [Math.max(a, b), gy + top, back], { origin: hinge, rotation: [0, sign * -16, 0] });
+    };
+    return [
+      flap('shield_wing', 'cloth', 3.2, 6.2, -2.4, -3, -2.2),
+      flap('shield_wing_low', 'cloth', 1.9, -2.4, -4.8, -3, -2.2),
+      flap('shield_rim', 'steel', 3.5, 6.8, 6, -3.2, -2),
+    ];
+  };
+  return {
+    name: 'shield', parent: 'hand_left', origin: [-gx, gy, 0], held: true,
+    cubes: [
+      ...board,
+      ...wing(1),
+      ...wing(-1),
+      cube('shield_rim_top', 'steel', [-2 - gx, gy + 6, -3.2], [2 - gx, gy + 6.8, -2]),
+      cube('shield_cross_pale', 'darkSteel', [-0.6 - gx, gy - 6.6, -3.3], [0.6 - gx, gy + 6, -2.9]),
+      cube('shield_cross_bar', 'darkSteel', [-2 - gx, gy + 1.8, -3.3], [2 - gx, gy + 3, -2.9]),
+      cube('shield_boss', 'brass', [-1.1 - gx, gy + 1.3, -3.9], [1.1 - gx, gy + 3.5, -3.2], { decal: rivets }),
+      cube('shield_strap', 'leather', [-2.4 - gx, gy - 0.6, -2.3], [2.4 - gx, gy + 0.6, -1.5]),
+    ],
+  };
+}
+
+function rig() {
   const dress = {
     head: [
       cube('coif_side', 'mail', [2.4, 24.6, -2.4], [3, 29, 2.9]),
@@ -58,51 +106,10 @@ function rig() {
       cube('vambrace', 'darkSteel', [3.95, 14.4, -1.5], [6.7, 17.3, 1.5]),
     ],
   };
-  const sword = {
-    name: 'sword', parent: 'hand_right', origin: [gx, gy, 0], held: true,
-    cubes: [
-      cube('grip', 'darkLeather', [gx - 0.45, gy - 0.5, -1.7], [gx + 0.45, gy + 0.5, 1.9]),
-      cube('pommel', 'brass', [gx - 0.8, gy - 0.8, 1.8], [gx + 0.8, gy + 0.8, 3.1]),
-      cube('guard', 'brass', [gx - 0.55, gy - 2.7, -2.5], [gx + 0.55, gy + 2.7, -1.6]),
-      cube('blade', 'steel', [gx - 0.3, gy - 0.95, -14.5], [gx + 0.3, gy + 0.95, -2.4], { light: 0.24 }),
-      cube('fuller', 'steel', [gx - 0.4, gy - 0.25, -11], [gx + 0.42, gy + 0.25, -2.4]),
-      cube('blade_point', 'steel', [gx - 0.25, gy - 0.6, -15.7], [gx + 0.25, gy + 0.6, -14.5], { light: 0.28 }),
-      cube('blade_tip', 'steel', [gx - 0.2, gy - 0.25, -16.6], [gx + 0.2, gy + 0.25, -15.7], { light: 0.3 }),
-    ],
-  };
-  // A heater shield in front of the fist: a flat centre and two wings folded back, narrowing to a point.
-  const board = [
-    ['shield_centre', -2, 2, 6.2, -5], ['shield_low', -1.3, 1.3, -5, -7], ['shield_point', -0.6, 0.6, -7, -8.2],
-  ].map(([name, x0, x1, top, bottom]) => cube(name, 'cloth', [x0 - gx, gy + bottom, -3], [x1 - gx, gy + top, -2.2]));
-  const wing = (sign) => {
-    const hinge = [sign * 2 - gx, gy, -3];
-    const flap = (name, material, width, top, bottom, front, back) => {
-      const [a, b] = [hinge[0], hinge[0] + sign * width];
-      return cube(name, material, [Math.min(a, b), gy + bottom, front], [Math.max(a, b), gy + top, back], { origin: hinge, rotation: [0, sign * -16, 0] });
-    };
-    return [
-      flap('shield_wing', 'cloth', 3.2, 6.2, -2.4, -3, -2.2),
-      flap('shield_wing_low', 'cloth', 1.9, -2.4, -4.8, -3, -2.2),
-      flap('shield_rim', 'steel', 3.5, 6.8, 6, -3.2, -2),
-    ];
-  };
-  const shield = {
-    name: 'shield', parent: 'hand_left', origin: [-gx, gy, 0], held: true,
-    cubes: [
-      ...board,
-      ...wing(1),
-      ...wing(-1),
-      cube('shield_rim_top', 'steel', [-2 - gx, gy + 6, -3.2], [2 - gx, gy + 6.8, -2]),
-      cube('shield_cross_pale', 'darkSteel', [-0.6 - gx, gy - 6.6, -3.3], [0.6 - gx, gy + 6, -2.9]),
-      cube('shield_cross_bar', 'darkSteel', [-2 - gx, gy + 1.8, -3.3], [2 - gx, gy + 3, -2.9]),
-      cube('shield_boss', 'brass', [-1.1 - gx, gy + 1.3, -3.9], [1.1 - gx, gy + 3.5, -3.2], { decal: rivets }),
-      cube('shield_strap', 'leather', [-2.4 - gx, gy - 0.6, -2.3], [2.4 - gx, gy + 0.6, -1.5]),
-    ],
-  };
   return human({
     materials: { torso: 'mail', sleeve: 'mail', cuff: 'mail', glove: 'darkSteel', breeches: 'hose', shin: 'darkSteel', boot: 'darkSteel' },
     dress,
-    weapons: [sword, shield],
+    weapons: [sword(), shield()],
   });
 }
 

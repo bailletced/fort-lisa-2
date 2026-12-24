@@ -32,8 +32,57 @@ const loinclothHem = ({ face, w, h, set }) => {
   for (let x = 0; x < w; x += 1) if (x % 4 !== 1) set(x, h - 1, 'cloth', 0.15);
 };
 
+const both = (cubes) => [...cubes, ...mirrored(cubes)];
+
+function jaw() {
+  return {
+    name: 'jaw', parent: 'head', origin: [0, 35.6, -7],
+    cubes: [
+      cube('jaw', 'trollSkin', [-5.4, 32, -16.4], [5.4, 35.2, -5.5], { light: -0.04 }),
+      cube('gums', 'mouth', [-4.6, 35, -15.6], [4.6, 35.5, -7]),
+      ...both([
+        cube('tusk', 'bone', [3.9, 34.2, -17], [5.7, 36.6, -15.4]),
+        cube('tusk_tip', 'bone', [4.3, 36.4, -16.8], [5.5, 38.1, -15.8], { light: 0.12 }),
+        cube('tooth', 'bone', [0.6, 35, -16.2], [1.9, 36.1, -15.4]),
+      ]),
+    ],
+  };
+}
+
+function belly() {
+  return {
+    name: 'belly', parent: 'torso', origin: [0, 24, -5],
+    cubes: [
+      cube('belly', 'trollBelly', [-8.6, 17.4, -10.6], [8.6, 28, -5.5]),
+      cube('belly_bulge', 'trollBelly', [-6.4, 18.6, -12], [6.4, 26, -10.2], { light: 0.05 }),
+      cube('navel', 'trollBelly', [-0.8, 20.6, -12.3], [0.8, 22, -11.8], { light: -0.4 }),
+    ],
+  };
+}
+
+function club() {
+  const [gx, gy] = GRIP;
+  const round = (name, material, half, z0, z1, extra) => cube(name, material, [gx - half, gy - half, z0], [gx + half, gy + half, z1], extra);
+  const spikes = [[0, 1], [0, -1], [1, 0], [-1, 0]].flatMap(([sx, sy]) => [-14.5, -20].map((z) => cube('spike', 'steel',
+    [gx + sx * 5 - 0.9, gy + sy * 5 - 0.9, z - 0.9], [gx + sx * 5 + 0.9, gy + sy * 5 + 0.9, z + 0.9], { light: 0.1 })));
+  return {
+    name: 'club', parent: 'hand_right', origin: GRIP, held: true,
+    cubes: [
+      round('club_handle', 'wood', 1.4, -9, 8.5),
+      round('club_pommel', 'darkSteel', 1.9, 8, 10),
+      round('club_wrap', 'leather', 1.65, -3.5, 6.5),
+      round('club_neck', 'wood', 2.5, -12.5, -8),
+      round('club_head', 'wood', 4, -23.5, -12),
+      round('club_end', 'wood', 3.2, -25.5, -23.3),
+      round('club_band', 'darkSteel', 4.35, -13.4, -11.8, { decal: rivets }),
+      round('club_band', 'darkSteel', 4.35, -18, -16.4, { decal: rivets }),
+      round('club_band', 'darkSteel', 4.35, -23, -21.4, { decal: rivets }),
+      ...spikes,
+    ],
+  };
+}
+
 function rig() {
-  const both = (cubes) => [...cubes, ...mirrored(cubes)];
   const cubesOf = {
     hips: [
       cube('pelvis', 'trollSkin', [-9, 13, -6], [9, 20, 6.5]),
@@ -96,46 +145,7 @@ function rig() {
     cube('pauldron', 'darkSteel', [-19.8, 32.4, -5.6], [-10.6, 38.6, 5.8], { decal: rivets }),
     ...[-3.4, 2].map((z) => cube('pauldron_spike', 'steel', [-17, 38.4, z], [-15, 41.4, z + 2], { light: 0.1 })),
   );
-  const jaw = {
-    name: 'jaw', parent: 'head', origin: [0, 35.6, -7],
-    cubes: [
-      cube('jaw', 'trollSkin', [-5.4, 32, -16.4], [5.4, 35.2, -5.5], { light: -0.04 }),
-      cube('gums', 'mouth', [-4.6, 35, -15.6], [4.6, 35.5, -7]),
-      ...both([
-        cube('tusk', 'bone', [3.9, 34.2, -17], [5.7, 36.6, -15.4]),
-        cube('tusk_tip', 'bone', [4.3, 36.4, -16.8], [5.5, 38.1, -15.8], { light: 0.12 }),
-        cube('tooth', 'bone', [0.6, 35, -16.2], [1.9, 36.1, -15.4]),
-      ]),
-    ],
-  };
-  const belly = {
-    name: 'belly', parent: 'torso', origin: [0, 24, -5],
-    cubes: [
-      cube('belly', 'trollBelly', [-8.6, 17.4, -10.6], [8.6, 28, -5.5]),
-      cube('belly_bulge', 'trollBelly', [-6.4, 18.6, -12], [6.4, 26, -10.2], { light: 0.05 }),
-      cube('navel', 'trollBelly', [-0.8, 20.6, -12.3], [0.8, 22, -11.8], { light: -0.4 }),
-    ],
-  };
-  const [gx, gy] = GRIP;
-  const round = (name, material, half, z0, z1, extra) => cube(name, material, [gx - half, gy - half, z0], [gx + half, gy + half, z1], extra);
-  const spikes = [[0, 1], [0, -1], [1, 0], [-1, 0]].flatMap(([sx, sy]) => [-14.5, -20].map((z) => cube('spike', 'steel',
-    [gx + sx * 5 - 0.9, gy + sy * 5 - 0.9, z - 0.9], [gx + sx * 5 + 0.9, gy + sy * 5 + 0.9, z + 0.9], { light: 0.1 })));
-  const club = {
-    name: 'club', parent: 'hand_right', origin: GRIP, held: true,
-    cubes: [
-      round('club_handle', 'wood', 1.4, -9, 8.5),
-      round('club_pommel', 'darkSteel', 1.9, 8, 10),
-      round('club_wrap', 'leather', 1.65, -3.5, 6.5),
-      round('club_neck', 'wood', 2.5, -12.5, -8),
-      round('club_head', 'wood', 4, -23.5, -12),
-      round('club_end', 'wood', 3.2, -25.5, -23.3),
-      round('club_band', 'darkSteel', 4.35, -13.4, -11.8, { decal: rivets }),
-      round('club_band', 'darkSteel', 4.35, -18, -16.4, { decal: rivets }),
-      round('club_band', 'darkSteel', 4.35, -23, -21.4, { decal: rivets }),
-      ...spikes,
-    ],
-  };
-  return rigOf([...bones, jaw, belly, club], { grip: GRIP, ball: -7.2 });
+  return rigOf([...bones, jaw(), belly(), club()], { grip: GRIP, ball: -7.2 });
 }
 
 export function troll() {

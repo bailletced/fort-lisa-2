@@ -1,4 +1,4 @@
-// Skeleton of a biped and its poses. A pose is written with readable intentions (hips and spine angles, where the
+// Rig of a biped and its poses. A pose is written with readable intentions (hips and spine angles, where the
 // hands and feet are, where the weapon points); the solver turns it into one local rotation and offset per bone.
 import { add, aim, clamp, cross, dot, fromAxes, fromEuler, IDENTITY, length, multiply, normalize, rotate, scale, sub, toEuler, transpose } from './math.mjs';
 
@@ -19,8 +19,8 @@ export const mirrored = (cubes) => cubes.map((c) => ({
 }));
 
 /**
- * Bones shared by every biped, from its joints: hips, torso, chest, head (points), shoulder, elbow, wrist, grip, hip,
- * knee, ankle (points of the right side). The grip is the middle of the fist, where a weapon is held.
+ * Bones shared by every biped, without cubes, from its joints: hips, torso, chest, head, then shoulder, elbow, wrist,
+ * hip, knee, ankle of the right side.
  */
 export function biped(joints) {
   const left = ([x, y, z]) => [-x, y, z];
@@ -42,7 +42,7 @@ export function biped(joints) {
       { name: `foot_${side}`, parent: `shin_${side}`, origin: at(joints.ankle) },
     );
   }
-  return bones.map((bone) => ({ cubes: [], ...bone }));
+  return bones;
 }
 
 /**
@@ -166,7 +166,7 @@ class PoseSolver {
 }
 
 /**
- * Solves a pose, whose fields are (root space: the model's own axes, carried along when the root turns or moves):
+ * Solves a pose. Root space means the model's own axes, carried along when the root turns or moves. The fields are:
  * - `root`, `hips`, `torso`, `chest`, `head` and any bone not listed below: `{ rot, pos }` relative to the parent;
  * - `feet.right|left`: `{ at, heel }`, the sole under the ankle in root space, flat unless the heel is up by `heel`
  *   degrees; or the angles `{ thigh, shin, ankle }`;
@@ -186,7 +186,10 @@ export function solve(rig, pose, previous = {}) {
   return solver;
 }
 
-/** Completes the bones into a rig the solver can use. `ball` is the Z of the ball of the foot, `grip` the right fist. */
+/**
+ * Completes the bones into a rig the solver can use. `grip` is the middle of the right fist, where a weapon is held;
+ * `ball` is the Z of the ball of the foot.
+ */
 export function rigOf(bones, { grip, ball }) {
   return {
     bones,
@@ -223,20 +226,23 @@ export function solveGrounded(rig, pose, previous) {
   return solve(rig, { ...pose, root: { ...pose.root, pos: [pos[0], pos[1] - y, pos[2]] } }, previous);
 }
 
-/** The same pose, whose root must be at rest, with its hands and weapons in root space, so that an attack can leave from it and come back to it. */
+/**
+ * The hands and weapons of a pose in root space, so that an attack can leave from it and come back to it. The root of
+ * the pose must be at rest.
+ */
 export function inRootSpace(rig, pose) {
   const { worlds } = solve(rig, pose);
   const hands = {};
   for (const [side, hand] of Object.entries(pose.hands)) {
     const bone = worlds[`hand_${side}`];
-    hands[side] = hand.onto ? hand : { ...hand, space: 'root', at: add(bone.position, rotate(bone.rotation, sub(rig.grip[side], bone.origin))) };
+    if (!hand.onto) hands[side] = { at: add(bone.position, rotate(bone.rotation, sub(rig.grip[side], bone.origin))) };
   }
   const held = {};
   for (const name of Object.keys(pose.held)) {
     const m = worlds[name].rotation;
-    held[name] = { ...pose.held[name], space: 'root', dir: [-m[2], -m[5], -m[8]], up: [m[1], m[4], m[7]] };
+    held[name] = { dir: [-m[2], -m[5], -m[8]], up: [m[1], m[4], m[7]] };
   }
-  return { ...pose, hands, held };
+  return { hands, held };
 }
 
 /** The lowest corner of some bones of a solved pose: to lay a body down, or to notice a weapon in the ground. */

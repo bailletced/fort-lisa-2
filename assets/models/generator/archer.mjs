@@ -14,8 +14,62 @@ const BRACE = 4.2;
 const FULL_DRAW = 6.4;
 const STRING_LENGTH = Math.hypot(TIE_Y, FULL_DRAW);
 
+function bow() {
+  const [x, gy] = [-GRIP[0], GRIP[1]];
+  // Two straight pieces per limb follow the curve; `bow_tip`, almost upright, gives a slight recurve.
+  const limb = (sign) => {
+    const piece = (name, material, y0, z0, angle, length, half) => cube(name, material,
+      [x - half, sign > 0 ? gy + y0 : gy - y0 - length, z0 - 0.5], [x + half, sign > 0 ? gy + y0 + length : gy - y0, z0 + 0.5],
+      { origin: [x, gy + sign * y0, z0], rotation: [sign * angle, 0, 0], light: 0.08 });
+    return [
+      piece('bow_limb', 'yew', 1.6, -0.1, 16, 5.1, 0.6),
+      piece('bow_limb_outer', 'yew', 6.4, 1.3, 40, 4.2, 0.5),
+      piece('bow_tip', 'bone', 9.45, 3.95, 4, 1.7, 0.4),
+    ];
+  };
+  return {
+    name: 'bow', parent: 'hand_left', origin: [x, gy, 0], held: true,
+    cubes: [
+      cube('bow_riser', 'yew', [x - 0.65, gy - 2.2, -0.8], [x + 0.65, gy + 2.2, 0.5], { light: 0.05 }),
+      cube('bow_grip', 'darkLeather', [x - 0.8, gy - 1.2, -0.95], [x + 0.8, gy + 1.2, 0.7]),
+      ...limb(1),
+      ...limb(-1),
+    ],
+  };
+}
+
+/**
+ * Half of the string, turning around its tie. At rest the two halves overlap on one line; drawn, they meet at the nock,
+ * so that nothing has to stretch.
+ */
+function bowstring(name, sign) {
+  const [x, gy] = [-GRIP[0], GRIP[1]];
+  return {
+    name, parent: 'bow', origin: [x, gy + sign * TIE_Y, BRACE],
+    cubes: [cube('string', 'string', [x - 0.18, sign > 0 ? gy + TIE_Y - STRING_LENGTH : gy - TIE_Y, BRACE - 0.18], [x + 0.18, sign > 0 ? gy + TIE_Y : gy - TIE_Y + STRING_LENGTH, BRACE + 0.18])],
+  };
+}
+
+function arrowNocked() {
+  return { name: 'arrow_nocked', parent: 'hand_right', origin: GRIP, held: true, cubes: arrowCubes(GRIP, -1) };
+}
+
+function quiver() {
+  const tilt = { origin: [1.4, 19, 3.6], rotation: [0, 0, -24] };
+  return {
+    name: 'quiver', parent: 'chest', origin: [1.4, 19, 3.6],
+    cubes: [
+      cube('quiver_body', 'leather', [-0.3, 13.8, 2.6], [3.1, 23.6, 5.2], tilt),
+      cube('quiver_rim', 'darkLeather', [-0.5, 23, 2.4], [3.3, 24.2, 5.4], tilt),
+      cube('quiver_foot', 'darkLeather', [-0.5, 13.4, 2.4], [3.3, 14.6, 5.4], tilt),
+      cube('quiver_arrow', 'feather', [0, 24.2, 3], [0.7, 27, 3.7], tilt),
+      cube('quiver_arrow', 'feather', [1.1, 24.2, 3.9], [1.8, 27.6, 4.6], tilt),
+      cube('quiver_arrow', 'feather', [2.1, 24.2, 3], [2.8, 26.8, 3.7], tilt),
+    ],
+  };
+}
+
 function rig() {
-  const [gx, gy] = GRIP;
   const dress = {
     head: [
       cube('hood_top', 'wool', [-3.1, 29.7, -3.2], [3.1, 32, 3.3]),
@@ -48,51 +102,11 @@ function rig() {
       cube('bracer_lace', 'darkLeather', [3.9, 15.5, -1.5], [6.7, 16.1, 1.5]),
     ],
   };
-  const x = -gx;
-  // Two straight pieces per limb approach the curve; `end` gives the tip a slight recurve.
-  const limb = (sign) => {
-    const piece = (name, material, y0, z0, angle, length, half) => cube(name, material,
-      [x - half, sign > 0 ? gy + y0 : gy - y0 - length, z0 - 0.5], [x + half, sign > 0 ? gy + y0 + length : gy - y0, z0 + 0.5],
-      { origin: [x, gy + sign * y0, z0], rotation: [sign * angle, 0, 0], light: 0.08 });
-    return [
-      piece('bow_limb', 'yew', 1.6, -0.1, 16, 5.1, 0.6),
-      piece('bow_limb_outer', 'yew', 6.4, 1.3, 40, 4.2, 0.5),
-      piece('bow_tip', 'bone', 9.45, 3.95, 4, 1.7, 0.4),
-    ];
-  };
-  const bow = {
-    name: 'bow', parent: 'hand_left', origin: [x, gy, 0], held: true,
-    cubes: [
-      cube('bow_riser', 'yew', [x - 0.65, gy - 2.2, -0.8], [x + 0.65, gy + 2.2, 0.5], { light: 0.05 }),
-      cube('bow_grip', 'darkLeather', [x - 0.8, gy - 1.2, -0.95], [x + 0.8, gy + 1.2, 0.7]),
-      ...limb(1),
-      ...limb(-1),
-    ],
-  };
-  // Each half of the string turns around its tie. At rest the two halves overlap on one line; drawn, they meet at
-  // the nock, so that nothing has to stretch.
-  const half = (name, sign) => ({
-    name, parent: 'bow', origin: [x, gy + sign * TIE_Y, BRACE],
-    cubes: [cube('string', 'string', [x - 0.18, sign > 0 ? gy + TIE_Y - STRING_LENGTH : gy - TIE_Y, BRACE - 0.18], [x + 0.18, sign > 0 ? gy + TIE_Y : gy - TIE_Y + STRING_LENGTH, BRACE + 0.18])],
-  });
-  const arrowNocked = { name: 'arrow_nocked', parent: 'hand_right', origin: [gx, gy, 0], held: true, cubes: arrowCubes([gx, gy, 0], -1) };
-  const tilt = { origin: [1.4, 19, 3.6], rotation: [0, 0, -24] };
-  const quiver = {
-    name: 'quiver', parent: 'chest', origin: [1.4, 19, 3.6],
-    cubes: [
-      cube('quiver_body', 'leather', [-0.3, 13.8, 2.6], [3.1, 23.6, 5.2], tilt),
-      cube('quiver_rim', 'darkLeather', [-0.5, 23, 2.4], [3.3, 24.2, 5.4], tilt),
-      cube('quiver_foot', 'darkLeather', [-0.5, 13.4, 2.4], [3.3, 14.6, 5.4], tilt),
-      cube('quiver_arrow', 'feather', [0, 24.2, 3], [0.7, 27, 3.7], tilt),
-      cube('quiver_arrow', 'feather', [1.1, 24.2, 3.9], [1.8, 27.6, 4.6], tilt),
-      cube('quiver_arrow', 'feather', [2.1, 24.2, 3], [2.8, 26.8, 3.7], tilt),
-    ],
-  };
   return human({
     slim: 0.3,
     materials: { torso: 'cloth', sleeve: 'linen', cuff: 'linen', glove: 'skin', breeches: 'hose', shin: 'hose', boot: 'darkLeather' },
     dress,
-    weapons: [bow, half('bowstring', 1), half('bowstring_lower', -1), arrowNocked, quiver],
+    weapons: [bow(), bowstring('bowstring', 1), bowstring('bowstring_lower', -1), arrowNocked(), quiver()],
   });
 }
 
