@@ -7,9 +7,12 @@ import fortlisa.apps.server.command.ScenarioCommand
 import fortlisa.apps.server.command.TraceCommand
 import fortlisa.apps.server.debug.NavDebugOverlay
 import fortlisa.apps.server.render.FallbackRenderer
+import fortlisa.apps.server.render.HealthGaugeRenderer
+import fortlisa.apps.server.render.LayeredUnitRenderer
 import fortlisa.apps.server.render.PlaceholderProjectileRenderer
 import fortlisa.apps.server.render.PlaceholderRenderer
 import fortlisa.apps.server.render.RenderDriver
+import fortlisa.apps.server.render.WoundRenderer
 import fortlisa.apps.server.render.wsee.WseeRenderer
 import fortlisa.apps.server.runner.JsonlTraceFiles
 import fortlisa.apps.server.runner.MatchRunner
@@ -56,14 +59,17 @@ internal fun serverModule(): Module = module {
     single {
         val hasModel = get<(String) -> Boolean>(HAS_MODEL_QUALIFIER)
         val placeholderRenderer = PlaceholderRenderer(get<InstanceContainer>())
-        val renderer = FallbackRenderer(get<WseeRenderer>(), placeholderRenderer) { unitDef -> hasModel(unitDef.model) }
+        val bodies = FallbackRenderer(get<WseeRenderer>(), placeholderRenderer) { unitDef -> hasModel(unitDef.model) }
+        val instance = get<InstanceContainer>()
+        val unitRenderer = LayeredUnitRenderer(listOf(bodies, WoundRenderer(instance), HealthGaugeRenderer(instance)))
         // Like the units: the arrow model when it was converted, else the placeholder (CLAUDE.md rule 7).
         val projectileRenderer = if (hasModel(PROJECTILE_MODEL)) {
             get<WseeRenderer>().projectiles
         } else {
             PlaceholderProjectileRenderer(get<InstanceContainer>())
         }
-        MatchRunner(RenderDriver(renderer, projectileRenderer), get(ENGINE_VERSION_QUALIFIER), get(), get<ArenaStage>())
+        val renderDriver = RenderDriver(unitRenderer, projectileRenderer)
+        MatchRunner(renderDriver, get(ENGINE_VERSION_QUALIFIER), get(), get<ArenaStage>())
     }
 
     single {

@@ -1,5 +1,6 @@
 package fortlisa.apps.server.render
 
+import fortlisa.apps.server.ServerTestData.arenaInstance
 import fortlisa.apps.server.ServerTestData.unitDef
 import fortlisa.apps.server.ServerTestData.view
 import fortlisa.battle.domain.api.Team
@@ -106,15 +107,6 @@ internal class PlaceholderRendererTest {
 
         assertEquals(2, afterDespawn)
         assertEquals(0, displays(instance).size)
-    }
-
-    /** The arena chunks are loaded before units spawn, as ArenaGenerator leaves them on the server. */
-    private fun arenaInstance(env: Env): Instance {
-        val instance = env.createFlatInstance()
-        for (chunkX in 0..1) {
-            for (chunkZ in 0..1) instance.loadChunk(chunkX, chunkZ).join()
-        }
-        return instance
     }
 
     private fun displays(instance: Instance): List<Entity> =
