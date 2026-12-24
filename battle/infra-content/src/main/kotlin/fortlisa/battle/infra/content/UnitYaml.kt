@@ -200,7 +200,7 @@ internal object UnitYaml {
         val range = ability.required("range").double()
         return ChargeParams(
             minRange = charge.required("minRange").double(
-                Bound("≥ 0 and < range (${Bound.format(range)})") { it >= 0.0 && it < range },
+                Bound("≥ 0 and < range (${Bound.format(range)})") { it in 0.0..<range },
             ),
             speed = charge.required("speed").double(Bound.aboveUpTo(0.0, MAX_SPEED)),
             overrun = charge.required("overrun").double(Bound.atLeast(0.0)),
