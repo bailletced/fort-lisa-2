@@ -55,7 +55,7 @@ class LayersTest {
             .assertFalse { file -> WSEE.containsMatchIn(file.text) }
     }
 
-    /** ADR 0022: Koin is a tool of the composition roots; battle and every other module stay framework-free. */
+    /** ADR 0022: Koin is a tool of the composition roots in the apps; no other module names Koin. */
     @Test
     fun `only the apps name Koin`() {
         Konsist.scopeFromProject().files
