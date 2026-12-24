@@ -3,8 +3,6 @@ package fortlisa.battle.domain.nav
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.math.EngineMath
 
-// contracts.md C1b: J0 implements flat, cell and isValid; stream B owns this file afterwards.
-
 data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int, val clearance: Double)
 
 /** Cell (i, j) covers [i, i+1) × [j, j+1); index = j * sizeX + i (engine.md §1). */
@@ -16,15 +14,11 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
     }
 
     /**
-     * Exact clearance of each cell, recomputed from walkability (squares beyond the grid included) rather than
-     * read from NavCell.clearance: the fast path of isValid must never trust a value it cannot check.
+     * Clearance of each cell, never overestimated, and exact up to MAX_CLEARANCE. Recomputed from walkability (squares
+     * beyond the grid included) rather than read from NavCell.clearance: the fast path of isValid must never trust a
+     * value it cannot check.
      */
-    private val clearances: DoubleArray = run {
-        val blocked = this.cells.indices.filter { !this.cells[it].walkable }.toIntArray()
-        DoubleArray(sizeX * sizeZ) { index ->
-            if (this.cells[index].walkable) exactClearance(index % sizeX, index / sizeX, blocked) else 0.0
-        }
-    }
+    private val clearances = DoubleArray(sizeX * sizeZ) { index -> clearance(index % sizeX, index / sizeX) }
 
     fun cell(i: Int, j: Int): NavCell {
         require(i in 0 until sizeX && j in 0 until sizeZ) { "cell ($i, $j) outside the ${sizeX}x$sizeZ grid" }
@@ -61,14 +55,20 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
     private fun walkable(i: Int, j: Int): Boolean =
         i in 0 until sizeX && j in 0 until sizeZ && cells[j * sizeX + i].walkable
 
-    /** Distance from the centre of (i, j) to the nearest non-walkable square; built once, outside the hot loop. */
-    private fun exactClearance(i: Int, j: Int, blocked: IntArray): Double {
-        val cx = i + CENTRE
-        val cz = j + CENTRE
-        // The squares just beyond each side of the grid.
-        var best = EngineMath.min(EngineMath.min(cx, sizeX - cx), EngineMath.min(cz, sizeZ - cz))
-        for (index in blocked) best = EngineMath.min(best, distanceToSquare(cx, cz, index % sizeX, index / sizeX))
-        return best
+    /**
+     * Distance from the centre of (i, j) to the nearest non-walkable square, at most MAX_CLEARANCE. Only the squares
+     * that close are read: reading every blocked one would cost cells × blocked cells, too much on a large arena.
+     */
+    private fun clearance(i: Int, j: Int): Double {
+        if (!walkable(i, j)) return 0.0
+        var nearest = MAX_CLEARANCE
+        for (blockedJ in j - CLEARANCE_CELLS..j + CLEARANCE_CELLS) {
+            for (blockedI in i - CLEARANCE_CELLS..i + CLEARANCE_CELLS) {
+                if (walkable(blockedI, blockedJ)) continue
+                nearest = EngineMath.min(nearest, distanceToSquare(i + CENTRE, j + CENTRE, blockedI, blockedJ))
+            }
+        }
+        return nearest
     }
 
     private fun distanceToSquare(x: Double, z: Double, i: Int, j: Int): Double {
@@ -80,6 +80,12 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
     companion object {
         private const val DEFAULT_COST = 10
         private const val CENTRE = 0.5
+
+        /** Cells read on each side of a cell: enough for the fast path to serve the largest radius, 3 blocks. */
+        private const val CLEARANCE_CELLS = 4
+
+        /** From the centre of a cell to the nearest square not read. */
+        private const val MAX_CLEARANCE = CLEARANCE_CELLS + CENTRE
 
         /**
          * Half a cell diagonal, √0.5 = 0.70710678…, rounded up: the 9e-5 margin dwarfs any rounding error, so the fast
