@@ -1,6 +1,6 @@
 # 0015 — Verdict du spike WSEE : WSEE 13.0.4 derrière `WseeRenderer`
 
-**Statut :** Proposée (2026-12-23, stream G), en attente d'acceptation par l'humain.
+**Statut :** Acceptée (2026-12-24 ; proposée le 2026-12-23 par le stream G).
 
 **En bref :** verdict positif sous conditions. 200 modèles à 8 os coûtent 1,3 à 1,7 ms par tick en moyenne et 3,0 à 4,2 ms au p99 (encodage à part, ~0,9 à 1,4 ms) contre un budget de 50 ms au p99 ; sur `stress-100v100` avec les 4 modèles du stream H, le serveur entier tient 1,2 ms en moyenne et 4,7 ms au p99. Une rupture avec Minestom 26.4.1 est contournée (`EmptyEquipmentRootBone`) ; restent un seul canal de clip unique, pas de positionnement dans un clip, un état global et un dépôt Maven auto-hébergé.
 

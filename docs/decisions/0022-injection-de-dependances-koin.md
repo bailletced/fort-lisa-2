@@ -1,6 +1,6 @@
 # 0022 — Injection de dépendances : Koin, dans les apps seulement
 
-**Statut :** Proposée (2026-12-24).
+**Statut :** Acceptée (2026-12-24).
 
 ## Contexte
 Les deux points d'entrée assemblent l'application à la main. Le CLI construit dans chaque commande `YamlContentCatalog`, `JsonlTraceSink`, `JsonReplayReader`/`Writer` et les cas d'utilisation ; le serveur construit dans `Main` et `FortLisaServer` le catalogue, les fichiers de trace, le lecteur de replay, l'instance, les renderers, `MatchRunner` et les commandes de joueur. Ce câblage grossit à chaque stream (G a ajouté WSEE, J2 ajoutera le placement) et s'éparpille : remplacer un adaptateur oblige à retrouver chaque construction.

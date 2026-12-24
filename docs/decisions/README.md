@@ -20,11 +20,11 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | [0012](0012-langues.md) | Docs en français, code en anglais | Acceptée |
 | [0013](0013-cible-100v100.md) | Cible de performance du jalon 1 : 100v100 | Acceptée |
 | [0014](0014-versions-retenues.md) | Versions retenues (JDK 25, Kotlin 2.4, detekt 2 alpha) | Acceptée |
-| [0015](0015-verdict-spike-wsee.md) | Verdict du spike WSEE : WSEE 13.0.4 derrière `WseeRenderer` | Proposée |
+| [0015](0015-verdict-spike-wsee.md) | Verdict du spike WSEE : WSEE 13.0.4 derrière `WseeRenderer` | Acceptée |
 | [0016](0016-clean-architecture-ddd.md) | Clean architecture et DDD, un module par couche | Acceptée |
 | [0017](0017-methode-de-travail.md) | Méthode de travail : XP, revue automatique, tests par comportement | Acceptée |
 | [0018](0018-docker.md) | Tout s'exécute dans Docker (image `dev`, `scripts/dc`) | Acceptée |
 | [0019](0019-analyse-statique.md) | Outillage d'analyse statique, sans baseline | Acceptée |
 | [0020](0020-exceptions-analyse-statique.md) | Exceptions aux règles d'analyse statique posées par J0 | Acceptée |
 | [0021](0021-rendu-blockbench-devtools.md) | Voir les modèles Blockbench avec `bbview` (DevTools), pas de MCP | Acceptée |
-| [0022](0022-injection-de-dependances-koin.md) | Injection de dépendances : Koin, dans les apps seulement | Proposée |
+| [0022](0022-injection-de-dependances-koin.md) | Injection de dépendances : Koin, dans les apps seulement | Acceptée |
