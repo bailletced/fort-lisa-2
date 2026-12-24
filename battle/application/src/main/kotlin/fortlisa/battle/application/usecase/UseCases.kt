@@ -2,7 +2,7 @@ package fortlisa.battle.application.usecase
 
 import fortlisa.battle.application.port.TraceSink
 import fortlisa.battle.application.reader.ContentCatalog
-import fortlisa.battle.application.reader.Fingerprints
+import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.application.replay.Expected
 import fortlisa.battle.application.replay.Replay
 import fortlisa.battle.application.session.MatchSession
@@ -51,38 +51,15 @@ class VerifyReplay(private val catalog: ContentCatalog, private val engineVersio
     /** The verdict of the KDoc above, before the engineVersion warning, in its order. */
     private fun verdict(replay: Replay, expected: Expected): Verdict {
         val scenario = catalog.resolve(replay.scenarioId)
-        val mismatch = fingerprintMismatch(replay.fingerprints, scenario.fingerprints)
-        if (mismatch != null) return mismatch
-
-        val observedTicks = expected.hashes.keys + expected.endTick
-        val observed = LinkedHashMap<Int, Long>()
-        val session = MatchSession(scenario, replay.seed, engineVersion)
-        val playback = ReplayPlayback(replay, session)
-        while (!playback.ended) {
-            val output = playback.step()
-            if (output.tick in observedTicks) observed[output.tick] = output.stateHash
-        }
-        val firstMissed = expected.hashes.entries.sortedBy { it.key }.firstOrNull { (tick, hash) ->
-            observed[tick] !=
-                hash
-        }
-        val endTick = checkNotNull(session.match.result).endTick
-        return when {
-            firstMissed != null -> Verdict.Diverged(firstMissed.key, firstMissed.value, observed[firstMissed.key] ?: 0L)
-
-            endTick != expected.endTick || observed[expected.endTick] != expected.finalHash ->
-                Verdict.Diverged(expected.endTick, expected.finalHash, observed[expected.endTick] ?: 0L)
-
-            else -> Verdict.Ok
-        }
+        return fingerprintMismatch(replay, scenario) ?: playedVerdict(replay, scenario, expected)
     }
 
-    /** Arena, scenario, content: the first fingerprint that differs. */
-    private fun fingerprintMismatch(recorded: Fingerprints, current: Fingerprints): Verdict? = when {
-        recorded.arenaSha256 != current.arenaSha256 -> Verdict.FingerprintMismatch("arena")
-        recorded.scenarioSha256 != current.scenarioSha256 -> Verdict.FingerprintMismatch("scenario")
-        recorded.contentSha256 != current.contentSha256 -> Verdict.FingerprintMismatch("content")
-        else -> null
+    private fun playedVerdict(replay: Replay, scenario: ResolvedScenario, expected: Expected): Verdict {
+        val verdictAccumulator = VerdictAccumulator(expected)
+        val playback = ReplayPlayback(replay, MatchSession(scenario, replay.seed, engineVersion))
+        var verdict: Verdict? = null
+        while (verdict == null) verdict = verdictAccumulator.observe(playback.step())
+        return verdict
     }
 }
 

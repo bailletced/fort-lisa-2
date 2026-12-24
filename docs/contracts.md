@@ -320,6 +320,20 @@ class ReplayBattle(catalog: ContentCatalog, engineVersion: String) {
 class VerifyReplay(catalog: ContentCatalog, engineVersion: String) {
     operator fun invoke(replay: Replay): Verdict
 }
+/** Joue un replay pas à pas sur une session neuve : une commande enregistrée au tick t est soumise juste avant le step() qui produit t
+ *  (engine.md §2). Commandes refusées par ReplayFormat ⇒ IllegalArgumentException. Utilisée par ReplayBattle, VerifyReplay et le serveur. */
+class ReplayPlayback(replay: Replay, session: MatchSession) {
+    val ended: Boolean                       // session.match.phase == ENDED
+    fun step(): TickOutput                   // soumet les commandes du tick suivant, puis session.step()
+}
+/** Le verdict de VerifyReplay après les empreintes, construit tick par tick. observe(output) le renvoie dès qu'il est acquis
+ *  (au premier hash attendu différent, sinon au tick ENDED), null avant ; on ne l'appelle plus ensuite. */
+class VerdictAccumulator(expected: Expected) {
+    fun observe(output: TickOutput): Verdict?
+}
+/** La première empreinte du replay qui diffère du contenu actuel, dans l'ordre arena, scenario, content ; null si toutes
+ *  concordent. Utilisée par VerifyReplay avant de rejouer, et par le serveur avant /replay play. */
+fun fingerprintMismatch(replay: Replay, scenario: ResolvedScenario): Verdict.FingerprintMismatch?
 data class BattleReport(val result: MatchResult, val finalHash: Long, val replay: Replay)
 sealed interface Verdict {
     data object Ok : Verdict
