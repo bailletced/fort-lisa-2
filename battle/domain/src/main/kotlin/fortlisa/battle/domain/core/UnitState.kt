@@ -25,7 +25,7 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef) {
     /** Non-null iff CHARGING. */
     var charge: ChargeMotion? = null
 
-    /** Non-null while frightened: FLEEING, or KNOCKED_BACK before fleeing again. */
+    /** Non-null while frightened: FLEEING, or KNOCKED_BACK, to flee after landing. */
     var fear: Fear? = null
 
     /** Mutated in place: no allocation per tick. */

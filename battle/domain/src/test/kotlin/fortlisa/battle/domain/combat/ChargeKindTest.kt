@@ -78,6 +78,23 @@ class ChargeKindTest {
 
         assertNull(rider.charge)
         assertEquals(UnitStateKind.RECOVER, rider.state)
+        assertEquals("halt", rider.animation)
+    }
+
+    @Test
+    fun `on the centre of its target, a unit has no heading to charge along`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 10.0, 10.0))
+        val rider = world.units[0].apply {
+            state = UnitStateKind.WINDUP
+            stateTicks = 10
+            pendingAbility = 1
+            targetId = 2
+        }
+
+        abilities.run(world)
+
+        assertNull(rider.charge)
+        assertEquals(UnitStateKind.RECOVER, rider.state)
     }
 
     @Test

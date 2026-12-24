@@ -126,6 +126,7 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
         /**
          * The engine drops a projectile on the tick it arrives, so its last published point is one step short of the
          * target, and a client shows a model LANDING_TICKS late: the model covers this last step before it goes.
+         * One whose target died goes the same way, to where the target last stood.
          */
         override fun despawn(projectileId: Int) {
             val blockbenchModel = shownProjectile(projectileId)

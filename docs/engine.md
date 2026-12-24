@@ -95,7 +95,7 @@ rng : 4 × Long
   - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe ;
   - `UnitsStartOnValidPositionsRule` : chaque position doit être valide (§1) ;
   - `ScenarioUnitsExistRule` : chaque `unit` doit être dans `unitTypes` ;
-  - `AbilitiesMatchAKnownKindRule` : chaque capacité de `unitTypes` a un `kind` connu (§6) et les paramètres de ce kind (`KindParams`).
+  - `AbilitiesMatchAKnownKindRule` : chaque capacité de `unitTypes` a un `kind` connu (§6) et les paramètres de ce kind (`KindParams`), et des dégâts si et seulement si ce kind en inflige.
 - **Ids :** à partir de 1 : l'armée rouge, entrée après entrée dans l'ordre du fichier, puis l'armée bleue. Dans une entrée, on suit l'ordre de formation. Les projectiles ont leur propre séquence, qui commence aussi à 1.
 - **Formation** d'une entrée (`at = [atX, atZ]`, `n`, `rows = r`, `spacing = s`) :
   - les rangs sont perpendiculaires à la direction de marche ; le rang 0 est le premier rang, face à l'ennemi ;
@@ -172,7 +172,7 @@ Au J1, une unité à distance ne recule jamais : pas de *kiting*.
 | `WINDUP` | `abilities[pendingAbility].animation` | tick de l'entrée |
 | `CHARGING` | `charge.run` de la capacité, en boucle | tick de l'entrée |
 | `FLEEING` | `animations.flee`, en boucle | tick de l'entrée |
-| `RECOVER` | inchangé (le clip d'attaque continue) ; `charge.stop` après une charge | inchangé ; tick de l'entrée après une charge |
+| `RECOVER` | inchangé (le clip d'attaque continue) ; `charge.stop` pour un kind `charge`, même si la course n'a pas eu lieu | inchangé ; tick de l'entrée pour un kind `charge` |
 | `DEAD` | `animations.death` | tick de l'entrée |
 
 ## 6. Kinds de capacité (stream A, `fortlisa.battle.domain.combat.kinds`)

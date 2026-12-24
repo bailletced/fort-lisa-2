@@ -23,9 +23,9 @@ Les unités marchent vers leur cible, s'arrêtent à portée, s'écartent de leu
 
 ## Contrat observable
 
-- Aucun `BattleEvent` : le mouvement ne change que `x`, `z`, `y`, `yaw`, `vx`, `vz` et `KnockbackMotion.elapsed`, qui entrent dans le hash.
-- Trace : champs `x`, `y`, `z`, `yaw` du tuple d'unité ; en debug, une entrée `steering` (`SteeringTrace`) par unité vivante non projetée, par id.
-- YAML : `radius` et `speed` de l'unité ; `knockback.distance`, `.height`, `.ticks` d'un `cleave_knockback`.
+- Aucun `BattleEvent` : le mouvement ne change que `x`, `z`, `y`, `yaw`, `vx`, `vz`, `KnockbackMotion.elapsed` et `ChargeMotion.elapsed`, qui entrent dans le hash.
+- Trace : champs `x`, `y`, `z`, `yaw` du tuple d'unité ; en debug, une entrée `steering` (`SteeringTrace`) par unité vivante ni projetée ni en charge, par id.
+- YAML : `radius` et `speed` de l'unité ; `knockback.distance`, `.height`, `.ticks` d'un `cleave_knockback` ou d'une `charge` ; `charge.speed`, `.overrun`.
 
 ## Points d'entrée
 

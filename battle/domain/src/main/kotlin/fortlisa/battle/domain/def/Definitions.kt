@@ -76,7 +76,10 @@ data class RangedParams(val projectileSpeed: Double) : KindParams
 
 data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
 
-/** [range][AbilityDef.range] is the distance at which the charge may start; [speed] is in blocks per second. */
+/**
+ * The charge starts between [minRange] and [range][AbilityDef.range], edge to edge in blocks; [speed] is in blocks per
+ * second.
+ */
 data class ChargeParams(
     val minRange: Double,
     val speed: Double,

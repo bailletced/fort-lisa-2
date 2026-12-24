@@ -15,8 +15,9 @@ ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'in
   centre de l'attaquant est dans l'arc. Triées par `edge` puis id, au plus `maxTargets`. Pas de tir ami.
 - Pour chaque cible, dans cet ordre : dégâts (§7) ; si elle survit, projection à `distance / ticks` par tick, depuis
   l'attaquant (ou selon la direction de frappe si les centres sont confondus), et passage en `KNOCKED_BACK`.
-- La projection annule un windup, sans impact ni remboursement de recharge, et redémarre une projection en cours
-  (`AbilitySystem`, `DecisionSystem`, §5.5). Elle se termine quand `elapsed == totalTicks` (avancé par le mouvement).
+- La projection annule un windup ou une charge, sans impact ni remboursement de recharge, et redémarre une projection en cours
+  (`AbilitySystem`, `DecisionSystem`, §5.5). Elle se termine quand `elapsed == totalTicks` (avancé par le mouvement) ; une unité
+  effrayée fuit alors (voir [terror-wave](terror-wave.md)).
 - Utilité : N = ennemis autres que la cible que l'impact toucherait maintenant, plafonné à `maxTargets − 1`
   (`CleaveKnockbackKind`, §5.3).
 

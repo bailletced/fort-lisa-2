@@ -6,7 +6,7 @@ import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 
-/** Phase 4: cooldowns, then impacts (engine.md §2, §5.5, §6). */
+/** Phase 4: cooldowns, then impacts and running charges (engine.md §2, §5.5, §6). */
 class AbilitySystem : TickSystem {
     private val abilityKinds = AbilityKinds()
 
@@ -21,7 +21,8 @@ class AbilitySystem : TickSystem {
         }
         for (i in 0 until units.size) {
             val unit = units[i]
-            // state re-read per unit: an earlier impact of this loop may have knocked it back, cancelling its windup
+            // state re-read per unit: an earlier impact of this loop may have knocked it back or frightened it,
+            // cancelling its windup or its charge
             when (unit.state) {
                 UnitStateKind.WINDUP -> endWindup(world, unit)
                 UnitStateKind.CHARGING -> if (unit.alive) charge(world, unit)

@@ -13,7 +13,8 @@ import fortlisa.battle.domain.tuning.Tuning
 
 /**
  * Phase 6 (engine.md §8): for each living unit by id, steering (steps 1–3, read from the photo taken at the start
- * of the phase), integration (step 4) or knockback (steps 0 and 5); then [Collisions].
+ * of the phase) then integration (step 4), or only knockback (step 5) or charge (step 6), as step 0 decides; then
+ * [Collisions].
  */
 class MovementSystem : TickSystem {
     // One photo for steering and collisions: collisions retake it only after steering has finished reading it.
@@ -85,24 +86,28 @@ class MovementSystem : TickSystem {
         }
     }
 
-    /** Step 1: zero unless approaching, towards the target and slowed over the arrive zone, or fleeing it. */
+    /** Step 1: APPROACH goes to the target, slowed over the arrive zone; FLEE runs from the source; otherwise zero. */
     private fun desire(p: Int, u: UnitState, speed: Double) {
         desiredX = 0.0
         desiredZ = 0.0
         val intent = u.intent
-        val fleeing = intent.mode == MovementIntent.Mode.FLEE
-        if (intent.mode != MovementIntent.Mode.APPROACH && !fleeing) return
         val dx = intent.targetX - photo.x[p]
         val dz = intent.targetZ - photo.z[p]
         val dist = EngineMath.sqrt(dx * dx + dz * dz)
-        val d = dist - u.def.radius - intent.targetRadius
-        val arrival = EngineMath.clamp((d - intent.stopDistance) / Tuning.ARRIVE_ZONE, 0.0, 1.0)
-        val v = if (fleeing) -speed else speed * arrival
+        val v = when (intent.mode) {
+            MovementIntent.Mode.APPROACH -> speed * arrival(dist - u.def.radius - intent.targetRadius, intent)
+            MovementIntent.Mode.FLEE -> -speed
+            MovementIntent.Mode.HOLD, MovementIntent.Mode.SEPARATE_ONLY -> return
+        }
         if (dist > 0.0) { // normalize((0, 0)) = (0, 0)
             desiredX = dx / dist * v
             desiredZ = dz / dist * v
         }
     }
+
+    /** From 1 beyond the arrive zone down to 0 at the stop distance, for a target at [edge] blocks. */
+    private fun arrival(edge: Double, intent: MovementIntent): Double =
+        EngineMath.clamp((edge - intent.stopDistance) / Tuning.ARRIVE_ZONE, 0.0, 1.0)
 
     /** Step 2: living allies by ascending id, read from the photo; the sum is then weighted. */
     private fun separate(world: World, p: Int, u: UnitState, weight: Double) {

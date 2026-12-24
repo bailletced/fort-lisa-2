@@ -4,7 +4,7 @@
 
 ## But
 
-Le cavalier de l'effroi pousse un cri : les ennemis à moins de 10 blocs lâchent le combat et s'enfuient, les bras sur la
+Le cavalier de l'effroi pousse un cri : les ennemis à portée lâchent le combat et s'enfuient, les bras sur la
 tête, en regardant derrière eux. Elle le dégage quand il est encerclé ; sans l'animation, la fuite passerait pour un bug.
 
 ## Règles
@@ -34,7 +34,7 @@ tête, en regardant derrière eux. Elle le dégage quand il est encerclé ; sans
 ## Tests de référence
 
 - Unit/Domain : `TerrorWaveKindTest` (`a fear of 60 ticks ends 60 ticks later, and the unit fights again`).
-- Integration/Server : `WseeRendererTest` (`fright cuts an attack short and starts the panic loop`).
+- Integration/Server : `WseeRendererTest` (`fright cuts an attack short and starts the flee loop`).
 - Acceptance : golden `dread-rider-vs-army`.
 
 ## Décisions

@@ -45,7 +45,10 @@ class ChargeKind : AbilityKind {
         )
     }
 
-    /** One tick of contact, before the run goes on: enemies within CHARGE_REACH and not behind, by id. */
+    /**
+     * One tick of contact, before the run goes on: enemies within CHARGE_REACH and not behind, by id. Every unit is
+     * scanned: a charge is short and rare.
+     */
     fun strike(world: World, attacker: UnitState, abilityIndex: Int, charge: ChargeMotion) {
         val ability = attacker.def.abilities[abilityIndex]
         for (i in 0 until world.units.size) {
@@ -61,8 +64,9 @@ class ChargeKind : AbilityKind {
     }
 
     private fun touches(attacker: UnitState, other: UnitState, charge: ChargeMotion): Boolean {
-        if (!other.alive || other.team == attacker.team || other.id in charge.hitIds) return false
+        if (!other.alive || other.team == attacker.team) return false
         val ahead = (other.x - attacker.x) * charge.dirX + (other.z - attacker.z) * charge.dirZ >= 0.0
-        return ahead && edge(attacker, other) <= Tuning.CHARGE_REACH
+        // hitIds last: it boxes the id, so only enemies in contact are looked up
+        return ahead && edge(attacker, other) <= Tuning.CHARGE_REACH && other.id !in charge.hitIds
     }
 }

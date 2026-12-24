@@ -283,7 +283,7 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `fright cuts an attack short and starts the panic loop`(env: Env) {
+    fun `fright cuts an attack short and starts the flee loop`(env: Env) {
         val scene = WseeScene(env, mapOf("footman" to SpikeUnits.unitDef("footman", attackClip = "slash")))
         val viewer = scene.connect()
         val windup = walker.copy(type = "footman", state = UnitStateKind.WINDUP, animation = "slash")

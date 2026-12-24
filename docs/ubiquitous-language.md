@@ -16,7 +16,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | État d'unité | `UnitStateKind` | `IDLE`, `APPROACH`, `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `FLEEING`, `DEAD` | `Status` |
 | Vivant | `alive` | `hp > 0` | — |
 | Cible | `targetId` | Ennemi choisi par une décision | `Enemy`, `Focus` |
-| Décision | `DecisionSystem`, `DecisionTrace` | Choix de la cible et de la capacité, tous les 5 ticks ou quand la cible meurt | `Think` |
+| Décision | `DecisionSystem`, `AbilityChoice`, `DecisionTrace` | Choix de la cible et de la capacité, tous les 5 ticks ou quand la cible meurt | `Think` |
 | Capacité | `AbilityDef` | Kind paramétré en YAML (`pike_thrust`) | `Skill`, `Spell`, `Attack` |
 | Kind | `kind` | Comportement codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave` | `Type` |
 | Engagement | `APPROACH → WINDUP` | Début d'une attaque, quand la cible est à portée | — |
@@ -74,7 +74,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Erreur de contenu | `ContentException` | Problème de chargement de `data/`, qui nomme le fichier et la clé en cause | `ParseError` |
 | Validation des modèles | `ModelValidator` | Vérifie qu'un `.bbmodel` contient les clips d'une unité, assez longs pour chaque windup | — |
 | Renderer | `UnitRenderer` | Affichage des unités dans Minestom | `View` |
-| Comportement de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
+| Comportement de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
 | Calcul des dégâts | `Damage` | Formule d'engine.md §7 et son application à une cible | `DamageCalculator` |
 | Direction de frappe | `strikeX`, `strikeZ` | Direction d'un coup en arc : vers la cible principale vivante, sinon selon le `yaw` | — |
 | Cible vivante | `livingTargetOf` | Cible encore présente dans le monde et vivante, sinon aucune | — |
@@ -91,6 +91,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Renderer de projectiles provisoire | `PlaceholderProjectileRenderer` | Renderer de projectiles sans modèle : un `item_display` de flèche par projectile | — |
 | Cap d'un projectile | `ProjectileHeading` | Lacet et tangage Minecraft d'un projectile, vers la poitrine de sa cible : la direction de son vol | `Direction`, `Orientation` |
 | Projectile affiché | `shownProjectiles` | Projectile dont le renderer montre le modèle | — |
+| Projectile qui atterrit | `landingProjectiles` | Projectile retiré par le moteur, encore montré le temps que le client le voie toucher | — |
 | Génération de l'arène | `ArenaGenerator` | Pose dans l'instance les blocs décrits par l'`ArenaDef` ([ADR 0009](decisions/0009-arene-generee-source-unique.md)) | `WorldEdit`, `Schematic` |
 | Boucle du serveur | `MatchRunner` | Tâche planifiée à chaque tick : remplace la session demandée, lui transmet les commandes, la fait avancer et pilote le rendu ([architecture.md §Serveur](architecture.md#serveur-minestom-appsserver)) | `GameLoop` |
 | Plan de session | `SessionPlan` | Ce dont une nouvelle session est faite (scénario résolu, graine, replay éventuel) ; `/battle reset` en refait une session | — |

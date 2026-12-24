@@ -17,7 +17,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 /** engine.md §6.5. The rider: radius 1, terror (ability 2) up to 10 blocks from its edge, for 60 ticks. */
 class TerrorWaveKindTest {
@@ -189,6 +188,22 @@ class TerrorWaveKindTest {
     }
 
     @Test
+    fun `a fear that ends in the air is over at the landing`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
+        val flying = frightened(world.units[1], ticksRemaining = 1).apply {
+            state = UnitStateKind.KNOCKED_BACK
+            knockback = KnockbackMotion(1.0, 0.0, 0.25, 1.0, totalTicks = 8, elapsed = 8)
+            targetId = 1
+            pendingAbility = 0
+        }
+
+        decisions.run(world)
+
+        assertNull(flying.fear)
+        assertEquals(UnitStateKind.APPROACH, flying.state)
+    }
+
+    @Test
     fun `a new wave renews the fear without restarting the clip`() {
         val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
         val fleeing = frightened(world.units[1], ticksRemaining = 3)
@@ -212,6 +227,5 @@ class TerrorWaveKindTest {
         val terror = rider.def.abilities[2]
 
         assertEquals(2, TerrorWaveKind().extraTargets(world, rider, target, terror))
-        assertTrue(terror.damage == null)
     }
 }

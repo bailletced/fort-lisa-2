@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fortlisa.dev/trace-v1.schema.json",
-  "title": "fort-lisa trace, format 1 (one JSON object per line; docs/data-formats.md §Trace)",
+  "title": "fort-lisa trace, format 1 (one JSON object per line; docs/data-formats.md \u00a7Trace)",
   "oneOf": [
     {
       "$ref": "#/$defs/header"

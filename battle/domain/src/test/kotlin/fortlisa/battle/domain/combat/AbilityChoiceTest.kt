@@ -10,6 +10,7 @@ import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.KnockbackDef
+import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.UtilityDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.test.Test
@@ -130,11 +131,25 @@ class AbilityChoiceTest {
         assertEquals(UnitStateKind.APPROACH, world.units[0].state)
     }
 
+    @Test
+    fun `when no ability is usable, the first is pending and never starts`() {
+        val rider = TestDefinitions.rider
+        val chargeOnly = rider.copy(abilities = rider.abilities.filter { it.kind == "charge" })
+        val world = riderAgainst(footmanX = 12.0, rider = chargeOnly)
+
+        DecisionSystem().run(world)
+        world.nextTick()
+        DecisionSystem().run(world)
+
+        assertEquals(0, world.units[0].pendingAbility)
+        assertEquals(UnitStateKind.APPROACH, world.units[0].state)
+    }
+
     /** At tick 0 unit 1 only decides for want of a target. */
-    private fun riderAgainst(footmanX: Double): World = CombatWorlds.world(
+    private fun riderAgainst(footmanX: Double, rider: UnitDef = TestDefinitions.rider): World = CombatWorlds.world(
         red("rider", 10.0, 10.0),
         blue("footman", footmanX, 10.0),
-        unitTypes = TestDefinitions.allUnits + TestDefinitions.rider,
+        unitTypes = TestDefinitions.allUnits + rider,
     )
 
     @Test

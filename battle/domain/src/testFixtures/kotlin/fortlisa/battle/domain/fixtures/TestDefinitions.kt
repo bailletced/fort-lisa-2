@@ -99,7 +99,7 @@ object TestDefinitions {
         animations = animations, deathTicks = 40,
     )
 
-    /** One ability of each kind that no other fixture has: a charge, a wave of terror and a sword. */
+    /** A sword (ability 0), and the two kinds no other fixture has: a charge (1) and a wave of terror (2). */
     val rider = UnitDef(
         id = "rider", model = "rider", tags = setOf(UnitTag.LARGE), cost = 100,
         hp = 900.0, radius = 1.0, speed = 6.0, armor = emptyMap(),

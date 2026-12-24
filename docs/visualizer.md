@@ -12,7 +12,7 @@ visualizer/
   test/         parse.test.ts, index.test.ts (validation ajv contre battle/infra-trace/src/main/resources/trace-v1.schema.json)
 ```
 
-**Fixtures :** les tests lisent `battle/infra-trace/src/test/resources/fixtures/*.jsonl`. La première, `minimal.jsonl`, est écrite par J0 ; D y ajoute ensuite des traces générées par `cli run --debug`. E peut ajouter les siennes dans `visualizer/test/fixtures/` (conformes au schéma). Lors d'une session humaine, une trace s'obtient avec `./gradlew :apps:cli:run --args="run --scenario mixed-20v20 --trace run/traces/mixed.jsonl.gz --debug"`.
+**Fixtures :** les tests lisent `battle/infra-trace/src/test/resources/fixtures/*.jsonl`. La première, `minimal.jsonl`, est écrite par J0 ; D y ajoute ensuite des traces générées par `cli run --debug`. `dread-rider.excerpt.jsonl` contient les ticks 76 à 117 de `dread-rider-vs-army` : une charge, une onde de terreur et une fuite. E peut ajouter les siennes dans `visualizer/test/fixtures/` (conformes au schéma). Lors d'une session humaine, une trace s'obtient avec `./gradlew :apps:cli:run --args="run --scenario mixed-20v20 --trace run/traces/mixed.jsonl.gz --debug"`.
 
 ## Fonctionnalités du jalon 1 (critères d'acceptation)
 
