@@ -108,6 +108,35 @@ class TemperamentTest {
         assertEquals(BehaviorKind.ADVANCE, decide(world).behavior)
     }
 
+    @Test
+    fun `a holding unit looks around on its cadence only`() {
+        val world = world(red("raider", 32.0, 20.0), blue("footman", 60.0, 5.0)) // on its place already
+        val unit = decide(world)
+        world.units[1].apply {
+            x = 35.0
+            z = 20.0
+        }
+        world.tick = 3
+
+        assertEquals(BehaviorKind.HOLD, decide(world).behavior)
+
+        world.tick = 4 // (4 + 1) % 5 = 0
+        decide(world)
+        assertEquals(BehaviorKind.ENGAGE, unit.behavior)
+    }
+
+    @Test
+    fun `the widest unit arrives too`() {
+        val giant = raider.copy(radius = 3.0)
+        val match = CombatWorlds.match(
+            red("raider", 20.0, 20.0),
+            blue("footman", 60.0, 5.0),
+            unitTypes = listOf(giant, TestDefinitions.footman.copy(perception = raider.perception)),
+        )
+
+        assertEquals(BehaviorKind.HOLD, match.run(150).last().units[0].behavior)
+    }
+
     // Peaceful
 
     @Test
@@ -135,6 +164,18 @@ class TemperamentTest {
 
         assertEquals(UnitStateKind.IDLE to BehaviorKind.HOLD, villager.state to villager.behavior)
         assertTrue(abs(villager.x - 32.0) <= 2.0, "at ${villager.x}")
+    }
+
+    @Test
+    fun `a peaceful unit whose pursuer dies goes on its way at once`() {
+        val world = world(red("villager", 10.0, 10.0), blue("footman", 15.0, 10.0))
+        decide(world)
+        world.units[1].hp = 0.0
+        world.tick = 1 // off cadence
+
+        val villager = decide(world)
+
+        assertEquals(BehaviorKind.ADVANCE to null, villager.behavior to villager.targetId)
     }
 
     // Neutral
@@ -180,9 +221,18 @@ class TemperamentTest {
 
             val hermit = decide(world)
 
-            assertEquals(BehaviorKind.HOLD, hermit.behavior)
-            assertNull(hermit.attackerId)
+            assertEquals(BehaviorKind.HOLD to null, hermit.behavior to hermit.attackerId, "attacker at $attackerX")
         }
+    }
+
+    @Test
+    fun `a blow from near replaces an attacker beyond the leash`() {
+        val world = world(red("hermit", 10.0, 10.0), blue("footman", 22.9, 10.0), blue("footman", 11.0, 10.0))
+        world.units[0].attackerId = 2 // edge 12.1
+
+        Damage.deal(world, sourceId = 3, TestDefinitions.footman.abilities[0], world.units[0])
+
+        assertEquals(3, world.units[0].attackerId)
     }
 
     // The list
@@ -200,7 +250,7 @@ class TemperamentTest {
 
             val unit = decide(world(red("raider", 10.0, 10.0), blue("footman", 15.0, 10.0), types = types))
 
-            assertEquals(expected, unit.behavior)
+            assertEquals(expected, unit.behavior, "$behaviors")
         }
     }
 
@@ -244,5 +294,20 @@ class TemperamentTest {
 
         val decision = (world.debug as RecordingDebugCollector).drain().decisions.first { it.unitId == 1 }
         assertEquals(listOf(2), decision.topCandidates.map { it.id })
+    }
+
+    @Test
+    fun `a decision without a search records no enemy`() {
+        val world = world(
+            red("raider", 10.0, 10.0),
+            red("hermit", 10.0, 12.0),
+            blue("footman", 15.0, 10.0),
+            debug = true,
+        )
+
+        decide(world)
+
+        val decisions = (world.debug as RecordingDebugCollector).drain().decisions
+        assertEquals(emptyList(), decisions.first { it.unitId == 2 }.topCandidates)
     }
 }

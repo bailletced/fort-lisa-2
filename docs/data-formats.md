@@ -85,7 +85,7 @@ Une liste **ordonnée** : à chaque décision, le premier comportement valide ga
 | `enemy_perceived` | la meilleure cible parmi les ennemis perçus |
 | `attacked` | celui qui a frappé l'unité, tant qu'il est vivant et dans `leash` |
 
-La fuite de peur (`flee`) n'est pas un choix : l'écrire dans la liste est une erreur.
+Sont refusés : `flee`, que la peur impose et qui ne se choisit pas ; un second `advance` ; ce qui ne serait jamais atteint, soit une entrée après `hold` ou une condition déjà utilisée plus haut.
 
 ### Les 4 unités du jalon 1
 
@@ -168,12 +168,12 @@ Unité lourde ajoutée après le J1 : elle charge, sème la terreur et frappe à
 
 ### Les tempéraments (`raider`, `villager`, `hermit`)
 
-Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur comportement. Leurs fichiers font foi ; `temperaments` les réunit.
+Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit.
 
 | Unité | Tempérament | Comportements |
 |---|---|---|
 | `raider` | hostile | attaque ce qu'il voit, sinon marche sur la base ennemie |
-| `villager` | pacifique | fuit ce qu'il voit, sinon va au `refuge` ; n'attaque jamais |
+| `villager` | pacifique | s'éloigne de ce qu'il voit, sinon va au `refuge` ; n'attaque jamais |
 | `hermit` | neutre | reste sur place, et n'attaque que celui qui l'a frappé |
 
 ### Validation des modèles
@@ -302,7 +302,7 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
 | `engineVersion`, `seed` | voir replay |
 | `firstTick` | premier tick écrit |
 | `scenario` | `{ "id", "sha256" }` |
-| `arena` | l'`ArenaDef` sous la même forme que le YAML (`id`, `size`, `floorY`, `floorBlock`, `border`, `deployZones`) |
+| `arena` | l'`ArenaDef` sous la même forme que le YAML, sans `places` (`id`, `size`, `floorY`, `floorBlock`, `border`, `deployZones`) |
 | `unitTypes` | `{ "<id>": { "radius", "maxHp", "tags", "preferredRange" \| null, "abilities": [ { "id", "kind", "range" } ] } }` |
 | `schema` | Exactement `{"unit":["id","team","type","x","y","z","yaw","state","hp","targetId","animation","animationStartTick","behavior"],"projectile":["id","ownerId","targetId","x","y","z"]}`, en `const` dans le schéma JSON. Un lecteur refuse tout autre contenu. |
 

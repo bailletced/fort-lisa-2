@@ -119,7 +119,7 @@ data class UnitDef(
     val targeting: TargetingDef, val abilities: List<AbilityDef>,  // ordre significatif
     val animations: AnimationSet, val deathTicks: Int,
     val perception: PerceptionDef? = null,                // null : toute l'arène est perçue
-    val behaviors: List<BehaviorDef> = listOf(BehaviorDef.Engage(EnemyCondition.ENEMY_PERCEIVED)),  // ordre significatif
+    val behaviors: List<BehaviorDef> = BehaviorDef.DEFAULT,        // engage, enemy_perceived ; ordre significatif
 )
 data class PerceptionDef(val radius: Double, val leash: Double)   // blocs, bord à bord
 sealed interface BehaviorDef {

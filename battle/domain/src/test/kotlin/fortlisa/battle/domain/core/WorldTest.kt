@@ -113,6 +113,17 @@ class WorldTest {
     }
 
     @Test
+    fun `a new behavior with the same clip does not restart it`() {
+        val u = world.units[0].apply { state = UnitStateKind.MOVING }
+        world.adopt(u, BehaviorKind.FLEE)
+        world.tick = 20
+
+        world.adopt(u, BehaviorKind.AVOID)
+
+        assertEquals("flee" to 12, u.animation to u.animationStartTick)
+    }
+
+    @Test
     fun `a unit is alive while its hp is above zero`() {
         val u = world.units[0]
         u.hp = 0.001

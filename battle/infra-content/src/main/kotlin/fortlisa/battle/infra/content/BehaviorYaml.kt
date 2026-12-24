@@ -23,44 +23,60 @@ internal object BehaviorYaml {
     }
 
     fun readBehaviors(unit: YamlFields): List<BehaviorDef> {
-        val items = unit.optional("behaviors")?.items() ?: return DEFAULT
+        val items = unit.optional("behaviors")?.items() ?: return BehaviorDef.DEFAULT
         if (items.isEmpty()) unit.fail(unit.keyPath("behaviors"), "at least one behavior is required")
         val behaviors = items.map { readBehavior(it.fields()) }
-        // One destination per unit. A behavior after `hold`, which is always valid, would never be chosen.
-        val secondAdvance = behaviors.withIndex().filter { it.value is BehaviorDef.Advance }.drop(1).firstOrNull()
-        if (secondAdvance != null) unit.fail(items[secondAdvance.index].keyPath, "only one advance is allowed")
-        val hold = behaviors.indexOf(BehaviorDef.Hold)
-        if (hold in 0 until behaviors.lastIndex) {
-            unit.fail(items[hold + 1].keyPath, "never reached: hold is always valid")
+        behaviors.forEachIndexed { index, behavior ->
+            val reason = refusal(behavior, before = behaviors.take(index))
+            if (reason != null) unit.fail(items[index].keyPath, reason)
         }
         return behaviors
     }
 
-    private fun readBehavior(behavior: YamlFields): BehaviorDef {
-        val name = behavior.required("do").string()
-        val keys = when (name) {
-            ENGAGE, AVOID -> listOf("do", "when")
+    /** Why [behavior] makes no sense after those [before] it; null if it does. */
+    private fun refusal(behavior: BehaviorDef, before: List<BehaviorDef>): String? {
+        val condition = conditionOf(behavior)
+        return when {
+            BehaviorDef.Hold in before -> "never reached: hold is always valid"
 
-            ADVANCE -> listOf("do", "to")
+            condition != null && before.any { conditionOf(it) == condition } ->
+                "never reached: the same condition comes first"
 
-            HOLD -> listOf("do")
+            behavior is BehaviorDef.Advance && before.any { it is BehaviorDef.Advance } -> "only one advance is allowed"
 
-            else -> behavior.fail(
-                behavior.keyPath("do"),
-                "unknown behavior '$name' (expected one of ${BEHAVIORS.joinToString()})",
-            )
-        }
-        behavior.allowOnly(keys)
-        return when (name) {
-            ENGAGE -> BehaviorDef.Engage(readCondition(behavior))
-            AVOID -> BehaviorDef.Avoid(readCondition(behavior))
-            ADVANCE -> BehaviorDef.Advance(behavior.required("to").string(ArenaYaml.PLACE))
-            else -> BehaviorDef.Hold
+            else -> null
         }
     }
 
-    private fun readCondition(behavior: YamlFields): EnemyCondition =
-        behavior.required("when").enumValue(EnemyCondition.entries, "condition")
+    private fun conditionOf(behavior: BehaviorDef): EnemyCondition? = when (behavior) {
+        is BehaviorDef.Engage -> behavior.condition
+        is BehaviorDef.Avoid -> behavior.condition
+        is BehaviorDef.Advance, BehaviorDef.Hold -> null
+    }
 
-    private val DEFAULT = listOf(BehaviorDef.Engage(EnemyCondition.ENEMY_PERCEIVED))
+    private fun readBehavior(behavior: YamlFields): BehaviorDef = when (val name = behavior.required("do").string()) {
+        ENGAGE -> BehaviorDef.Engage(readCondition(behavior))
+
+        AVOID -> BehaviorDef.Avoid(readCondition(behavior))
+
+        ADVANCE -> {
+            behavior.allowOnly(listOf("do", "to"))
+            BehaviorDef.Advance(behavior.required("to").string(ArenaYaml.PLACE))
+        }
+
+        HOLD -> {
+            behavior.allowOnly(listOf("do"))
+            BehaviorDef.Hold
+        }
+
+        else -> behavior.fail(
+            behavior.keyPath("do"),
+            "unknown behavior '$name' (expected one of ${BEHAVIORS.joinToString()})",
+        )
+    }
+
+    private fun readCondition(behavior: YamlFields): EnemyCondition {
+        behavior.allowOnly(listOf("do", "when"))
+        return behavior.required("when").enumValue(EnemyCondition.entries, "condition")
+    }
 }

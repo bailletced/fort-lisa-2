@@ -24,14 +24,14 @@
         "endTick": 515,
         "winner": "blue",
         "reason": "elimination",
-        "finalHash": "00df5dd3a032a11e",
+        "finalHash": "7c8f247e8648375d",
         "hashes": {
             "0": "45ff4a57205180bd",
             "100": "3a5a58b25f0e8f67",
             "200": "6830740dacec069c",
-            "300": "a2c5a296caacae04",
-            "400": "27c48cd3af0bf920",
-            "500": "ad77ea6632106aa9"
+            "300": "49691290f6ab86ec",
+            "400": "f885ecd146f95d46",
+            "500": "101015fa499aca62"
         }
     }
 }

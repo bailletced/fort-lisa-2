@@ -27,13 +27,13 @@ class UnitState(
     /** Changed by World.adopt. */
     var behavior: BehaviorKind = BehaviorKind.HOLD
 
-    /** The last choice from its list: what the unit goes back to after a flight (engine.md §5.5). */
+    /** The last choice from its list, resumed after a flight, a knockback or a recovery (engine.md §5.4). */
     var chosenBehavior: BehaviorKind = BehaviorKind.HOLD
 
     /** The enemy that ENGAGE attacks or AVOID runs from. */
     var targetId: Int? = null
 
-    /** The enemy that struck it, until that enemy dies or is out of the leash (engine.md §5.2). */
+    /** The first enemy that struck it, until a decision or a blow finds it dead or beyond the leash (§5.2, §7). */
     var attackerId: Int? = null
 
     /** Index in def.abilities. */

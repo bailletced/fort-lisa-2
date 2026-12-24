@@ -50,7 +50,7 @@ data class UnitDef(
     /** Null: the unit perceives the whole arena. */
     val perception: PerceptionDef? = null,
     /** The first valid one wins (engine.md §5.1). */
-    val behaviors: List<BehaviorDef> = listOf(BehaviorDef.Engage(EnemyCondition.ENEMY_PERCEIVED)),
+    val behaviors: List<BehaviorDef> = BehaviorDef.DEFAULT,
 )
 
 /** Edge to edge, in blocks: an enemy is noticed within [radius], and given up beyond [leash]. */
@@ -65,6 +65,11 @@ sealed interface BehaviorDef {
     data class Advance(val to: String) : BehaviorDef
 
     data object Hold : BehaviorDef
+
+    companion object {
+        /** Of a unit that lists none: it fights. */
+        val DEFAULT: List<BehaviorDef> = listOf(Engage(EnemyCondition.ENEMY_PERCEIVED))
+    }
 }
 
 /** Each condition names the enemy that the behavior is about. */

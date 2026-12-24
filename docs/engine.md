@@ -91,11 +91,12 @@ rng : 4 × Long
 
 ## 4. Création du match (constructeur de `Match`)
 
-- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `BehaviorsLeadToAPlaceRule`.
+- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`.
   - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe ;
   - `UnitsStartOnValidPositionsRule` : chaque position doit être valide (§1) ;
   - `ScenarioUnitsExistRule` : chaque `unit` doit être dans `unitTypes` ;
   - `AbilitiesMatchAKnownKindRule` : chaque capacité de `unitTypes` a un `kind` connu (§6) et les paramètres de ce kind (`KindParams`), et des dégâts si et seulement si ce kind en inflige ;
+  - `UnitsAdvanceToOnePlaceRule` : une unité de `unitTypes` a au plus un `Advance` ;
   - `BehaviorsLeadToAPlaceRule` : le lieu de chaque `Advance` d'une unité déployée existe dans l'arène (§5.1), et l'unité peut s'y tenir (§1).
 - **Ids :** à partir de 1 : l'armée rouge, entrée après entrée dans l'ordre du fichier, puis l'armée bleue. Dans une entrée, on suit l'ordre de formation. Les projectiles ont leur propre séquence, qui commence aussi à 1.
 - **Formation** d'une entrée (`at = [atX, atZ]`, `n`, `rows = r`, `spacing = s`) :
@@ -131,8 +132,8 @@ Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans 
 
 ### 5.2 Choix de cible
 - **Perception :** une unité remarque un ennemi à `edge ≤ perception.radius` et n'abandonne sa cible qu'à `edge > perception.leash`. Sans `perception`, elle perçoit toute l'arène.
-- **`ENEMY_PERCEIVED`** désigne, parmi les ennemis vivants perçus, celui que donne la règle ci-dessous. Il est cherché au plus une fois par décision.
-- **`ATTACKED`** désigne `attackerId`, l'ennemi qui a frappé l'unité (§7). S'il est mort ou à `edge > perception.leash`, la décision l'oublie (`attackerId = null`).
+- **`ENEMY_PERCEIVED`** désigne, parmi les ennemis vivants perçus, celui que donne la règle ci-dessous.
+- **`ATTACKED`** désigne `attackerId`, l'ennemi qui a frappé l'unité (§7). Chaque décision commence par l'oublier (`attackerId = null`) s'il est mort, retiré ou à `edge > perception.leash`.
 - **Règle :** le score le plus bas l'emporte ; à égalité, l'id le plus petit.
   ```
   score(e) = edge(self, e) − (e.id == targetId ? HYSTERESIS : 0) − Σ_{tag ∈ e.tags} preferTags[tag]
@@ -184,7 +185,7 @@ Un système ne choisit pas l'état d'arrivée : il émet un **déclencheur** (`W
 | `IDLE` | `SEPARATE_ONLY` |
 | `MOVING` (`FLEE`) | `FLEE` à l'opposé de `fear` : la position courante de la source, ou la dernière connue si elle est morte |
 | `MOVING` (`AVOID`) | `FLEE` à l'opposé de la position courante de la cible |
-| `MOVING` (`ADVANCE`) | `APPROACH` vers le lieu, avec `targetRadius = 0` et `stopDistance = 0` |
+| `MOVING` (`ADVANCE`) | `APPROACH` vers le lieu, avec `targetRadius = 0` et `stopDistance = −radius` : c'est le centre de l'unité qui doit y arriver |
 | `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `DEAD` | `HOLD` |
 
 Au J1, une unité à distance ne recule jamais : pas de *kiting*.
@@ -244,7 +245,7 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 - `dmg = base × (1 − (armor[type] ?: 0)) × Π_{tag ∈ cible.tags} (bonus[tag] ?: 1)`. Les tags sont parcourus dans l'ordre de déclaration de `UnitTag`, ici et pour la somme du §5.2. PV en `Double`, sans arrondi.
 - On applique `hp −= dmg`, puis on émet `Damaged(sourceId, targetId, dmg, type, hpAfter)`.
 - Si `hp` passe de > 0 à ≤ 0 : `killerId = sourceId`.
-- Si `attackerId` est `null` ou désigne une unité morte ou retirée : `attackerId = sourceId`. Le premier agresseur est donc gardé tant qu'il vit : sous plusieurs coups, l'unité ne change pas sans cesse d'adversaire.
+- Si `attackerId` est `null`, ou désigne une unité morte, retirée ou hors de `perception.leash` : `attackerId = sourceId`. Le premier agresseur est donc gardé tant qu'il reste valable ; autrement, sous plusieurs coups, l'unité changerait sans cesse d'adversaire.
 - Une cible déjà morte (`hp ≤ 0`) ne reçoit plus de dégâts.
 
 ## 8. Déplacements (stream B : `SpatialSystem`, `MovementSystem`, `fortlisa.battle.domain.nav`)

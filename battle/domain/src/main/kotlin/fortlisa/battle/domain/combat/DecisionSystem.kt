@@ -13,7 +13,7 @@ import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.tuning.Tuning
 
 /**
- * Phase 3: timed transitions, decisions (target then ability), engagement and intents (engine.md §5.1–5.5).
+ * Phase 3: timed transitions, decisions (behavior, target, then ability), engagement and intents (engine.md §5.1–5.5).
  * At most one transition per unit and per tick.
  */
 class DecisionSystem : TickSystem {
@@ -75,28 +75,40 @@ class DecisionSystem : TickSystem {
     private fun decide(world: World, unit: UnitState): Boolean {
         if (!decidesNow(world, unit)) return false
         behaviorChoice.choose(world, unit)
-        val enemy = behaviorChoice.enemy
-        if (unit.targetId != enemy?.id) unit.targetId = enemy?.id // no boxing when the target is kept
-        if (behaviorChoice.kind == BehaviorKind.ENGAGE && enemy != null) {
+        unit.chosenBehavior = behaviorChoice.kind
+        world.adopt(unit, behaviorChoice.kind)
+        aimAt(world, unit, behaviorChoice.enemy)
+        world.debug?.decision(trace(unit))
+        return startOrStop(world, unit)
+    }
+
+    private fun aimAt(world: World, unit: UnitState, enemy: UnitState?) {
+        if (enemy == null) {
+            unit.targetId = null
+        } else if (unit.targetId != enemy.id) {
+            unit.targetId = enemy.id // no boxing when the target is kept
+        }
+        if (enemy != null && unit.behavior == BehaviorKind.ENGAGE) {
             abilityChoice.choose(world, unit, enemy)
         } else {
             unit.pendingAbility = null
             abilityChoice.clear()
         }
-        unit.chosenBehavior = behaviorChoice.kind
-        world.adopt(unit, behaviorChoice.kind)
-        world.debug?.decision(trace(unit))
-        val moves = unit.behavior != BehaviorKind.HOLD
+    }
+
+    /** True if the state changed. */
+    private fun startOrStop(world: World, unit: UnitState): Boolean {
+        val holds = unit.behavior == BehaviorKind.HOLD
         val trigger = when (unit.state) {
-            UnitStateKind.IDLE if moves -> UnitTrigger.MOVE
-            UnitStateKind.MOVING if !moves -> UnitTrigger.STAND_DOWN
+            UnitStateKind.IDLE if !holds -> UnitTrigger.MOVE
+            UnitStateKind.MOVING if holds -> UnitTrigger.STAND_DOWN
             else -> null
         }
         if (trigger != null) world.fire(unit, trigger)
         return trigger != null
     }
 
-    /** engine.md §5.1: on its cadence, or at once when what it was doing has lost its object. */
+    /** engine.md §5.1: on its cadence, or sooner, depending on what the unit is doing. */
     private fun decidesNow(world: World, unit: UnitState): Boolean {
         val free = unit.state == UnitStateKind.IDLE || unit.state == UnitStateKind.MOVING
         val onCadence = (world.tick + unit.id) % Tuning.DECISION_PERIOD == 0
@@ -107,7 +119,9 @@ class DecisionSystem : TickSystem {
 
             BehaviorKind.ADVANCE -> onCadence
 
-            // Holding with a bounded perception may last: searching every tick would cost too much.
+            // Every unit decides at the first tick of the battle. Then, one that perceives the whole arena holds only
+            // for want of enemies, and looks every tick; with a bounded perception HOLD may last, and that would cost
+            // too much.
             BehaviorKind.HOLD -> onCadence || unit.def.perception == null || world.tick == world.battleStartTick
         }
     }

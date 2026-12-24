@@ -5,7 +5,7 @@
 ## But
 
 Chaque type d'unité a son tempérament, réglé en YAML : un pillard attaque ce qu'il voit et marche sur la base ennemie, un
-villageois fuit vers son refuge, un ermite ne riposte que s'il est frappé. Sans cela, toutes les unités chargent l'ennemi
+villageois évite l'ennemi et gagne son refuge, un ermite ne riposte que s'il est frappé. Sans cela, toutes les unités chargent l'ennemi
 le plus proche, où qu'il soit.
 
 ## Règles
@@ -15,8 +15,9 @@ le plus proche, où qu'il soit.
 - Une condition désigne l'ennemi concerné : le mieux noté des ennemis perçus (`TargetChoice`), ou l'agresseur (§5.2).
 - Un ennemi est remarqué à `radius` et abandonné au-delà de `leash` (`PerceptionDef`). L'écart évite l'hésitation au seuil.
 - `ENGAGE` seul choisit une capacité et attaque. `AVOID` s'éloigne en ligne droite, même acculé.
-- `ADVANCE` cesse à 2 blocs du lieu et ne reprend qu'à plus de 4 : une unité arrivée puis bousculée ne repart pas.
-- L'agresseur est le premier à avoir frappé, tant qu'il vit et reste dans `leash` (`Damage`, §7).
+- `ADVANCE` cesse à `ADVANCE_ARRIVED` du lieu et ne reprend qu'au-delà d'`ADVANCE_AGAIN` : une unité arrivée puis bousculée
+  ne repart pas (`BehaviorChoice`, §5.1).
+- L'agresseur est le premier à avoir frappé (`Damage`, §7), oublié s'il meurt ou sort de `leash` (`BehaviorChoice`, §5.2).
 - La peur force `FLEE`, puis l'unité revient à son dernier choix (`DecisionSystem`, §5.4 étape 1).
 - Sans `perception` ni `behaviors`, une unité perçoit toute l'arène et engage : les unités du J1 n'ont pas changé.
 - Un lieu inconnu de l'arène, ou où l'unité ne tient pas, est refusé au chargement (`BehaviorsLeadToAPlaceRule`).
@@ -35,7 +36,7 @@ le plus proche, où qu'il soit.
 | Choix | `BehaviorChoice`, `TargetChoice` |
 | Système | `DecisionSystem` |
 | Définitions | `BehaviorDef`, `EnemyCondition`, `PerceptionDef`, `Place` |
-| Règle | `BehaviorsLeadToAPlaceRule` |
+| Règles | `BehaviorsLeadToAPlaceRule`, `UnitsAdvanceToOnePlaceRule` |
 | Lecture | `BehaviorYaml`, `ArenaYaml` |
 
 ## Tests de référence

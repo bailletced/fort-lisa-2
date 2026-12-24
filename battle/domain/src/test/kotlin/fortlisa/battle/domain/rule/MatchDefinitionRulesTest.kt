@@ -76,8 +76,18 @@ class MatchDefinitionRulesTest {
         val onTheRing = PlaceDef(0.5, 10.0)
         val onTheFloor = PlaceDef(32.0, 20.0)
         for ((mill, expected) in listOf(onTheRing to "BehaviorsLeadToAPlaceRule", onTheFloor to null)) {
-            assertEquals(expected, violation(definition.copy(arena = base.arena.copy(places = mapOf("mill" to mill)))))
+            val arena = base.arena.copy(places = mapOf("mill" to mill))
+            assertEquals(expected, violation(definition.copy(arena = arena)), "$mill")
         }
+    }
+
+    @Test
+    fun `a unit that advances to two places is refused`() {
+        val behaviors = listOf(BehaviorDef.Advance("own_base"), BehaviorDef.Advance("enemy_base"))
+        val definition = redFootmanAt(10.0, 10.0)
+            .copy(unitTypes = listOf(TestDefinitions.footman.copy(behaviors = behaviors)))
+
+        assertEquals("UnitsAdvanceToOnePlaceRule", violation(definition))
     }
 
     @Test

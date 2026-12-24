@@ -30,7 +30,8 @@ private fun World.avoid(unit: UnitState) {
 
 private fun advance(unit: UnitState) {
     val place = checkNotNull(unit.destination) { "unit ${unit.id} advances to no place" }
-    unit.intent.approach(place.x, place.z, radius = 0.0, stop = 0.0)
+    // The distance to stop at is counted from the edge of the unit: here its centre must reach the place.
+    unit.intent.approach(place.x, place.z, radius = 0.0, stop = -unit.def.radius)
 }
 
 /** Towards the target, and the clip of a unit waiting in range (engine.md §5.6). */

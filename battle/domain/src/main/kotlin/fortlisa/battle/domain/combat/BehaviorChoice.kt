@@ -24,49 +24,39 @@ internal class BehaviorChoice {
     /** Debug only: the enemies compared by the last [choose]. */
     val topCandidates: List<ScoredId> get() = targetChoice.topCandidates
 
-    // The enemy perceived is searched at most once per decision, however many conditions ask for it.
-    private var searched = false
-    private var perceived: UnitState? = null
-
     fun choose(world: World, unit: UnitState) {
-        searched = false
+        forgetLostAttacker(world, unit)
         targetChoice.clear()
-        kind = BehaviorKind.HOLD
-        enemy = null
+        keep(BehaviorKind.HOLD)
         val behaviors = unit.def.behaviors
-        for (i in 0 until behaviors.size) if (isValid(world, unit, behaviors[i])) return
+        for (i in 0 until behaviors.size) if (keepIfValid(world, unit, behaviors[i])) return
     }
 
-    /** Sets [kind] and [enemy] if [behavior] is valid. */
-    private fun isValid(world: World, unit: UnitState, behavior: BehaviorDef): Boolean = when (behavior) {
-        is BehaviorDef.Engage -> isAbout(enemyOf(world, unit, behavior.condition), BehaviorKind.ENGAGE)
-        is BehaviorDef.Avoid -> isAbout(enemyOf(world, unit, behavior.condition), BehaviorKind.AVOID)
-        is BehaviorDef.Advance -> hasWayToGo(unit).also { if (it) kind = BehaviorKind.ADVANCE }
-        BehaviorDef.Hold -> true
+    private fun keepIfValid(world: World, unit: UnitState, behavior: BehaviorDef): Boolean = when (behavior) {
+        is BehaviorDef.Engage -> keepIfFound(BehaviorKind.ENGAGE, enemyOf(world, unit, behavior.condition))
+        is BehaviorDef.Avoid -> keepIfFound(BehaviorKind.AVOID, enemyOf(world, unit, behavior.condition))
+        is BehaviorDef.Advance -> hasWayToGo(unit) && keep(BehaviorKind.ADVANCE)
+        BehaviorDef.Hold -> keep(BehaviorKind.HOLD)
     }
 
-    private fun isAbout(found: UnitState?, behavior: BehaviorKind): Boolean {
-        if (found == null) return false
-        kind = behavior
-        enemy = found
+    private fun keepIfFound(kind: BehaviorKind, enemy: UnitState?): Boolean = enemy != null && keep(kind, enemy)
+
+    /** Always true: the choice is made. */
+    private fun keep(kind: BehaviorKind, enemy: UnitState? = null): Boolean {
+        this.kind = kind
+        this.enemy = enemy
         return true
     }
 
     private fun enemyOf(world: World, unit: UnitState, condition: EnemyCondition): UnitState? = when (condition) {
-        EnemyCondition.ENEMY_PERCEIVED -> {
-            if (!searched) perceived = targetChoice.choose(world, unit)
-            searched = true
-            perceived
-        }
-
-        EnemyCondition.ATTACKED -> attackerOf(world, unit)
+        EnemyCondition.ENEMY_PERCEIVED -> targetChoice.choose(world, unit)
+        EnemyCondition.ATTACKED -> unit.attackerId?.let { world.unit(it) }
     }
 
-    /** Forgets an attacker that is dead or beyond the leash. */
-    private fun attackerOf(world: World, unit: UnitState): UnitState? {
-        val attacker = unit.attackerId?.let { world.unit(it) }?.takeIf { it.alive && unit.withinLeash(it) }
-        if (attacker == null) unit.attackerId = null
-        return attacker
+    /** One that is dead, removed or beyond the leash. */
+    private fun forgetLostAttacker(world: World, unit: UnitState) {
+        val attackerId = unit.attackerId ?: return
+        if (!world.isAttackerKept(unit, attackerId)) unit.attackerId = null
     }
 
     /** Not arrived yet; two distances, so that a unit pushed by its allies does not hesitate. */

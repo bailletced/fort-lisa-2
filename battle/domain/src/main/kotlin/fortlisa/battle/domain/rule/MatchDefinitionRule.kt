@@ -15,6 +15,7 @@ object MatchDefinitionRules {
         UnitsDeployInsideTheirZoneRule(),
         UnitsStartOnValidPositionsRule(),
         AbilitiesMatchAKnownKindRule(),
+        UnitsAdvanceToOnePlaceRule(),
         BehaviorsLeadToAPlaceRule(),
     )
 
