@@ -176,6 +176,21 @@ internal class MatchRunnerTest {
     }
 
     @Test
+    fun `a trace that fails when it is closed is not announced as stopped`(env: Env) {
+        val fullDisk = object : TraceSink by RecordingTraceSink() {
+            override fun close() = throw IOException("disk full")
+        }
+        val harness = ServerHarness(env, traceFiles = { TraceFile("memory:$it", fullDisk) })
+
+        harness.type("scenario load mixed-20v20", "trace record on")
+        harness.tickUntil { harness.chatLines().any { it.startsWith("TRACE") } }
+        harness.type("trace record off")
+        harness.tick()
+
+        assertEquals("ERROR trace memory:mixed-20v20: disk full", harness.chatLines().last())
+    }
+
+    @Test
     fun `a session that cannot start is reported once, and the battle in progress goes on`(env: Env) {
         val failures = mutableListOf<Throwable>()
         env.process().exception().setExceptionHandler(failures::add)

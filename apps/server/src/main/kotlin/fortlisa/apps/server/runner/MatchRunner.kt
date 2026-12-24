@@ -152,6 +152,7 @@ class MatchRunner(
     private fun stopTrace(active: ActiveSession) {
         val location = active.traceLocation ?: return listener.announce(ChatLines.NO_TRACE)
         active.session.stopTrace()
+        if (active.traceLocation == null) return // closing it failed, which has been announced
         active.traceLocation = null
         listener.announce(ChatLines.trace(location, stopped = true))
     }
