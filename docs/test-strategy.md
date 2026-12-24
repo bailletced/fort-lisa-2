@@ -48,7 +48,7 @@ La Definition of Done est dans [CLAUDE.md](../CLAUDE.md#definition-of-done), et 
 | `apps:server` · `ServerHeadlessParityTest` | F | `mixed-20v20` : `StartBattle(0)` est déposée avant le premier tick planifié ; les hashs des lignes `tick`, captés par un `RecordingTraceSink` branché sur la session du `MatchRunner`, sont égaux à ceux d'un `RecordingTraceSink` passé à `RunBattle` |
 | `apps:server` · `RenderDriverTest` | F | Avec un renderer espion (un fake qui enregistre), l'ordre des appels suit C4, un id n'est despawné qu'une fois, et `reset()` permet de spawner à nouveau |
 | `visualizer` · Vitest | E | Parse `minimal.jsonl` et sa version `.gz` (générée par le test) ; une erreur de schéma donne son numéro de ligne ; l'index par tick et par unité restitue les tuples ; sans ligne `debug`, les calques de debug sont désactivés |
-| `apps:server` · `ServerPerfTest` | F | `stress-100v100` dans l'`Env` avec `PlaceholderRenderer` ; seuils de l'ADR 0013 |
+| `apps:server` · `ServerPerfTest` | F | `stress-100v100` dans l'`Env` avec `PlaceholderRenderer` ; seuils de l'ADR 0013. Marqué `@Tag("perf")`, comme `WseeRendererPerfTest` : hors de `integrationTest`, il tourne par `:apps:server:perfTest`, en CI sur chaque PR (job `server`) et en local sur demande |
 | `apps:server` · `ServerModulesTest` | [ADR 0022](decisions/0022-injection-de-dependances-koin.md) | Dans l'`Env`, `serverModule()` et `localServerModule(…)` résolvent `FortLisaServer` et les adaptateurs locaux ; `hasModel` est vrai pour `troll`, faux pour un modèle inventé |
 
 ## Arènes ASCII (Unit/Domain)

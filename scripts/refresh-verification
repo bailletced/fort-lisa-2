@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Regenerate gradle/verification-metadata.xml as CI would need it (docs/tooling.md §Préflight), then show the diff.
+#   scripts/refresh-verification [gradle tasks…]   (default: the tasks of every CI Gradle job)
+# A local build misses entries: configurations resolved at configuration time are skipped on a configuration-cache
+# hit, and an UP-TO-DATE or FROM-CACHE task never resolves its own. So the run happens on a clean copy of the
+# working tree (tracked and new files, no build/ or .gradle/), without configuration or build cache, in a Gradle
+# home of its own: the fortlisa-verification-gradle-home volume, kept between runs so that artifacts are not all
+# downloaded again. Gradle adds the missing entries and keeps the others: in that warm home it does not read again
+# the parent POMs and BOMs of cached modules, so a file regenerated from scratch would lose entries CI needs
+# (an obsolete entry is harmless). Comments are put back afterwards (Gradle drops some).
+# Host side, bash 3.2 compatible.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+# shellcheck source=scripts/lib/locks.sh
+. scripts/lib/locks.sh
+meta=gradle/verification-metadata.xml
+image=fortlisa-dev:local
+out="$root/build/refresh-verification"
+if [[ $# -eq 0 ]]; then
+  set -- check pitest koverXmlReport :apps:server:integrationTest
+fi
+
+held=()
+release() {
+  local s
+  for s in ${held[@]+"${held[@]}"}; do fortlisa_release_slot "$s"; done
+}
+trap release EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+# One run at a time per volume (a Gradle home shared by two containers deadlocks, ADR 0018), then a Gradle slot.
+held+=("$(fortlisa_acquire_slot "$(fortlisa_project): refresh-verification" verification-home 1)")
+if [[ -z "${FORTLISA_GRADLE_SLOT_HELD:-}" ]]; then
+  held+=("$(fortlisa_acquire_slot "$(fortlisa_project): refresh-verification $*")")
+fi
+
+docker image inspect "$image" >/dev/null 2>&1 || HOST_UID="$(id -u)" HOST_GID="$(id -g)" docker compose build dev >&2
+rm -rf "$out" && mkdir -p "$out"
+cp "$meta" "$out/original.xml"
+start=$(date +%s)
+echo "refresh-verification: ./gradlew $* on a clean copy (fresh build, a few minutes)…" >&2
+git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf - | docker run --rm -i \
+  --user "$(id -u):$(id -g)" \
+  -v fortlisa-verification-gradle-home:/cache/gradle \
+  -v "$out:/out" \
+  "$image" bash -c '
+    set -euo pipefail
+    mkdir -p /tmp/copy && cd /tmp/copy && tar -xf -
+    # ForbiddenApiMetaTest copies the project into a nested TestKit build, which would verify its dependencies
+    # against the entries still missing and fail: the copy is lenient (the outer build only writes, never verifies).
+    printf "\norg.gradle.dependency.verification=lenient\n" >> gradle.properties
+    # One worker: pitest (4 minions per module), the server tests and the nested TestKit build side by side outgrew
+    # the memory of a build slot (OOM-killed daemon); this run is about resolving everything, not speed.
+    ./gradlew --no-daemon --no-configuration-cache --no-build-cache --max-workers=1 --console=plain \
+      --write-verification-metadata sha256 "$@" > /out/gradle.log 2>&1
+    cp gradle/verification-metadata.xml /out/regenerated.xml
+  ' refresh "$@" || {
+    # A failed build resolved only part of the graph: rerun once it passes rather than commit half the entries.
+    echo "refresh-verification: the build failed, $meta left untouched (log: build/refresh-verification/gradle.log)" >&2
+    exit 1
+  }
+awk -f scripts/lib/keep-comments.awk "$out/original.xml" "$out/regenerated.xml" "$out/regenerated.xml" > "$out/merged.xml"
+cp "$out/merged.xml" "$meta"
+echo "refresh-verification: done in $(( $(date +%s) - start )) s" >&2
+if git diff --quiet -- "$meta"; then
+  echo "refresh-verification: $meta is up to date"
+else
+  git --no-pager diff --stat -- "$meta"
+  git --no-pager diff -- "$meta"
+fi

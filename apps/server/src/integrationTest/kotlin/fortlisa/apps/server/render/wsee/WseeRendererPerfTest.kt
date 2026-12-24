@@ -11,6 +11,7 @@ import net.minestom.server.network.packet.server.ServerPacket
 import net.minestom.server.network.packet.server.play.EntityMetaDataPacket
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.lang.management.ManagementFactory
@@ -31,6 +32,7 @@ import kotlin.test.assertTrue
  * bound on the mean only: the p99 depends on the machine's load.
  */
 @EnvTest
+@Tag("perf")
 internal class WseeRendererPerfTest {
     @Test
     fun `200 animated models are rendered in a few milliseconds per tick`(env: Env, @TempDir packDir: Path) {

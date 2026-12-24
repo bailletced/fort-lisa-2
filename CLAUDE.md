@@ -67,7 +67,8 @@ Path-scoped rules in `.claude/rules/` load automatically.
 ## Definition of Done
 
 1. `./gradlew check` green (tests, detekt, Konsist, doc-check, goldens).
-2. `apps/server/**` touched ⇒ `./gradlew :apps:server:integrationTest` green.
+2. `apps/server/**` touched ⇒ `./gradlew :apps:server:integrationTest` green (the ADR 0013 gate, `perfTest`,
+   runs in CI; run it locally when a change may cost server time).
 3. `visualizer/**` touched ⇒ `npm run lint && npm run build && npm test` green in `visualizer/`.
 4. Domain/application touched ⇒ `./gradlew :<module>:pitest` at the ADR 0017 threshold.
 5. A fixed bug is covered by a test or golden; a changed feature has its page updated.
@@ -85,6 +86,8 @@ into `check` (or the listed task) in the same PR.
   and says no human is available, or you run non-interactively (headless, cloud, scheduled).
   Otherwise you are *interactive*. Delegated agents never wait for answers: they record
   questions under "Spec questions" and take the most conservative reading.
+- **Delegating:** spawn the `stream` agent (`.claude/agents/stream.md`); the brief states only the task,
+  branch, scope and exceptions to its defaults.
 - Extreme programming: small steps, each green and worth a commit. A bug starts with a
   failing test. Non-obvious design choices are explained (why, options rejected).
 - Commits: `type(scope): summary`, ≤ 72 chars, scopes in ADR 0017. No `Co-Authored-By` trailer

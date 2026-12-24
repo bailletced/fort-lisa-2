@@ -19,14 +19,14 @@ fort-lisa/
     server/          :apps:server            fortlisa.apps.server, .arena, .chat, .command, .debug, .render, .render.wsee, .runner
   architecture-tests/ :architecture-tests    fortlisa.architecture
   visualizer/        app Vite (hors Gradle)
-  scripts/           dc, ci-run, bbview.mjs, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, hooks/
+  scripts/           dc, ci-run, preflight, qodana, refresh-verification, down-idle, bbview.mjs, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, lib/, hooks/
   data/  assets/  docs/  .claude/  .github/workflows/
 ```
 
 - **Groupe** `dev.fortlisa`. La version est dans `gradle.properties` (`version=0.1.0`), qui contient aussi `requireModels=true` depuis le stream H ; `-PrequireModels=false` le désactive pour une commande (un `.bbmodel` manquant n'est plus alors qu'un avertissement).
 - **Versions :** J0 déclare dans `gradle/libs.versions.toml` **toutes** les bibliothèques du tableau ci-dessous, chacune sur sa dernière version stable (exceptions : detekt 2 en alpha, [ADR 0019](decisions/0019-analyse-statique.md), et Kotlin 2.4 tant que CodeQL n'analyse pas 2.5, [ADR 0014](decisions/0014-versions-retenues.md)), et consigne ces choix dans l'ADR 0014. Le JDK est celui qu'exige Minestom : **25** (vérifié le 2026-12-23 sur Minestom `2026.12.17a-26.4.1`), en toolchain Gradle pour tous les modules.
 - **Une dépendance n'est déclarée que par le module qui l'utilise** : le tableau est un plafond, `buildHealth` refuse une dépendance déclarée mais inutilisée. Chaque stream ajoute les siennes avec le code qui s'en sert.
-- **Vérification :** `gradle/verification-metadata.xml` liste la somme sha256 de chaque artefact. Après un ajout ou une montée de version : `./gradlew --write-verification-metadata sha256 check pitest`, dans la même PR `build: …`.
+- **Vérification :** `gradle/verification-metadata.xml` liste la somme sha256 de chaque artefact. Après un ajout ou une montée de version, une fois l'ensemble des dépendances arrêté : `scripts/refresh-verification` depuis l'hôte ([§Préflight](#préflight)), dans la même PR `build: …`. Les commentaires du fichier sont conservés (une ligne de commentaire reste devant la ligne qui la suivait).
 - **Auto-correction du formatage :** `./gradlew detektMain detektTest -PdetektAutoCorrect`.
 - `battle/domain` publie des **testFixtures** (plugin `java-test-fixtures`) : `fortlisa.battle.domain.fixtures.TestDefinitions` (`duel()`, `mixed()`), écrits par J0.
 - `battle/application` publie des **testFixtures** : les fakes des ports (`InMemoryContentCatalog`, `RecordingTraceSink`, `InMemoryReplayStore`), écrits par D.
@@ -42,10 +42,28 @@ Toutes les commandes de ce document (`./gradlew …`, `npm …`) s'exécutent **
 | `make server` | service `server` : `./gradlew :apps:server:run`, port `${FORTLISA_MC_PORT:-25565}` |
 | `make viz` | service `viz` : `npm run dev -- --host 0.0.0.0` dans `visualizer/`, port `${FORTLISA_VIZ_PORT:-5173}` |
 | `make shell` · `make down` · `make image` | shell dans `dev` ; arrêt des services ; reconstruction de l'image |
+| `make down-idle [MINUTES=30]` | arrête le conteneur `dev` de chaque worktree qu'aucune commande `scripts/dc` n'a utilisé depuis `MINUTES` minutes (jamais pendant une commande en cours : build, `make shell`) ; le prochain `scripts/dc` le redémarre |
+| `make preflight` · `make hooks` | [§Préflight](#préflight) |
 
 - `docker/dev/Dockerfile` : base `eclipse-temurin:25-jdk-noble` et Node 22 (copié depuis `node:22-bookworm-slim`), toutes deux épinglées par digest ; shellcheck, hadolint, actionlint, gitleaks en versions épinglées ; `ENV FORTLISA_CONTAINER=1`, `GRADLE_USER_HOME=/cache/gradle`, `npm_config_cache=/cache/npm`. Pas d'utilisateur figé dans l'image : `compose.yaml` lance les services avec l'UID et le GID de l'hôte (`HOST_UID`, `HOST_GID`, posés par `scripts/dc`), pour que les fichiers créés appartiennent à l'utilisateur.
 - `compose.yaml` : le dépôt est monté sur `/workspace` ; volumes du cache Gradle (un par projet compose : les verrous de Gradle ne traversent pas les conteneurs), `fortlisa-npm-cache` (partagé), et `node_modules` du visualiseur (propre au projet compose). Le nom du projet compose dérive du dossier : chaque worktree a ses conteneurs.
 - `settings.gradle.kts` échoue avec « Run Gradle in the dev container: scripts/dc ./gradlew … (ADR 0018) » si `FORTLISA_CONTAINER` ≠ `1`, sauf si la propriété système `idea.sync.active` vaut `true` (synchronisation de l'IDE).
+- **Deux builds à la fois** ([ADR 0023](decisions/0023-cache-de-build-partage.md)) : avant tout `./gradlew`, `scripts/dc` prend l'un des `FORTLISA_GRADLE_SLOTS` (2) jetons de la machine, communs à tous les worktrees (répertoires `gradle-<n>` sous `fortlisa-gradle-locks/` du dossier temporaire de l'utilisateur, ou `FORTLISA_LOCK_DIR`) ; un troisième build attend en affichant qui tient les jetons, et le jeton d'un processus mort est repris. `gradle.properties` dimensionne un build pour que deux tiennent dans la VM Docker (12 Go, 8 CPU) et explique ce calcul : aucune option de mémoire ou de workers ne se passe à la main. Un daemon inactif s'arrête après 20 minutes.
+- **Cache de build partagé** ([ADR 0023](decisions/0023-cache-de-build-partage.md)) : `org.gradle.caching=true`, et le conteneur `dev` place le cache local dans le volume `fortlisa-gradle-build-cache`, commun à tous les worktrees (`FORTLISA_BUILD_CACHE`, lu par `settings.gradle.kts`) : une tâche construite dans un worktree sort `FROM-CACHE` dans les autres.
+
+## Préflight
+
+`make preflight` (`scripts/preflight`, depuis l'hôte) passe en local, dans Docker, ce que la CI ne refuserait qu'après un push. Ses étapes s'enchaînent l'une après l'autre, jamais en même temps. Les changements se mesurent depuis la base commune avec `origin/main` (`FORTLISA_PREFLIGHT_BASE`), arbre de travail et fichiers nouveaux compris. Il échoue si une étape échoue, et finit par un résumé avec la durée de chaque étape. `./gradlew check` reste à part (Definition of Done).
+
+| Étape | Quand | Contenu |
+|---|---|---|
+| Qodana | toujours | `scripts/qodana` : l'image `jetbrains/qodana-jvm-community` de `qodana.yaml`, épinglée par digest, sur une copie propre de l'arbre de travail ; aucun problème toléré, comme en CI ; résultats dans `build/qodana/` (`qodana.sarif.json`, `report/`) ; sautée avec un message si Docker ne peut pas la lancer. Son Gradle home reste dans le volume `fortlisa-qodana-gradle-home` (les caches de l'IDE, eux, repartent de zéro comme en CI). Plus lourde qu'un build, elle prend tous les jetons Gradle et tourne donc seule |
+| Vérification des dépendances | `gradle/libs.versions.toml`, un `*.gradle.kts` ou `gradle/wrapper/` a changé | `scripts/refresh-verification` ; échoue s'il manquait des entrées (le fichier régénéré est en place, à relire et commiter) |
+| Workflows | `.github/workflows/` a changé | `actionlint`, puis `zizmor` (image épinglée, audits hors ligne) |
+
+`scripts/refresh-verification [tâches…]` régénère `gradle/verification-metadata.xml` comme la CI en a besoin : un build local en oublie, car une configuration résolue à la configuration est sautée quand le cache de configuration sert, et une tâche `UP-TO-DATE` ou `FROM-CACHE` ne résout pas les siennes. Il lance donc `--write-verification-metadata sha256` sur une copie propre de l'arbre de travail, sans cache de configuration ni de build, avec un seul worker (sinon la mémoire d'un jeton ne suffit pas), dans un Gradle home à lui (volume `fortlisa-verification-gradle-home`, gardé d'une fois sur l'autre pour ne pas tout retélécharger), avec par défaut les tâches de tous les jobs Gradle de la CI (`check pitest koverXmlReport :apps:server:integrationTest`). Gradle ajoute les entrées manquantes et garde les autres : dans ce Gradle home déjà rempli, il ne relit pas les POM parents et les BOM des modules en cache, et un fichier refait de zéro perdrait des entrées dont la CI a besoin (une entrée devenue inutile ne gêne pas). Les commentaires du fichier sont remis, puis le diff s'affiche ; journal dans `build/refresh-verification/gradle.log`. Si le build échoue, le fichier n'est pas touché : un build interrompu n'a résolu qu'une partie du graphe.
+
+`make hooks` installe, sur demande seulement, `scripts/hooks/pre-push` dans les hooks du dépôt (communs à tous ses worktrees) : chaque `git push` lance alors `make preflight` (`git push --no-verify` pour passer outre une fois).
 
 ## Modèles Blockbench ([ADR 0021](decisions/0021-rendu-blockbench-devtools.md))
 
@@ -83,7 +101,7 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 
 ## Serveur (`:apps:server`)
 
-- **Démarrer :** `make server` lance le service `server` de `compose.yaml`, qui publie le port 25565 (`FORTLISA_MC_PORT` pour un autre port de l'hôte) et charge `mixed-20v20`. Des options passent par `ARGS` : `make server ARGS="-Pfortlisa.scenario=stress-100v100 -PrequireModels=false"` (de même `-Pfortlisa.data=<dir>`). `scripts/dc ./gradlew :apps:server:run` tourne dans `dev`, qui ne publie aucun port : on ne peut pas s'y connecter. Le service `server` a son propre cache Gradle, distinct de celui de `dev`.
+- **Démarrer :** `make server` lance le service `server` de `compose.yaml`, qui publie le port 25565 (`FORTLISA_MC_PORT` pour un autre port de l'hôte) et charge `mixed-20v20`. Des options passent par `ARGS` : `make server ARGS="-Pfortlisa.scenario=stress-100v100 -PrequireModels=false"` (de même `-Pfortlisa.data=<dir>`). `scripts/dc ./gradlew :apps:server:run` tourne dans `dev`, qui ne publie aucun port : on ne peut pas s'y connecter. Le service `server` a son propre Gradle home, distinct de celui de `dev` (partagé, il se bloquerait) ; pour qu'un premier lancement ne retélécharge ni ne recompile tout, il lit les dépendances déjà téléchargées par `dev` comme cache en lecture seule de Gradle (`GRADLE_RO_DEP_CACHE`, volume de `dev` monté en lecture seule) et partage le cache de build ([ADR 0023](decisions/0023-cache-de-build-partage.md)). Après un `make check` du même worktree, un premier `make server` ne télécharge plus que la distribution Gradle.
 - **Modèles :** au démarrage, `WseeModelPack` convertit `assets/models/*.bbmodel` vers `run/wsee/`. Avec `requireModels=true` (la valeur de `gradle.properties`), chaque unité est un modèle WSEE ; avec `-PrequireModels=false`, une unité sans `.bbmodel` reste un bloc de laine (`FallbackRenderer`, [ADR 0015](decisions/0015-verdict-spike-wsee.md#conséquences)).
 - **Se connecter :** client Minecraft 26.4.1, multijoueur, serveur `localhost:${FORTLISA_MC_PORT:-25565}` (hors ligne : aucun compte vérifié). Les commandes sont celles d'[architecture.md §Serveur](architecture.md#serveur-minestom-appsserver) ; `/scenario load <id>` change de scénario en jeu, et `/trace record on` écrit dans `<dépôt>/run/traces/`.
 - **Pack de ressources, étape manuelle jusqu'à J2** ([ADR 0015 §Conséquences](decisions/0015-verdict-spike-wsee.md#conséquences)) : le serveur ne sert pas encore le pack. Copier `<dépôt>/run/wsee/resourcepack/` dans `resourcepacks/fortlisa/` du client, puis activer le pack. `WseeModelPack` y écrit le `pack.mcmeta` (format de pack 104.0, celui de `MinecraftConstants.RESOURCE_PACK_VERSION` dans Minestom 26.4.1 ; WSEE n'en écrit pas). Vérifié avec un client 26.4.1 réel le 2026-12-24 : les modèles s'affichent.
@@ -115,7 +133,8 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `:apps:cli:verifyGoldens` | `verify data/goldens/*.replay.json` ; échoue si un scénario de `data/scenarios/` n'a pas de golden | oui |
 | `:apps:cli:regenerateGoldens` | `golden` pour chaque scénario | non |
 | `:apps:cli:benchCheck` | `bench --scenario stress-100v100`, seuil selon l'[ADR 0013](decisions/0013-cible-100v100.md) (seuil CI si la variable `CI=true`) | non |
-| `:apps:server:integrationTest` | tests d'intégration et de performance du serveur | non |
+| `:apps:server:integrationTest` | tests d'intégration du serveur, sans les mesures marquées `@Tag("perf")` | non |
+| `:apps:server:perfTest` | les seules mesures `@Tag("perf")` (`ServerPerfTest`, `WseeRendererPerfTest` : deux batailles 100v100 chacune), seuil de l'[ADR 0013](decisions/0013-cible-100v100.md) ; en CI sur chaque PR, en local sur demande | non |
 | `pitest` (`:battle:domain`, `:battle:application`) | mutation testing des tests unitaires ([test-strategy.md](test-strategy.md#mutation-testing)) | non |
 | `koverXmlReport` | couverture | non |
 | `buildHealth` | dependency-analysis : échoue sur toute dépendance inutilisée, non déclarée ou dans la mauvaise configuration | oui |
@@ -123,15 +142,17 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `qa` | `detektMain`, `detektTest`, `:architecture-tests:test`, `docCheck`, `buildHealth`, `infraLint` (l'analyse statique seule, rapide) | — |
 | `:apps:server:run` | serveur local hors ligne, port 25565 | — |
 
+Avec le cache de build, une tâche dont les entrées n'ont pas changé sort `FROM-CACHE`, même dans un autre worktree ; seules les tâches sans sorties (`infraLint`, `docCheck`, `buildHealth`) et `:apps:cli:verifyGoldens` (relancée exprès à chaque fois) tournent toujours.
+
 ## CI (GitHub Actions, `ubuntu-latest`, `CI=true`)
 
-J0 crée ces workflows. Une étape dont la tâche n'existe pas encore est sautée (`if: hashFiles(...)`). Les jobs Gradle et npm tournent dans l'image `dev` par `scripts/ci-run` (`docker run` avec l'UID du runner, le dépôt monté et un cache Gradle sur l'hôte). L'image est publiée par le workflow réutilisable `dev-image.yml` sur `ghcr.io/<owner>/<repo>/dev:<16 premiers caractères du hash de docker/dev/>` (construite seulement si l'étiquette n'existe pas), et les jobs la reçoivent épinglée par digest (`DEV_IMAGE`). Seul `codeql` compile sur le runner, avec Temurin 25 : CodeQL doit tracer le compilateur, ce qu'il ne peut pas faire à travers `docker run` ([ADR 0020](decisions/0020-exceptions-analyse-statique.md)). Les actions sont épinglées par SHA de commit, chaque workflow déclare des `permissions` minimales (zizmor le vérifie).
+J0 crée ces workflows. Une étape dont la tâche n'existe pas encore est sautée (`if: hashFiles(...)`). Les jobs Gradle et npm tournent dans l'image `dev` par `scripts/ci-run` (`docker run` avec l'UID du runner, le dépôt monté et un cache Gradle sur l'hôte). L'image est publiée par le workflow réutilisable `dev-image.yml` sur `ghcr.io/<owner>/<repo>/dev:<16 premiers caractères du hash de docker/dev/>` (construite seulement si l'étiquette n'existe pas), et les jobs la reçoivent épinglée par digest (`DEV_IMAGE`). Seul `codeql` compile sur le runner, avec Temurin 25 : CodeQL doit tracer le compilateur, ce qu'il ne peut pas faire à travers `docker run` ([ADR 0020](decisions/0020-exceptions-analyse-statique.md)). Les actions sont épinglées par SHA de commit, chaque workflow déclare des `permissions` minimales (zizmor le vérifie). Chaque job Gradle restaure et sauvegarde son propre cache (`gradle-<job>-<hash des scripts de build>`, repli sur tout cache `gradle-`), pour garder les dépendances que lui seul résout ; Gradle réessaie un téléchargement refusé (HTTP 429, 5xx) jusqu'à six fois (`gradle.properties`).
 
 | Workflow | Déclencheur | Jobs (en parallèle après `image`) |
 |---|---|---|
 | `ci.yml` | push, PR | `qa` (`./gradlew qa`) · `test` (`./gradlew test :apps:cli:verifyGoldens koverXmlReport`, rapport de couverture en artefact) · `dependency-review` (`actions/dependency-review-action`, sur les PR) |
 | `quality.yml` | PR, push sur `main` | `qodana` (Qodana JVM Community, `qodana.yaml`, aucun problème toléré) · `codeql` (`java-kotlin`, build manuel `./gradlew assemble testClasses` sur le runner) · `zizmor` (workflows) · `lychee` (hors ligne : liens et ancres des `.md`) · `trivy` (`trivy fs`, vulnérabilités des dépendances, sévérité HIGH et plus) |
-| `integration.yml` | PR | `server` (`:apps:server:integrationTest`) · `bench` (`:apps:cli:benchCheck`) · `mutation` (`pitest`, bloquant au seuil de l'[ADR 0017](decisions/0017-methode-de-travail.md)) ; les rapports sont publiés en artefacts |
+| `integration.yml` | PR | `server` (`:apps:server:integrationTest :apps:server:perfTest`) · `bench` (`:apps:cli:benchCheck`) · `mutation` (`pitest`, bloquant au seuil de l'[ADR 0017](decisions/0017-methode-de-travail.md)) ; les rapports sont publiés en artefacts |
 | `visualizer.yml` | PR qui touche `visualizer/**` ou `battle/infra-trace/src/**` | `npm ci && npm run lint && npm run build && npm test` |
 
 Sur `main`, un job `metrics` de `ci.yml` lance `pitest` et `:apps:cli:benchCheck`, puis publie un artefact `qa-metrics.json` (couverture, score de mutation, temps du bench).

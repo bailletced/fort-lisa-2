@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# `make preflight`: run locally, in Docker, the checks CI would otherwise reject only after a push
+# (docs/tooling.md §Préflight). Changes are measured against the merge base with origin/main
+# (FORTLISA_PREFLIGHT_BASE), working tree and new files included. `./gradlew check` stays separate (DoD).
+#   1. Qodana (scripts/qodana), always;
+#   2. dependency verification (scripts/refresh-verification) when the catalog or a Gradle script changed:
+#      fails if entries were missing;
+#   3. actionlint and zizmor when a workflow changed.
+# Steps run as `step || status=$?`, where errexit is off: the functions check each command themselves.
+# Host side, bash 3.2 compatible.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+base="${FORTLISA_PREFLIGHT_BASE:-origin/main}"
+zizmor="ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516"
+meta=gradle/verification-metadata.xml
+
+git fetch -q origin main 2>/dev/null || echo "preflight: cannot fetch origin/main, comparing with the local copy" >&2
+changed="$( { git diff --name-only "$(git merge-base "$base" HEAD)"; git ls-files --others --exclude-standard; } | sort -u)"
+
+summary=()
+failed=0
+start_all=$(date +%s)
+name="" start=0 status=0
+begin() {
+  name="$1"; status=0; start=$(date +%s)
+  echo "=== preflight: $name"
+}
+finish() {
+  case "$status" in
+    0) summary+=("ok       $name ($(( $(date +%s) - start )) s)") ;;
+    3) summary+=("skipped  $name") ;;
+    *) summary+=("FAILED   $name ($(( $(date +%s) - start )) s)"); failed=1 ;;
+  esac
+}
+
+verification() {
+  local before
+  before="$(mktemp)"
+  cp "$meta" "$before"
+  scripts/refresh-verification || { rm -f "$before"; return 1; }
+  # Missing entries are what CI rejects; removed ones are only obsolete.
+  if grep -F '<sha256 ' "$meta" | grep -vxFf <(grep -F '<sha256 ' "$before") >/dev/null; then
+    rm -f "$before"
+    echo "preflight: $meta lacked entries CI needs; the regenerated file is in place, review and commit it" >&2
+    return 1
+  fi
+  rm -f "$before"
+}
+
+workflows() {
+  local status=0
+  scripts/dc actionlint .github/workflows/*.yml || status=1
+  docker run --rm -v "$root/.github:/repo/.github:ro" "$zizmor" --no-online-audits --color=never /repo || status=1
+  return "$status"
+}
+
+begin qodana; scripts/qodana || status=$?; finish
+if grep -qE '(^|/)[^/]*\.gradle\.kts$|^gradle/libs\.versions\.toml$|^gradle/wrapper/' <<<"$changed"; then
+  begin "dependency verification"; verification || status=$?; finish
+else
+  summary+=("skipped  dependency verification (no catalog or Gradle script change)")
+fi
+if grep -q '^\.github/workflows/' <<<"$changed"; then
+  begin "workflows (actionlint, zizmor)"; workflows || status=$?; finish
+else
+  summary+=("skipped  workflows (no change)")
+fi
+
+echo "=== preflight summary ($(( $(date +%s) - start_all )) s)"
+printf '  %s\n' "${summary[@]}"
+exit "$failed"

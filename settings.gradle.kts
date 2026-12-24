@@ -24,6 +24,14 @@ dependencyResolutionManagement {
     }
 }
 
+// The dev container points the local build cache at a volume shared by every worktree (compose.yaml, ADR 0023);
+// elsewhere (CI, IDE sync) it stays in the Gradle home.
+buildCache {
+    local {
+        providers.environmentVariable("FORTLISA_BUILD_CACHE").orNull?.let { directory = file(it) }
+    }
+}
+
 rootProject.name = "fort-lisa"
 
 include(

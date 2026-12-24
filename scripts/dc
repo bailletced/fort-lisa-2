@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Run a command in the dev container (ADR 0018), in the directory matching the current one.
 # The container is started on demand and kept running so the Gradle daemon stays warm.
+# A Gradle command first takes one of FORTLISA_GRADLE_SLOTS (default 2) machine-wide slots, shared by every
+# worktree: the Docker VM is sized for two concurrent builds (gradle.properties); a third build waits.
+# Host side, so it stays bash 3.2 compatible (macOS).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 if [[ "${FORTLISA_CONTAINER:-}" == 1 ]]; then exec "$@"; fi
@@ -12,9 +15,32 @@ esac
 HOST_UID="$(id -u)"; HOST_GID="$(id -g)"
 export HOST_UID HOST_GID
 cd "$root"
+
+# shellcheck source=scripts/lib/locks.sh
+. "$root/scripts/lib/locks.sh"
+project="$(fortlisa_project)"
+# Marks this worktree's container as in use while the command runs (scripts/down-idle skips it).
+active="$(fortlisa_lock_dir)/active/$project.$$"
+slot=""
+cleanup() {
+  rm -f "$active"
+  touch "$(fortlisa_lock_dir)/last-used/$project" 2>/dev/null || true
+  if [[ -n "$slot" ]]; then fortlisa_release_slot "$slot"; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+: > "$active"
+
+if [[ "$(basename "$1")" == gradlew && -z "${FORTLISA_GRADLE_SLOT_HELD:-}" ]]; then
+  slot="$(fortlisa_acquire_slot "$project: $*")"
+  export FORTLISA_GRADLE_SLOT_HELD=1
+fi
+
 if ! grep -qx dev < <(docker compose ps --status running --services 2>/dev/null); then
   docker compose up -d --wait dev >&2
 fi
 tty=(-T)
 [[ -t 0 && -t 1 ]] && tty=()
-exec docker compose exec "${tty[@]}" -w "/workspace$rel" dev "$@"
+# Not exec: the EXIT trap must release the slot once the command ends.
+docker compose exec ${tty[@]+"${tty[@]}"} -w "/workspace$rel" dev "$@"

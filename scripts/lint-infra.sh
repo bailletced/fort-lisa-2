@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mapfile -t shells < <(grep -rlE '^#!/usr/bin/env bash' scripts)
-shellcheck "${shells[@]}"
+shellcheck -x "${shells[@]}"
 find docker -name Dockerfile -print0 | xargs -0 hadolint
 if [[ -d .github/workflows ]]; then actionlint .github/workflows/*.yml; fi
 gitleaks dir --config .gitleaks.toml --no-banner --redact --log-level warn .

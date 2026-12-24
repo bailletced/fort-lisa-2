@@ -3,6 +3,7 @@ package fortlisa.apps.server
 import fortlisa.apps.server.render.wsee.WseeModelPack
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
+import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -25,6 +26,7 @@ import kotlin.test.assertTrue
  * noisier on a shared machine, so the ADR 0013 gate is asserted on the placeholder run only (ADR 0015 §Mesures).
  */
 @EnvTest
+@Tag("perf")
 internal class ServerPerfTest {
     @Test
     fun `stress-100v100 runs at 20 TPS with the placeholder renderer`(env: Env) {

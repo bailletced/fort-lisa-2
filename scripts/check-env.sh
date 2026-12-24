@@ -2,6 +2,9 @@
 # SessionStart check: report missing toolchain pieces without blocking the session.
 # Everything runs in the dev container (ADR 0018): the host only needs Docker.
 cd "$(dirname "$0")/.." || exit 0
+# compose.yaml requires them (no default UID).
+HOST_UID="$(id -u)"; HOST_GID="$(id -g)"
+export HOST_UID HOST_GID
 msgs=()
 if ! command -v docker >/dev/null; then
   msgs+=("docker not found (required: ADR 0018)")

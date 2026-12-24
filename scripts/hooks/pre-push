@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Optional git pre-push hook: runs `make preflight` (scripts/preflight) before each push. Installed by `make hooks`
+# into the repository's shared hooks directory, so every worktree runs its own scripts/preflight. Bypass once with
+# `git push --no-verify`; uninstall by deleting the installed file.
+set -euo pipefail
+exec "$(git rev-parse --show-toplevel)/scripts/preflight"

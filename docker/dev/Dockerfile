@@ -42,8 +42,8 @@ COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
 # Named volumes start as copies of these dirs, so 1777 lets the host UID write in them.
 RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
- && mkdir -p /cache/gradle /cache/npm /home/dev /workspace/visualizer/node_modules \
- && chmod 1777 /cache/gradle /cache/npm /home/dev /workspace/visualizer/node_modules
+ && mkdir -p /cache/gradle /cache/build-cache /cache/npm /home/dev /workspace/visualizer/node_modules \
+ && chmod 1777 /cache/gradle /cache/build-cache /cache/npm /home/dev /workspace/visualizer/node_modules
 COPY --from=tools /out/ /usr/local/bin/
 # The container runs with the host UID (compose.yaml), which has no passwd entry: give it a writable HOME.
 ENV FORTLISA_CONTAINER=1 \
