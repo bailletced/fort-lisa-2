@@ -13,6 +13,7 @@ import net.minestom.server.utils.PacketSendingUtils
 import net.worldseed.multipart.GenericModel
 import net.worldseed.multipart.GenericModelImpl
 import net.worldseed.multipart.model_bones.BoneEntity
+import net.worldseed.multipart.model_bones.ModelBone
 import net.worldseed.multipart.model_bones.display_entity.RootBoneEntity
 
 /**
@@ -22,7 +23,11 @@ import net.worldseed.multipart.model_bones.display_entity.RootBoneEntity
 internal class BlockbenchModel(private val modelId: String) : GenericModelImpl() {
     /** Read once the model is initialised, which creates the bones. */
     private val bones: List<BoneEntity> by lazy(LazyThreadSafetyMode.NONE) { viewableBones.mapNotNull { it.entity } }
-    private val roots = mutableListOf<BoneEntity>()
+
+    /** The bones without a parent: each has a root entity, which carries its children. */
+    private val rootBones: List<ModelBone> by lazy(LazyThreadSafetyMode.NONE) {
+        parts.values.filter { it.parent == null }
+    }
 
     /** The viewers as a list: WSEE's concurrent set is slow to go through for each packet. */
     private var audience: List<Player> = emptyList()
@@ -44,8 +49,7 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
     /** Moves the roots, which carry the bones: WSEE would go through every bone to find them. */
     override fun setPosition(position: Pos) {
         movedTo = position
-        val rootPosition = position.withView(0f, 0f)
-        for (root in roots) root.refreshPosition(rootPosition, true)
+        for (bone in rootBones) bone.teleport(position)
     }
 
     /**
@@ -100,7 +104,7 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
 
     override fun removeViewer(player: Player): Boolean = super.removeViewer(player).also { audience = viewers.toList() }
 
-    override fun generateRoot(): BoneEntity = EmptyEquipmentRootBone(this).also(roots::add)
+    override fun generateRoot(): BoneEntity = EmptyEquipmentRootBone(this)
 
     private companion object {
         /** WSEE models look along −Z, Minecraft yaws turn from +Z. */

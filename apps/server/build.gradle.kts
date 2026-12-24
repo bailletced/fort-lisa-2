@@ -27,7 +27,9 @@ val stressTag = "stress"
  * Minestom ticks every entity, and each bone of a model is one: about 40 000 for 2000 units, which cost its single
  * default thread 3 ms per tick. Several threads share the chunks.
  */
-fun JavaForkOptions.entityThreads() = systemProperty("minestom.dispatcher-threads", "4")
+fun JavaForkOptions.entityThreads() {
+    systemProperty("minestom.dispatcher-threads", "4")
+}
 
 fun Test.serverTests() {
     group = "verification"
