@@ -14,8 +14,12 @@ import kotlin.test.assertTrue
  * 1 000), with PlaceholderRenderer, and with the WSEE models of stream H (the ADR 0015 follow-up). Each measure is a
  * whole server tick (the MatchRunner task, the entity ticks and WSEE's animation tasks, the packets queued for one
  * viewer): a superset of the task alone, so the ADR thresholds hold a fortiori. The test connection keeps the packets
- * as objects: their encoding and the network are not measured. A first session warms the JIT up for [WARMUP_TICKS],
- * then `/battle reset` starts the measured battle, played to its end (at least 1 000 ticks, C's precondition).
+ * as objects: their encoding and the network are not measured.
+ *
+ * A first session runs [WARMUP_TICKS] ticks so that the JIT has compiled the hot paths, which would otherwise weigh
+ * on the first measured ticks; then `/battle reset` starts the measured battle, played to its end (1 311 ticks since
+ * the J1 balancing; ADR 0013: the scenario lasts at least 1 000 ticks). Both renderers stay an order of magnitude
+ * under the thresholds (mean < 25 ms, p99 < 50 ms): the margin absorbs a slower CI machine.
  */
 @EnvTest
 internal class ServerPerfTest {

@@ -10,7 +10,16 @@ import net.minestom.server.instance.block.Block
  * border on the outer ring, from `floorY + 1` to `floorY + borderHeight`.
  */
 object ArenaGenerator {
-    /** Throws IllegalArgumentException for a block id Minecraft does not know (CLAUDE.md rule 7). */
+    /**
+     * Throws IllegalArgumentException, naming it, for a block id Minecraft does not know (CLAUDE.md rule 7). Run on the
+     * command thread before a session is asked for, so that the tick task never meets an unknown block.
+     */
+    fun check(arena: ArenaDef) {
+        blockOf(arena.floorBlock, arena)
+        blockOf(arena.borderBlock, arena)
+    }
+
+    /** Throws IllegalArgumentException for a block id Minecraft does not know: see [check]. */
     fun generate(instance: Instance, arena: ArenaDef) {
         fill(instance, arena, floor = blockOf(arena.floorBlock, arena), border = blockOf(arena.borderBlock, arena))
     }

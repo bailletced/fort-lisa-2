@@ -89,12 +89,12 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Plan de session | `SessionPlan` | Ce dont une nouvelle session est faite (scénario résolu, graine, replay éventuel) ; `/battle reset` en refait une session | — |
 | Fichier de trace | `TraceFiles`, `TraceFile` | Ouverture du fichier de `/trace record on` et le `TraceSink` qui l'écrit | — |
 | Surcouche de debug de navigation | `NavDebugOverlay` | Particules de `/debug nav` : centres et cercles de collision du moteur, cases non praticables | `NavDebugView` |
-| Affichage de l'instance | `InstanceDisplay` | Ce que l'instance montre autour des unités : l'arène de la session, les particules de debug, les lignes du chat | `WorldManager` |
+| Scène de l'arène | `ArenaStage` | Ce que l'instance montre autour des unités : l'arène de la session, les particules de debug, les lignes du chat | `InstanceDisplay`, `WorldManager` |
 | Écouteur de la boucle | `MatchRunnerListener` | Ce que `MatchRunner` prévient depuis la tâche du tick : nouvelle session, tick joué, ligne de chat | `Observer` |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |
 | Fichiers de trace JSONL | `JsonlTraceFiles` | `TraceFiles` du serveur : `run/traces/<scénario>-<horodatage>.jsonl.gz`, écrit par `JsonlTraceSink` | — |
-| Renderer de repli | `FallbackRenderer` | Le renderer du serveur : le modèle WSEE d'une unité si son `.bbmodel` est converti, sinon `PlaceholderRenderer` ([ADR 0015](decisions/0015-verdict-spike-wsee.md)) | — |
-| Lignes du chat | `ChatLines` | Les lignes que le serveur écrit dans le chat, aux formats du CLI quand il en a un (`ERROR`, `RESULT`, `DIVERGED`) | `Messages` |
+| Renderer de repli | `FallbackRenderer` | Le renderer du serveur, piloté par `RenderDriver` : chaque unité, et les événements qui la concernent, vont au renderer WSEE si son `.bbmodel` est converti, sinon à `PlaceholderRenderer` ([ADR 0015](decisions/0015-verdict-spike-wsee.md)) | — |
+| Lignes du chat | `ChatLines` | Toutes les lignes que le serveur écrit dans le chat, des commandes comme de la tâche du tick, aux formats du CLI quand il en a un (`ERROR`, `RESULT`, `DIVERGED`, `FINGERPRINT_MISMATCH`) | `Messages` |
 | Commande de joueur | `…Command` de `fortlisa.apps.server.command` | Commande Minestom tapée dans le chat (`/scenario`, `/battle`, `/replay`, `/trace`, `/debug`) ; elle ne dépose qu'une demande, distincte de la `Command` du moteur | — |
 
 ## Méthode

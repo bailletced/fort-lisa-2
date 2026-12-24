@@ -255,8 +255,8 @@ internal class WseeRendererTest {
     ) {
         // Each attack clip, from data-formats.md §Les 4 unités; a `root` group holds every model's bones.
         val attackClips = mapOf("archer" to "shoot", "footman" to "slash", "pikeman" to "thrust", "troll" to "smash")
-        val unitDefs = attackClips.mapValues { (model, clip) -> SpikeUnits.unitDef(model, attackClip = clip) }
-        val scene = WseeScene(env, packDir, bbmodelDir = Path.of("assets/models"), unitDefs = unitDefs)
+        val unitTypes = attackClips.mapValues { (model, clip) -> SpikeUnits.unitDef(model, attackClip = clip) }
+        val scene = WseeScene(env, packDir, bbmodelDir = Path.of("assets/models"), unitTypes = unitTypes)
         val units = attackClips.keys.mapIndexed { index, model ->
             SpikeUnits.view(id = index + 1, x = index * 4.0, z = 0.5).copy(type = model)
         }

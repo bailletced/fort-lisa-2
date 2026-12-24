@@ -83,9 +83,16 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 
 ## Serveur (`:apps:server`)
 
-`make server` (ou `./gradlew :apps:server:run`) : serveur hors ligne sur le port 25565, qui charge `mixed-20v20` au démarrage (propriété `fortlisa.scenario`). Il convertit `assets/models/*.bbmodel` une fois avec `WseeModelPack` vers `run/wsee/` ; avec `requireModels=true` chaque unité est un modèle WSEE, sinon une unité sans `.bbmodel` reste un bloc de laine (`FallbackRenderer`, [ADR 0015](decisions/0015-verdict-spike-wsee.md)).
+- **Démarrer :** `make server` (service `server` de `compose.yaml`) ou `./gradlew :apps:server:run`, serveur hors ligne qui charge `mixed-20v20` au démarrage. Un autre scénario : `./gradlew :apps:server:run -Pfortlisa.scenario=stress-100v100` (de même `-Pfortlisa.data=<dir>`).
+- **Modèles :** au démarrage, `WseeModelPack` convertit `assets/models/*.bbmodel` vers `run/wsee/`. Avec `requireModels=true` (`gradle.properties`, ou `-PrequireModels=true`), chaque unité est un modèle WSEE ; avec `false`, une unité sans `.bbmodel` reste un bloc de laine (`FallbackRenderer`, [ADR 0015](decisions/0015-verdict-spike-wsee.md#conséquences)).
+- **Se connecter :** client Minecraft 26.4.1, multijoueur, serveur `localhost:${FORTLISA_MC_PORT:-25565}` (hors ligne : aucun compte vérifié). Les commandes sont celles d'[architecture.md §Serveur](architecture.md#serveur-minestom-appsserver) ; `/trace record on` écrit dans `run/traces/`.
+- **Pack de ressources, étape manuelle jusqu'à J2** ([ADR 0015 §Conséquences](decisions/0015-verdict-spike-wsee.md#conséquences)), **non vérifiée en client réel** : le serveur ne sert pas encore le pack. Copier `run/wsee/resourcepack/` dans `resourcepacks/fortlisa/` du client, y ajouter ce `pack.mcmeta` (version de pack 104.0, celle de `MinecraftConstants.RESOURCE_PACK_VERSION` dans Minestom 26.4.1 ; WSEE n'en écrit pas), puis activer le pack :
 
-**Pack de ressources, étape manuelle jusqu'à J2** (le serveur ne le sert pas encore) : copier `run/wsee/resourcepack/` dans `resourcepacks/fortlisa/` du client Minecraft 26.4.1, y ajouter un `pack.mcmeta` (`{"pack": {"pack_format": <format de 26.4.1>, "description": "fort-lisa"}}`, WSEE n'en écrit pas), puis l'activer. Sans lui, les os des modèles s'affichent comme des items manquants. Le journal du serveur rappelle le chemin au démarrage.
+  ```json
+  {"pack": {"description": "fort-lisa", "min_format": [104, 0], "max_format": [104, 0]}}
+  ```
+
+  Sans le pack, chaque os s'affiche avec l'item de base de WSEE (de la crème de magma). Le journal du serveur rappelle le chemin au démarrage.
 
 ## Tâches Gradle
 

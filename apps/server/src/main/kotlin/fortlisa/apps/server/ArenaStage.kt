@@ -13,7 +13,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /** What the instance shows around the units: the arena of the session, the debug particles, the chat lines. */
-class InstanceDisplay(private val instance: Instance, val navDebugOverlay: NavDebugOverlay) : MatchRunnerListener {
+class ArenaStage(private val instance: Instance, private val navDebugOverlay: NavDebugOverlay) : MatchRunnerListener {
     private var arena: ArenaDef? = null
 
     /** Where a player appears: above the arena's red edge, looking across it; somewhere sensible before any arena. */
@@ -37,13 +37,13 @@ class InstanceDisplay(private val instance: Instance, val navDebugOverlay: NavDe
         navDebugOverlay.draw(output, unitTypes)
     }
 
-    override fun announce(message: String) {
-        logger.info(message)
-        instance.players.forEach { it.sendMessage(message) }
+    override fun announce(chatLine: String) {
+        logger.info(chatLine)
+        instance.players.forEach { it.sendMessage(chatLine) }
     }
 
     private companion object {
-        val logger: Logger = LoggerFactory.getLogger(InstanceDisplay::class.java)
+        val logger: Logger = LoggerFactory.getLogger(ArenaStage::class.java)
         const val DEFAULT_SPAWN_Y = 100.0
         const val SPAWN_BACK = 6.0
         const val SPAWN_HEIGHT = 14.0

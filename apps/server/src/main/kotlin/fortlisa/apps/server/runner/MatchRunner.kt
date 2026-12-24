@@ -1,6 +1,5 @@
 package fortlisa.apps.server.runner
 
-import fortlisa.apps.server.ChatLines
 import fortlisa.apps.server.render.RenderDriver
 import fortlisa.battle.application.session.MatchSession
 import fortlisa.battle.application.usecase.ReplayPlayback
@@ -51,7 +50,7 @@ class MatchRunner(
         traceRequests.add(TraceRequest.START)
     }
 
-    /** The next tick closes the active trace, if any, without an `end` line. */
+    /** The next tick closes the active trace, if any, without an `end` line, and says so in the chat. */
     fun stopTrace() {
         traceRequests.add(TraceRequest.STOP)
     }
@@ -77,6 +76,7 @@ class MatchRunner(
             listener.announce(ChatLines.verdict(verdict, output.tick, output.stateHash))
         }
         if (output.phase == MatchPhase.ENDED) {
+            active.traceLocation = null // MatchSession closed the trace with its `end` line
             listener.announce(ChatLines.result(checkNotNull(active.session.match.result), output.stateHash))
         }
     }
@@ -90,23 +90,23 @@ class MatchRunner(
         active?.session?.stopTrace()
         renderDriver.reset()
         val session = MatchSession(plan.scenario, plan.seed, engineVersion)
-        val definition = plan.scenario.definition
-        active = ActiveSession(
+        val next = ActiveSession(
             plan = plan,
             session = session,
             playback = plan.replay?.let { ReplayPlayback(it, session) },
             verdictAccumulator = plan.replay?.expected?.let(::VerdictAccumulator),
-            unitTypes = definition.unitTypes.associateBy { it.id },
+            unitTypes = plan.scenario.definition.unitTypes.associateBy { it.id },
         )
-        listener.sessionStarted(definition)
-        val replaying = if (plan.replay != null) " (replay)" else ""
-        listener.announce("SCENARIO ${plan.scenarioId} seed=${plan.seed}$replaying")
+        // Before the switch: if the listener throws, the previous session stays whole rather than half replaced.
+        listener.sessionStarted(plan.scenario.definition)
+        active = next
+        listener.announce(ChatLines.scenario(plan))
     }
 
     private fun applyTraceRequests(active: ActiveSession) {
         while (true) {
             when (traceRequests.poll() ?: break) {
-                TraceRequest.STOP -> active.session.stopTrace()
+                TraceRequest.STOP -> stopTrace(active)
                 TraceRequest.START -> startTrace(active)
             }
         }
@@ -114,12 +114,18 @@ class MatchRunner(
 
     private fun startTrace(active: ActiveSession) {
         // MatchSession.startTrace has no effect after ENDED: no file is opened for it.
-        if (active.session.match.phase == MatchPhase.ENDED) {
-            return listener.announce("TRACE not recorded: the battle has ended")
-        }
+        if (active.session.match.phase == MatchPhase.ENDED) return listener.announce(ChatLines.TRACE_AFTER_END)
         val traceFile = traceFiles.open(active.plan.scenarioId)
-        active.session.startTrace(traceFile.traceSink)
-        listener.announce("TRACE ${traceFile.location}")
+        active.session.startTrace(traceFile.traceSink) // closes the previous trace, if any
+        active.traceLocation = traceFile.location
+        listener.announce(ChatLines.traceStarted(traceFile.location))
+    }
+
+    private fun stopTrace(active: ActiveSession) {
+        val location = active.traceLocation ?: return listener.announce(ChatLines.NO_TRACE)
+        active.session.stopTrace()
+        active.traceLocation = null
+        listener.announce(ChatLines.traceStopped(location))
     }
 
     private data class Plans(val latest: SessionPlan, val pending: Boolean)
@@ -130,7 +136,10 @@ class MatchRunner(
         val playback: ReplayPlayback?,
         var verdictAccumulator: VerdictAccumulator?,
         val unitTypes: Map<String, UnitDef>,
-    )
+    ) {
+        /** Where the active trace is written; null when no trace records this session. */
+        var traceLocation: String? = null
+    }
 
     private enum class TraceRequest { START, STOP }
 }

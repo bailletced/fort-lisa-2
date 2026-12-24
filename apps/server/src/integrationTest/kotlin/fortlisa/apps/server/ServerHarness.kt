@@ -1,6 +1,7 @@
 package fortlisa.apps.server
 
 import fortlisa.apps.server.runner.TraceFiles
+import fortlisa.battle.application.reader.ContentCatalog
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.infra.content.YamlContentCatalog
 import fortlisa.battle.infra.trace.JsonReplayReader
@@ -21,8 +22,8 @@ internal class ServerHarness(
     private val env: Env,
     traceFiles: TraceFiles = RecordingTraceFiles(),
     hasModel: (UnitDef) -> Boolean = { false },
+    val contentCatalog: ContentCatalog = YamlContentCatalog(Path.of("data")),
 ) {
-    val contentCatalog = YamlContentCatalog(Path.of("data"))
     val server = FortLisaServer(env.process(), contentCatalog, ENGINE_VERSION, JsonReplayReader(), traceFiles, hasModel)
     val connection: TestConnection = env.createConnection()
     val player: Player = connection.connect(server.instance, Pos(0.0, SPAWN_Y, 0.0))

@@ -19,7 +19,7 @@ import net.minestom.server.instance.block.Block
  * own (no gravity, no physics), so what is shown is exactly what the engine published.
  */
 class PlaceholderRenderer(private val instance: Instance) : UnitRenderer {
-    private val displays = mutableMapOf<Int, Entity>()
+    private val displays = mutableMapOf<Int, Display>()
 
     override fun spawn(unit: UnitView, def: UnitDef) {
         check(unit.id !in displays) { "unit ${unit.id} is already shown" }
@@ -35,36 +35,42 @@ class PlaceholderRenderer(private val instance: Instance) : UnitRenderer {
             meta.posRotInterpolationDuration = INTERPOLATION_TICKS
         }
         display.setInstance(instance, unit.position())
-        displays[unit.id] = display
+        displays[unit.id] = Display(display, unit)
     }
 
-    /** Teleports only when the position or the yaw changed: a still unit sends no packet. */
+    /**
+     * Teleports only when the position or the yaw changed since the last teleport: a still unit sends no packet. The
+     * comparison is on the engine's values, not on the entity's, whose yaw Minecraft normalises into [−180°, 180°).
+     */
     override fun update(unit: UnitView) {
         val display = displays.getValue(unit.id)
-        val shown = display.position
-        val yaw = mcYaw(unit.yaw)
-        val moved = shown.x() != unit.x || shown.y() != unit.y || shown.z() != unit.z
-        if (!moved && shown.yaw() == yaw) return
-        display.teleport(Pos(unit.x, unit.y, unit.z, yaw, 0f))
+        if (unit.samePlaceAs(display.sent)) return
+        display.entity.teleport(unit.position())
+        display.sent = unit
     }
 
     /** Placeholders have no clips: events change nothing. */
     override fun onEvent(event: BattleEvent) = Unit
 
     override fun despawn(unitId: Int) {
-        displays.remove(unitId)?.remove()
+        displays.remove(unitId)?.entity?.remove()
     }
 
     override fun clear() {
-        displays.values.forEach(Entity::remove)
+        displays.values.forEach { it.entity.remove() }
         displays.clear()
     }
+
+    private fun UnitView.samePlaceAs(other: UnitView) = x == other.x && y == other.y && z == other.z && yaw == other.yaw
 
     /** engine.md §1: y is the feet. */
     private fun UnitView.position() = Pos(x, y, z, mcYaw(yaw), 0f)
 
     /** engine.md §1: mcYaw = toDegrees(yaw) − 90. */
     private fun mcYaw(yaw: Double): Float = (Math.toDegrees(yaw) - MINECRAFT_YAW_OFFSET).toFloat()
+
+    /** A shown unit: its entity, and the UnitView of its last teleport. */
+    private class Display(val entity: Entity, var sent: UnitView)
 
     private companion object {
         const val HEIGHT = 1.8

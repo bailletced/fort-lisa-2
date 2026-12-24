@@ -65,12 +65,13 @@ internal class PlaceholderRendererTest {
     }
 
     @Test
-    fun `an unchanged unit sends no packet, a moved one sends its position`(env: Env) {
+    fun `an unchanged unit sends no packet, even facing past -180 degrees, a moved one sends its position`(env: Env) {
         val instance = arenaInstance(env)
         val connection = env.createConnection()
         val player = connection.connect(instance, Pos(10.5, 70.0, 5.0))
         val renderer = PlaceholderRenderer(instance)
-        val still = view(id = 1)
+        // yaw −3π/4: mcYaw = −135 − 90 = −225°, which Minecraft stores as 135°: still the same yaw, so no teleport.
+        val still = view(id = 1).copy(yaw = -3 * Math.PI / 4)
         renderer.spawn(still, unitDef("footman"))
         repeat(times = 2) { env.tick() }
         check(player in displays(instance).single().viewers) { "the player must view the unit" }

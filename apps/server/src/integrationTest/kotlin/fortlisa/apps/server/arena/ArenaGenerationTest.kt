@@ -1,5 +1,6 @@
 package fortlisa.apps.server.arena
 
+import fortlisa.apps.server.ServerHarness
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.infra.content.YamlContentCatalog
 import net.minestom.server.instance.Instance
@@ -25,7 +26,7 @@ internal class ArenaGenerationTest {
     }
 
     @Test
-    fun `generating another arena first removes the blocks of the previous one`(env: Env) {
+    fun `clear puts air back over the whole arena`(env: Env) {
         val large = arena(sizeX = 24, sizeZ = 20, floorY = 10, borderHeight = 3)
         val small = arena(sizeX = 12, sizeZ = 10, floorY = 12, borderHeight = 1)
         val instance = env.createEmptyInstance()
@@ -38,14 +39,29 @@ internal class ArenaGenerationTest {
     }
 
     @Test
-    fun `an unknown block id fails, naming the block`(env: Env) {
+    fun `loading a scenario on another arena replaces the old arena's blocks in the server`(env: Env) {
+        val harness = ServerHarness(env)
+        harness.type("scenario load mixed-20v20") // flat-small, 64 × 40
+        harness.tickUntil { harness.chatLines().any { it.startsWith("SCENARIO") } }
+
+        harness.type("scenario load stress-100v100") // flat-large, 128 × 80
+        harness.tickUntil { harness.chatLines().count { it.startsWith("SCENARIO") } == 2 }
+
+        val small = harness.contentCatalog.resolve("mixed-20v20").definition.arena
+        val large = harness.contentCatalog.resolve("stress-100v100").definition.arena
+        assertEquals(emptyList(), mismatches(harness.server.instance, large, scanned = small))
+    }
+
+    @Test
+    fun `an unknown block id fails the check and the generation, naming the block`(env: Env) {
         val instance = env.createEmptyInstance()
+        val arena = arena(sizeX = 12, sizeZ = 10).copy(floorBlock = "grass_blok")
 
-        val error = assertThrows<IllegalArgumentException> {
-            ArenaGenerator.generate(instance, arena(sizeX = 12, sizeZ = 10).copy(floorBlock = "grass_blok"))
-        }
+        val checked = assertThrows<IllegalArgumentException> { ArenaGenerator.check(arena) }
+        val generated = assertThrows<IllegalArgumentException> { ArenaGenerator.generate(instance, arena) }
 
-        assertEquals("unknown block 'grass_blok' in arena 'test-arena'", error.message)
+        assertEquals("unknown block 'grass_blok' in arena 'test-arena'", checked.message)
+        assertEquals(checked.message, generated.message)
     }
 
     /**

@@ -1,26 +1,27 @@
 package fortlisa.apps.server.command
 
-import fortlisa.apps.server.ChatLines
+import fortlisa.apps.server.runner.ChatLines
 import fortlisa.apps.server.runner.MatchRunner
 import fortlisa.battle.domain.api.StartBattle
 import net.minestom.server.command.builder.Command
 import net.minestom.server.command.builder.arguments.ArgumentType
 
 /**
- * `/battle start` drops StartBattle(0) in the queue; `/battle reset` asks for a new session with the same definition
- * and seed (architecture.md §Serveur; J1 has one player, `playerId = 0`).
+ * `/battle start` drops StartBattle(0) in the queue, refused while a replay plays its own commands; `/battle reset`
+ * asks for a new session with the same definition and seed (architecture.md §Serveur; J1 has one player, id 0).
  */
 class BattleCommand(matchRunner: MatchRunner) : Command("battle") {
     init {
         addSyntax({ sender, _ ->
-            matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(ChatLines.NO_SCENARIO)
+            val plan = matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(ChatLines.NO_SCENARIO)
+            if (plan.replay != null) return@addSyntax sender.sendMessage(ChatLines.START_DURING_REPLAY)
             matchRunner.submit(StartBattle(PLAYER_ID))
-            sender.sendMessage("battle starting")
+            sender.sendMessage(ChatLines.BATTLE_STARTING)
         }, ArgumentType.Literal("start"))
         addSyntax({ sender, _ ->
             val plan = matchRunner.currentPlan ?: return@addSyntax sender.sendMessage(ChatLines.NO_SCENARIO)
             matchRunner.replaceSession(plan.reset())
-            sender.sendMessage("resetting ${plan.scenarioId}")
+            sender.sendMessage(ChatLines.resetting(plan.scenarioId))
         }, ArgumentType.Literal("reset"))
     }
 

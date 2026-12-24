@@ -3,12 +3,9 @@ package fortlisa.apps.server.render
 import fortlisa.apps.server.ServerTestData.output
 import fortlisa.apps.server.ServerTestData.unitDef
 import fortlisa.apps.server.ServerTestData.view
-import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.Died
-import fortlisa.battle.domain.api.UnitView
-import fortlisa.battle.domain.def.UnitDef
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 
@@ -59,30 +56,5 @@ internal class RenderDriverTest {
         driver.apply(output(tick = 0, units = listOf(view(id = 1))), unitTypes)
 
         assertEquals(listOf("clear", "spawn 1 footman", "update 1"), renderer.calls)
-    }
-
-    /** Fake renderer: records each call as a line, in call order. */
-    private class RecordingRenderer : UnitRenderer {
-        val calls = mutableListOf<String>()
-
-        override fun spawn(unit: UnitView, def: UnitDef) {
-            calls += "spawn ${unit.id} ${def.id}"
-        }
-
-        override fun update(unit: UnitView) {
-            calls += "update ${unit.id}"
-        }
-
-        override fun onEvent(event: BattleEvent) {
-            calls += "event $event"
-        }
-
-        override fun despawn(unitId: Int) {
-            calls += "despawn $unitId"
-        }
-
-        override fun clear() {
-            calls += "clear"
-        }
     }
 }

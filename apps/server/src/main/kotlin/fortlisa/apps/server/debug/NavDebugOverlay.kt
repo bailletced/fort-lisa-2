@@ -2,6 +2,7 @@ package fortlisa.apps.server.debug
 
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.nav.NavGrid
@@ -29,7 +30,10 @@ class NavDebugOverlay(private val instance: Instance) {
         return enabled
     }
 
-    /** The grid is the one the engine builds from the same ArenaDef (engine.md §8, « Grille »). */
+    /**
+     * The grid the engine builds from the same ArenaDef (engine.md §8, « Grille »), rebuilt here: J1's grid is flat.
+     * From J3 (relief and obstacles) the overlay needs the engine's own grid, read-only, through the session's view.
+     */
     fun show(arena: ArenaDef) {
         val grid = NavGrid.flat(arena)
         blockedCells = buildList {
@@ -47,15 +51,13 @@ class NavDebugOverlay(private val instance: Instance) {
         if (!enabled || output.tick % DRAW_PERIOD_TICKS != 0) return
         for ((x, z) in blockedCells) particle(BLOCKED, x, blockedCellsY, z)
         for (unit in output.units) {
-            if (unit.hp <= 0.0) continue // engine.md §1: dead units no longer collide
+            // engine.md §1: dead units no longer collide; a published unit with hp ≤ 0 is already DEAD (phase 7).
+            if (unit.state == UnitStateKind.DEAD) continue
             val radius = unitTypes.getValue(unit.type).radius
             val color = if (unit.team == Team.RED) RED else BLUE
             val y = unit.y + ABOVE_FEET
             particle(color, unit.x, y, unit.z)
-            for (k in 0 until CIRCLE_POINTS) {
-                val angle = 2 * Math.PI * k / CIRCLE_POINTS
-                particle(color, unit.x + radius * Math.cos(angle), y, unit.z + radius * Math.sin(angle))
-            }
+            for (k in 0 until CIRCLE_POINTS) particle(color, unit.x + radius * COS[k], y, unit.z + radius * SIN[k])
         }
     }
 
@@ -68,6 +70,8 @@ class NavDebugOverlay(private val instance: Instance) {
         const val ABOVE_BLOCK = 1.2
         const val ABOVE_FEET = 0.1
         const val CIRCLE_POINTS = 12
+        val COS = DoubleArray(CIRCLE_POINTS) { Math.cos(2 * Math.PI * it / CIRCLE_POINTS) }
+        val SIN = DoubleArray(CIRCLE_POINTS) { Math.sin(2 * Math.PI * it / CIRCLE_POINTS) }
         const val DRAW_PERIOD_TICKS = 5 // the particles last longer than that: no need to resend every tick
 
         // Particles that carry their colour: a coloured dust would need Adventure's RGBLike, outside the allowed

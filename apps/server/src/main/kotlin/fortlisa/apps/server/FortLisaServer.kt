@@ -42,26 +42,30 @@ class FortLisaServer(
 ) {
     val instance: InstanceContainer = process.instance().createInstanceContainer()
     val matchRunner: MatchRunner
-    private val renderer = FallbackRenderer(WseeRenderer(instance), PlaceholderRenderer(instance), hasModel)
-    private val instanceDisplay = InstanceDisplay(instance, NavDebugOverlay(instance))
+
+    /** WSEE bones are not auto-viewable: each arriving player is registered with it, each leaving one removed. */
+    private val wseeRenderer = WseeRenderer(instance)
 
     /** Join and disconnect listeners leave these for the tick task: WseeRenderer is not thread-safe (ADR 0015). */
     private val viewerRequests = ConcurrentLinkedQueue<ViewerRequest>()
 
     init {
         instance.setChunkSupplier(::LightingChunk)
-        matchRunner = MatchRunner(RenderDriver(renderer), engineVersion, traceFiles, instanceDisplay)
+        val navDebugOverlay = NavDebugOverlay(instance)
+        val arenaStage = ArenaStage(instance, navDebugOverlay)
+        val renderer = FallbackRenderer(wseeRenderer, PlaceholderRenderer(instance), hasModel)
+        matchRunner = MatchRunner(RenderDriver(renderer), engineVersion, traceFiles, arenaStage)
         instance.scheduler().buildTask(::tick).repeat(TaskSchedule.nextTick()).schedule()
 
         process.command().register(ScenarioCommand(contentCatalog, matchRunner))
         process.command().register(BattleCommand(matchRunner))
         process.command().register(ReplayCommand(contentCatalog, replayReader, matchRunner))
         process.command().register(TraceCommand(matchRunner))
-        process.command().register(DebugCommand(instanceDisplay.navDebugOverlay))
+        process.command().register(DebugCommand(navDebugOverlay))
 
         process.eventHandler().addListener(AsyncPlayerConfigurationEvent::class.java) { event ->
             event.spawningInstance = instance
-            event.player.respawnPoint = instanceDisplay.spawnPosition
+            event.player.respawnPoint = arenaStage.spawnPosition
         }
         process.eventHandler().addListener(PlayerSpawnEvent::class.java) { event ->
             event.player.gameMode = GameMode.CREATIVE
@@ -76,7 +80,7 @@ class FortLisaServer(
     private fun tick() {
         while (true) {
             val request = viewerRequests.poll() ?: break
-            if (request.joined) renderer.addViewer(request.player) else renderer.removeViewer(request.player)
+            if (request.joined) wseeRenderer.addViewer(request.player) else wseeRenderer.removeViewer(request.player)
         }
         matchRunner.tick()
     }

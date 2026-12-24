@@ -6,7 +6,8 @@ import fortlisa.battle.domain.def.UnitDef
 /**
  * The only caller of a [UnitRenderer] (contracts.md C4): for each id the renderer sees spawn, then updates, then one
  * despawn. TickOutput.units is sorted by id (C1), so the ids shown at the previous tick, kept sorted, are merged with
- * the new ones in one pass: no set, no boxing, no allocation once the arrays have grown to the army size.
+ * the new ones in one pass, in id order, without a set of boxed ids. The renderers' own maps by id still box, which
+ * is negligible next to their entity updates.
  */
 class RenderDriver(private val renderer: UnitRenderer) {
     private var shownIds = IntArray(INITIAL_CAPACITY)

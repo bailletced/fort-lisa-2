@@ -1,10 +1,7 @@
 package fortlisa.apps.server.render.wsee
 
-import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.DamageType
-import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.Team
-import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.api.UnitTag
 import fortlisa.battle.domain.api.UnitView
@@ -56,15 +53,5 @@ internal object SpikeUnits {
         id = id, team = Team.RED, type = TYPE, x = x, y = FLOOR_Y + 1.0, z = z, yaw = 0.0,
         state = UnitStateKind.APPROACH, hp = spikeSoldier.hp, maxHp = spikeSoldier.hp, targetId = null,
         animation = "walk", animationStartTick = 0,
-    )
-
-    fun output(tick: Int, units: List<UnitView>, events: List<BattleEvent> = emptyList()) = TickOutput(
-        tick = tick,
-        phase = MatchPhase.BATTLE,
-        units = units,
-        projectiles = emptyList(),
-        events = events,
-        stateHash = 0L,
-        debug = null,
     )
 }

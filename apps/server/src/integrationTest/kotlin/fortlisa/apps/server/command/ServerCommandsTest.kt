@@ -1,13 +1,17 @@
 package fortlisa.apps.server.command
 
-import fortlisa.apps.server.ChatLines
 import fortlisa.apps.server.ServerHarness
+import fortlisa.apps.server.runner.ChatLines
+import fortlisa.battle.infra.content.YamlContentCatalog
 import fortlisa.battle.infra.trace.JsonReplayReader
+import fortlisa.battle.infra.trace.JsonReplayWriter
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.nio.file.Path
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -95,6 +99,50 @@ internal class ServerCommandsTest {
 
         assertNull(harness.server.matchRunner.currentPlan)
         assertTrue(harness.chatLines().single().startsWith("ERROR $broken"), harness.chatLines().single())
+    }
+
+    @Test
+    fun `a replay recorded on other content answers FINGERPRINT_MISMATCH and plans nothing`(
+        env: Env,
+        @TempDir dir: Path,
+    ) {
+        val harness = ServerHarness(env)
+        val golden = JsonReplayReader().read(GOLDEN)
+        val other = dir.resolve("other-arena.replay.json").toString()
+        JsonReplayWriter().write(
+            other,
+            golden.copy(fingerprints = golden.fingerprints.copy(arenaSha256 = "0".repeat(64))),
+        )
+
+        harness.type("replay play $other")
+
+        assertNull(harness.server.matchRunner.currentPlan)
+        assertEquals(listOf("FINGERPRINT_MISMATCH arena"), harness.chatLines())
+    }
+
+    @Test
+    fun `battle start is refused while a replay plays its own commands`(env: Env) {
+        val harness = ServerHarness(env)
+
+        harness.type("replay play $GOLDEN", "battle start")
+
+        assertEquals(ChatLines.START_DURING_REPLAY, harness.chatLines().last())
+    }
+
+    @Test
+    fun `an arena with a block Minecraft does not know answers ERROR and plans nothing`(env: Env, @TempDir dir: Path) {
+        File("data").copyRecursively(dir.toFile())
+        val arenaFile = dir.resolve("arenas/flat-small.yaml")
+        arenaFile.writeText(arenaFile.readText().replace("floorBlock: grass_block", "floorBlock: grass_blok"))
+        val harness = ServerHarness(env, contentCatalog = YamlContentCatalog(dir))
+
+        harness.type("scenario load mixed-20v20")
+
+        assertNull(harness.server.matchRunner.currentPlan)
+        assertEquals(
+            listOf("ERROR arenas/flat-small.yaml: unknown block 'grass_blok' in arena 'flat-small'"),
+            harness.chatLines(),
+        )
     }
 
     @Test

@@ -24,9 +24,13 @@ val integrationTestTask = tasks.register<Test>("integrationTest") {
     shouldRunAfter(tasks.test)
     // Minestom asserts that players are created on virtual threads, except inside tests (TestConnection.connect).
     systemProperty("minestom.inside-test", "true")
-    // Scenario content is read from data/ at the repository root: editing it must rerun the tests.
-    inputs.files(layout.settingsDirectory.dir("data").asFileTree.matching { exclude("goldens/**") })
+    // Scenario content and goldens are read from data/ at the repository root: editing them must rerun the tests.
+    inputs.files(layout.settingsDirectory.dir("data").asFileTree)
         .withPropertyName("content")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // So are the models of stream H (WSEE tests, ServerPerfTest).
+    inputs.files(layout.settingsDirectory.dir("assets/models").asFileTree)
+        .withPropertyName("models")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
@@ -35,7 +39,13 @@ kover { currentProject { instrumentation { disabledForTestTasks.add(integrationT
 
 // The engine version recorded in traces and replays is gradle.properties' `version` (docs/data-formats.md §Empreintes).
 val engineVersion = version.toString()
-tasks.named<JavaExec>("run") { systemProperty("fortlisa.version", engineVersion) }
+tasks.named<JavaExec>("run") {
+    systemProperty("fortlisa.version", engineVersion)
+    // `./gradlew :apps:server:run -Pfortlisa.scenario=stress-100v100` (the same for `fortlisa.data`).
+    for (name in listOf("fortlisa.scenario", "fortlisa.data")) {
+        providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
+    }
+}
 
 dependencies {
     // An application module: nothing compiles against it, so every dependency is `implementation` (buildHealth).

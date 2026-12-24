@@ -12,6 +12,6 @@ interface MatchRunnerListener {
     /** After RenderDriver.apply(output); [unitTypes] maps a unit's `type` to its definition. */
     fun ticked(output: TickOutput, unitTypes: Map<String, UnitDef>)
 
-    /** A line for the players' chat. */
-    fun announce(message: String)
+    /** A line for the players' chat, from ChatLines. */
+    fun announce(chatLine: String)
 }

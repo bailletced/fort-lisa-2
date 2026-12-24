@@ -1,6 +1,7 @@
 package fortlisa.apps.server.command
 
-import fortlisa.apps.server.ChatLines
+import fortlisa.apps.server.arena.ArenaGenerator
+import fortlisa.apps.server.runner.ChatLines
 import fortlisa.apps.server.runner.MatchRunner
 import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.battle.application.reader.ContentCatalog
@@ -21,8 +22,14 @@ class ScenarioCommand(contentCatalog: ContentCatalog, matchRunner: MatchRunner) 
             } catch (error: ContentException) {
                 return@addSyntax sender.sendMessage(ChatLines.error(error))
             }
+            val arena = resolved.definition.arena
+            try {
+                ArenaGenerator.check(arena)
+            } catch (error: IllegalArgumentException) {
+                return@addSyntax sender.sendMessage(ChatLines.error("arenas/${arena.id}.yaml", error.message))
+            }
             matchRunner.replaceSession(SessionPlan(resolved, resolved.definition.scenario.seed))
-            sender.sendMessage("loading ${resolved.definition.scenario.id}")
+            sender.sendMessage(ChatLines.loading(resolved.definition.scenario.id))
         }, ArgumentType.Literal("load"), scenarioId)
     }
 }

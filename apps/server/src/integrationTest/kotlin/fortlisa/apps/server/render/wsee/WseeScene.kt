@@ -1,5 +1,6 @@
 package fortlisa.apps.server.render.wsee
 
+import fortlisa.apps.server.ServerTestData
 import fortlisa.apps.server.render.RenderDriver
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.UnitView
@@ -16,13 +17,13 @@ import java.nio.file.Path
 
 /**
  * The setup every WSEE test repeats: the models of [bbmodelDir] converted into [packDir], a flat instance, a
- * [WseeRenderer] behind the server's RenderDriver for [unitDefs], and the clips that have completed, in order.
+ * [WseeRenderer] behind the server's RenderDriver for [unitTypes], and the clips that have completed, in order.
  */
 internal class WseeScene(
     private val env: Env,
     packDir: Path,
     bbmodelDir: Path = SpikeUnits.bbmodelDir,
-    val unitDefs: Map<String, UnitDef> = mapOf(SpikeUnits.TYPE to SpikeUnits.spikeSoldier),
+    val unitTypes: Map<String, UnitDef> = mapOf(SpikeUnits.TYPE to SpikeUnits.spikeSoldier),
 ) {
     val instance: Instance
     val renderer: WseeRenderer
@@ -51,7 +52,7 @@ internal class WseeScene(
 
     /** One server tick: the renderer calls of [units] and [events] in C4 order, then Minestom's tick. */
     fun play(tick: Int, units: List<UnitView>, events: List<BattleEvent> = emptyList()) {
-        driver.apply(SpikeUnits.output(tick, units, events), unitDefs)
+        driver.apply(ServerTestData.output(tick, units, events), unitTypes)
         tickServer()
     }
 
