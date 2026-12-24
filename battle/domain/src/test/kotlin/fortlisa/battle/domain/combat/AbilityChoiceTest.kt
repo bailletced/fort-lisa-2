@@ -103,6 +103,41 @@ class AbilityChoiceTest {
     }
 
     @Test
+    fun `a charge is chosen only with room for a run-up, even when nothing else is ready`() {
+        // The rider's charge needs an edge of 5: 1 + 0.4 + 5 = 6.4 between centres.
+        val far = riderAgainst(footmanX = 16.5)
+        val near = riderAgainst(footmanX = 16.3)
+        val nearAndRecharging = riderAgainst(footmanX = 16.3).apply { units[0].cooldowns.fill(9) }
+
+        for (world in listOf(far, near, nearAndRecharging)) DecisionSystem().run(world)
+
+        assertEquals(1, far.units[0].pendingAbility)
+        assertEquals(0, near.units[0].pendingAbility)
+        assertEquals(0, nearAndRecharging.units[0].pendingAbility)
+    }
+
+    @Test
+    fun `a pending charge is not started on a target that came too close`() {
+        val world = riderAgainst(footmanX = 16.3)
+        world.units[0].apply {
+            state = UnitStateKind.APPROACH
+            targetId = 2
+            pendingAbility = 1
+        }
+
+        DecisionSystem().run(world)
+
+        assertEquals(UnitStateKind.APPROACH, world.units[0].state)
+    }
+
+    /** At tick 0 unit 1 only decides for want of a target. */
+    private fun riderAgainst(footmanX: Double): World = CombatWorlds.world(
+        red("rider", 10.0, 10.0),
+        blue("footman", footmanX, 10.0),
+        unitTypes = TestDefinitions.allUnits + TestDefinitions.rider,
+    )
+
+    @Test
     fun `a decision records its three best candidates by score then id, and the chosen ability`() {
         // edges by id: 2 → 3.2, 3 → 2.2, 4 → 1.2, 5 → 1.2, 6 → 4.2; each better one arrives later, and 4 and 5
         // tie: the lower id comes first

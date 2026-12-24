@@ -16,6 +16,12 @@ interface AbilityKind {
     /** True when params are those this kind reads. */
     fun accepts(params: KindParams): Boolean
 
+    /** False for a kind whose abilities carry no damage. */
+    val dealsDamage: Boolean get() = true
+
+    /** False when [target] is out of what the ability can be started on, whatever its cooldown (engine.md §5.3). */
+    fun usable(attacker: UnitState, target: UnitState, ability: AbilityDef): Boolean = true
+
     /**
      * N of engine.md §5.3: the enemies other than target that an impact would hit now, capped at maxTargets − 1.
      * Zero for kinds without an area.

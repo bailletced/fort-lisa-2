@@ -1,0 +1,23 @@
+id: dread_rider
+model: dread_rider
+tags: [large]
+cost: 150
+hp: 900
+radius: 1.1
+speed: 6.0
+armor: { hack: 0.35, pierce: 0.5, crush: 0.2 }
+deathTicks: 50
+animations: { idle: idle, move: walk, death: death, flee: flee }
+abilities:
+  - { id: dread_blade, kind: cleave_knockback, range: 1.6, windupTicks: 14, recoverTicks: 14,
+      cooldownTicks: 34, damage: { type: hack, base: 150 }, animation: blow,
+      arc: 140, maxTargets: 3, knockback: { distance: 1.5, height: 0.5, ticks: 6 },
+      utility: { base: 1.5, perExtraTarget: 0.25 } }
+  - { id: ride_down, kind: charge, range: 13.0, windupTicks: 18, recoverTicks: 14,
+      cooldownTicks: 220, damage: { type: crush, base: 60 }, animation: rear,
+      charge: { minRange: 5.0, speed: 14.0, overrun: 3.0, run: gallop, stop: halt },
+      knockback: { distance: 3.0, height: 1.2, ticks: 9 },
+      utility: { base: 3.0 } }
+  - { id: terror_wave, kind: terror_wave, range: 10.0, windupTicks: 20, recoverTicks: 16,
+      cooldownTicks: 320, animation: terror, fearTicks: 80,
+      utility: { base: 0.5, perExtraTarget: 0.6 } }

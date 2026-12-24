@@ -11,16 +11,16 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Équipe | `Team` | `RED` ou `BLUE` | `Side`, `Faction` (réservé à l'univers, J6) |
 | Armée | `armies` | Unités d'une équipe, décrites par des entrées de scénario | `Squad` |
 | Unité | `UnitState` (état), `UnitView` (vue publiée), `UnitDef` (type) | Combattant autonome, représenté par un cercle | `Mob`, `Entity`, `Creature` |
-| Type d'unité | `UnitDef`, `type` | `footman`, `archer`, `pikeman`, `troll` au J1 | `Class`, `Kind` (réservé aux capacités) |
+| Type d'unité | `UnitDef`, `type` | `footman`, `archer`, `pikeman`, `troll` au J1 ; `dread_rider` ensuite | `Class`, `Kind` (réservé aux capacités) |
 | Tag | `UnitTag` | Catégorie utilisée par les bonus et le ciblage : `INFANTRY`, `RANGED`, `LARGE` | `Category` |
-| État d'unité | `UnitStateKind` | `IDLE`, `APPROACH`, `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `DEAD` | `Status` |
+| État d'unité | `UnitStateKind` | `IDLE`, `APPROACH`, `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `FLEEING`, `DEAD` | `Status` |
 | Vivant | `alive` | `hp > 0` | — |
 | Cible | `targetId` | Ennemi choisi par une décision | `Enemy`, `Focus` |
 | Décision | `DecisionSystem`, `DecisionTrace` | Choix de la cible et de la capacité, tous les 5 ticks ou quand la cible meurt | `Think` |
 | Capacité | `AbilityDef` | Kind paramétré en YAML (`pike_thrust`) | `Skill`, `Spell`, `Attack` |
-| Kind | `kind` | Comportement codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback` | `Type` |
+| Kind | `kind` | Comportement codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave` | `Type` |
 | Engagement | `APPROACH → WINDUP` | Début d'une attaque, quand la cible est à portée | — |
-| Windup | `windupTicks` | Délai entre le début d'une attaque et son impact | `Cast`, `Charge` |
+| Windup | `windupTicks` | Délai entre le début d'une attaque et son impact | `Cast`, `Charge` (c'est un kind) |
 | Recover | `recoverTicks` | Délai après l'impact avant de pouvoir agir | `Cooldown` (c'est autre chose) |
 | Recharge | `cooldownTicks`, `cooldowns` | Délai avant de réutiliser une capacité, compté depuis l'engagement | — |
 | Impact | — | Moment où une capacité produit son effet (`stateTicks == windupTicks`) | `Hit` (réservé au clip) |
@@ -28,10 +28,13 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Armure | `armor` | Fraction de dégâts absorbée, par type | `Defense` |
 | Bonus | `bonus` | Multiplicateur de dégâts contre un tag | `Multiplier` |
 | Projection | `KnockedBack`, `KnockbackMotion` | Déplacement imposé par un coup | `Push`, `Stun` |
+| Charge | `ChargeMotion`, `ChargeKind` | Course en ligne droite qui frappe et projette ce qu'elle touche, une fois par ennemi | `Dash`, `Rush` |
+| Onde de terreur | `TerrorWaveKind` | Capacité sans dégâts qui effraie les ennemis à portée | `Scream`, `Fear aura` |
+| Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (`FLEEING`), sans décider ni attaquer | `Panic`, `Debuff` |
 | Projectile | `Projectile` | Tir guidé d'un `ranged_shot` | `Arrow`, `Bullet` |
 | Portée | `range`, `preferredRange` | Distance bord à bord | `Reach` |
 | Distance bord à bord | `edge` | Distance entre centres moins les deux rayons | — |
-| Intent | `MovementIntent` | Ce que le combat demande au mouvement : `HOLD`, `SEPARATE_ONLY`, `APPROACH` | `Order`, `Goal` |
+| Intent | `MovementIntent` | Ce que le combat demande au mouvement : `HOLD`, `SEPARATE_ONLY`, `APPROACH`, `FLEE` | `Order`, `Goal` |
 | Séparation | `separation` | Force qui écarte les alliés trop proches | `Avoidance` |
 | Grille de navigation | `NavGrid`, `NavCell` | Cases praticables et clearance, construites depuis l'arène | `Map`, `Mesh` |
 | Clearance | `clearance` | Distance d'une case au carré non praticable le plus proche | — |

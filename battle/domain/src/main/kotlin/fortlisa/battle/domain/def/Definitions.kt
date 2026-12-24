@@ -47,7 +47,7 @@ data class UnitDef(
 
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
 
-data class AnimationSet(val idle: String, val move: String, val death: String)
+data class AnimationSet(val idle: String, val move: String, val death: String, val flee: String)
 
 data class AbilityDef(
     val id: String,
@@ -56,7 +56,8 @@ data class AbilityDef(
     val windupTicks: Int,
     val recoverTicks: Int,
     val cooldownTicks: Int,
-    val damage: DamageDef,
+    /** Null for a kind that deals none (engine.md §6.5). */
+    val damage: DamageDef?,
     val bonus: Map<UnitTag, Double>,
     val animation: String,
     val utility: UtilityDef,
@@ -74,6 +75,21 @@ data object MeleeParams : KindParams
 data class RangedParams(val projectileSpeed: Double) : KindParams
 
 data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
+
+/** [range][AbilityDef.range] is the distance at which the charge may start; [speed] is in blocks per second. */
+data class ChargeParams(
+    val minRange: Double,
+    val speed: Double,
+    /** How far beyond its target the charge goes, in blocks. */
+    val overrun: Double,
+    /** The clip of CHARGING, a loop. */
+    val runAnimation: String,
+    /** The clip of the RECOVER that follows. */
+    val stopAnimation: String,
+    val knockback: KnockbackDef,
+) : KindParams
+
+data class TerrorParams(val fearTicks: Int) : KindParams
 
 data class KnockbackDef(val distance: Double, val height: Double, val ticks: Int)
 

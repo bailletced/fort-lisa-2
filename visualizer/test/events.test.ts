@@ -63,6 +63,7 @@ describe("events", () => {
             [2, 1],
             "KnockedBack #2 by #1 dir (1, 0) 3 blocks in 8 ticks",
         ],
+        [["Frightened", 2, 1, 80], [2, 1], "Frightened #2 by #1 for 80 ticks"],
         [["Died", 2, 1], [2, 1], "Died #2 killed by #1"],
         [["Died", 2, null], [2], "Died #2"],
         [["Removed", 2], [2], "Removed #2"],

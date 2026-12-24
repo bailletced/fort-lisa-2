@@ -2,10 +2,8 @@ package fortlisa.battle.domain.combat
 
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.DecisionTrace
-import fortlisa.battle.domain.api.ScoredAbility
 import fortlisa.battle.domain.api.ScoredId
 import fortlisa.battle.domain.api.UnitStateKind
-import fortlisa.battle.domain.combat.kinds.AbilityKinds
 import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
@@ -18,25 +16,25 @@ import fortlisa.battle.domain.tuning.Tuning
  * At most one transition per unit and per tick.
  */
 class DecisionSystem : TickSystem {
-    private val abilityKinds = AbilityKinds()
+    private val abilityChoice = AbilityChoice()
 
     /** Debug only: the best candidates of the current decision, by increasing score then id. */
     private val topIds = IntArray(TOP_CANDIDATES)
     private val topScores = DoubleArray(TOP_CANDIDATES)
     private var topCount = 0
-    private val utilities = ArrayList<ScoredAbility>()
 
     override fun run(world: World) {
         for (i in 0 until world.units.size) {
             val unit = world.units[i]
             if (!unit.alive) continue
+            unit.calmDown()
             // engine.md §5.4: step 1, else step 2, else step 3; step 4 always.
             if (!timedTransition(world, unit) && !decide(world, unit)) engage(world, unit)
             updateIntent(world, unit)
         }
     }
 
-    /** Step 1: the end of RECOVER or of KNOCKED_BACK. True if a transition happened. */
+    /** Step 1: the end of RECOVER, of KNOCKED_BACK or of FLEEING. True if a transition happened. */
     private fun timedTransition(world: World, unit: UnitState): Boolean {
         val over = when (unit.state) {
             UnitStateKind.RECOVER -> {
@@ -49,11 +47,17 @@ class DecisionSystem : TickSystem {
                 knockback.elapsed == knockback.totalTicks
             }
 
+            UnitStateKind.FLEEING -> unit.fear == null
+
             else -> false
         }
         if (over) {
             unit.knockback = null
-            val next = if (world.livingTargetOf(unit) != null) UnitStateKind.APPROACH else UnitStateKind.IDLE
+            val next = when {
+                unit.fear != null -> UnitStateKind.FLEEING
+                world.livingTargetOf(unit) != null -> UnitStateKind.APPROACH
+                else -> UnitStateKind.IDLE
+            }
             world.enterState(unit, next)
         }
         return over
@@ -68,10 +72,10 @@ class DecisionSystem : TickSystem {
         if (target == null) {
             unit.targetId = null
             unit.pendingAbility = null
-            utilities.clear()
+            abilityChoice.clear()
         } else {
             if (unit.targetId != target.id) unit.targetId = target.id // no boxing when the target is kept
-            chooseAbility(world, unit, target)
+            abilityChoice.choose(world, unit, target)
         }
         world.debug?.decision(trace(unit))
         val next = when (unit.state) {
@@ -114,34 +118,6 @@ class DecisionSystem : TickSystem {
         return edge(unit, enemy) - hysteresis - preference
     }
 
-    /**
-     * engine.md §5.3: the ready ability of highest utility, the first on a tie; if none is ready, the one whose
-     * cooldown ends first, the first on a tie.
-     */
-    private fun chooseAbility(world: World, unit: UnitState, target: UnitState) {
-        val abilities = unit.def.abilities
-        val recordUtilities = world.debug != null
-        utilities.clear()
-        var best = NONE_READY
-        var bestUtility = 0.0
-        for (k in 0 until abilities.size) {
-            if (unit.cooldowns[k] != 0) continue
-            val ability = abilities[k]
-            val extraTargets = abilityKinds.of(ability).extraTargets(world, unit, target, ability)
-            val utility = ability.utility.base + ability.utility.perExtraTarget * extraTargets
-            if (best == NONE_READY || utility > bestUtility) {
-                best = k
-                bestUtility = utility
-            }
-            if (recordUtilities) utilities += ScoredAbility(ability.id, utility)
-        }
-        if (best == NONE_READY) {
-            best = 0
-            for (k in 1 until abilities.size) if (unit.cooldowns[k] < unit.cooldowns[best]) best = k
-        }
-        if (unit.pendingAbility != best) unit.pendingAbility = best
-    }
-
     /** Step 3: APPROACH → WINDUP when the target is in range and the pending ability ready (engine.md §5.5). */
     private fun engage(world: World, unit: UnitState) {
         if (unit.state != UnitStateKind.APPROACH) return
@@ -149,7 +125,8 @@ class DecisionSystem : TickSystem {
         val abilityIndex = unit.pendingAbility
         if (target == null || abilityIndex == null) return
         val ability = unit.def.abilities[abilityIndex]
-        if (unit.cooldowns[abilityIndex] == 0 && edge(unit, target) <= ability.range) {
+        val inRange = edge(unit, target) <= ability.range && abilityChoice.usable(unit, target, ability)
+        if (unit.cooldowns[abilityIndex] == 0 && inRange) {
             startAttack(world, unit, target, abilityIndex, ability)
         }
     }
@@ -187,6 +164,8 @@ class DecisionSystem : TickSystem {
 
             UnitStateKind.IDLE -> unit.intent.separateOnly()
 
+            UnitStateKind.FLEEING -> world.fleeFromFear(unit)
+
             else -> unit.intent.hold()
         }
     }
@@ -212,16 +191,13 @@ class DecisionSystem : TickSystem {
             chosenTargetId = unit.targetId,
             topCandidates = List(topCount) { ScoredId(topIds[it], topScores[it]) },
             chosenAbilityId = abilityIndex?.let { unit.def.abilities[it].id },
-            abilityUtilities = utilities.toList(),
+            abilityUtilities = abilityChoice.utilities.toList(),
         )
     }
 
     private companion object {
         /** DecisionTrace.topCandidates holds at most 3 entries (contracts.md C1). */
         const val TOP_CANDIDATES = 3
-
-        /** No ability index: none is ready. */
-        const val NONE_READY = -1
 
         /** No unit has this id: ids start at 1 (engine.md §4). */
         const val NO_TARGET = -1

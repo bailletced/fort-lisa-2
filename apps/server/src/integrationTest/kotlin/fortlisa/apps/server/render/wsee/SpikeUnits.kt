@@ -38,7 +38,7 @@ internal object SpikeUnits {
                 utility = UtilityDef(base = 1.0, perExtraTarget = 0.0), params = MeleeParams,
             ),
         ),
-        animations = AnimationSet(idle = "idle", move = "walk", death = "death"), deathTicks = 30,
+        animations = AnimationSet(idle = "idle", move = "walk", death = "death", flee = "flee"), deathTicks = 30,
     )
 
     /** A unit of the spike's values shown with [model], whose attack plays [attackClip]. */

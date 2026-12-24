@@ -2,8 +2,12 @@ package fortlisa.apps.server.render.wsee
 
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
+import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.ProjectileView
 import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.api.UnitTag
+import fortlisa.battle.domain.def.ChargeParams
+import fortlisa.battle.domain.def.KnockbackDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.EquipmentSlot
 import net.minestom.server.item.ItemStack
@@ -244,9 +248,15 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `the four models of stream H convert, spawn one entity per displayed bone and play their clips`(env: Env) {
-        // Each attack clip, from data-formats.md §Les 4 unités; a `root` group holds every model's bones.
-        val attackClips = mapOf("archer" to "shoot", "footman" to "slash", "pikeman" to "thrust", "troll" to "smash")
+    fun `the unit models convert, spawn one entity per displayed bone and play their clips`(env: Env) {
+        // Each attack clip, from data/units; a `root` group holds every model's bones.
+        val attackClips = mapOf(
+            "archer" to "shoot",
+            "dread_rider" to "blow",
+            "footman" to "slash",
+            "pikeman" to "thrust",
+            "troll" to "smash",
+        )
         val unitTypes = attackClips.mapValues { (model, clip) -> SpikeUnits.unitDef(model, attackClip = clip) }
         val scene = WseeScene(env, unitTypes = unitTypes)
         val units = attackClips.keys.mapIndexed { index, model ->
@@ -259,10 +269,75 @@ internal class WseeRendererTest {
         val attacks = units.map { it.copy(state = UnitStateKind.WINDUP, animation = attackClips.getValue(it.type)) }
         for (tick in 1..MAX_ATTACK_TICKS) scene.play(tick, attacks)
 
-        // Bones holding cubes get a display, plus one root armor stand per model; the `root` group holds no cube.
-        val expected = mapOf("archer" to 21 + 1, "footman" to 18 + 1, "pikeman" to 17 + 1, "troll" to 19 + 1)
+        // Bones holding cubes get a display, plus one armor stand per bone without a parent: `root`, which holds no cube,
+        // and the two rings of the dread rider's wave.
+        val expected = mapOf(
+            "archer" to 21 + 1,
+            "dread_rider" to 42 + 3,
+            "footman" to 18 + 1,
+            "pikeman" to 17 + 1,
+            "troll" to 19 + 1,
+        )
         assertEquals(expected, entitiesByModel.toSortedMap())
         assertEquals(attackClips.values.sorted(), scene.completedClips.sorted())
+    }
+
+    @Test
+    fun `fright cuts an attack short and starts the panic loop`(env: Env) {
+        val scene = WseeScene(env, mapOf("footman" to SpikeUnits.unitDef("footman", attackClip = "slash")))
+        val viewer = scene.connect()
+        val windup = walker.copy(type = "footman", state = UnitStateKind.WINDUP, animation = "slash")
+        scene.play(0, listOf(windup))
+        val fleeing = windup.copy(state = UnitStateKind.FLEEING, animation = "flee", animationStartTick = 1)
+        scene.play(1, listOf(fleeing), listOf(Frightened(unitId = 1, sourceId = 9, ticks = 80)))
+        val next = scene.playUntilCompleted("hit", firstTick = 2, listOf(fleeing))
+
+        // The right foot stays planted during the whole slash, which would last until tick 14.
+        val foot = scene.bones("foot_right").single().entityId
+        val moves = viewer.received(EntityMetaDataPacket::class.java) {
+            for (tick in next..next + 2) scene.play(tick, listOf(fleeing))
+        }.count { it.entityId == foot }
+
+        assertTrue(next + 2 < SLASH_END_TICK, "checked too late, at tick $next")
+        assertTrue(moves > 0, "the right foot does not run")
+    }
+
+    @Test
+    fun `a wound does not interrupt the attack of a large unit`(env: Env) {
+        val troll = SpikeUnits.unitDef("troll", attackClip = "smash").copy(tags = setOf(UnitTag.LARGE))
+        val scene = WseeScene(env, mapOf("troll" to troll))
+        val windup = walker.copy(type = "troll", state = UnitStateKind.WINDUP, animation = "smash")
+        scene.play(0, listOf(windup))
+        scene.play(1, listOf(windup), listOf(damaged(targetId = 1)))
+
+        scene.playUntilCompleted("smash", firstTick = 2, listOf(windup))
+
+        assertEquals(listOf("smash"), scene.completedClips)
+    }
+
+    @Test
+    fun `a charging unit gallops until the end of its run`(env: Env) {
+        val params = ChargeParams(
+            minRange = 5.0,
+            speed = 14.0,
+            overrun = 3.0,
+            runAnimation = "gallop",
+            stopAnimation = "halt",
+            knockback = KnockbackDef(distance = 3.0, height = 1.0, ticks = 8),
+        )
+        val sword = SpikeUnits.unitDef("dread_rider", attackClip = "rear")
+        val rider = sword.copy(abilities = sword.abilities.map { it.copy(kind = "charge", params = params) })
+        val scene = WseeScene(env, mapOf("dread_rider" to rider))
+        val viewer = scene.connect()
+        val charging = walker.copy(type = "dread_rider", state = UnitStateKind.CHARGING, animation = "gallop")
+        for (tick in 0..GALLOP_CYCLES_TICKS) scene.play(tick, listOf(charging))
+
+        val hoof = scene.bones("fore_hoof_right").single().entityId
+        val moves = viewer.received(EntityMetaDataPacket::class.java) {
+            repeat(times = 4) { scene.play(GALLOP_CYCLES_TICKS + 1 + it, listOf(charging)) }
+        }.count { it.entityId == hoof }
+
+        assertEquals(4, moves)
     }
 
     @Test
@@ -300,9 +375,7 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a projectile shows as the arrow model to the viewers, turned onto its heading, and leaves once it has reached its target`(
-        env: Env,
-    ) {
+    fun `a projectile shows as the arrow model, turned onto its heading, until it reaches its target`(env: Env) {
         val scene = WseeScene(env)
         val viewer = scene.connect()
         // The target's chest is HIT_HEIGHT = 1.0 above its feet: 4 blocks along +X and 4 below the arrow.
@@ -360,7 +433,9 @@ internal class WseeRendererTest {
 
     private companion object {
         const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (WseeRenderer.BLEND_TICKS), plus 2 of margin
+        const val SLASH_END_TICK = 14 // footman.yaml: 8 ticks of windup, 6 of recovery
+        const val GALLOP_CYCLES_TICKS = 30 // the gallop lasts 9 ticks
         const val LANDING_TICKS = 3 // WseeRenderer.LANDING_TICKS
-        const val MAX_ATTACK_TICKS = 40 // longer than every attack clip of stream H (≤ 1.2 s)
+        const val MAX_ATTACK_TICKS = 40 // longer than every attack clip (≤ 1.4 s)
     }
 }

@@ -19,6 +19,8 @@ export const STATE_LABELS: Readonly<Record<UnitStateKind, string>> = {
     recover: "RECOVER",
     knocked_back: "KNOCKED BACK",
     dead: "DEAD",
+    charging: "CHARGING",
+    fleeing: "FLEEING",
 };
 
 /**

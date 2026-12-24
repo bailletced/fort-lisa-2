@@ -7,7 +7,7 @@ radius: 0.35
 speed: 4.2
 armor: { pierce: 0.1 }
 preferredRange: 9.0
-animations: { idle: idle, move: walk, death: death }
+animations: { idle: idle, move: walk, death: death, flee: flee }
 abilities:
   - { id: bow_shot, kind: ranged_shot, range: 10.0, windupTicks: 12, recoverTicks: 8,
       cooldownTicks: 40, damage: { type: pierce, base: 12 }, animation: shoot,

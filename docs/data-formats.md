@@ -41,7 +41,7 @@ assets/
 | `preferredRange` | double | blocs, bord à bord | `null` | > 0 et < le plus petit `range` des capacités |
 | `targeting.preferTags` | map tag → double | blocs | `{}` | ≥ 0 |
 | `deathTicks` | int | ticks | `30` | ≥ 1 |
-| `animations.idle` / `.move` / `.death` | string | clip | requis | — |
+| `animations.idle` / `.move` / `.death` / `.flee` | string | clip | requis | — |
 | `abilities` | liste | — | requis, au moins 1 | — |
 
 **Capacité** (élément de `abilities`) :
@@ -49,17 +49,21 @@ assets/
 | Clé | Type | Requis / défaut | Kinds concernés |
 |---|---|---|---|
 | `id` | string | requis, unique dans l'unité | tous |
-| `kind` | `melee_strike` \| `ranged_shot` \| `cleave_knockback` | requis | — |
+| `kind` | `melee_strike` \| `ranged_shot` \| `cleave_knockback` \| `charge` \| `terror_wave` | requis | — |
 | `range` | double, en blocs bord à bord | requis, > 0 | tous |
 | `windupTicks`, `recoverTicks` | int | requis, ≥ 1 | tous |
 | `cooldownTicks` | int | requis, ≥ `windupTicks` | tous |
-| `damage.type`, `damage.base` | type, double > 0 | requis | tous |
-| `bonus` | map tag → double ≥ 0 | `{}` (chaque tag absent vaut ×1) | tous |
+| `damage.type`, `damage.base` | type, double > 0 | requis, interdit pour `terror_wave` | tous sauf `terror_wave` |
+| `bonus` | map tag → double ≥ 0 | `{}` (chaque tag absent vaut ×1), interdit pour `terror_wave` | tous sauf `terror_wave` |
 | `animation` | string (clip) | requis | tous |
 | `utility.base`, `utility.perExtraTarget` | double, sans borne | `1.0`, `0.0` | tous |
 | `projectile.speed` | double, en blocs/s, > 0 | requis pour `ranged_shot`, interdit sinon | `ranged_shot` |
 | `arc`, `maxTargets` | double (degrés, ]0, 360]), int ≥ 1 | requis pour `cleave_knockback`, interdit sinon | `cleave_knockback` |
-| `knockback.distance`, `.height`, `.ticks` | double > 0, double ≥ 0, int ≥ 1 | requis pour `cleave_knockback`, interdit sinon | `cleave_knockback` |
+| `knockback.distance`, `.height`, `.ticks` | double > 0, double ≥ 0, int ≥ 1 | requis pour ces deux kinds, interdit sinon | `cleave_knockback`, `charge` |
+| `charge.minRange` | double, en blocs bord à bord, [0, `range`[ | requis pour `charge`, interdit sinon | `charge` |
+| `charge.speed`, `charge.overrun` | double en blocs/s, ]0, 20] ; double en blocs, ≥ 0 | requis pour `charge`, interdit sinon | `charge` |
+| `charge.run`, `charge.stop` | string (clips de la course, en boucle, et de l'arrêt) | requis pour `charge`, interdit sinon | `charge` |
+| `fearTicks` | int ≥ 1 | requis pour `terror_wave`, interdit sinon | `terror_wave` |
 
 ### Les 4 unités du jalon 1
 
@@ -75,7 +79,7 @@ hp: 160
 radius: 0.4
 speed: 4.0
 armor: { hack: 0.2, pierce: 0.2, crush: 0.1 }
-animations: { idle: idle, move: walk, death: death }
+animations: { idle: idle, move: walk, death: death, flee: flee }
 abilities:
   - { id: sword_slash, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,
       cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: slash }
@@ -92,7 +96,7 @@ radius: 0.35
 speed: 4.2
 armor: { pierce: 0.1 }
 preferredRange: 9.0
-animations: { idle: idle, move: walk, death: death }
+animations: { idle: idle, move: walk, death: death, flee: flee }
 abilities:
   - { id: bow_shot, kind: ranged_shot, range: 10.0, windupTicks: 12, recoverTicks: 8,
       cooldownTicks: 40, damage: { type: pierce, base: 12 }, animation: shoot,
@@ -110,7 +114,7 @@ radius: 0.4
 speed: 3.6
 armor: { hack: 0.1, pierce: 0.3, crush: 0.1 }
 targeting: { preferTags: { large: 4.0 } }
-animations: { idle: idle, move: walk, death: death }
+animations: { idle: idle, move: walk, death: death, flee: flee }
 abilities:
   - { id: pike_thrust, kind: melee_strike, range: 1.6, windupTicks: 8, recoverTicks: 6,
       cooldownTicks: 24, damage: { type: pierce, base: 14 }, bonus: { large: 5.0 },
@@ -128,7 +132,7 @@ radius: 1.2
 speed: 2.2
 armor: { hack: 0.3, pierce: 0.7, crush: 0.1 }
 deathTicks: 40
-animations: { idle: idle, move: walk, death: death }
+animations: { idle: idle, move: walk, death: death, flee: flee }
 abilities:
   - { id: troll_smash, kind: cleave_knockback, range: 1.5, windupTicks: 14, recoverTicks: 10,
       cooldownTicks: 50, damage: { type: crush, base: 36 }, animation: smash,
@@ -136,11 +140,15 @@ abilities:
       utility: { base: 1.0, perExtraTarget: 0.5 } }
 ```
 
+### Le cavalier de l'effroi (`dread_rider`)
+
+Unité lourde ajoutée après le J1 : elle charge, sème la terreur et frappe à l'épée. Ses valeurs sont dans `data/units/dread_rider.yaml` ; `dread-rider-vs-army` l'oppose à une armée du même coût (156 points contre 150).
+
 ### Validation des modèles
 
 Elle est faite par `fortlisa.battle.infra.content.ModelValidator`, qui lit le `.bbmodel` comme du JSON (champ `animations[].name` et `length` en secondes).
 - Si `assets/models/<model>.bbmodel` est **absent** : le contrôle est ignoré avec un avertissement, sauf si la propriété système `requireModels` vaut `true`. Gradle la transmet aux tests et à `:apps:server:run` depuis `gradle.properties`. Le stream H passe ce drapeau à `true` quand les 4 modèles sont livrés.
-- Si le fichier est présent, chaque clip référencé (`animations.*`, `abilities[].animation`, ainsi que `hit`) doit exister. Pour chaque capacité, `windupTicks ≤ length × 20` doit être vrai.
+- Si le fichier est présent, chaque clip référencé (`animations.*`, `abilities[].animation`, `charge.run`, `charge.stop`, ainsi que `hit`) doit exister. Pour chaque capacité, `windupTicks ≤ length × 20` doit être vrai.
 
 ## Arène (`data/arenas/<id>.yaml`)
 
@@ -203,6 +211,7 @@ armies:
 |---|---|---|---|
 | `mirror-10v10` | 6 footman + 4 archer | identique, en miroir selon x | miroir, golden |
 | `pikemen-vs-troll` | 5 pikeman (60 pts) | 1 troll (60 pts) | contre, golden |
+| `dread-rider-vs-army` | 6 footman, 4 pikeman, 4 archer (156 pts) | 1 dread_rider (150 pts) | charge, terreur et épée, golden |
 | `archers-vs-troll` | 5 archer, `rows: 1, spacing: 0.8` (60 pts) | 1 troll | contre, golden |
 | `mixed-20v20` | 10 footman, 5 archer, 5 pikeman | 2 troll, 10 footman, 8 archer | golden |
 | `stress-100v100` | 60 footman, 40 archer, centrés en x = 16 | 60 footman, 40 archer, en miroir (x = 112, soit sizeX − 16) ; arène `flat-large`, `maxTicks: 72000` ; la bataille doit durer au moins 1 000 ticks (précondition de `benchCheck`, à la charge de C) | performance, golden |
@@ -286,6 +295,7 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
 | ProjectileExpired | `["ProjectileExpired", projectileId]` |
 | Damaged | `["Damaged", sourceId, targetId, amount, type, hpAfter]` |
 | KnockedBack | `["KnockedBack", unitId, sourceId, dirX, dirZ, distance, ticks]` |
+| Frightened | `["Frightened", unitId, sourceId, ticks]` |
 | Died | `["Died", unitId, killerId\|null]` |
 | Removed | `["Removed", unitId]` |
 | MatchEnded | `["MatchEnded", winner\|null, reason]` |
@@ -296,7 +306,7 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
  "decisions":[[unitId, chosenTargetId|null, [[candidateId, score], …3 meilleurs], chosenAbilityId|null, [[abilityId, utility], …]]],
  "steering":[[unitId, desiredX, desiredZ, separationX, separationZ]]}
 ```
-Les décisions ne concernent que les unités qui ont décidé à ce tick. Le steering couvre les unités vivantes qui ne sont pas en knockback. Ces données viennent de `TickOutput.debug` ([contracts.md C1](contracts.md#c1--api-publique-du-moteur-fortlisabattledomainapi)), avec des vecteurs en blocs par tick.
+Les décisions ne concernent que les unités qui ont décidé à ce tick. Le steering couvre les unités vivantes qui ne sont ni en knockback ni en charge. Ces données viennent de `TickOutput.debug` ([contracts.md C1](contracts.md#c1--api-publique-du-moteur-fortlisabattledomainapi)), avec des vecteurs en blocs par tick.
 
 ### Ligne `end`
 `winner` vaut `null` en cas d'égalité.

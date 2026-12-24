@@ -1,0 +1,11 @@
+# The dread rider alone against a mixed army of about the same cost (156 points against 150).
+id: dread-rider-vs-army
+arena: flat-small
+seed: 1
+armies:
+  red:
+    - { unit: footman,  at: [16.0, 20.0], count: 6, rows: 1, spacing: 1.2 }
+    - { unit: pikeman,  at: [13.0, 20.0], count: 4, rows: 1, spacing: 1.2 }
+    - { unit: archer,   at: [9.0, 20.0],  count: 4, rows: 1, spacing: 1.2 }
+  blue:
+    - { unit: dread_rider, at: [50.0, 20.0] }

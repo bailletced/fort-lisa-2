@@ -32,6 +32,9 @@ data class KnockedBack(
     val ticks: Int,
 ) : BattleEvent
 
+/** [ticks]: how long the unit flees, unless it is frightened again. */
+data class Frightened(val unitId: Int, val sourceId: Int, val ticks: Int) : BattleEvent
+
 data class Died(val unitId: Int, val killerId: Int?) : BattleEvent
 
 data class Removed(val unitId: Int) : BattleEvent

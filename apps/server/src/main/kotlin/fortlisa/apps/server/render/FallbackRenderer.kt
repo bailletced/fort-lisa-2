@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.Died
+import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.KnockedBack
 import fortlisa.battle.domain.api.MatchEnded
 import fortlisa.battle.domain.api.ProjectileExpired
@@ -61,6 +62,7 @@ class FallbackRenderer(
         is AttackStarted -> event.unitId
         is Damaged -> event.targetId
         is KnockedBack -> event.unitId
+        is Frightened -> event.unitId
         is Died -> event.unitId
         is Removed -> event.unitId
         is BattleStarted, is ProjectileLaunched, is ProjectileExpired, is MatchEnded -> null

@@ -43,6 +43,19 @@ class AbilitiesMatchAKnownKindRuleTest {
     }
 
     @Test
+    fun `a kind that deals damage needs some, terror_wave takes none`() {
+        val sword = TestDefinitions.footman.abilities[0]
+        val terror = TestDefinitions.rider.abilities[2]
+        val accepted = withFootman(TestDefinitions.footman.copy(abilities = listOf(terror)))
+        AbilitiesMatchAKnownKindRule().check(accepted, NavGrid.flat(accepted.arena))
+
+        for (wrong in listOf(sword.copy(damage = null), terror.copy(damage = sword.damage))) {
+            val error = violation(TestDefinitions.footman.copy(abilities = listOf(wrong)))
+            assertEquals("AbilitiesMatchAKnownKindRule", error.rule)
+        }
+    }
+
+    @Test
     fun `a Match refuses an unknown kind at construction`() {
         val sword = TestDefinitions.footman.abilities[0]
         val definition = withFootman(TestDefinitions.footman.copy(abilities = listOf(sword.copy(kind = "fireball"))))

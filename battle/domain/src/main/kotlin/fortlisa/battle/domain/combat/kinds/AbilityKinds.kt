@@ -7,12 +7,18 @@ class AbilityKinds {
     private val meleeStrike = MeleeStrikeKind()
     private val rangedShot = RangedShotKind()
     private val cleaveKnockback = CleaveKnockbackKind()
+    private val terrorWave = TerrorWaveKind()
+
+    /** Read by AbilitySystem too: a charge goes on striking after its impact. */
+    val charge = ChargeKind()
 
     /** The kind named [kind], or null when no kind has this name. */
     fun find(kind: String): AbilityKind? = when (kind) {
         meleeStrike.id -> meleeStrike
         rangedShot.id -> rangedShot
         cleaveKnockback.id -> cleaveKnockback
+        charge.id -> charge
+        terrorWave.id -> terrorWave
         else -> null
     }
 

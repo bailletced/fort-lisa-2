@@ -28,6 +28,8 @@ class DeathSystem : TickSystem {
         world.enterState(unit, UnitStateKind.DEAD)
         world.events += Died(unit.id, unit.killerId)
         unit.knockback = null
+        unit.charge = null
+        unit.fear = null
         unit.y = world.definition.arena.floorY + 1.0
         unit.intent.hold()
     }

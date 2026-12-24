@@ -1,0 +1,44 @@
+# Charge (`charge`)
+
+> Contexte : battle · Statut : implémentée · Jalon : J1
+
+## But
+
+Le cavalier de l'effroi cabre sa monture, puis fonce au galop à travers la ligne ennemie : chaque ennemi touché est blessé
+et projeté. Sans elle, un cavalier n'est qu'un fantassin plus gros.
+
+## Règles
+
+- La capacité n'est choisie et engagée qu'à `minRange ≤ edge ≤ range` : trop près, il n'y a pas d'élan (`ChargeKind`,
+  `DecisionSystem`, engine.md §5.3).
+- L'impact du windup lance la course vers la position qu'a la cible à cet instant, `overrun` blocs au-delà. La direction
+  ne change plus : une cible qui s'écarte évite la charge (engine.md §6.4).
+- Chaque ennemi vivant touché à l'avant subit les dégâts, puis la projection, une seule fois par charge. Pas de tir ami.
+- La course finit à son terme ou contre un mur ; l'unité récupère alors avec son clip d'arrêt (`AbilitySystem`).
+- Une projection ou une onde de terreur annule la charge, sans remboursement de recharge.
+
+## Contrat observable
+
+- `AttackStarted`, `StateChanged(→CHARGING)`, puis pour chaque ennemi touché `Damaged`, `KnockedBack` et
+  `StateChanged(→KNOCKED_BACK)`, enfin `StateChanged(→RECOVER)`.
+- Clés YAML : `kind: charge`, `charge.minRange`, `.speed`, `.overrun`, `.run`, `.stop`, `knockback.*`.
+
+## Points d'entrée
+
+| Rôle | Classe |
+|---|---|
+| Kind | `ChargeKind` |
+| Course | `ChargeMotion`, `MovementSystem` |
+| Fin de course | `AbilitySystem` |
+
+## Tests de référence
+
+- Unit/Domain : `ChargeKindTest`, `AbilityChoiceTest` (`a charge is chosen only with room for a run-up, even when nothing
+  else is ready`).
+- Acceptance : golden `dread-rider-vs-army`.
+
+## Décisions
+
+- Un état à part, `CHARGING`, plutôt qu'un windup mobile : les dégâts tombent toujours au contact, jamais « quand
+  l'animation finit », et le renderer sait quand jouer le galop.
+- Direction figée : la charge se lit et s'esquive ; une charge guidée toucherait toujours.

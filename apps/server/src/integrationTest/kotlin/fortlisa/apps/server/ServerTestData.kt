@@ -19,7 +19,7 @@ internal object ServerTestData {
     fun unitDef(id: String, radius: Double = 0.4, tags: Set<UnitTag> = setOf(UnitTag.INFANTRY)) = UnitDef(
         id = id, model = id, tags = tags, cost = 10, hp = 100.0, radius = radius, speed = 4.0,
         armor = emptyMap(), preferredRange = null, targeting = TargetingDef(emptyMap()), abilities = emptyList(),
-        animations = AnimationSet(idle = "idle", move = "walk", death = "death"), deathTicks = 30,
+        animations = AnimationSet(idle = "idle", move = "walk", death = "death", flee = "flee"), deathTicks = 30,
     )
 
     fun view(id: Int, type: String = "footman", team: Team = Team.RED, x: Double = 10.5, z: Double = 10.5) = UnitView(

@@ -1,0 +1,51 @@
+package fortlisa.battle.domain.combat.kinds
+
+import fortlisa.battle.domain.api.Frightened
+import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.combat.edge
+import fortlisa.battle.domain.core.Fear
+import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.def.AbilityDef
+import fortlisa.battle.domain.def.KindParams
+import fortlisa.battle.domain.def.TerrorParams
+
+/** `terror_wave` (engine.md §6.5): every living enemy within range flees from the attacker; no damage. */
+class TerrorWaveKind : AbilityKind {
+    override val id: String = "terror_wave"
+
+    override val dealsDamage: Boolean = false
+
+    override fun accepts(params: KindParams): Boolean = params is TerrorParams
+
+    override fun extraTargets(world: World, attacker: UnitState, target: UnitState, ability: AbilityDef): Int {
+        var count = 0
+        for (i in 0 until world.units.size) {
+            val other = world.units[i]
+            if (other !== target && inWave(attacker, other, ability)) count++
+        }
+        return count
+    }
+
+    override fun impact(world: World, attacker: UnitState, abilityIndex: Int) {
+        val ability = attacker.def.abilities[abilityIndex]
+        val fearTicks = (ability.params as TerrorParams).fearTicks
+        for (i in 0 until world.units.size) {
+            val enemy = world.units[i]
+            if (inWave(attacker, enemy, ability)) frighten(world, attacker, enemy, fearTicks)
+        }
+    }
+
+    private fun inWave(attacker: UnitState, other: UnitState, ability: AbilityDef): Boolean =
+        other.alive && other.team != attacker.team && edge(attacker, other) <= ability.range
+
+    /** A unit in the air lands first; one already fleeing keeps its clip. */
+    private fun frighten(world: World, attacker: UnitState, enemy: UnitState, fearTicks: Int) {
+        enemy.fear = Fear(attacker.id, attacker.x, attacker.z, fearTicks)
+        world.events += Frightened(enemy.id, attacker.id, fearTicks)
+        if (enemy.state == UnitStateKind.KNOCKED_BACK) return
+        enemy.charge = null
+        if (enemy.state != UnitStateKind.FLEEING) world.enterState(enemy, UnitStateKind.FLEEING)
+        enemy.intent.flee(attacker.x, attacker.z)
+    }
+}

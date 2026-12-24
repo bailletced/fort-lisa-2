@@ -5,9 +5,11 @@ import fortlisa.apps.server.render.ProjectileRenderer
 import fortlisa.apps.server.render.UnitRenderer
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.Damaged
+import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.ProjectileView
+import fortlisa.battle.domain.api.UnitTag
 import fortlisa.battle.domain.api.UnitView
-import fortlisa.battle.domain.def.AnimationSet
+import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.tuning.Tuning
 import net.minestom.server.coordinate.Pos
@@ -59,7 +61,7 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
         // when it spawns it.
         blockbenchModel.globalRotation = position.yaw.toDouble()
         viewers.forEach(blockbenchModel::addViewer)
-        val shownUnit = ShownUnit(blockbenchModel, AnimationHandlerImpl(blockbenchModel), def.animations, position)
+        val shownUnit = ShownUnit(blockbenchModel, AnimationHandlerImpl(blockbenchModel), def, position)
         shownUnit.play(unit.animation, unit.animationStartTick)
         shownUnits[unit.id] = shownUnit
     }
@@ -71,7 +73,14 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
     }
 
     override fun onEvent(event: BattleEvent) {
-        if (event is Damaged) shown(event.targetId).playOnce(HIT_CLIP)
+        when (event) {
+            is Damaged -> shown(event.targetId).flinch()
+
+            // A loop waits for the end of a one-shot clip: the start of fright cuts an attack short, then `flee` plays.
+            is Frightened -> shown(event.unitId).playOnce(HIT_CLIP)
+
+            else -> Unit
+        }
     }
 
     override fun despawn(unitId: Int) {
@@ -154,9 +163,17 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
     private class ShownUnit(
         val blockbenchModel: BlockbenchModel,
         private val animationHandler: AnimationHandler,
-        private val animations: AnimationSet,
+        def: UnitDef,
         private var position: Pos,
     ) {
+        private val animations = def.animations
+
+        /** The clips that go on until the next one: the states they play in have no fixed length. */
+        private val loops = setOf(animations.idle, animations.move, animations.flee) +
+            def.abilities.mapNotNull { (it.params as? ChargeParams)?.runAnimation }
+
+        /** The clips a wound does not interrupt: the attacks of a large unit, which would hardly ever be seen whole. */
+        private val steadyClips = if (UnitTag.LARGE in def.tags) attackClips(def) else emptySet()
         private var clip: String? = null
         private var clipStartTick = Int.MIN_VALUE
 
@@ -176,7 +193,7 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
             clip = animation
             clipStartTick = animationStartTick
             when (animation) {
-                animations.idle, animations.move -> animationHandler.playRepeat(animation, BLEND_TICKS)
+                in loops -> animationHandler.playRepeat(animation, BLEND_TICKS)
 
                 animations.death -> {
                     // A dead unit must not fall back to its walk cycle when the one-shot ends.
@@ -193,11 +210,24 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
             }
         }
 
+        fun flinch() {
+            if (clip !in steadyClips) playOnce(HIT_CLIP)
+        }
+
         fun playOnce(animation: String) = animationHandler.playOnce(animation) {}
 
         fun destroy() {
             animationHandler.destroy()
             blockbenchModel.destroy()
+        }
+
+        private fun attackClips(def: UnitDef): Set<String> = def.abilities.flatMapTo(mutableSetOf()) { ability ->
+            val params = ability.params
+            if (params is ChargeParams) {
+                listOf(ability.animation, params.runAnimation, params.stopAnimation)
+            } else {
+                listOf(ability.animation)
+            }
         }
     }
 

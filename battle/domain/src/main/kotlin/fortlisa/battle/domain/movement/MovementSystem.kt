@@ -1,6 +1,7 @@
 package fortlisa.battle.domain.movement
 
 import fortlisa.battle.domain.api.SteeringTrace
+import fortlisa.battle.domain.core.ChargeMotion
 import fortlisa.battle.domain.core.KnockbackMotion
 import fortlisa.battle.domain.core.MovementIntent
 import fortlisa.battle.domain.core.TickSystem
@@ -33,13 +34,20 @@ class MovementSystem : TickSystem {
             val u = units[p]
             if (!photo.alive[p]) continue
             val knockback = u.knockback
-            if (knockback == null) {
-                steer(world, p, u)
-                moveWithFallback(world.nav, u, u.vx, u.vz)
-            } else {
-                u.vx = 0.0
-                u.vz = 0.0
-                knockBack(world, u, knockback)
+            val charge = u.charge
+            when {
+                knockback != null -> {
+                    u.vx = 0.0
+                    u.vz = 0.0
+                    knockBack(world, u, knockback)
+                }
+
+                charge != null -> charge(world, u, charge)
+
+                else -> {
+                    steer(world, p, u)
+                    moveWithFallback(world.nav, u, u.vx, u.vz)
+                }
             }
         }
         collisions.run(world)
@@ -77,17 +85,19 @@ class MovementSystem : TickSystem {
         }
     }
 
-    /** Step 1: zero unless approaching; then towards the target, slowed over the arrive zone. */
+    /** Step 1: zero unless approaching, towards the target and slowed over the arrive zone, or fleeing it. */
     private fun desire(p: Int, u: UnitState, speed: Double) {
         desiredX = 0.0
         desiredZ = 0.0
         val intent = u.intent
-        if (intent.mode != MovementIntent.Mode.APPROACH) return
+        val fleeing = intent.mode == MovementIntent.Mode.FLEE
+        if (intent.mode != MovementIntent.Mode.APPROACH && !fleeing) return
         val dx = intent.targetX - photo.x[p]
         val dz = intent.targetZ - photo.z[p]
         val dist = EngineMath.sqrt(dx * dx + dz * dz)
         val d = dist - u.def.radius - intent.targetRadius
-        val v = speed * EngineMath.clamp((d - intent.stopDistance) / Tuning.ARRIVE_ZONE, 0.0, 1.0)
+        val arrival = EngineMath.clamp((d - intent.stopDistance) / Tuning.ARRIVE_ZONE, 0.0, 1.0)
+        val v = if (fleeing) -speed else speed * arrival
         if (dist > 0.0) { // normalize((0, 0)) = (0, 0)
             desiredX = dx / dist * v
             desiredZ = dz / dist * v
@@ -120,6 +130,15 @@ class MovementSystem : TickSystem {
             separationX += dx / dist * falloff
             separationZ += dz / dist * falloff
         }
+    }
+
+    /** Step 6: straight on, and over at once against a wall. */
+    private fun charge(world: World, u: UnitState, charge: ChargeMotion) {
+        u.vx = charge.dirX * charge.perTick
+        u.vz = charge.dirZ * charge.perTick
+        val free = world.nav.isValid(u.x + u.vx, u.z + u.vz, u.def.radius)
+        if (free) moveWithFallback(world.nav, u, u.vx, u.vz)
+        charge.elapsed = if (free) charge.elapsed + 1 else charge.totalTicks
     }
 
     /** Step 5. */

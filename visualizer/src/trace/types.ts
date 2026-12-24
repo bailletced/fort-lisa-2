@@ -12,6 +12,8 @@ export const UNIT_STATES = [
     "recover",
     "knocked_back",
     "dead",
+    "charging",
+    "fleeing",
 ] as const;
 export type UnitStateKind = (typeof UNIT_STATES)[number];
 
@@ -21,7 +23,13 @@ type MatchPhase = (typeof PHASES)[number];
 export const TAGS = ["infantry", "ranged", "large"] as const;
 type UnitTag = (typeof TAGS)[number];
 
-export const ABILITY_KINDS = ["melee_strike", "ranged_shot", "cleave_knockback"] as const;
+export const ABILITY_KINDS = [
+    "melee_strike",
+    "ranged_shot",
+    "cleave_knockback",
+    "charge",
+    "terror_wave",
+] as const;
 type AbilityKind = (typeof ABILITY_KINDS)[number];
 
 export const DAMAGE_TYPES = ["hack", "pierce", "crush"] as const;
@@ -97,6 +105,7 @@ export type TraceEvent =
           distance: number,
           ticks: number,
       ]
+    | readonly ["Frightened", unitId: number, sourceId: number, ticks: number]
     | readonly ["Died", unitId: number, killerId: number | null]
     | readonly ["Removed", unitId: number]
     | readonly ["MatchEnded", winner: Team | null, reason: EndReason];
@@ -112,6 +121,7 @@ export const EVENT_NAMES: readonly EventName[] = [
     "ProjectileExpired",
     "Damaged",
     "KnockedBack",
+    "Frightened",
     "Died",
     "Removed",
     "MatchEnded",
