@@ -13,10 +13,12 @@ import kotlinx.serialization.json.doubleOrNull
 import java.nio.file.Path
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
+import kotlin.math.abs
 
 /**
  * Checks a unit against its Blockbench model `<modelsRoot>/<model>.bbmodel` (data-formats.md §Validation des
- * modèles): every referenced clip and `hit` exist, and each ability's clip lasts at least its windup.
+ * modèles): every referenced clip and `hit` exist, and the clips of an ability and of the death last what the YAML
+ * says: a timing changed without its model would show a blow before or after its damage.
  * A missing model is only a warning, unless [requireModels] (system property `requireModels`, passed by Gradle).
  */
 class ModelValidator(
@@ -39,23 +41,25 @@ class ModelValidator(
 
         clip("animations.idle", unit.animations.idle)
         clip("animations.move", unit.animations.move)
-        clip("animations.death", unit.animations.death)
+        fun clipOf(ticks: Int, ticksKey: String, clipKey: String, name: String) {
+            val clipTicks = clip(clipKey, name) * Tuning.TICKS_PER_SECOND
+            if (abs(clipTicks - ticks) >= HALF_TICK) {
+                failIn(unitFile, ticksKey, "$ticks ticks, but clip '$name' lasts $clipTicks ticks")
+            }
+        }
+        clipOf(unit.deathTicks, "deathTicks", "animations.death", unit.animations.death)
         clip("animations.flee", unit.animations.flee)
         clip("model", HIT_CLIP)
         unit.abilities.forEachIndexed { index, ability ->
             val params = ability.params
-            if (params is ChargeParams) {
-                clip("abilities[$index].charge.run", params.runAnimation)
-                clip("abilities[$index].charge.stop", params.stopAnimation)
-            }
-            val clipTicks = clip("abilities[$index].animation", ability.animation) * Tuning.TICKS_PER_SECOND
-            // Damage lands at windupTicks (CLAUDE.md rule 6): the attack clip must still be playing then.
-            if (ability.windupTicks > clipTicks) {
-                failIn(
-                    unitFile,
-                    "abilities[$index].windupTicks",
-                    "${ability.windupTicks} ticks exceed clip '${ability.animation}' ($clipTicks ticks)",
-                )
+            val keyPath = "abilities[$index]"
+            if (params is ChargeParams) { // engine.md §5.6: the windup, the run and the recover each have a clip
+                clip("$keyPath.charge.run", params.runAnimation)
+                clipOf(ability.recoverTicks, "$keyPath.recoverTicks", "$keyPath.charge.stop", params.stopAnimation)
+                clipOf(ability.windupTicks, "$keyPath.windupTicks", "$keyPath.animation", ability.animation)
+            } else {
+                val attackTicks = ability.windupTicks + ability.recoverTicks
+                clipOf(attackTicks, "$keyPath.windupTicks", "$keyPath.animation", ability.animation)
             }
         }
     }
@@ -86,5 +90,6 @@ class ModelValidator(
 
         /** Played by the renderer on `Damaged` (contracts.md C4), so every model needs it. */
         const val HIT_CLIP = "hit"
+        const val HALF_TICK = 0.5
     }
 }

@@ -53,12 +53,12 @@ class ModelValidatorTest {
         "death" to 1.5,
         "flee" to 0.5,
         "hit" to 0.25,
-        "slash" to 0.4,
+        "slash" to 0.7,
     )
 
     @Test
-    fun `a model with every clip, long enough, passes`() {
-        // slash lasts 0.4 s = 8 ticks: exactly the windup.
+    fun `a model with every clip, of the expected lengths, passes`() {
+        // slash lasts 0.7 s = 14 ticks, windup and recover; death 1.5 s = 30 ticks.
         writeModel(allClips)
 
         ModelValidator(models, requireModels = true, warn = {}).validate("units/footman.yaml", footman)
@@ -114,6 +114,13 @@ class ModelValidatorTest {
         assertEquals("abilities[0].charge.run", missingKey())
         writeModel(allClips + ("gallop" to 0.5))
         assertEquals("abilities[0].charge.stop", missingKey())
+        // The start clip lasts the windup (8 ticks), the stop clip the recover (6 ticks).
+        writeModel(allClips + mapOf("gallop" to 0.5, "halt" to 0.4, "slash" to 0.4))
+        assertEquals("abilities[0].recoverTicks", missingKey())
+        writeModel(allClips + mapOf("gallop" to 0.5, "halt" to 0.3))
+        assertEquals("abilities[0].windupTicks", missingKey())
+        writeModel(allClips + mapOf("gallop" to 0.5, "halt" to 0.3, "slash" to 0.4))
+        validator.validate("units/footman.yaml", rider)
     }
 
     @Test
@@ -128,15 +135,26 @@ class ModelValidatorTest {
     }
 
     @Test
-    fun `an attack clip shorter than the windup is rejected`() {
-        // 0.35 s × 20 = 7 ticks < windupTicks 8: the clip would end before the damage lands.
-        writeModel(allClips + ("slash" to 0.35))
+    fun `an attack clip that does not last the windup and the recover is rejected`() {
+        // 0.6 s × 20 = 12 ticks for 8 + 6: a model made for another timing, whose blade lands off the damage.
+        writeModel(allClips + ("slash" to 0.6))
 
         val error = assertFailsWith<ContentException> {
             ModelValidator(models, requireModels = false, warn = {}).validate("units/footman.yaml", footman)
         }
 
         assertEquals("abilities[0].windupTicks", error.key)
+    }
+
+    @Test
+    fun `a death clip that does not last deathTicks is rejected`() {
+        writeModel(allClips + ("death" to 1.0))
+
+        val error = assertFailsWith<ContentException> {
+            ModelValidator(models, requireModels = false, warn = {}).validate("units/footman.yaml", footman)
+        }
+
+        assertEquals("deathTicks", error.key)
     }
 
     @Test
