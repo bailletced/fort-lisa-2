@@ -131,7 +131,7 @@ Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans 
 **Lieux :** `own_base` et `enemy_base` sont les centres des zones de déploiement, vus par l'équipe de l'unité ; les autres sont les `places` de l'arène.
 
 ### 5.2 Choix de cible
-- **Perception :** une unité remarque un ennemi à `edge ≤ perception.radius` et n'abandonne sa cible qu'à `edge > perception.leash`. Sans `perception`, elle perçoit toute l'arène.
+- **Perception :** une unité remarque un ennemi à `edge ≤ perception.radius` et n'abandonne sa cible qu'à `edge > perception.leash`, si le comportement évalué est déjà `chosenBehavior` : la cible d'un autre comportement doit être à `radius` pour compter. Sans `perception`, elle perçoit toute l'arène.
 - **`ENEMY_PERCEIVED`** désigne, parmi les ennemis vivants perçus, celui que donne la règle ci-dessous.
 - **`ATTACKED`** désigne `attackerId`, l'ennemi qui a frappé l'unité (§7). Chaque décision commence par l'oublier (`attackerId = null`) s'il est mort, retiré ou à `edge > perception.leash`.
 - **Règle :** le score le plus bas l'emporte ; à égalité, l'id le plus petit.

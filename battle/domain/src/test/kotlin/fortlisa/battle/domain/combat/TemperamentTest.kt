@@ -272,6 +272,25 @@ class TemperamentTest {
     }
 
     @Test
+    fun `an attacker too far to be noticed does not change the behavior it caused`() {
+        val fightWhatItSees = BehaviorDef.Engage(EnemyCondition.ENEMY_PERCEIVED)
+        val avoidWhatItSees = BehaviorDef.Avoid(EnemyCondition.ENEMY_PERCEIVED)
+        for ((behaviors, expected) in listOf(
+            listOf(fightWhatItSees, BehaviorDef.Avoid(EnemyCondition.ATTACKED)) to BehaviorKind.AVOID,
+            listOf(avoidWhatItSees, BehaviorDef.Engage(EnemyCondition.ATTACKED)) to BehaviorKind.ENGAGE,
+        )) {
+            val types = TestDefinitions.allUnits + raider.copy(behaviors = behaviors)
+            // Edge 10: beyond the radius, 8, within the leash, 12.
+            val world = world(red("raider", 10.0, 10.0), blue("footman", 20.8, 10.0), types = types)
+            world.units[0].attackerId = 2
+            assertEquals(expected, decide(world).behavior, "$behaviors")
+            world.tick = 4 // (4 + 1) % 5 = 0
+
+            assertEquals(expected, decide(world).behavior, "$behaviors, next decision")
+        }
+    }
+
+    @Test
     fun `a timid unit fights only once struck`() {
         val timid = villager.copy(
             behaviors = listOf(BehaviorDef.Engage(EnemyCondition.ATTACKED)) + villager.behaviors,

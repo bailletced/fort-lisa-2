@@ -19,10 +19,11 @@ internal class TargetChoice {
         topCount = 0
     }
 
-    fun choose(world: World, unit: UnitState): UnitState? {
+    /** [keepsTarget]: the current target is given up beyond the leash only, not beyond the radius. */
+    fun choose(world: World, unit: UnitState, keepsTarget: Boolean): UnitState? {
         topCount = 0
         val recordTop = world.debug != null
-        var best = world.livingTargetOf(unit)?.takeIf { unit.perceives(it) }
+        var best = world.livingTargetOf(unit)?.takeIf { unit.perceives(it, keepsTarget) }
         var bestId = best?.id ?: Int.MAX_VALUE
         var bestScore = if (best == null) Double.MAX_VALUE else score(unit, best, preference(unit.def, best.def))
         // Only the enemies perceived, and near enough to beat the current target, are read. The debug top needs them
@@ -33,7 +34,7 @@ internal class TargetChoice {
         var preference = 0.0
         for (i in 0 until candidates.size) {
             val enemy = candidates[i]
-            if (!enemy.alive || enemy.team == unit.team || !unit.perceives(enemy)) continue
+            if (!enemy.alive || enemy.team == unit.team || !unit.perceives(enemy, keepsTarget)) continue
             if (enemy.def !== preferenceDef) {
                 preferenceDef = enemy.def
                 preference = preference(unit.def, enemy.def)

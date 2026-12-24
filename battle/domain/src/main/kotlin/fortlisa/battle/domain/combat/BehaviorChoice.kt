@@ -34,24 +34,27 @@ internal class BehaviorChoice {
 
     /** True if [behavior] is valid: the choice is then made. */
     private fun keepIfValid(world: World, unit: UnitState, behavior: BehaviorDef): Boolean = when (behavior) {
-        is BehaviorDef.Engage -> keepIfFound(BehaviorKind.ENGAGE, enemyOf(world, unit, behavior.condition))
-        is BehaviorDef.Avoid -> keepIfFound(BehaviorKind.AVOID, enemyOf(world, unit, behavior.condition))
+        is BehaviorDef.Engage -> keepIfEnemy(world, unit, BehaviorKind.ENGAGE, behavior.condition)
+        is BehaviorDef.Avoid -> keepIfEnemy(world, unit, BehaviorKind.AVOID, behavior.condition)
         is BehaviorDef.Advance -> hasWayToGo(unit) && keep(BehaviorKind.ADVANCE)
         BehaviorDef.Hold -> keep(BehaviorKind.HOLD)
     }
 
-    private fun keepIfFound(kind: BehaviorKind, enemy: UnitState?): Boolean = enemy != null && keep(kind, enemy)
+    private fun keepIfEnemy(world: World, unit: UnitState, kind: BehaviorKind, condition: EnemyCondition): Boolean {
+        val enemy = when (condition) {
+            // A target that another behavior chose may never have been noticed: it gets no leash here.
+            EnemyCondition.ENEMY_PERCEIVED -> targetChoice.choose(world, unit, unit.chosenBehavior == kind)
+
+            EnemyCondition.ATTACKED -> unit.attackerId?.let { world.unit(it) }
+        }
+        return enemy != null && keep(kind, enemy)
+    }
 
     /** Always true: the choice is made. */
     private fun keep(kind: BehaviorKind, enemy: UnitState? = null): Boolean {
         this.kind = kind
         this.enemy = enemy
         return true
-    }
-
-    private fun enemyOf(world: World, unit: UnitState, condition: EnemyCondition): UnitState? = when (condition) {
-        EnemyCondition.ENEMY_PERCEIVED -> targetChoice.choose(world, unit)
-        EnemyCondition.ATTACKED -> unit.attackerId?.let { world.unit(it) }
     }
 
     /** At every decision, even if no condition reads it: otherwise an attacker that comes back would still count. */

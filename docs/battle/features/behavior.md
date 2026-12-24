@@ -13,7 +13,8 @@ le plus proche, où qu'il soit.
 - Une unité a une liste ordonnée ; à chaque décision, le premier comportement valide gagne, et `HOLD` si aucun ne l'est
   (`BehaviorChoice`, engine.md §5.1).
 - Une condition désigne l'ennemi concerné : le mieux noté des ennemis perçus (`TargetChoice`), ou l'agresseur (§5.2).
-- Un ennemi est remarqué à `radius` et abandonné au-delà de `leash` (`PerceptionDef`). L'écart évite l'hésitation au seuil.
+- Un ennemi est remarqué à `radius` et abandonné au-delà de `leash` (`PerceptionDef`). L'écart évite l'hésitation au seuil ;
+  il ne vaut que pour la cible du comportement évalué (§5.2).
 - `ENGAGE` seul choisit une capacité et attaque. `AVOID` s'éloigne en ligne droite, même acculé.
 - `ADVANCE` cesse à `ADVANCE_ARRIVED` du lieu et ne reprend qu'au-delà d'`ADVANCE_AGAIN` : une unité arrivée puis bousculée,
   ou qui s'éloigne pour combattre, n'hésite pas (`BehaviorChoice`, §5.1).
@@ -21,7 +22,7 @@ le plus proche, où qu'il soit.
 - La peur force `FLEE`, puis l'unité revient à son dernier choix (`DecisionSystem`, §5.4 étape 1).
 - Sans `perception` ni `behaviors`, une unité perçoit toute l'arène et engage : les unités du J1 n'ont pas changé.
 - Un lieu inconnu de l'arène, ou où l'unité ne tient pas, est refusé au chargement (`BehaviorsLeadToAPlaceRule`).
-- Non traité : contourner un obstacle, faute de recherche de chemin ; plusieurs `advance` dans une liste ; revenir
+- Non traité : une foule trop large pour arriver, dont le bord pousse sans fin ; contourner un obstacle, faute de recherche de chemin ; plusieurs `advance` dans une liste ; revenir
   à son poste après un combat, car `HOLD` reste là où l'unité se trouve (un `advance` la ramène).
 
 ## Contrat observable

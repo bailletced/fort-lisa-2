@@ -3,9 +3,9 @@ package fortlisa.battle.domain.combat
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 
-/** engine.md §5.2: the unit notices [enemy], or has not given it up yet if it is its target. */
-internal fun UnitState.perceives(enemy: UnitState): Boolean {
-    if (enemy.id == targetId) return withinLeash(enemy)
+/** engine.md §5.2: the unit notices [enemy], or has not given it up yet if it is its target and [keepsTarget]. */
+internal fun UnitState.perceives(enemy: UnitState, keepsTarget: Boolean): Boolean {
+    if (keepsTarget && enemy.id == targetId) return withinLeash(enemy)
     val perception = def.perception
     return perception == null || edge(this, enemy) <= perception.radius
 }
