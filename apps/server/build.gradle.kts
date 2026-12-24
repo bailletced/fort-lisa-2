@@ -40,6 +40,13 @@ val integrationTestTask = tasks.register<Test>("integrationTest") {
     description = "Server integration tests (net.minestom:testing), without the performance measurements."
     serverTests()
     useJUnitPlatform { excludeTags(perfTag) }
+    // A test player's first connection loads and lights every chunk of its view: about 1.2 s at Minestom's default
+    // of 8 (289 chunks), 0.2 s at 2 (25), for each of the ~30 ServerHarness tests. No test reads the chunks sent to
+    // its players; the entity view distance, which decides who views a unit, stays at its default. perfTest keeps
+    // the defaults of `make server`.
+    systemProperty("minestom.chunk-view-distance", "2")
+    // One fork: each fork would convert the WSEE models again (ConvertedModels, ~10 s); two measured slower, 34 s
+    // against 24 s for the whole task.
     shouldRunAfter(tasks.test)
 }
 
