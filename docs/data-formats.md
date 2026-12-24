@@ -269,7 +269,7 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
 | `scenario` | `{ "id", "sha256" }` |
 | `arena` | l'`ArenaDef` sous la même forme que le YAML (`id`, `size`, `floorY`, `floorBlock`, `border`, `deployZones`) |
 | `unitTypes` | `{ "<id>": { "radius", "maxHp", "tags", "preferredRange" \| null, "abilities": [ { "id", "kind", "range" } ] } }` |
-| `schema` | Exactement `{"unit":["id","team","type","x","y","z","yaw","state","hp","targetId","animation","animationStartTick"],"projectile":["id","ownerId","targetId","x","y","z"]}`, en `const` dans le schéma JSON. Un lecteur refuse tout autre contenu. |
+| `schema` | Exactement `{"unit":["id","team","type","x","y","z","yaw","state","hp","targetId","animation","animationStartTick","behavior"],"projectile":["id","ownerId","targetId","x","y","z"]}`, en `const` dans le schéma JSON. Un lecteur refuse tout autre contenu. |
 
 ### Ligne `tick`
 | Champ | Contenu |
@@ -279,7 +279,7 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
 | `p` | tableau de tuples de projectile, par id |
 | `e` | tableau de tuples d'événement, dans l'ordre d'émission |
 
-**Tuple d'unité** `u[i]` : `[id, team, type, x, y, z, yaw, state, hp, targetId|null, animation, animationStartTick]`
+**Tuple d'unité** `u[i]` : `[id, team, type, x, y, z, yaw, state, hp, targetId|null, animation, animationStartTick, behavior]`
 
 **Tuple de projectile** `p[i]` : `[id, ownerId, targetId, x, y, z]`
 

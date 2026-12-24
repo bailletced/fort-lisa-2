@@ -20,7 +20,8 @@ package fortlisa.battle.domain.api
 
 enum class Team { RED, BLUE }                       // JSON/YAML : "red", "blue"
 enum class MatchPhase { DEPLOY, BATTLE, ENDED }     // "deploy", "battle", "ended"
-enum class UnitStateKind { IDLE, APPROACH, WINDUP, RECOVER, KNOCKED_BACK, DEAD, CHARGING, FLEEING }   // "idle" … "fleeing"
+enum class UnitStateKind { IDLE, MOVING, WINDUP, RECOVER, KNOCKED_BACK, DEAD, CHARGING }   // "idle" … "charging"
+enum class BehaviorKind { ENGAGE, FLEE }                                                  // "engage", "flee"
 enum class DamageType { HACK, PIERCE, CRUSH }       // "hack", "pierce", "crush"
 enum class UnitTag { INFANTRY, RANGED, LARGE }      // "infantry", "ranged", "large" — ensemble fermé
 enum class EndReason { ELIMINATION, TIMEOUT }       // "elimination", "timeout"
@@ -63,6 +64,7 @@ data class UnitView(
     val x: Double, val y: Double, val z: Double, val yaw: Double,
     val state: UnitStateKind, val hp: Double, val maxHp: Double,
     val targetId: Int?, val animation: String, val animationStartTick: Int,
+    val behavior: BehaviorKind,
 )
 data class ProjectileView(val id: Int, val ownerId: Int, val targetId: Int,
                           val x: Double, val y: Double, val z: Double)
@@ -151,11 +153,12 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef) {
     var vx: Double; var vz: Double
     var hp: Double
     var state: UnitStateKind; var stateTicks: Int
+    var behavior: BehaviorKind                            // changé par World.adopt
     var targetId: Int?; var pendingAbility: Int?          // index dans def.abilities
     val cooldowns: IntArray
     var knockback: KnockbackMotion?
     var charge: ChargeMotion?                             // non null ssi CHARGING
-    var fear: Fear?                                       // FLEEING, ou KNOCKED_BACK avant de fuir
+    var fear: Fear?                                       // en fuite, ou KNOCKED_BACK avant de fuir
     val intent: MovementIntent                            // modifié sur place (pas d'allocation par tick)
     var animation: String; var animationStartTick: Int
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
@@ -211,11 +214,15 @@ class World(
     /** Seule façon de changer d'état : celui où mène trigger (engine.md §5.5), stateTicks = 0, animation (§5.6),
      *  StateChanged. Un déclencheur illégal lève IllegalStateException. */
     fun fire(u: UnitState, trigger: UnitTrigger)
+    /** Seule façon de changer de comportement : une unité en MOVING prend aussitôt le clip du nouveau (§5.6). */
+    fun adopt(u: UnitState, behavior: BehaviorKind)
+    /** Lance clip à ce tick. */
+    fun play(u: UnitState, clip: String)
 }
 
 /** Déclencheurs d'engine.md §5.5 : chacun mène à un seul état, et n'est légal que depuis certains. */
 enum class UnitTrigger(val to: UnitStateKind, val from: List<UnitStateKind>) {
-    PURSUE, STAND_DOWN, START_ATTACK, STRIKE, START_CHARGE, END_CHARGE, KNOCK_BACK, FLEE, DIE
+    MOVE, STAND_DOWN, START_ATTACK, STRIKE, START_CHARGE, END_CHARGE, INTERRUPT, KNOCK_BACK, DIE
 }
 /** L'état où mène trigger ; null s'il est illégal dans cet état. */
 fun UnitStateKind.on(trigger: UnitTrigger): UnitStateKind?

@@ -252,7 +252,8 @@
               "hp",
               "targetId",
               "animation",
-              "animationStartTick"
+              "animationStartTick",
+              "behavior"
             ],
             "projectile": [
               "id",
@@ -309,13 +310,12 @@
         {
           "enum": [
             "idle",
-            "approach",
+            "moving",
             "windup",
             "recover",
             "knocked_back",
             "dead",
-            "charging",
-            "fleeing"
+            "charging"
           ]
         },
         {
@@ -332,10 +332,16 @@
         },
         {
           "type": "integer"
+        },
+        {
+          "enum": [
+            "engage",
+            "flee"
+          ]
         }
       ],
       "items": false,
-      "minItems": 12
+      "minItems": 13
     },
     "projectile": {
       "type": "array",
@@ -404,25 +410,23 @@
             {
               "enum": [
                 "idle",
-                "approach",
+                "moving",
                 "windup",
                 "recover",
                 "knocked_back",
                 "dead",
-                "charging",
-                "fleeing"
+                "charging"
               ]
             },
             {
               "enum": [
                 "idle",
-                "approach",
+                "moving",
                 "windup",
                 "recover",
                 "knocked_back",
                 "dead",
-                "charging",
-                "fleeing"
+                "charging"
               ]
             }
           ],

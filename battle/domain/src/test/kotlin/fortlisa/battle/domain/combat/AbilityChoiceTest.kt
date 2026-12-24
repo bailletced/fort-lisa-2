@@ -47,7 +47,7 @@ class AbilityChoiceTest {
     fun `a decision on cadence switches to an ability that became better`() {
         val world = bruteAmong(blue("footman", 11.25, 10.0), blue("footman", 10.0, 11.5), blue("footman", 10.0, 8.5))
         world.units[0].apply {
-            state = UnitStateKind.APPROACH
+            state = UnitStateKind.MOVING
             targetId = 2
             pendingAbility = 0
         }
@@ -124,14 +124,14 @@ class AbilityChoiceTest {
     fun `a pending charge is not started on a target that came too close`() {
         val world = riderAgainst(footmanX = 16.3)
         world.units[0].apply {
-            state = UnitStateKind.APPROACH
+            state = UnitStateKind.MOVING
             targetId = 2
             pendingAbility = 1
         }
 
         DecisionSystem().run(world)
 
-        assertEquals(UnitStateKind.APPROACH, world.units[0].state)
+        assertEquals(UnitStateKind.MOVING, world.units[0].state)
     }
 
     @Test
@@ -145,7 +145,7 @@ class AbilityChoiceTest {
         DecisionSystem().run(world)
 
         assertEquals(0, world.units[0].pendingAbility)
-        assertEquals(UnitStateKind.APPROACH, world.units[0].state)
+        assertEquals(UnitStateKind.MOVING, world.units[0].state)
     }
 
     /** At tick 0 unit 1 only decides for want of a target. */
@@ -196,7 +196,7 @@ class AbilityChoiceTest {
             debug = true,
         )
         world.units[0].apply {
-            state = UnitStateKind.APPROACH
+            state = UnitStateKind.MOVING
             targetId = 2
             pendingAbility = 0
         }
@@ -247,7 +247,7 @@ class AbilityChoiceTest {
     fun `a unit that does not decide records no trace`() {
         val world = CombatWorlds.world(red("footman", 10.0, 10.0), blue("footman", 30.0, 10.0), debug = true)
         world.units[0].apply {
-            state = UnitStateKind.APPROACH
+            state = UnitStateKind.MOVING
             targetId = 2
             pendingAbility = 0
         }

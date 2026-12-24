@@ -24,14 +24,14 @@
         "endTick": 515,
         "winner": "blue",
         "reason": "elimination",
-        "finalHash": "1d49ae192d1ea066",
+        "finalHash": "bb366fc0be084a56",
         "hashes": {
-            "0": "1aa353c2aa8685f5",
-            "100": "ecb6c8facd009e56",
-            "200": "badffe1ffb0cbc2c",
-            "300": "1bb4c44f7964e4c2",
-            "400": "d6ff59043433daa0",
-            "500": "95839d31f7d2e4aa"
+            "0": "19965f0b45473bb5",
+            "100": "082a8c7c91c2dd46",
+            "200": "b7b4be532f53300c",
+            "300": "91d38dd337dc1ba2",
+            "400": "4be8a7b73acded90",
+            "500": "bed6e4c9f151816a"
         }
     }
 }

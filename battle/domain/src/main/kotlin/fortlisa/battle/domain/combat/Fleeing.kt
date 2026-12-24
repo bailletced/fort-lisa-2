@@ -10,9 +10,9 @@ internal fun UnitState.calmDown() {
     if (fear.ticksRemaining == 0) this.fear = null
 }
 
-/** Sets the intent of a FLEEING [unit]: away from where the source is now, or was when it died (engine.md §5.5). */
+/** Sets the intent of a fleeing [unit]: away from where the source is now, or was when it died (engine.md §5.5). */
 internal fun World.fleeFromFear(unit: UnitState) {
-    val fear = checkNotNull(unit.fear) { "unit ${unit.id} FLEEING without fear" }
+    val fear = checkNotNull(unit.fear) { "unit ${unit.id} flees without fear" }
     val source = unit(fear.sourceId)
     if (source != null && source.alive) {
         fear.x = source.x

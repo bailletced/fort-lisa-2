@@ -1,5 +1,6 @@
 package fortlisa.battle.domain.core
 
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.UnitDef
@@ -15,6 +16,9 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef) {
     var hp: Double = def.hp
     var state: UnitStateKind = UnitStateKind.IDLE
     var stateTicks: Int = 0
+
+    /** Changed by World.adopt. */
+    var behavior: BehaviorKind = BehaviorKind.ENGAGE
     var targetId: Int? = null
 
     /** Index in def.abilities. */
@@ -25,7 +29,7 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef) {
     /** Non-null iff CHARGING. */
     var charge: ChargeMotion? = null
 
-    /** Non-null while frightened: FLEEING, or KNOCKED_BACK, to flee after landing. */
+    /** Non-null while frightened: the unit flees, or is KNOCKED_BACK and will flee after landing. */
     var fear: Fear? = null
 
     /** Mutated in place: no allocation per tick. */

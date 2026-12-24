@@ -1,12 +1,11 @@
 package fortlisa.battle.domain.core
 
 import fortlisa.battle.domain.api.UnitStateKind
-import fortlisa.battle.domain.api.UnitStateKind.APPROACH
 import fortlisa.battle.domain.api.UnitStateKind.CHARGING
 import fortlisa.battle.domain.api.UnitStateKind.DEAD
-import fortlisa.battle.domain.api.UnitStateKind.FLEEING
 import fortlisa.battle.domain.api.UnitStateKind.IDLE
 import fortlisa.battle.domain.api.UnitStateKind.KNOCKED_BACK
+import fortlisa.battle.domain.api.UnitStateKind.MOVING
 import fortlisa.battle.domain.api.UnitStateKind.RECOVER
 import fortlisa.battle.domain.api.UnitStateKind.WINDUP
 
@@ -15,12 +14,12 @@ import fortlisa.battle.domain.api.UnitStateKind.WINDUP
  * illegal outside its [from] states.
  */
 enum class UnitTrigger(val to: UnitStateKind, val from: List<UnitStateKind>) {
-    /** It has a target to go to. */
-    PURSUE(to = APPROACH, from = listOf(IDLE, RECOVER, KNOCKED_BACK, FLEEING)),
+    /** It has somewhere to go: a target, or away from what frightens it. */
+    MOVE(to = MOVING, from = listOf(IDLE, RECOVER, KNOCKED_BACK)),
 
-    /** It has no target left. */
-    STAND_DOWN(to = IDLE, from = listOf(APPROACH, RECOVER, KNOCKED_BACK, FLEEING)),
-    START_ATTACK(to = WINDUP, from = listOf(APPROACH)),
+    /** It has nowhere to go. */
+    STAND_DOWN(to = IDLE, from = listOf(MOVING, RECOVER, KNOCKED_BACK)),
+    START_ATTACK(to = WINDUP, from = listOf(MOVING)),
 
     /** The windup is over, whether or not the blow lands. */
     STRIKE(to = RECOVER, from = listOf(WINDUP)),
@@ -29,14 +28,14 @@ enum class UnitTrigger(val to: UnitStateKind, val from: List<UnitStateKind>) {
     START_CHARGE(to = CHARGING, from = listOf(WINDUP)),
     END_CHARGE(to = RECOVER, from = listOf(CHARGING)),
 
+    /**
+     * Fear breaks what the unit was doing. In the air, it lands first (engine.md §6.5). A MOVING unit
+     * only changes behavior (World.adopt).
+     */
+    INTERRUPT(to = MOVING, from = listOf(IDLE, WINDUP, CHARGING, RECOVER)),
+
     /** Also from KNOCKED_BACK: it restarts. */
     KNOCK_BACK(to = KNOCKED_BACK, from = UnitStateKind.entries - DEAD),
-
-    /**
-     * From KNOCKED_BACK, only on landing. Not from FLEEING: a renewed fear does not restart the flight (engine.md
-     * §6.5).
-     */
-    FLEE(to = FLEEING, from = UnitStateKind.entries - DEAD - FLEEING),
     DIE(to = DEAD, from = UnitStateKind.entries - DEAD),
 }
 

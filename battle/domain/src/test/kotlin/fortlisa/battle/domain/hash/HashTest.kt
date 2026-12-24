@@ -1,5 +1,6 @@
 package fortlisa.battle.domain.hash
 
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
@@ -28,7 +29,7 @@ class HashTest {
     @Test
     fun `a hand-built world hashes to the frozen value`() {
         // Frozen with an independent Python implementation of the engine.md §3.4 layout.
-        assertEquals("3c4d77f33ba541d1", StateHash.toHex(StateHash.of(handBuiltWorld(vz = -0.0))))
+        assertEquals("7681fe31e910cab1", StateHash.toHex(StateHash.of(handBuiltWorld(vz = -0.0))))
     }
 
     @Test
@@ -37,7 +38,7 @@ class HashTest {
     }
 
     @Test
-    fun `velocity, knockback, charge and fear are part of the hash`() {
+    fun `velocity, knockback, charge, fear and behavior are part of the hash`() {
         val reference = StateHash.of(handBuiltWorld(vz = 0.0))
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.25)))
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].knockback = null }))
@@ -45,6 +46,8 @@ class HashTest {
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].charge = charge }))
         val fear = Fear(sourceId = 1, x = 0.0, z = 0.0, ticksRemaining = 5)
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].fear = fear }))
+        val fleeing = handBuiltWorld(vz = 0.0).apply { units[1].behavior = BehaviorKind.FLEE }
+        assertNotEquals(reference, StateHash.of(fleeing))
     }
 
     @Test

@@ -4,6 +4,7 @@ import fortlisa.battle.application.port.TeamStats
 import fortlisa.battle.application.port.TraceHeader
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BattleStarted
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.DebugInfo
@@ -46,7 +47,17 @@ class JsonlTraceSinkTest {
     private val red = UnitView(
         id = 1, team = Team.RED, type = "footman", x = 10.0005, y = 65.0, z = 20.0004, yaw = -0.0005,
         state = UnitStateKind.WINDUP, hp = 119.95, maxHp = 120.0, targetId = 2, animation = "slash",
-        animationStartTick = 2,
+        animationStartTick = 2, behavior = BehaviorKind.ENGAGE,
+    )
+
+    private val blue = red.copy(
+        id = 2,
+        team = Team.BLUE,
+        x = 53.4994,
+        hp = 0.04,
+        state = UnitStateKind.DEAD,
+        targetId = null,
+        behavior = BehaviorKind.FLEE,
     )
 
     private fun write(path: Path) {
@@ -58,20 +69,13 @@ class JsonlTraceSinkTest {
                 phase = MatchPhase.BATTLE,
                 units = listOf(
                     red,
-                    red.copy(
-                        id = 2,
-                        team = Team.BLUE,
-                        x = 53.4994,
-                        hp = 0.04,
-                        state = UnitStateKind.DEAD,
-                        targetId = null,
-                    ),
+                    blue,
                 ),
                 projectiles = listOf(ProjectileView(4, 1, 2, x = 11.12345, y = 66.2, z = 20.5)),
                 events = listOf(
                     BattleStarted,
                     UnitSpawned(1),
-                    StateChanged(1, UnitStateKind.APPROACH, UnitStateKind.KNOCKED_BACK),
+                    StateChanged(1, UnitStateKind.MOVING, UnitStateKind.KNOCKED_BACK),
                     AttackStarted(1, 2, "sword_slash"),
                     ProjectileLaunched(4, 1, 2),
                     ProjectileExpired(4),
@@ -132,7 +136,7 @@ class JsonlTraceSinkTest {
                 """"troll":{"radius":1.2,"maxHp":600.0,"tags":["large"],"preferredRange":null,""" +
                 """"abilities":[{"id":"troll_smash","kind":"cleave_knockback","range":1.5}]}},""" +
                 """"schema":{"unit":["id","team","type","x","y","z","yaw","state","hp","targetId","animation",""" +
-                """"animationStartTick"],"projectile":["id","ownerId","targetId","x","y","z"]}}""",
+                """"animationStartTick","behavior"],"projectile":["id","ownerId","targetId","x","y","z"]}}""",
             lines[0],
         )
         // 10.0005 → 10.001 and 119.95 → 120.0: half up on the decimal value, not on the binary one.
@@ -141,10 +145,10 @@ class JsonlTraceSinkTest {
             lines[1].substringBefore("\"u\""),
         )
         assertEquals(
-            """"u":[[1,"red","footman",10.001,65.0,20.0,-0.001,"windup",120.0,2,"slash",2],""" +
-                """[2,"blue","footman",53.499,65.0,20.0,-0.001,"dead",0.0,null,"slash",2]],""" +
+            """"u":[[1,"red","footman",10.001,65.0,20.0,-0.001,"windup",120.0,2,"slash",2,"engage"],""" +
+                """[2,"blue","footman",53.499,65.0,20.0,-0.001,"dead",0.0,null,"slash",2,"flee"]],""" +
                 """"p":[[4,1,2,11.123,66.2,20.5]],"e":[["BattleStarted"],["UnitSpawned",1],""" +
-                """["StateChanged",1,"approach","knocked_back"],["AttackStarted",1,2,"sword_slash"],""" +
+                """["StateChanged",1,"moving","knocked_back"],["AttackStarted",1,2,"sword_slash"],""" +
                 """["ProjectileLaunched",4,1,2],["ProjectileExpired",4],["Damaged",1,2,12.9,"pierce",-0.3],""" +
                 """["KnockedBack",2,1,0.707,-0.707,3.0,8],["Frightened",2,1,80],["Died",2,1],""" +
                 """["Died",3,null],["Removed",2],["MatchEnded",null,"timeout"]]}""",

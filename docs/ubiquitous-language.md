@@ -13,14 +13,15 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Unité | `UnitState` (état), `UnitView` (vue publiée), `UnitDef` (type) | Combattant autonome, représenté par un cercle | `Mob`, `Entity`, `Creature` |
 | Type d'unité | `UnitDef`, `type` | `footman`, `archer`, `pikeman`, `troll` au J1 ; `dread_rider` ensuite | `Class`, `Kind` (réservé aux capacités) |
 | Tag | `UnitTag` | Catégorie utilisée par les bonus et le ciblage : `INFANTRY`, `RANGED`, `LARGE` | `Category` |
-| État d'unité | `UnitStateKind` | `IDLE`, `APPROACH`, `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `FLEEING`, `DEAD` | `Status` |
-| Déclencheur | `UnitTrigger`, `World.fire` | Ce qui fait changer une unité d'état : `PURSUE`, `STAND_DOWN`, `START_ATTACK`, `STRIKE`, `START_CHARGE`, `END_CHARGE`, `KNOCK_BACK`, `FLEE`, `DIE`. `STRIKE` est la fin du windup, que le coup porte ou non | `Event` (réservé à `BattleEvent`), `Action` |
+| État d'unité | `UnitStateKind` | Où en est l'action, jamais pourquoi : `IDLE`, `MOVING`, `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `DEAD` | `Status` |
+| Comportement | `BehaviorKind`, `behavior`, `World.adopt` | Ce que l'unité veut : `ENGAGE` (combattre), `FLEE` (fuir) | `Goal`, `Strategy`, `Mode` |
+| Déclencheur | `UnitTrigger`, `World.fire` | Ce qui fait changer une unité d'état : `MOVE`, `STAND_DOWN`, `START_ATTACK`, `STRIKE`, `START_CHARGE`, `END_CHARGE`, `INTERRUPT`, `KNOCK_BACK`, `DIE`. `STRIKE` est la fin du windup, que le coup porte ou non | `Event` (réservé à `BattleEvent`), `Action` |
 | Vivant | `alive` | `hp > 0` | — |
 | Cible | `targetId` | Ennemi choisi par une décision | `Enemy`, `Focus` |
 | Décision | `DecisionSystem`, `AbilityChoice`, `DecisionTrace` | Choix de la cible et de la capacité, tous les 5 ticks ou quand la cible meurt | `Think` |
 | Capacité | `AbilityDef` | Kind paramétré en YAML (`pike_thrust`) | `Skill`, `Spell`, `Attack` |
-| Kind | `kind` | Comportement codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave` | `Type` |
-| Engagement | `APPROACH → WINDUP` | Début d'une attaque, quand la cible est à portée | — |
+| Kind | `kind` | Effet codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave` | `Type` |
+| Engagement | `MOVING → WINDUP` | Début d'une attaque, quand la cible est à portée | — |
 | Windup | `windupTicks` | Délai entre le début d'une attaque et son impact | `Cast`, `Charge` (c'est un kind) |
 | Recover | `recoverTicks` | Délai après l'impact avant de pouvoir agir | `Cooldown` (c'est autre chose) |
 | Recharge | `cooldownTicks`, `cooldowns` | Délai avant de réutiliser une capacité, compté depuis l'engagement | — |
@@ -31,7 +32,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Projection | `KnockedBack`, `KnockbackMotion` | Déplacement imposé par un coup | `Push`, `Stun` |
 | Charge | `ChargeMotion`, `ChargeKind` | Course en ligne droite qui frappe et projette ce qu'elle touche, une fois par ennemi | `Dash`, `Rush` |
 | Onde de terreur | `TerrorWaveKind` | Capacité sans dégâts qui effraie les ennemis à portée | `Scream`, `Fear aura` |
-| Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (`FLEEING`), sans décider ni attaquer | `Panic`, `Debuff` |
+| Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (comportement `FLEE`), sans décider ni attaquer | `Panic`, `Debuff` |
 | Projectile | `Projectile` | Tir guidé d'un `ranged_shot` | `Arrow`, `Bullet` |
 | Portée | `range`, `preferredRange` | Distance bord à bord | `Reach` |
 | Distance bord à bord | `edge` | Distance entre centres moins les deux rayons | — |
@@ -75,7 +76,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Erreur de contenu | `ContentException` | Problème de chargement de `data/`, qui nomme le fichier et la clé en cause | `ParseError` |
 | Validation des modèles | `ModelValidator` | Vérifie qu'un `.bbmodel` contient les clips d'une unité, et que ceux des capacités et de la mort durent ce que dit le YAML | — |
 | Renderer | `UnitRenderer` | Affichage des unités dans Minestom | `View` |
-| Comportement de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
+| Code de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
 | Calcul des dégâts | `Damage` | Formule d'engine.md §7 et son application à une cible | `DamageCalculator` |
 | Direction de frappe | `strikeX`, `strikeZ` | Direction d'un coup en arc : vers la cible principale vivante, sinon selon le `yaw` | — |
 | Cible vivante | `livingTargetOf` | Cible encore présente dans le monde et vivante, sinon aucune | — |

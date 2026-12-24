@@ -27,18 +27,19 @@ function alive(unit: DisplayUnit): boolean {
 }
 
 export interface TargetLinks {
-    /** Units in `approach`: dotted line to their target. */
-    readonly approach: Segments;
+    /** Units moving to their target: dotted line. */
+    readonly moving: Segments;
     /** Units in `windup`: solid line to their target. */
     readonly windup: Segments;
 }
 
 export function targetLinks(units: readonly DisplayUnit[]): TargetLinks {
     const byId = new Map(units.map((unit) => [unit.id, unit]));
-    const links: TargetLinks = { approach: [], windup: [] };
+    const links: TargetLinks = { moving: [], windup: [] };
     for (const unit of units) {
-        const { state, targetId } = unit;
-        if ((state !== "approach" && state !== "windup") || targetId === null) continue;
+        const { state, behavior, targetId } = unit;
+        if ((state !== "moving" && state !== "windup") || targetId === null) continue;
+        if (behavior !== "engage") continue; // it keeps its target while it flees
         const target = byId.get(targetId);
         if (target === undefined) continue;
         links[state].push(...middle(unit), ...middle(target));

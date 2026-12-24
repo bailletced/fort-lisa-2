@@ -1,5 +1,6 @@
 package fortlisa.apps.server.render.wsee
 
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
@@ -51,7 +52,7 @@ internal object SpikeUnits {
     /** A unit walking since tick 0; tests derive the other states with `copy(...)`. */
     fun view(id: Int, x: Double, z: Double) = UnitView(
         id = id, team = Team.RED, type = TYPE, x = x, y = FLOOR_Y + 1.0, z = z, yaw = 0.0,
-        state = UnitStateKind.APPROACH, hp = spikeSoldier.hp, maxHp = spikeSoldier.hp, targetId = null,
-        animation = "walk", animationStartTick = 0,
+        state = UnitStateKind.MOVING, hp = spikeSoldier.hp, maxHp = spikeSoldier.hp, targetId = null,
+        animation = "walk", animationStartTick = 0, behavior = BehaviorKind.ENGAGE,
     )
 }

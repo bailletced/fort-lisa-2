@@ -1,6 +1,7 @@
 package fortlisa.battle.domain.core
 
 import fortlisa.battle.domain.api.BattleEvent
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MatchResult
 import fortlisa.battle.domain.api.StateChanged
@@ -63,7 +64,7 @@ class World(
         val clip = when (to) {
             UnitStateKind.IDLE, UnitStateKind.KNOCKED_BACK -> u.def.animations.idle
 
-            UnitStateKind.APPROACH -> u.def.animations.move
+            UnitStateKind.MOVING -> movingClip(u)
 
             UnitStateKind.WINDUP -> {
                 val ability = checkNotNull(u.pendingAbility) { "WINDUP without pendingAbility" }
@@ -72,17 +73,30 @@ class World(
 
             UnitStateKind.DEAD -> u.def.animations.death
 
-            UnitStateKind.FLEEING -> u.def.animations.flee
-
             UnitStateKind.CHARGING -> checkNotNull(chargeParams(u)) { "CHARGING without a charge ability" }.runAnimation
 
             UnitStateKind.RECOVER -> chargeParams(u)?.stopAnimation // otherwise the attack clip keeps playing
         }
-        if (clip != null) {
-            u.animation = clip
-            u.animationStartTick = tick
-        }
+        if (clip != null) play(u, clip)
         events += StateChanged(u.id, from, to)
+    }
+
+    /** The only way to change what [u] wants: a unit already MOVING takes the clip of its new behavior at once. */
+    fun adopt(u: UnitState, behavior: BehaviorKind) {
+        if (u.behavior == behavior) return
+        u.behavior = behavior
+        if (u.state == UnitStateKind.MOVING) play(u, movingClip(u))
+    }
+
+    /** Starts [clip] at this tick. */
+    fun play(u: UnitState, clip: String) {
+        u.animation = clip
+        u.animationStartTick = tick
+    }
+
+    private fun movingClip(u: UnitState): String = when (u.behavior) {
+        BehaviorKind.ENGAGE -> u.def.animations.move
+        BehaviorKind.FLEE -> u.def.animations.flee
     }
 
     private fun chargeParams(u: UnitState): ChargeParams? =

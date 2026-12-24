@@ -4,10 +4,10 @@ import { describeError } from "../src/ui/loader";
 
 describe("the loading error shown to the user", () => {
     it("names the file and the line of a schema error", () => {
-        const error = new TraceFormatError(3, "u[0][7] must be one of idle, approach");
+        const error = new TraceFormatError(3, "u[0][7] must be one of idle, moving");
 
         expect(describeError("mixed.jsonl.gz", error)).toBe(
-            "mixed.jsonl.gz, line 3: u[0][7] must be one of idle, approach",
+            "mixed.jsonl.gz, line 3: u[0][7] must be one of idle, moving",
         );
     });
 

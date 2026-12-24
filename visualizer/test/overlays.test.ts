@@ -31,10 +31,10 @@ function pairs(segments: readonly number[]): number[][][] {
 }
 
 describe("targeting layer", () => {
-    it("links units in approach to their target with the dotted style", () => {
+    it("links units to the target they move to with the dotted style", () => {
         const links = targetLinks(displayUnits(index, 1, 0));
 
-        expect(pairs(links.approach)).toEqual([
+        expect(pairs(links.moving)).toEqual([
             [RED, BLUE],
             [BLUE, RED],
         ]);
@@ -50,13 +50,21 @@ describe("targeting layer", () => {
                 [53.3, MIDDLE_Y, 20.5],
             ],
         ]);
-        expect(links.approach).toEqual([]);
+        expect(links.moving).toEqual([]);
+    });
+
+    it("draws nothing for a unit that flees, though it keeps its target", () => {
+        const [red] = displayUnits(index, 1, 0);
+
+        const links = targetLinks([{ ...defined(red), behavior: "flee" }]);
+
+        expect(links).toEqual({ moving: [], windup: [] });
     });
 
     it("draws nothing for units without target", () => {
         const links = targetLinks(displayUnits(index, 0, 0));
 
-        expect(links).toEqual({ approach: [], windup: [] });
+        expect(links).toEqual({ moving: [], windup: [] });
     });
 });
 

@@ -1,6 +1,7 @@
 package fortlisa.apps.server
 
 import fortlisa.battle.domain.api.BattleEvent
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.ProjectileView
 import fortlisa.battle.domain.api.Team
@@ -36,7 +37,7 @@ internal object ServerTestData {
     fun view(id: Int, type: String = "footman", team: Team = Team.RED, x: Double = 10.5, z: Double = 10.5) = UnitView(
         id = id, team = team, type = type, x = x, y = FLOOR_Y + 1.0, z = z, yaw = 0.0,
         state = UnitStateKind.IDLE, hp = 100.0, maxHp = 100.0, targetId = null,
-        animation = "idle", animationStartTick = 0,
+        animation = "idle", animationStartTick = 0, behavior = BehaviorKind.ENGAGE,
     )
 
     fun projectile(id: Int, targetId: Int, x: Double = 12.5, z: Double = 10.5, ownerId: Int = 1) =
