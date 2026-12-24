@@ -6,8 +6,6 @@ import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import net.worldseed.multipart.model_bones.BoneEntity
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Path
 import kotlin.test.assertEquals
 
 /**
@@ -17,11 +15,8 @@ import kotlin.test.assertEquals
 @EnvTest
 internal class WseeFallbackTest {
     @Test
-    fun `with a model for the troll only, the troll shows bones, the pikemen wool, and a reset clears both`(
-        env: Env,
-        @TempDir packDir: Path,
-    ) {
-        WseeModelPack.load(Path.of("assets/models"), packDir)
+    fun `with a model for the troll only, the troll shows bones, the pikemen wool, and a reset clears both`(env: Env) {
+        ConvertedModels.ensureLoaded()
         val harness = ServerHarness(env, hasModel = { it == "troll" })
         harness.type("scenario load pikemen-vs-troll")
         harness.tickUntil { harness.chatLines().any { it.startsWith("SCENARIO") } }

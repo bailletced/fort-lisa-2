@@ -14,16 +14,13 @@ import net.minestom.testing.Env
 import net.minestom.testing.TestConnection
 import net.worldseed.multipart.events.AnimationCompleteEvent
 import net.worldseed.multipart.model_bones.BoneEntity
-import java.nio.file.Path
 
 /**
- * The setup every WSEE test repeats: the models of [bbmodelDir] converted into [packDir], a flat instance, a
- * [WseeRenderer] behind the server's RenderDriver for [unitTypes], and the clips that have completed, in order.
+ * The setup every WSEE test repeats: the [ConvertedModels], a flat instance, a [WseeRenderer] behind the server's
+ * RenderDriver for [unitTypes], and the clips that have completed, in order.
  */
 internal class WseeScene(
     private val env: Env,
-    packDir: Path,
-    bbmodelDir: Path = SpikeUnits.bbmodelDir,
     val unitTypes: Map<String, UnitDef> = mapOf(SpikeUnits.TYPE to SpikeUnits.spikeSoldier),
 ) {
     val instance: Instance
@@ -33,7 +30,7 @@ internal class WseeScene(
     private val players = mutableListOf<Player>()
 
     init {
-        WseeModelPack.load(bbmodelDir, packDir)
+        ConvertedModels.ensureLoaded()
         instance = env.createFlatInstance()
         renderer = WseeRenderer(instance, PROJECTILE_MODEL)
         driver = RenderDriver(renderer, renderer.projectiles)

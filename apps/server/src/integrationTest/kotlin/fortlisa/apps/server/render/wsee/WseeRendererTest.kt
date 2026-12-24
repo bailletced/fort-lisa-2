@@ -20,8 +20,6 @@ import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import net.worldseed.multipart.model_bones.BoneEntity
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Path
 import kotlin.math.PI
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -33,8 +31,8 @@ internal class WseeRendererTest {
     private val walker = SpikeUnits.view(id = 1, x = 0.5, z = 0.5)
 
     @Test
-    fun `a spawned unit shows one entity per bone of its model, plus the root`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a spawned unit shows one entity per bone of its model, plus the root`(env: Env) {
+        val scene = WseeScene(env)
 
         scene.play(0, listOf(walker))
 
@@ -42,8 +40,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a walking unit sends bone transforms to its viewers on every tick`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a walking unit sends bone transforms to its viewers on every tick`(env: Env) {
+        val scene = WseeScene(env)
         val viewer = scene.connect()
         for (tick in 0..BLEND_IN_TICKS) scene.play(tick, listOf(walker))
 
@@ -58,11 +56,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `an update moves the root to the unit position and turns every bone to its yaw`(
-        env: Env,
-        @TempDir packDir: Path,
-    ) {
-        val scene = WseeScene(env, packDir)
+    fun `an update moves the root to the unit position and turns every bone to its yaw`(env: Env) {
+        val scene = WseeScene(env)
         scene.play(0, listOf(walker))
 
         scene.play(1, listOf(walker.copy(x = 3.25, z = 1.5, yaw = 0.3)))
@@ -74,8 +69,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a unit spawned facing pi shows every bone turned to its yaw`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a unit spawned facing pi shows every bone turned to its yaw`(env: Env) {
+        val scene = WseeScene(env)
 
         scene.play(0, listOf(walker.copy(state = UnitStateKind.IDLE, animation = "idle", yaw = PI)))
 
@@ -83,8 +78,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a unit walking straight turns no bone after its first tick`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a unit walking straight turns no bone after its first tick`(env: Env) {
+        val scene = WseeScene(env)
         val viewer = scene.connect()
         scene.play(0, listOf(walker))
 
@@ -96,8 +91,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a unit standing still sends no position, rotation or head-look packet`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a unit standing still sends no position, rotation or head-look packet`(env: Env) {
+        val scene = WseeScene(env)
         val viewer = scene.connect()
         val idle = walker.copy(state = UnitStateKind.IDLE, animation = "idle", yaw = 1.0)
         scene.play(0, listOf(idle))
@@ -112,8 +107,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `the attack clip starts with the windup and plays to its end`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `the attack clip starts with the windup and plays to its end`(env: Env) {
+        val scene = WseeScene(env)
         scene.play(0, listOf(walker))
 
         val windup = walker.copy(state = UnitStateKind.WINDUP, animation = "slash", animationStartTick = 1)
@@ -123,8 +118,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `the same clip with a new start tick plays again from its start`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `the same clip with a new start tick plays again from its start`(env: Env) {
+        val scene = WseeScene(env)
         val first = walker.copy(state = UnitStateKind.WINDUP, animation = "slash", animationStartTick = 0)
         val second = first.copy(animationStartTick = 5)
 
@@ -139,8 +134,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a damaged unit plays its hit clip`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a damaged unit plays its hit clip`(env: Env) {
+        val scene = WseeScene(env)
         val idle = walker.copy(state = UnitStateKind.IDLE, animation = "idle")
         scene.play(0, listOf(idle))
 
@@ -151,8 +146,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a hit during an attack falls back to idle, not to the walk cycle`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a hit during an attack falls back to idle, not to the walk cycle`(env: Env) {
+        val scene = WseeScene(env)
         val viewer = scene.connect()
         for (tick in 0..3) scene.play(tick, listOf(walker.copy(animationStartTick = 0)))
         val windup = walker.copy(state = UnitStateKind.WINDUP, animation = "slash", animationStartTick = 4)
@@ -173,8 +168,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `once death completes the unit keeps its last pose, without walking again`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `once death completes the unit keeps its last pose, without walking again`(env: Env) {
+        val scene = WseeScene(env)
         val viewer = scene.connect()
         for (tick in 0..3) scene.play(tick, listOf(walker))
         val dead = walker.copy(state = UnitStateKind.DEAD, animation = "death", animationStartTick = 4)
@@ -189,8 +184,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a viewer added after the spawn receives every model`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a viewer added after the spawn receives every model`(env: Env) {
+        val scene = WseeScene(env)
         scene.play(0, listOf(walker, SpikeUnits.view(id = 2, x = 3.5, z = 0.5)))
         val viewer = scene.connect(watch = false)
 
@@ -200,8 +195,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a removed viewer receives no more bone transforms`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a removed viewer receives no more bone transforms`(env: Env) {
+        val scene = WseeScene(env)
         val viewer = scene.connect()
         scene.play(0, listOf(walker))
 
@@ -216,9 +211,8 @@ internal class WseeRendererTest {
     @Test
     fun `the root reaches a viewer with one empty equipment slot, not a null packet (EmptyEquipmentRootBone)`(
         env: Env,
-        @TempDir packDir: Path,
     ) {
-        val scene = WseeScene(env, packDir)
+        val scene = WseeScene(env)
         val viewer = scene.connect()
 
         val equipment = viewer.received(EntityEquipmentPacket::class.java) { scene.play(0, listOf(walker)) }
@@ -227,37 +221,34 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a damage on a unit that is not shown fails loudly`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a damage on a unit that is not shown fails loudly`(env: Env) {
+        val scene = WseeScene(env)
         scene.play(0, listOf(walker))
 
         assertFailsWith<IllegalStateException> { scene.renderer.onEvent(damaged(targetId = 2)) }
     }
 
     @Test
-    fun `despawning a unit that is not shown fails loudly`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `despawning a unit that is not shown fails loudly`(env: Env) {
+        val scene = WseeScene(env)
 
         assertFailsWith<IllegalStateException> { scene.renderer.despawn(1) }
     }
 
     @Test
-    fun `spawning a unit that is already shown fails loudly`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `spawning a unit that is already shown fails loudly`(env: Env) {
+        val scene = WseeScene(env)
         scene.renderer.spawn(walker, SpikeUnits.spikeSoldier)
 
         assertFailsWith<IllegalStateException> { scene.renderer.spawn(walker, SpikeUnits.spikeSoldier) }
     }
 
     @Test
-    fun `the four models of stream H convert, spawn one entity per displayed bone and play their clips`(
-        env: Env,
-        @TempDir packDir: Path,
-    ) {
+    fun `the four models of stream H convert, spawn one entity per displayed bone and play their clips`(env: Env) {
         // Each attack clip, from data-formats.md §Les 4 unités; a `root` group holds every model's bones.
         val attackClips = mapOf("archer" to "shoot", "footman" to "slash", "pikeman" to "thrust", "troll" to "smash")
         val unitTypes = attackClips.mapValues { (model, clip) -> SpikeUnits.unitDef(model, attackClip = clip) }
-        val scene = WseeScene(env, packDir, bbmodelDir = Path.of("assets/models"), unitTypes = unitTypes)
+        val scene = WseeScene(env, unitTypes = unitTypes)
         val units = attackClips.keys.mapIndexed { index, model ->
             SpikeUnits.view(id = index + 1, x = index * 4.0, z = 0.5).copy(type = model)
         }
@@ -275,8 +266,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a despawned unit takes its bones with it`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a despawned unit takes its bones with it`(env: Env) {
+        val scene = WseeScene(env)
         scene.play(0, listOf(walker))
 
         scene.renderer.despawn(1)
@@ -286,8 +277,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a unit whose model was not converted fails to spawn, naming the model`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `a unit whose model was not converted fails to spawn, naming the model`(env: Env) {
+        val scene = WseeScene(env)
 
         val failure = assertFailsWith<IllegalStateException> {
             scene.renderer.spawn(walker, SpikeUnits.unitDef("ghost", attackClip = "slash"))
@@ -298,8 +289,8 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `clear removes every model from the instance`(env: Env, @TempDir packDir: Path) {
-        val scene = WseeScene(env, packDir)
+    fun `clear removes every model from the instance`(env: Env) {
+        val scene = WseeScene(env)
         scene.play(0, listOf(walker, SpikeUnits.view(id = 2, x = 3.5, z = 0.5)))
 
         scene.driver.reset()
@@ -311,9 +302,8 @@ internal class WseeRendererTest {
     @Test
     fun `a projectile shows as the arrow model to the viewers, turned onto its heading, and leaves on despawn`(
         env: Env,
-        @TempDir packDir: Path,
     ) {
-        val scene = WseeScene(env, packDir, bbmodelDir = Path.of("assets/models"))
+        val scene = WseeScene(env)
         val viewer = scene.connect()
         // The target's chest is HIT_HEIGHT = 1.0 above its feet: 4 blocks along +X and 4 below the arrow.
         val target = SpikeUnits.view(id = 2, x = 4.5, z = 0.5)

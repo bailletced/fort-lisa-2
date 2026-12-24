@@ -6,8 +6,6 @@ import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import net.worldseed.multipart.model_bones.BoneEntity
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Path
 import kotlin.test.assertTrue
 
 /**
@@ -17,11 +15,8 @@ import kotlin.test.assertTrue
 @EnvTest
 internal class WseeViewersTest {
     @Test
-    fun `a joining player sees the models, and a player who left is not given the next ones`(
-        env: Env,
-        @TempDir packDir: Path,
-    ) {
-        WseeModelPack.load(Path.of("assets/models"), packDir)
+    fun `a joining player sees the models, and a player who left is not given the next ones`(env: Env) {
+        ConvertedModels.ensureLoaded()
         val harness = ServerHarness(env, hasModel = { true })
         val leaving = env.createConnection().connect(harness.server.instance, Pos(0.0, 100.0, 0.0))
         harness.type("scenario load pikemen-vs-troll")
@@ -39,8 +34,8 @@ internal class WseeViewersTest {
     }
 
     @Test
-    fun `a player who joins after the models are shown sees the existing bones`(env: Env, @TempDir packDir: Path) {
-        WseeModelPack.load(Path.of("assets/models"), packDir)
+    fun `a player who joins after the models are shown sees the existing bones`(env: Env) {
+        ConvertedModels.ensureLoaded()
         val harness = ServerHarness(env, hasModel = { true })
         harness.type("scenario load pikemen-vs-troll")
         harness.tickUntil { harness.chatLines().any { it.startsWith("SCENARIO") } }
