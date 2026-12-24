@@ -255,6 +255,44 @@ function header(f: Fields): HeaderLine {
 
 const id = (value: unknown, path: string): number => int(value, path, 1);
 
+const isId = (value: unknown): boolean => Number.isInteger(value) && (value as number) >= 1;
+const isNumber = (value: unknown): boolean => typeof value === "number";
+const isOneOf = (value: unknown, allowed: readonly string[]): boolean =>
+    allowed.includes(value as string);
+
+/**
+ * Whether {@link unit} would accept `v`. A trace holds one tuple per unit per tick: checking it without building the path
+ * of each of its values, needed only by an error message, makes the reading of a long trace much shorter.
+ */
+function isUnit(v: unknown): v is UnitTuple {
+    return (
+        Array.isArray(v) &&
+        v.length === 12 &&
+        isId(v[0]) &&
+        isOneOf(v[1], TEAMS) &&
+        typeof v[2] === "string" &&
+        isNumber(v[3]) &&
+        isNumber(v[4]) &&
+        isNumber(v[5]) &&
+        isNumber(v[6]) &&
+        isOneOf(v[7], UNIT_STATES) &&
+        isNumber(v[8]) &&
+        (v[9] === null || Number.isInteger(v[9])) &&
+        typeof v[10] === "string" &&
+        Number.isInteger(v[11])
+    );
+}
+
+/** Whether {@link projectile} would accept `v`: see {@link isUnit}. */
+function isProjectile(v: unknown): v is ProjectileTuple {
+    return (
+        Array.isArray(v) &&
+        v.length === 6 &&
+        v.slice(0, 3).every(isId) &&
+        v.slice(3).every(isNumber)
+    );
+}
+
 function unit(value: unknown, path: string): UnitTuple {
     const v = tuple(value, path, 12);
     return [
@@ -360,8 +398,8 @@ function tick(f: Fields): TickLine {
         t: int(f["t"], "t", 0),
         phase: oneOf(f["phase"], "phase", PHASES),
         h: matching(f["h"], "h", /^[0-9a-f]{16}$/, "16 hexadecimal digits"),
-        u: list(f["u"], "u").map((v, i) => unit(v, item("u", i))),
-        p: list(f["p"], "p").map((v, i) => projectile(v, item("p", i))),
+        u: list(f["u"], "u").map((v, i) => (isUnit(v) ? v : unit(v, item("u", i)))),
+        p: list(f["p"], "p").map((v, i) => (isProjectile(v) ? v : projectile(v, item("p", i)))),
         e: list(f["e"], "e").map((v, i) => event(v, item("e", i))),
     };
 }

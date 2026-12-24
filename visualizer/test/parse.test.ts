@@ -128,6 +128,21 @@ describe("readTrace", () => {
         expect(await readTrace(bytes(text))).toEqual(parseTrace(text));
     });
 
+    it("counts the lines of bytes as those of text", async () => {
+        const lines = minimalLines();
+        const twoTicks = toJsonl(lines.slice(0, 3)).trimEnd();
+
+        expect((await readTrace(bytes(twoTicks))).ticks).toHaveLength(2);
+        await expect(readTrace(bytes(`${twoTicks}\n\n`))).rejects.toMatchObject({
+            line: 4,
+            reason: "empty line",
+        });
+        await expect(readTrace(bytes(""))).rejects.toMatchObject({
+            line: null,
+            reason: "the file is empty",
+        });
+    });
+
     it("refuses corrupt gzip data without a line number", async () => {
         const gzipped = new Uint8Array(gzipSync(readText(MINIMAL_URL)));
         const truncated = gzipped.slice(0, 20);

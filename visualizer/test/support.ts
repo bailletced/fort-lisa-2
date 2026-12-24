@@ -38,8 +38,11 @@ export function fixtureUrls(): URL[] {
     });
 }
 
+/** trace-v1.schema.json, as plain JSON. */
+export const traceSchema = JSON.parse(readText(SCHEMA_URL)) as object;
+
 const ajv = new Ajv2020({ allErrors: true, strict: false });
-const validateLine = ajv.compile(JSON.parse(readText(SCHEMA_URL)) as object);
+const validateLine = ajv.compile(traceSchema);
 
 /** Whether trace-v1.schema.json accepts one parsed line. */
 export function schemaAccepts(line: unknown): boolean {

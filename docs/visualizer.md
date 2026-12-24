@@ -6,13 +6,15 @@ Stream E, dossier `visualizer/` : Vite, TypeScript en mode strict, Three.js ([AD
 
 ```
 visualizer/
-  src/trace/    parse.ts (JSONL et gzip via DecompressionStream, vérification de header.schema), index.ts (accès par tick et par unité)
+  src/main.ts, src/traceSession.ts   page, et lecture de la trace ouverte
+  src/trace/    parse.ts (JSONL et gzip via DecompressionStream, décodé ligne par ligne), decode.ts (contrôle de chaque ligne), index.ts (accès par tick et par unité), types.ts
+  src/model/    ce qui se teste sans WebGL : unités affichées, lecture, événements, géométrie des calques
   src/scene/    arena.ts, units.ts (InstancedMesh), projectiles.ts, layers/*.ts
   src/ui/       timeline.ts, inspector.ts, eventLog.ts
-  test/         parse.test.ts, index.test.ts (validation ajv contre battle/infra-trace/src/main/resources/trace-v1.schema.json)
+  test/         un fichier par module (validation ajv contre battle/infra-trace/src/main/resources/trace-v1.schema.json)
 ```
 
-**Fixtures :** les tests lisent `battle/infra-trace/src/test/resources/fixtures/*.jsonl`. La première, `minimal.jsonl`, est écrite par J0 ; D y ajoute ensuite des traces générées par `cli run --debug`. `dread-rider.excerpt.jsonl` contient les ticks 76 à 117 de `dread-rider-vs-army` : une charge, une onde de terreur et une fuite. E peut ajouter les siennes dans `visualizer/test/fixtures/` (conformes au schéma). Lors d'une session humaine, une trace s'obtient avec `./gradlew :apps:cli:run --args="run --scenario mixed-20v20 --trace run/traces/mixed.jsonl.gz --debug"`.
+**Fixtures :** les tests lisent `battle/infra-trace/src/test/resources/fixtures/*.jsonl`. La première, `minimal.jsonl`, est écrite par J0 ; D y ajoute ensuite des traces générées par `cli run --debug`. `dread-rider.excerpt.jsonl` contient les ticks 76 à 117 de `dread-rider-vs-army` : une charge, une onde de terreur et une fuite. Aucune tâche Gradle ne la régénère : lancer ce scénario avec `--debug`, puis garder la ligne `header`, son `firstTick` mis à 76, et les lignes de ces ticks. E peut ajouter les siennes dans `visualizer/test/fixtures/` (conformes au schéma). Lors d'une session humaine, une trace s'obtient avec `./gradlew :apps:cli:run --args="run --scenario mixed-20v20 --trace run/traces/mixed.jsonl.gz --debug"`.
 
 ## Fonctionnalités du jalon 1 (critères d'acceptation)
 
