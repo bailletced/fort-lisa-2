@@ -6,9 +6,13 @@ x-dev: &dev
   user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
   init: true
   working_dir: /workspace
+  environment:
+    # The local build cache, shared by every worktree (settings.gradle.kts, ADR 0023).
+    FORTLISA_BUILD_CACHE: /cache/build-cache
   volumes:
     - .:/workspace
     - gradle-cache:/cache/gradle
+    - gradle-build-cache:/cache/build-cache
     - npm-cache:/cache/npm
     - viz-node-modules:/workspace/visualizer/node_modules
 
@@ -43,6 +47,10 @@ volumes:
   # One Gradle home per compose project (one per worktree): Gradle's cross-process locks talk over the
   # loopback network, which containers do not share, so a home shared between containers deadlocks.
   gradle-cache:
+  # Task outputs only, addressed by content hash, so one cache serves every worktree: a task built in one is
+  # FROM-CACHE in the others. Gradle locks it per operation and briefly, unlike the Gradle home (ADR 0023).
+  gradle-build-cache:
+    name: fortlisa-gradle-build-cache
   server-gradle-cache:
   npm-cache:
     name: fortlisa-npm-cache
