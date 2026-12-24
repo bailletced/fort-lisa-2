@@ -2,16 +2,13 @@ package fortlisa.apps.server
 
 import fortlisa.apps.server.arena.ArenaGenerator
 import fortlisa.apps.server.render.wsee.WseeModelPack
-import fortlisa.apps.server.runner.JsonlTraceFiles
 import fortlisa.apps.server.runner.SessionPlan
-import fortlisa.battle.infra.content.YamlContentCatalog
-import fortlisa.battle.infra.trace.JsonReplayReader
+import fortlisa.battle.application.reader.ContentCatalog
 import net.minestom.server.Auth
 import net.minestom.server.MinecraftServer
+import org.koin.dsl.koinApplication
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
-import java.time.Clock
-import kotlin.io.path.isRegularFile
 
 /**
  * `make server` or `./gradlew :apps:server:run`: the local offline server on port 25565 (docs/tooling.md §Serveur).
@@ -28,22 +25,16 @@ fun main() {
         "WSEE resource pack in <repository>/{}: see docs/tooling.md §Serveur to load it in the client",
         WSEE_DIR.resolve("resourcepack"),
     )
-    val contentCatalog = YamlContentCatalog(Path.of(System.getProperty("fortlisa.data", "data")))
-    val server = FortLisaServer(
-        process = MinecraftServer.process(),
-        contentCatalog = contentCatalog,
-        engineVersion = System.getProperty("fortlisa.version", "dev"),
-        replayReader = JsonReplayReader(),
-        traceFiles = JsonlTraceFiles(Path.of("run", "traces"), Clock.systemDefaultZone()),
-        hasModel = { unitDef -> MODELS_DIR.resolve("${unitDef.model}.bbmodel").isRegularFile() },
-    )
-    val startup = contentCatalog.resolve(System.getProperty("fortlisa.scenario", "mixed-20v20"))
+    // The composition root (ADR 0022): the only place that asks Koin for objects.
+    val dataRoot = Path.of(System.getProperty("fortlisa.data", "data"))
+    val engineVersion = System.getProperty("fortlisa.version", "dev")
+    val koin = koinApplication { modules(serverModule(), localServerModule(dataRoot, engineVersion)) }.koin
+    val server = koin.get<FortLisaServer>()
+    val startup = koin.get<ContentCatalog>().resolve(System.getProperty("fortlisa.scenario", "mixed-20v20"))
     ArenaGenerator.check(startup.definition.arena)
     server.matchRunner.replaceSession(SessionPlan(startup, startup.definition.scenario.seed))
     minecraftServer.start("0.0.0.0", PORT)
 }
 
-/** The directory ModelValidator (battle:infra-content) checks the models in. */
-private val MODELS_DIR: Path = Path.of("assets", "models")
 private val WSEE_DIR: Path = Path.of("run", "wsee")
 private const val PORT = 25565
