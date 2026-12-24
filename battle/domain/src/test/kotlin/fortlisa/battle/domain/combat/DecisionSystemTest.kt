@@ -158,7 +158,7 @@ class DecisionSystemTest {
         val types = listOf("footman", "archer", "pikeman", "troll")
         val random = Random(SEED)
         var changes = 0
-        repeat(BATTLES) { _ ->
+        repeat(BATTLES) { battle ->
             val placements = Array(UNITS) { i ->
                 val team = if (i < UNITS / 2) Team.RED else Team.BLUE
                 // Half-block steps, so that some scores are equal.
@@ -173,7 +173,7 @@ class DecisionSystemTest {
                 world.units.map { unit -> unit.targetId }
             }
 
-            assertEquals(all, nearby)
+            assertEquals(all, nearby, "battle $battle")
             // Further away, the target would not bound the search: every enemy is read.
             changes += (0 until UNITS / 2).count { i ->
                 val target = placements[checkNotNull(targets[i]) - 1]

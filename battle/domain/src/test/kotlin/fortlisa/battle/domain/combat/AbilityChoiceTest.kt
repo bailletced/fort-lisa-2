@@ -188,6 +188,26 @@ class AbilityChoiceTest {
     }
 
     @Test
+    fun `a unit close to its target still records the enemies too far to replace it`() {
+        val world = CombatWorlds.world(
+            red("footman", 10.0, 10.0),
+            blue("footman", 12.0, 10.0),
+            blue("footman", 40.0, 10.0),
+            debug = true,
+        )
+        world.units[0].apply {
+            state = UnitStateKind.APPROACH
+            targetId = 2
+            pendingAbility = 0
+        }
+        world.tick = 4 // (4 + 1) % 5 == 0: unit 1 decides
+
+        DecisionSystem().run(world)
+
+        assertEquals(listOf(2, 3), decisionOf(world, unitId = 1).topCandidates.map { it.id })
+    }
+
+    @Test
     fun `a decision without any enemy records an empty trace`() {
         val world = CombatWorlds.world(red("footman", 10.0, 10.0), blue("footman", 30.0, 10.0), debug = true)
         world.units[1].hp = 0.0

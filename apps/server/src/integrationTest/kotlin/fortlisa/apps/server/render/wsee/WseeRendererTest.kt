@@ -545,6 +545,19 @@ internal class WseeRendererTest {
     }
 
     @Test
+    fun `a clip the model lacks fails loudly, naming both`(env: Env) {
+        val scene = WseeScene(env)
+        scene.play(0, listOf(walker))
+
+        val failure = assertFailsWith<IllegalArgumentException> {
+            scene.renderer.update(walker.copy(animation = "moonwalk", animationStartTick = 1))
+        }
+
+        val message = failure.message.orEmpty()
+        assertTrue("moonwalk" in message && SpikeUnits.TYPE in message, "message: $message")
+    }
+
+    @Test
     fun `clear removes every model from the instance`(env: Env) {
         val scene = WseeScene(env)
         scene.play(0, listOf(walker, SpikeUnits.view(id = 2, x = 3.5, z = 0.5)))
