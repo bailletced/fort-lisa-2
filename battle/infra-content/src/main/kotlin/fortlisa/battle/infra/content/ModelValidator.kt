@@ -39,15 +39,16 @@ class ModelValidator(
         fun clip(keyPath: String, name: String): Double =
             clipLengths[name] ?: failIn(unitFile, keyPath, "clip '$name' missing from $modelPath")
 
-        clip("animations.idle", unit.animations.idle)
-        clip("animations.move", unit.animations.move)
-        fun clipOf(ticks: Int, ticksKey: String, clipKey: String, name: String) {
+        fun clipLasting(ticks: Int, ticksKey: String, clipKey: String, name: String) {
             val clipTicks = clip(clipKey, name) * Tuning.TICKS_PER_SECOND
             if (abs(clipTicks - ticks) >= HALF_TICK) {
                 failIn(unitFile, ticksKey, "$ticks ticks, but clip '$name' lasts $clipTicks ticks")
             }
         }
-        clipOf(unit.deathTicks, "deathTicks", "animations.death", unit.animations.death)
+
+        clip("animations.idle", unit.animations.idle)
+        clip("animations.move", unit.animations.move)
+        clipLasting(unit.deathTicks, ticksKey = "deathTicks", clipKey = "animations.death", unit.animations.death)
         clip("animations.flee", unit.animations.flee)
         clip("model", HIT_CLIP)
         unit.abilities.forEachIndexed { index, ability ->
@@ -55,11 +56,11 @@ class ModelValidator(
             val keyPath = "abilities[$index]"
             if (params is ChargeParams) { // engine.md §5.6: the windup, the run and the recover each have a clip
                 clip("$keyPath.charge.run", params.runAnimation)
-                clipOf(ability.recoverTicks, "$keyPath.recoverTicks", "$keyPath.charge.stop", params.stopAnimation)
-                clipOf(ability.windupTicks, "$keyPath.windupTicks", "$keyPath.animation", ability.animation)
+                clipLasting(ability.recoverTicks, "$keyPath.recoverTicks", "$keyPath.charge.stop", params.stopAnimation)
+                clipLasting(ability.windupTicks, "$keyPath.windupTicks", "$keyPath.animation", ability.animation)
             } else {
                 val attackTicks = ability.windupTicks + ability.recoverTicks
-                clipOf(attackTicks, "$keyPath.windupTicks", "$keyPath.animation", ability.animation)
+                clipLasting(attackTicks, "$keyPath.windupTicks", "$keyPath.animation", ability.animation)
             }
         }
     }

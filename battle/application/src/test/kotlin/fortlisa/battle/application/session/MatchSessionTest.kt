@@ -4,7 +4,6 @@ import fortlisa.battle.application.fixtures.RecordingTraceSink
 import fortlisa.battle.application.fixtures.RecordingTraceSink.Call
 import fortlisa.battle.application.port.TeamStats
 import fortlisa.battle.application.port.TraceHeader
-import fortlisa.battle.application.port.TraceSink
 import fortlisa.battle.application.reader.Fingerprints
 import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.application.replay.RecordedCommand
@@ -12,11 +11,9 @@ import fortlisa.battle.domain.api.Match
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.StartBattle
 import fortlisa.battle.domain.api.Team
-import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -105,22 +102,6 @@ class MatchSessionTest {
         assertNull(first.end)
         assertEquals(3, assertNotNull(second.header).firstTick)
         assertEquals(listOf(3), second.ticks)
-    }
-
-    @Test
-    fun `a sink that fails is closed and dropped, and the battle goes on without a trace`() {
-        val recorded = RecordingTraceSink()
-        val full = object : TraceSink by recorded {
-            override fun tick(output: TickOutput) = if (output.tick < 2) recorded.tick(output) else error("disk full")
-        }
-        val session = MatchSession(duel(maxTicks = 50), seed = 1, engineVersion = "0.1.0", trace = full)
-        repeat(2) { session.step() } // ticks 0 and 1
-
-        assertFailsWith<IllegalStateException> { session.step() }
-
-        assertEquals(3, session.step().tick)
-        assertEquals(listOf(0, 1), recorded.ticks)
-        assertEquals(1, recorded.calls.count { it == Call.Close })
     }
 
     @Test

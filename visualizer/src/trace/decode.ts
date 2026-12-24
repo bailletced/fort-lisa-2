@@ -283,16 +283,6 @@ function isUnit(v: unknown): v is UnitTuple {
     );
 }
 
-/** Whether {@link projectile} would accept `v`: see {@link isUnit}. */
-function isProjectile(v: unknown): v is ProjectileTuple {
-    return (
-        Array.isArray(v) &&
-        v.length === 6 &&
-        v.slice(0, 3).every(isId) &&
-        v.slice(3).every(isNumber)
-    );
-}
-
 function unit(value: unknown, path: string): UnitTuple {
     const v = tuple(value, path, 12);
     return [
@@ -399,7 +389,7 @@ function tick(f: Fields): TickLine {
         phase: oneOf(f["phase"], "phase", PHASES),
         h: matching(f["h"], "h", /^[0-9a-f]{16}$/, "16 hexadecimal digits"),
         u: list(f["u"], "u").map((v, i) => (isUnit(v) ? v : unit(v, item("u", i)))),
-        p: list(f["p"], "p").map((v, i) => (isProjectile(v) ? v : projectile(v, item("p", i)))),
+        p: list(f["p"], "p").map((v, i) => projectile(v, item("p", i))),
         e: list(f["e"], "e").map((v, i) => event(v, item("e", i))),
     };
 }

@@ -48,7 +48,7 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
     override fun spawn(unit: UnitView, def: UnitDef) {
         check(unit.id !in shownUnits) { "unit ${unit.id} is already shown" }
         val position = unit.position()
-        val blockbenchModel = BlockbenchModel(WseeModelPack.convertedModelId(def.model), drawPhase = unit.id)
+        val blockbenchModel = BlockbenchModel(WseeModelPack.convertedModelId(def.model), drawOffset = unit.id)
         blockbenchModel.init(instance, position)
         // A unit that never moves gets no later turn: its facing must not rest on the yaw WSEE gives each display
         // when it spawns it.

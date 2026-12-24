@@ -118,7 +118,7 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `DIVERGED tick=<n> expected=<hex> actual=<hex>` | premier écart d'un replay (`actual` = 0 si le tick n'est pas atteint) |
 | `FINGERPRINT_MISMATCH <arena\|scenario\|content>` | `/replay play` d'un replay enregistré sur un autre contenu : il n'est pas joué |
 | `WARN engineVersion=<a>→<b>` | `/replay play` d'un replay d'une autre version du moteur : il est joué quand même |
-| `TRACE <fichier>`, `TRACE stopped <fichier>`, `no trace active`, `TRACE not recorded: the battle has ended` | `/trace record on\|off` |
+| `TRACE <fichier>`, `TRACE stopped <fichier>`, `ERROR trace <fichier>: <raison>` (écriture impossible), `no trace active`, `TRACE not recorded: the battle has ended` | `/trace record on\|off` |
 | `usage: /<commande> …` | une commande tapée sans les arguments qu'il lui faut (`/battle`, `/scenario`, `/replay`, `/trace`, `/debug`) |
 | `ERROR <fichier\|sujet>: <message>` | contenu illisible, bloc d'arène inconnu, ou commande refusée : `/battle start` pendant un replay, `/battle` ou `/trace record on\|off` sans scénario chargé |
 

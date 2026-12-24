@@ -60,6 +60,20 @@ class TerrorWaveKindTest {
     }
 
     @Test
+    fun `an enemy as large as units get is frightened exactly at range`() {
+        // No type is larger than the rider: SpatialQuery, which excludes its bound, is asked for just this distance.
+        val world = CombatWorlds.world(
+            red("rider", 10.0, 10.0),
+            blue("rider", 22.0, 10.0), // edge 10.0
+            unitTypes = listOf(TestDefinitions.rider),
+        )
+
+        wave(world)
+
+        assertEquals(UnitStateKind.FLEEING, world.units[1].state)
+    }
+
+    @Test
     fun `a frightened unit runs away at full speed, looking where it runs`() {
         val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
         wave(world)

@@ -110,7 +110,10 @@ class MatchRunner(
         listener.announce(ChatLines.scenario(plan.scenarioId, plan.seed, replaying = plan.replay != null))
     }
 
-    /** The wounds of the last ticks are shown [CLIENT_DELAY_TICKS] late (architecture.md §Serveur): after the end. */
+    /**
+     * Wounds are shown [CLIENT_DELAY_TICKS] late (architecture.md §Serveur): the last state is rendered that many more
+     * ticks, without its events, which have already been played.
+     */
     private fun showLastBlows(active: ActiveSession) {
         val lastOutput = active.lastOutput ?: return
         if (active.ticksShownAfterEnd == CLIENT_DELAY_TICKS) return
@@ -136,9 +139,14 @@ class MatchRunner(
         // MatchSession.startTrace has no effect after ENDED: no file is opened for it.
         if (active.session.match.phase == MatchPhase.ENDED) return listener.announce(ChatLines.TRACE_AFTER_END)
         val traceFile = traceFiles.open(active.plan.scenarioId)
-        active.session.startTrace(traceFile.traceSink) // closes the previous trace, if any
+        active.session.stopTrace()
         active.traceLocation = traceFile.location
         listener.announce(ChatLines.trace(traceFile.location))
+        val traceSink = FailSafeTraceSink(traceFile.traceSink) { failure ->
+            active.traceLocation = null
+            listener.announce(ChatLines.error("trace ${traceFile.location}", failure.message))
+        }
+        active.session.startTrace(traceSink)
     }
 
     private fun stopTrace(active: ActiveSession) {

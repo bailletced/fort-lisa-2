@@ -41,32 +41,16 @@ class MatchSession(
         stopTrace()
         activeSink = sink
         val definition = scenario.definition
-        writeTrace {
-            header(
-                TraceHeader(
-                    engineVersion = engineVersion,
-                    seed = seed,
-                    scenarioId = definition.scenario.id,
-                    scenarioSha256 = scenario.fingerprints.scenarioSha256,
-                    definition = definition,
-                    firstTick = aggregate.tick + 1,
-                ),
-            )
-        }
-    }
-
-    /** A sink that fails is closed and dropped before its exception goes on: the battle can continue without it. */
-    private fun writeTrace(write: TraceSink.() -> Unit) {
-        val sink = activeSink ?: return
-        activeSink = null
-        var written = false
-        try {
-            sink.write()
-            written = true
-        } finally {
-            if (!written) sink.close()
-        }
-        activeSink = sink
+        sink.header(
+            TraceHeader(
+                engineVersion = engineVersion,
+                seed = seed,
+                scenarioId = definition.scenario.id,
+                scenarioSha256 = scenario.fingerprints.scenarioSha256,
+                definition = definition,
+                firstTick = aggregate.tick + 1,
+            ),
+        )
     }
 
     /** close() of the active sink, without an `end` line; no effect without one. */
@@ -89,10 +73,10 @@ class MatchSession(
     fun step(): TickOutput {
         val output = aggregate.step()
         teamStatsTally.record(output)
-        writeTrace { tick(output) }
+        activeSink?.tick(output)
         if (output.tick % HASH_PERIOD == 0) hashes[output.tick] = output.stateHash
         if (output.phase == MatchPhase.ENDED) {
-            writeTrace { end(checkNotNull(aggregate.result), teamStatsTally.stats(output)) }
+            activeSink?.end(checkNotNull(aggregate.result), teamStatsTally.stats(output))
             stopTrace()
         }
         return output

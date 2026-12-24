@@ -233,6 +233,20 @@ describe("a schema error gives its line number", () => {
             "u[0] must have exactly 12 items",
         ],
         ["a unit id of 0", 1, (l) => void (unitOf(l, 0)[0] = 0), "u[0][0] must be at least 1"],
+        ["a green unit", 1, (l) => void (unitOf(l, 0)[1] = "green"), "u[0][1] must be one of"],
+        ["a text coordinate", 1, (l) => void (unitOf(l, 0)[3] = "x"), "u[0][3] must be a number"],
+        [
+            "a non-integer target",
+            1,
+            (l) => void (unitOf(l, 0)[9] = 1.5),
+            "u[0][9] must be an integer",
+        ],
+        [
+            "a non-integer animation start",
+            1,
+            (l) => void (unitOf(l, 0)[11] = 0.5),
+            "u[0][11] must be an integer",
+        ],
         ["a malformed hash", 1, (l) => void (l["h"] = "XYZ"), "h must be 16 hexadecimal digits"],
         ["an unknown phase", 1, (l) => void (l["phase"] = "pause"), "phase must be one of"],
         [

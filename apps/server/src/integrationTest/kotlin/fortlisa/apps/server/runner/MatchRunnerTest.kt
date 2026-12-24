@@ -5,9 +5,13 @@ import fortlisa.apps.server.ServerHarness
 import fortlisa.apps.server.chat.ChatLines
 import fortlisa.apps.server.render.CLIENT_DELAY_TICKS
 import fortlisa.battle.application.fixtures.RecordingTraceSink
+import fortlisa.battle.application.port.TeamStats
+import fortlisa.battle.application.port.TraceSink
 import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.MatchResult
+import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.hash.StateHash
 import fortlisa.battle.infra.trace.JsonReplayReader
 import fortlisa.battle.infra.trace.JsonReplayWriter
@@ -20,7 +24,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.IOException
 import java.nio.file.Path
 import java.time.Clock
-import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.io.path.exists
@@ -153,17 +156,43 @@ internal class MatchRunnerTest {
     }
 
     @Test
-    fun `a trace that cannot be written does not stop the battle`(env: Env) {
-        val failures = mutableListOf<Throwable>()
-        env.process().exception().setExceptionHandler(failures::add)
-        val harness = ServerHarness(env, traceFiles = { throw IOException("disk full") })
+    fun `a trace that fails at its last line costs the battle neither its result nor the next reset`(env: Env) {
+        val fullDisk = object : TraceSink by RecordingTraceSink() {
+            override fun end(result: MatchResult, stats: Map<Team, TeamStats>) = throw IOException("disk full")
+
+            override fun close() = throw IOException("disk full")
+        }
+        val harness = ServerHarness(env, traceFiles = { TraceFile("memory:$it", fullDisk) })
         val scenario = withMaxTicks(harness.contentCatalog.resolve("mixed-20v20"), maxTicks = 3)
         harness.server.matchRunner.replaceSession(SessionPlan(scenario, seed = 1))
 
         harness.type("trace record on", "battle start")
-        harness.tickUntil(Duration.ofSeconds(20)) { harness.chatLines().any { it.startsWith("RESULT") } }
+        harness.tickUntil { harness.chatLines().any { it.startsWith("RESULT") } }
+        harness.type("trace record on", "battle reset")
+        harness.tick(times = 2)
 
-        assertEquals(listOf("disk full"), failures.map { it.cause?.message })
+        assertEquals(1, harness.chatLines().count { it == "ERROR trace memory:mixed-20v20: disk full" })
+        assertEquals(2, harness.chatLines().count { it.startsWith("SCENARIO") })
+    }
+
+    @Test
+    fun `a session that cannot start is reported once, and the battle in progress goes on`(env: Env) {
+        val failures = mutableListOf<Throwable>()
+        env.process().exception().setExceptionHandler(failures::add)
+        val traceFiles = RecordingTraceFiles()
+        val harness = ServerHarness(env, traceFiles)
+        harness.type("scenario load mixed-20v20", "trace record on", "battle start")
+        harness.tickUntil { traceFiles.sinks.singleOrNull()?.ticks?.size == 2 }
+
+        val scenario = harness.contentCatalog.resolve("mixed-20v20")
+        val arena = scenario.definition.arena.copy(id = "broken", floorBlock = "grass_blok")
+        val broken = scenario.copy(definition = scenario.definition.copy(arena = arena))
+        harness.server.matchRunner.replaceSession(SessionPlan(broken, seed = 1))
+        harness.tick(times = 4)
+
+        assertEquals(1, failures.size, failures.toString())
+        // The failed tick steps nothing; the three others do.
+        assertEquals(listOf(0, 1, 2, 3, 4), traceFiles.sinks.single().ticks)
     }
 
     @Test

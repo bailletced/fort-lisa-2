@@ -10,17 +10,18 @@ import net.worldseed.multipart.model_bones.display_entity.RootBoneEntity
 
 /**
  * One WSEE multipart model: a display entity per bone, read from the data [WseeModelPack] produced. Drawing the bones
- * is half the cost of a large battle, so a model without a viewer within [NEAR_BLOCKS] is drawn every other tick: a
- * client glides each bone over 2 ticks anyway. [drawPhase] spreads the models over even and odd ticks.
+ * every tick was over half the cost of a battle of 800 units, so a model without a viewer within [NEAR_BLOCKS] is drawn
+ * every other tick: a client glides each bone over 2 ticks anyway. [drawOffset] spreads the models over even and odd
+ * ticks.
  */
-internal class BlockbenchModel(private val modelId: String, private val drawPhase: Int = 0) : GenericModelImpl() {
+internal class BlockbenchModel(private val modelId: String, private val drawOffset: Int = 0) : GenericModelImpl() {
     private var draws = 0
 
     override fun getId(): String = modelId
 
     override fun draw() {
-        val first = draws == 0
-        val due = (draws++ + drawPhase) % FAR_DRAW_PERIOD == 0
+        val first = draws == 0 // a new model takes its pose at once
+        val due = (draws++ + drawOffset) % FAR_DRAW_PERIOD == 0
         if (first || due || isSeenClosely()) super.draw()
     }
 
