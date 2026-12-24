@@ -64,15 +64,21 @@ const EASINGS = {
 };
 const mix = (a, b, t) => (Array.isArray(a) ? a.map((v, i) => mix(v, b[i], t)) : a + (b - a) * t);
 
-/** A value (number or nested arrays) keyed over time: `[[time, value, easing towards this key = inOut], …]`. */
-export const track = (keys) => (time) => {
+/** A value (number or nested arrays) keyed over time: `[[time, value, easing towards this key = inOut], …]`.
+ * Throws on unordered times: a phase that no longer fits a retuned windup would otherwise give a silently broken clip. */
+export function track(keys) {
+  if (keys.some(([t], i) => i > 0 && t <= keys[i - 1][0])) throw new Error(`keys out of order: ${keys.map(([t]) => t)}`);
+  return (time) => valueAt(keys, time);
+}
+
+function valueAt(keys, time) {
   const next = keys.findIndex(([t]) => t >= time - 1e-9);
   if (next === 0) return keys[0][1];
   if (next < 0) return keys[keys.length - 1][1];
   const [t0, from] = keys[next - 1];
   const [t1, to, easing = 'inOut'] = keys[next];
   return mix(from, to, EASINGS[easing](clamp((time - t0) / (t1 - t0), 0, 1)));
-};
+}
 
 /** Deterministic noise in [-1, 1] for a text key. */
 export function noise(key) {

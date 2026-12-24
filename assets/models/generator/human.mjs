@@ -3,10 +3,11 @@ import { track } from './math.mjs';
 import { bake } from './clips.mjs';
 import { biped, cube, mirrored, rigOf } from './rig.mjs';
 import { drawing } from './painter.mjs';
+import { seconds } from './units.mjs';
 
 const JOINTS = {
   hips: [0, 13, 0], torso: [0, 15, 0], chest: [0, 18.5, 0], head: [0, 25, 0.2],
-  shoulder: [5.3, 23.4, 0], elbow: [5.3, 18.4, 0], wrist: [5.3, 13.9, 0], hip: [2, 13, 0], knee: [2, 6.5, 0],
+  shoulder: [5.3, 23.4, 0], elbow: [5.3, 18.4, 0], wrist: [5.3, 13.9, 0], hip: [2, 13, 0], knee: [2, 6.7, 0], ankle: [2, 1.9, 0],
 };
 const GRIP = [5.3, 12.8, 0];
 
@@ -27,8 +28,9 @@ const FACE = [
 const FACE_LEGEND = { h: ['hair', 0.45], w: ['cloth', 0.85], b: ['dark', 0.2], s: ['skin', 0.3], l: ['skin', 0.85], m: ['mouth', 0.75] };
 
 /**
- * @param dress bone → extra cubes; the entries of `arm` and `leg` bones are written for the right side and mirrored
+ * @param dress bone name without its side → extra cubes; those of arms and legs are written for the right side and mirrored
  * @param materials of the bare body: torso, sleeve, cuff, glove, breeches, shin, boot
+ * @param slim px taken off the width and depth of the body and limbs
  * @param weapons bones held by a hand, or worn
  */
 export function human({ materials: m, dress, weapons, slim = 0 }) {
@@ -43,7 +45,8 @@ export function human({ materials: m, dress, weapons, slim = 0 }) {
     ],
     thigh: [cube('thigh', m.breeches, [0.2 + s, 6.2, -1.85 + s], [3.75 - s, 13.4, 1.85 - s])],
     shin: [
-      cube('shin', m.shin, [0.5 + s, 0.8, -1.55 + s], [3.5 - s, 6.8, 1.55 - s]),
+      cube('shin', m.shin, [0.5 + s, 1.2, -1.55 + s], [3.5 - s, 7, 1.55 - s])],
+    foot: [
       cube('boot', m.boot, [0.35 + s, 0, -1.9], [3.65 - s, 2.2, 1.9]),
       cube('toe', m.boot, [0.55 + s, 0, -3.5], [3.45 - s, 1.3, -1.7], { light: 0.05 }),
     ],
@@ -62,12 +65,11 @@ export function human({ materials: m, dress, weapons, slim = 0 }) {
     ],
   };
   for (const bone of bones) {
-    const part = bone.name.replace(/_(right|left)$/, '');
-    const cubes = [...(body[part] ?? limb[part] ?? []), ...(dress[part] ?? [])];
-    const own = bone.name === part ? [] : dress[bone.name] ?? []; // what only one side wears
-    bone.cubes = [...(bone.name.endsWith('_left') ? mirrored(cubes) : cubes), ...own];
+    const unsided = bone.name.replace(/_(right|left)$/, '');
+    const cubes = [...(body[unsided] ?? limb[unsided] ?? []), ...(dress[unsided] ?? [])];
+    bone.cubes = bone.name.endsWith('_left') ? mirrored(cubes) : cubes;
   }
-  return rigOf([...bones, ...weapons], { grip: GRIP, foot: [2.7, 0, 0] });
+  return rigOf([...bones, ...weapons], { grip: GRIP, ball: -2.6 });
 }
 
 /**
@@ -75,15 +77,16 @@ export function human({ materials: m, dress, weapons, slim = 0 }) {
  * `drop` gives, per weapon, where it ends on the ground: `{ point, dir, up }` in model space.
  */
 export function humanDeath(rig, stance, { ticks, forward = false, drop }) {
-  const end = ticks / 20;
+  const end = seconds(ticks);
   const s = forward ? -1 : 1;
   const [buckle, ground, settle] = [0.3, 0.75, 0.9];
   const tilt = track([[0, 0], [0.1, 5 * s], [buckle, 9 * s], [ground, 92 * s, 'in'], [ground + 0.08, 87 * s, 'out'], [settle, 90 * s, 'in'], [end, 90 * s]]);
-  const knee = (thigh, shin) => track([[0, [4, -8]], [buckle, [38, -72]], [ground, [thigh, shin]], [end, [thigh, shin]]]);
+  const knee = (thigh, shin) => track([[0, [4, -8, 4]], [buckle, [38, -72, 25]], [ground, [thigh, shin, -18]], [end, [thigh, shin, -18]]]);
+  const leg = ([thigh, shin, ankle], roll) => ({ thigh: [thigh, 0, roll], shin, ankle });
   // Lying on its back a bent knee points up; face down, a bent shin does.
   const [right, left] = forward ? [knee(4, -28), knee(-3, -6)] : [knee(28, -52), knee(3, -5)];
   const spine = track([[0, 0], [0.1, 14], [buckle, forward ? -18 : 10], [ground, forward ? 6 : 0], [end, forward ? 6 : 0]]);
-  const roll = track([[0, 0], [buckle, 4], [ground, 12], [end, 12]]);
+  const turn = track([[0, 0], [buckle, 4], [ground, 12], [end, 12]]);
   const neck = track([[0, [0, 0, 0]], [0.1, [18, -10, 0]], [ground, forward ? [22, 48, 0] : [2, -38, 6]], [end, forward ? [22, 48, 0] : [2, -38, 6]]]);
   const hands = {};
   for (const [side, x] of [['right', 1], ['left', -1]]) {
@@ -95,7 +98,7 @@ export function humanDeath(rig, stance, { ticks, forward = false, drop }) {
   const elbows = track([[0, [1, -0.6, 1]], [buckle, [1, -0.6, 0.6]], [ground, [0.3, -1, 0]], [end, [0.3, -1, 0]]]);
   const weapons = Object.entries(drop).map(([name, place]) => [name, {
     dir: track([[0, stance.held[name].dir], [buckle, stance.held[name].dir], [ground, place.dir], [end, place.dir]]),
-    up: track([[0, stance.held[name].up ?? [0, 1, 0]], [buckle, stance.held[name].up ?? [0, 1, 0]], [ground, place.up], [end, place.up]]),
+    up: track([[0, stance.held[name].up], [buckle, stance.held[name].up], [ground, place.up], [end, place.up]]),
     weight: track([[0, 0], [buckle, 0], [ground, 1, 'in'], [end, 1]]),
     point: place.point,
   }]);
@@ -104,15 +107,15 @@ export function humanDeath(rig, stance, { ticks, forward = false, drop }) {
     pose: (t) => ({
       root: { rot: [tilt(t), 0, 0] },
       torso: { rot: [spine(t) * 0.5, 0, 0] },
-      chest: { rot: [spine(t) * 0.5, roll(t), 0] },
+      chest: { rot: [spine(t) * 0.5, turn(t), 0] },
       head: { rot: neck(t) },
-      feet: { right: { thigh: [right(t)[0], 0, 8], shin: right(t)[1] }, left: { thigh: [left(t)[0], 0, -7], shin: left(t)[1] } },
+      feet: { right: leg(right(t), 8), left: leg(left(t), -7) },
       hands: {
         right: { space: 'chest', at: hands.right(t), pole: elbows(t) },
         left: { space: 'chest', at: hands.left(t), pole: [-elbows(t)[0], elbows(t)[1], elbows(t)[2]] },
       },
       held: Object.fromEntries(weapons.map(([name, w]) => [name, {
-        space: 'model', dir: w.dir(t), up: w.up(t), at: { point: w.point, weight: w.weight(t) }, scale: drop[name].scale,
+        space: 'model', dir: w.dir(t), up: w.up(t), at: { point: w.point, weight: w.weight(t) },
       }])),
     }),
   });

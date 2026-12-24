@@ -6,7 +6,7 @@ import { bake } from './clips.mjs';
 import { hit, idle, walk } from './gaits.mjs';
 import { human, humanDeath } from './human.mjs';
 import { cube, inRootSpace } from './rig.mjs';
-import { unitNumbers } from './units.mjs';
+import { seconds, unitNumbers } from './units.mjs';
 
 // The bow, from its grip: the string is tied `TIE_Y` above and below it, `BRACE` behind it.
 const TIE_Y = 9.7;
@@ -103,7 +103,7 @@ export function archer() {
     hips: { pos: [0, -0.6, 0], rot: [0, -16, 0] },
     chest: { rot: [-2, -10, 0] },
     head: { rot: [1, 24, 0] },
-    feet: { right: [3, 0, 2.6], left: [-2.4, 0, -2.4] },
+    feet: { right: { at: [3, 0, 2.6] }, left: { at: [-2.4, 0, -2.4] } },
     hands: {
       right: { space: 'chest', at: [6.2, 14.6, -4.2], pole: [0.8, -0.5, 1] },
       left: { space: 'chest', at: [-6.4, 15.4, -5], pole: [-1, -0.6, 0.6] },
@@ -115,7 +115,8 @@ export function archer() {
     },
   };
   const ready = inRootSpace(r, stance);
-  const [release, end] = [windupTicks / 20, attackTicks / 20];
+  const restYaw = stance.hips.rot[1] + stance.chest.rot[1];
+  const [release, end] = [seconds(windupTicks), seconds(attackTicks)];
   const [raised, drawn, hold] = [0.2, release - 0.15, release - 0.05];
   const BOW = [-2.2, 24.3, -14.4];
   // Nocked with the bow close to the chest, which is then pushed away while the string is pulled.
@@ -134,7 +135,7 @@ export function archer() {
   const drawAt = (t) => (t >= raised && t <= hold ? onString(t) : handAt(t));
   const elbow = track([[0, stance.hands.right.pole], [raised, [1, 0.1, 0.8]], [release, [1, 0.25, 1]], [release + 0.2, [1, 0.6, 0.2]], [end, stance.hands.right.pole]]);
   const arrowDir = track([[0, ready.held.arrow_nocked.dir], [raised, [0, 0, -1]], [release, [0, 0, -1]], [release + 0.2, [-0.2, -0.95, -0.2]], [end, ready.held.arrow_nocked.dir]]);
-  const turn = track([[0, -26], [raised, -46], [drawn, -64], [release, -64], [release + 0.1, -58], [release + 0.2, -54], [end, -26]]);
+  const turn = track([[0, restYaw], [raised, -46], [drawn, -64], [release, -64], [release + 0.1, -58], [release + 0.2, -54], [end, restYaw]]);
   const lean = track([[0, -2], [raised, 0], [drawn, 4], [hold, 4], [release, 1], [release + 0.1, 3], [end, -2]]);
   const shoot = bake(r, {
     name: 'shoot', ticks: attackTicks, keep: [windupTicks],
@@ -143,10 +144,10 @@ export function archer() {
       const angle = (Math.atan2(pull(t), TIE_Y) * 180) / Math.PI;
       const flying = t > release - 1e-6 && t < release + 0.2 - 1e-6;
       return {
-        hips: { pos: [0, -0.6, 0], rot: [0, -16 + (yaw + 26) * 0.35, 0] },
-        torso: { rot: [lean(t) * 0.5, (yaw + 26) * 0.3, 0] },
-        chest: { rot: [lean(t) * 0.5, -10 + (yaw + 26) * 0.35, 0] },
-        head: { rot: [-lean(t) * 0.6, -yaw * 0.94, 0] },
+        hips: { pos: [0, -0.6, 0], rot: [0, -16 + (yaw - restYaw) * 0.35, 0] },
+        torso: { rot: [lean(t) * 0.5, (yaw - restYaw) * 0.3, 0] },
+        chest: { rot: [lean(t) * 0.5, -10 + (yaw - restYaw) * 0.35, 0] },
+        head: { rot: [-lean(t) * 0.6, 24 - (yaw - restYaw) * 0.94, 0] },
         feet: stance.feet,
         hands: { left: { at: bowAt(t), pole: [-1, -0.8, 0.2] }, right: { at: drawAt(t), pole: elbow(t) } },
         held: {
@@ -159,10 +160,10 @@ export function archer() {
     },
   });
   return {
-    name: 'archer', bones: r.bones, texture: { size: 128, density: 2 },
+    bones: r.bones, texture: { size: 128, density: 2 },
     animations: [
       idle(r, stance, { ticks: 50, breath: 0.9 }),
-      walk(r, stance, { ticks: 12, speed, contact: 0.38, lift: 4, crouch: 1.3, bob: 0.6, lean: -13, twist: 9, armSwing: [0, 0.6, 1.6], footX: 1.9 }),
+      walk(r, stance, { ticks: 12, speed, contact: 0.29, lift: 4, crouch: 1.7, bob: 0.6, lean: -13, twist: 9, armSwing: [0, 0.6, 1.6], footX: 1.9 }),
       hit(r, stance, { recoil: 1.1 }),
       humanDeath(r, stance, {
         ticks: deathTicks,

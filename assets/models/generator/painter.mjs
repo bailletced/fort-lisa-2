@@ -17,7 +17,7 @@ const blotches = (x, y, w, h, key) => 0.13 * noise(`${key}|${Math.floor((x + (y 
 const barbs = (x, y) => ((x + y) % 3 === 0 ? -0.16 : 0.05);
 
 /** noise: grain amplitude; gradient: how much a vertical face darkens downwards; bevel: lit top and dark bottom edge. */
-export const MATERIALS = {
+const MATERIALS = {
   steel: { ramp: ramp('#262b33', '#47505b', '#717c88', '#9ea9b3', '#ccd4da', '#f4f7f8'), noise: 0.05, gradient: 0.3, bevel: 0.2 },
   darkSteel: { ramp: ramp('#1b1e24', '#30363e', '#4a525c', '#68727d', '#8b959f', '#b4bcc3'), noise: 0.07, gradient: 0.25, bevel: 0.18 },
   mail: { ramp: ramp('#1f2329', '#363c45', '#535b65', '#747d87', '#98a1aa', '#bcc4ca'), noise: 0.05, gradient: 0.15, pattern: rings },
@@ -36,7 +36,6 @@ export const MATERIALS = {
   feather: { ramp: ramp('#8b2a22', '#a83a2e', '#c34e3d', '#d96a55', '#ea8d78', '#f6b5a4'), noise: 0.04, gradient: 0, pattern: barbs },
   string: { ramp: ramp('#b9b19c', '#cfc8b4', '#e2dcca', '#efeadb', '#f8f5ea', '#ffffff'), noise: 0.02, gradient: 0 },
   bone: { ramp: ramp('#6f6046', '#94835f', '#b7a67f', '#d3c5a1', '#e8ddc1', '#f7f1df'), noise: 0.05, gradient: 0.35 },
-  stone: { ramp: ramp('#33353a', '#4c4f55', '#696d73', '#878b90', '#a6a9ac', '#c6c8c9'), noise: 0.16, gradient: 0.2, bevel: 0.14 },
   trollSkin: { ramp: ramp('#26301f', '#3b4a2e', '#546740', '#708555', '#8fa26e', '#b0be8e'), noise: 0.06, gradient: 0.25, pattern: blotches },
   trollBelly: { ramp: ramp('#4a4a2f', '#69683f', '#878554', '#a5a16c', '#bfba87', '#d8d3a8'), noise: 0.06, gradient: 0.3, pattern: blotches },
   fur: { ramp: ramp('#1f1610', '#35271b', '#4e3a28', '#6a5138', '#876b4c', '#a58a68'), noise: 0.06, gradient: 0.25, pattern: strands },
@@ -85,8 +84,8 @@ function paintFace(cube, face, w, h, key) {
 }
 
 /** Decal from text: one letter per pixel, looked up in `legend` ([material, brightness]); a dot keeps the material. */
-export const drawing = (rows, legend) => ({ set }, x0 = 0, y0 = 0) => {
-  rows.forEach((row, y) => [...row].forEach((letter, x) => letter !== '.' && set(x0 + x, y0 + y, ...legend[letter])));
+export const drawing = (rows, legend) => ({ set }) => {
+  rows.forEach((row, y) => [...row].forEach((letter, x) => letter !== '.' && set(x, y, ...legend[letter])));
 };
 
 /** Decal: a rivet near each corner of the vertical faces. */

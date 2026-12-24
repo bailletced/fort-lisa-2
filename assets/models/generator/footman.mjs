@@ -5,7 +5,7 @@ import { cube, inRootSpace } from './rig.mjs';
 import { hit, idle, walk } from './gaits.mjs';
 import { human, humanDeath } from './human.mjs';
 import { rivets } from './painter.mjs';
-import { unitNumbers } from './units.mjs';
+import { seconds, unitNumbers } from './units.mjs';
 
 const surcoatCross = ({ face, w, h, set }) => {
   if (face !== 'north') return;
@@ -22,6 +22,14 @@ function rig() {
       cube('coif_side', 'mail', [-3, 24.6, -2.4], [-2.4, 29, 2.9]),
       cube('coif_back', 'mail', [-2.9, 24.6, 2.6], [2.9, 29, 3.2]),
       cube('coif_chin', 'mail', [-2.6, 24.5, -3], [2.6, 25.6, -2.2]),
+      cube('helm_bowl', 'steel', [-3.2, 29.2, -3.3], [3.2, 31.8, 3.5]),
+      cube('helm_crown', 'steel', [-2.4, 31.7, -2.5], [2.4, 32.6, 2.7]),
+      cube('helm_ridge', 'steel', [-0.4, 31.6, -3.5], [0.4, 33.1, 3.6], { light: 0.1 }),
+      cube('helm_brow', 'brass', [-3.4, 28.8, -3.55], [3.4, 29.6, 0]),
+      cube('helm_nasal', 'steel', [-0.35, 27, -3.8], [0.35, 29.2, -3.2], { light: 0.1 }),
+      cube('helm_cheek', 'steel', [2.5, 26, -3.2], [3.3, 29, 0.4]),
+      cube('helm_cheek', 'steel', [-3.3, 26, -3.2], [-2.5, 29, 0.4]),
+      cube('helm_nape', 'steel', [-3.3, 26.9, 0.3], [3.3, 29.3, 3.7]),
     ],
     chest: [
       cube('surcoat', 'cloth', [-3.6, 18.2, -2.75], [3.6, 24.3, 2.75], { decal: surcoatCross }),
@@ -48,19 +56,6 @@ function rig() {
     forearm: [
       cube('elbow', 'steel', [3.85, 17.6, -1.6], [6.9, 19.2, 1.6]),
       cube('vambrace', 'darkSteel', [3.95, 14.4, -1.5], [6.7, 17.3, 1.5]),
-    ],
-  };
-  const helmet = {
-    name: 'helmet', parent: 'head', origin: [0, 25, 0.2],
-    cubes: [
-      cube('helm_bowl', 'steel', [-3.2, 29.2, -3.3], [3.2, 31.8, 3.5]),
-      cube('helm_crown', 'steel', [-2.4, 31.7, -2.5], [2.4, 32.6, 2.7]),
-      cube('helm_ridge', 'steel', [-0.4, 31.6, -3.5], [0.4, 33.1, 3.6], { light: 0.1 }),
-      cube('helm_brow', 'brass', [-3.4, 28.8, -3.55], [3.4, 29.6, 0]),
-      cube('helm_nasal', 'steel', [-0.35, 27, -3.8], [0.35, 29.2, -3.2], { light: 0.1 }),
-      cube('helm_cheek', 'steel', [2.5, 26, -3.2], [3.3, 29, 0.4]),
-      cube('helm_cheek', 'steel', [-3.3, 26, -3.2], [-2.5, 29, 0.4]),
-      cube('helm_nape', 'steel', [-3.3, 26.9, 0.3], [3.3, 29.3, 3.7]),
     ],
   };
   const sword = {
@@ -107,7 +102,7 @@ function rig() {
   return human({
     materials: { torso: 'mail', sleeve: 'mail', cuff: 'mail', glove: 'darkSteel', breeches: 'hose', shin: 'darkSteel', boot: 'darkSteel' },
     dress,
-    weapons: [helmet, sword, shield],
+    weapons: [sword, shield],
   });
 }
 
@@ -118,7 +113,7 @@ export function footman() {
     hips: { pos: [0, -0.7, 0], rot: [0, -10, 0] },
     chest: { rot: [-3, -6, 0] },
     head: { rot: [2, 14, 0] },
-    feet: { right: [3.1, 0, 2.4], left: [-2.6, 0, -2.4] },
+    feet: { right: { at: [3.1, 0, 2.4] }, left: { at: [-2.6, 0, -2.4] } },
     hands: {
       right: { space: 'chest', at: [6.9, 15.2, -4.6], pole: [0.8, -0.5, 1] },
       left: { space: 'chest', at: [-4.6, 17.4, -5.6], pole: [-1, -0.8, 0.4] },
@@ -129,7 +124,8 @@ export function footman() {
     },
   };
   const ready = inRootSpace(r, stance);
-  const [impact, end] = [windupTicks / 20, attackTicks / 20];
+  const restYaw = stance.hips.rot[1] + stance.chest.rot[1];
+  const [impact, end] = [seconds(windupTicks), seconds(attackTicks)];
   const back = impact * 0.6;
   // Cocked over the right shoulder, cut down across the body, then the arm swings through and comes back.
   const from = ready.held.sword;
@@ -139,7 +135,7 @@ export function footman() {
   const shieldAt = track([[0, ready.hands.left.at], [back, [-3.6, 18.6, -7]], [impact, [-7.6, 17.6, -3.4]], [impact + 0.1, [-7.8, 17.2, -2.6]], [end, ready.hands.left.at]]);
   const shieldDir = track([[0, ready.held.shield.dir], [back, [-0.1, 0.05, -1]], [impact, [-0.75, 0.05, -0.7]], [end, ready.held.shield.dir]]);
   const hips = track([[0, [0, -0.7, 0]], [back, [0.3, -0.5, 0.9]], [impact, [-0.4, -1.9, -2.6], 'in'], [impact + 0.1, [-0.4, -2, -2.8]], [end, [0, -0.7, 0]]]);
-  const turn = track([[0, [-3, -16]], [back, [5, -44]], [impact, [-12, 22], 'in'], [impact + 0.1, [-15, 32], 'out'], [end, [-3, -16]]]);
+  const turn = track([[0, [-3, restYaw]], [back, [5, -44]], [impact, [-12, 22], 'in'], [impact + 0.1, [-15, 32], 'out'], [end, [-3, restYaw]]]);
   const step = track([[0, -2.4], [back, -2.4], [impact, -6.2], [impact + 0.15, -6.2], [end, -2.4]]);
   const stepUp = track([[0, 0], [back, 0], [(back + impact) / 2, 1.2], [impact, 0], [end - 0.1, 0.6], [end, 0]]);
   const slash = bake(r, {
@@ -147,11 +143,11 @@ export function footman() {
     pose: (t) => {
       const [pitch, yaw] = turn(t);
       return {
-        hips: { pos: hips(t), rot: [0, -10 + (yaw + 16) * 0.35, 0] },
-        torso: { rot: [pitch * 0.4, (yaw + 16) * 0.25, 0] },
-        chest: { rot: [pitch * 0.6, -6 + (yaw + 16) * 0.4, 0] },
-        head: { rot: [2 - pitch * 0.5, -yaw * 0.85, 0] },
-        feet: { right: [3.1, 0, 2.4], left: [-2.6, stepUp(t), step(t)] },
+        hips: { pos: hips(t), rot: [0, -10 + (yaw - restYaw) * 0.35, 0] },
+        torso: { rot: [pitch * 0.4, (yaw - restYaw) * 0.25, 0] },
+        chest: { rot: [pitch * 0.6, -6 + (yaw - restYaw) * 0.4, 0] },
+        head: { rot: [2 - pitch * 0.5, 14 - (yaw - restYaw) * 0.85, 0] },
+        feet: { right: { at: [3.1, 0, 2.4] }, left: { at: [-2.6, stepUp(t), step(t)] } },
         hands: {
           right: { at: at(t), pole: stance.hands.right.pole },
           left: { at: shieldAt(t), pole: stance.hands.left.pole },
@@ -161,10 +157,10 @@ export function footman() {
     },
   });
   return {
-    name: 'footman', bones: r.bones, texture: { size: 128, density: 2 }, rig: r,
+    bones: r.bones, texture: { size: 128, density: 2 },
     animations: [
       idle(r, stance, { ticks: 50, breath: 1 }),
-      walk(r, stance, { ticks: 12, speed, contact: 0.4, lift: 3.6, crouch: 1.3, bob: 0.55, lean: -14, twist: 9, armSwing: [0, 0.5, 1.6], footX: 2 }),
+      walk(r, stance, { ticks: 12, speed, contact: 0.3, lift: 3.6, crouch: 1.7, bob: 0.55, lean: -14, twist: 9, armSwing: [0, 0.5, 1.6], footX: 2 }),
       hit(r, stance, { recoil: 1 }),
       humanDeath(r, stance, {
         ticks: deathTicks,

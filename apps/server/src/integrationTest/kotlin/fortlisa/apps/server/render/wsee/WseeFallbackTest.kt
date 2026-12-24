@@ -30,7 +30,7 @@ internal class WseeFallbackTest {
         harness.type("battle reset")
         harness.tickUntil { harness.chatLines().count { it.startsWith("SCENARIO") } == 2 }
 
-        // pikemen-vs-troll: 5 pikemen in wool; the troll: one entity per displayed bone plus the root, 8 (ADR 0015).
+        // pikemen-vs-troll: 5 pikemen in wool; the troll: one entity per displayed bone plus the root, 20.
         assertEquals(TROLL_ENTITIES to PIKEMEN, shownBefore)
         assertEquals(shownBefore, bones(harness) to blockDisplays(harness)) // cleared, then shown once again
     }
@@ -41,7 +41,7 @@ internal class WseeFallbackTest {
         harness.server.instance.entities.count { it.entityType == EntityType.BLOCK_DISPLAY }
 
     private companion object {
-        const val TROLL_ENTITIES = 8
+        const val TROLL_ENTITIES = 20
         const val PIKEMEN = 5
     }
 }

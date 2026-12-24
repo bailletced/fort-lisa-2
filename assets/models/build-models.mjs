@@ -14,8 +14,8 @@
 // - clip lengths, impact ticks and walking speed come from data/units/*.yaml: an attack lasts windupTicks +
 //   recoverTicks, since RECOVER keeps playing it (engine.md §5.6), and strikes (or releases) on a keyframe at exactly
 //   windupTicks (CLAUDE.md rule 6); death lasts deathTicks and holds its last pose; hit is a 0.3 s flinch;
-// - what WSEE imposes (ADR 0015): no reserved bone name, cubes turned about one axis at most, the same scale on the
-//   three axes of a bone (its display scales after rotating), one embedded texture;
+// - what WSEE imposes: no reserved bone name (ADR 0015); the same scale on the three axes of a bone, since its display
+//   scales after rotating. Cubes turn about one axis at most: the order of several was never checked in a client;
 // - cloth is left neutral (`cloth` material): it is what a team colour will tint.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -28,6 +28,7 @@ import { footman } from './generator/footman.mjs';
 import { paintAtlas } from './generator/painter.mjs';
 import { pikeman } from './generator/pikeman.mjs';
 import { troll } from './generator/troll.mjs';
+import { TICKS_PER_SECOND } from './generator/units.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BBVIEW = join(HERE, '..', '..', 'scripts', 'bbview.mjs');
@@ -60,7 +61,7 @@ async function buildInBlockbench(spec) {
     }
   });
   for (const clip of spec.animations) {
-    const animation = new Animation({ name: clip.name, length: clip.length, loop: clip.loop, snapping: 20 }).add(false);
+    const animation = new Animation({ name: clip.name, length: clip.length, loop: clip.loop, snapping: spec.ticksPerSecond }).add(false);
     for (const [boneName, channels] of Object.entries(clip.bones)) {
       const animator = animation.getBoneAnimator(groups[boneName]);
       for (const [channel, keys] of Object.entries(channels)) {
@@ -86,7 +87,7 @@ function stableUuids(json, name) {
   });
 }
 
-/** What Blockbench would accept but WSEE would show wrong, or not at all (ADR 0015). */
+/** What Blockbench would accept but WSEE would show wrong, or not at all. */
 function checkForWsee({ name, bones, animations }) {
   const names = bones.map((bone) => bone.name);
   const reserved = names.filter((bone) => /hitbox|vfx|seat|^nametag$|^tag_name$/.test(bone));
@@ -112,7 +113,7 @@ for (const name of wanted.length > 0 ? wanted : Object.keys(MODELS)) {
   const { bones, animations, texture } = make();
   checkForWsee({ name, bones, animations });
   const { dataUrl, used } = paintAtlas(bones.flatMap((bone) => bone.cubes), texture);
-  const spec = { name, bones, animations, textureSize: texture.size, textureUrl: dataUrl };
+  const spec = { name, bones, animations, textureSize: texture.size, textureUrl: dataUrl, ticksPerSecond: TICKS_PER_SECOND };
   const summary = execFileSync('node', [BBVIEW, 'eval', `(${buildInBlockbench.toString()})(${JSON.stringify(spec)})`], { encoding: 'utf8' });
   const out = join(HERE, `${name}.bbmodel`);
   execFileSync('node', [BBVIEW, 'save', out]);

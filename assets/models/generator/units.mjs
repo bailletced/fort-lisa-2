@@ -1,6 +1,9 @@
 // The numbers a model must respect, read from data/units/*.yaml: clip lengths, impact ticks and walking speed.
 import { readFileSync } from 'node:fs';
 
+export const TICKS_PER_SECOND = 20;
+export const seconds = (ticks) => Math.round((ticks / TICKS_PER_SECOND) * 100) / 100;
+
 /** Reads the few scalar keys the clips depend on; each unit has one ability in J1. */
 export function unitNumbers(id) {
   const yaml = readFileSync(new URL(`../../../data/units/${id}.yaml`, import.meta.url), 'utf8');

@@ -2,7 +2,9 @@
 // hands and feet are, where the weapon points); the solver turns it into one local rotation and offset per bone.
 import { add, aim, clamp, cross, dot, fromAxes, fromEuler, IDENTITY, length, multiply, normalize, rotate, scale, sub, toEuler, transpose } from './math.mjs';
 
-export const SIDES = { right: 1, left: -1 };
+const SIDES = { right: 1, left: -1 };
+/** How far, in px, a hand or a foot may stay from its target before the build reports it. */
+const REACH_TOLERANCE = 0.6;
 
 /** `from` and `to` in Blockbench units; `name` also selects the picture, so mirrored cubes share theirs. */
 export const cube = (name, material, from, to, extra = {}) => ({ name, material, from, to, ...extra });
@@ -18,7 +20,7 @@ export const mirrored = (cubes) => cubes.map((c) => ({
 
 /**
  * Bones shared by every biped, from its joints: hips, torso, chest, head (points), shoulder, elbow, wrist, grip, hip,
- * knee (points of the right side). The grip is the middle of the fist, where a weapon is held.
+ * knee, ankle (points of the right side). The grip is the middle of the fist, where a weapon is held.
  */
 export function biped(joints) {
   const left = ([x, y, z]) => [-x, y, z];
@@ -37,12 +39,16 @@ export function biped(joints) {
       { name: `hand_${side}`, parent: `forearm_${side}`, origin: at(joints.wrist) },
       { name: `thigh_${side}`, parent: 'hips', origin: at(joints.hip) },
       { name: `shin_${side}`, parent: `thigh_${side}`, origin: at(joints.knee) },
+      { name: `foot_${side}`, parent: `shin_${side}`, origin: at(joints.ankle) },
     );
   }
   return bones.map((bone) => ({ cubes: [], ...bone }));
 }
 
-/** Rotates the hinge pair (shoulder and elbow, or hip and knee) so that its tip, `reach` below the hinge, is at `target`. */
+/**
+ * Bends a limb of two bones so that its tip, `lower` below the hinge, is at `target`. `pole` is the direction the hinge
+ * (elbow or knee) points to; `hingeSign` is +1 for an elbow, which folds forward, and -1 for a knee.
+ */
 function twoBoneIk({ start, upper, lower, target, pole, hingeSign, parentRotation }) {
   const toTarget = sub(target, start);
   const wanted = length(toTarget);
@@ -61,129 +67,132 @@ function twoBoneIk({ start, upper, lower, target, pole, hingeSign, parentRotatio
   return { upperLocal: multiply(transpose(parentRotation), world), bend: hingeSign * bend, miss: Math.max(0, wanted - (upper + lower)) };
 }
 
-/**
- * Solves a pose. `pose` fields, all optional:
- * - `root`, `hips`, `torso`, `chest`, `head`, and any other bone: `{ rot, pos, scale }`, relative to its parent;
- * - `feet.right|left`: `[x, y, z]` of the sole under the ankle, in model space (leg solved; `heel: true` keeps the
- *   whole tilted boot above the ground), or `{ thigh, shin }` angles;
- * - `hands.right|left`: `{ at, space, pole }`, the grip in model space (`space: 'chest'` follows the chest from its
- *   rest place), or `{ onto: weapon, along }`, a point of a weapon held by the other hand, or `{ arm, elbow }` angles;
- * - `held.<weapon>`: `{ dir, up, space, at }`: where its -Z and +Y point, relative to the bone `space` (default `root`)
- *   or to the `model`; `at: { point, weight }` pulls it out of the hand towards a point of the model space.
- */
-export function solve(rig, pose, previous = {}) {
-  const locals = {};
-  const worlds = {};
-  const byName = rig.byName;
-  const place = (name, rotation, offset = [0, 0, 0], boneScale = 1) => {
-    const bone = byName[name];
-    const parent = bone.parent ? worlds[bone.parent] : { rotation: IDENTITY, position: [0, 0, 0], origin: [0, 0, 0] };
-    const euler = toEuler(rotation, previous[name]?.rotation);
-    worlds[name] = {
-      origin: bone.origin,
+/** A pose being solved: the bones placed so far, in local terms (what a clip stores) and in model space. */
+class PoseSolver {
+  constructor(rig, pose, previous) {
+    Object.assign(this, { rig, pose, previous, locals: {}, worlds: {}, misses: [] });
+  }
+
+  place(name, rotation, offset = [0, 0, 0], boneScale = 1) {
+    const { origin, parent: parentName } = this.rig.byName[name];
+    const parent = this.worlds[parentName] ?? { rotation: IDENTITY, position: [0, 0, 0], origin: [0, 0, 0] };
+    this.worlds[name] = {
+      origin,
       rotation: multiply(parent.rotation, rotation),
-      position: add(parent.position, rotate(parent.rotation, add(sub(bone.origin, parent.origin), offset))),
+      position: add(parent.position, rotate(parent.rotation, add(sub(origin, parent.origin), offset))),
     };
-    locals[name] = { rotation: euler, position: offset, scale: boneScale };
-  };
-  const free = (name) => {
-    const { rot = [0, 0, 0], pos = [0, 0, 0], scale: boneScale = 1 } = pose[name] ?? {};
-    place(name, fromEuler(rot), pos, boneScale);
-  };
-  const pointOf = (name, restPoint) => add(worlds[name].position, rotate(worlds[name].rotation, sub(restPoint, byName[name].origin)));
-  const misses = [];
-
-  for (const name of ['root', 'hips', 'torso', 'chest', 'head']) free(name);
-  const rootSpace = (p) => pointOf('root', p);
-
-  for (const side of Object.keys(SIDES)) {
-    const foot = pose.feet?.[side];
-    const [thigh, shin] = [`thigh_${side}`, `shin_${side}`];
-    if (foot && !Array.isArray(foot) && !foot.at) {
-      place(thigh, fromEuler(foot.thigh));
-      place(shin, fromEuler([foot.shin, 0, 0]));
-      continue;
-    }
-    const { at, planted } = Array.isArray(foot) ? { at: foot, planted: true } : foot ?? { at: rig.foot[side], planted: true };
-    let lift = 0;
-    // A planted boot tilts with the shin: raise the ankle until its lowest corner touches the ground.
-    for (let pass = 0; pass < (planted ? 4 : 1); pass += 1) {
-      place(thigh, IDENTITY);
-      const leg = twoBoneIk({
-        start: worlds[thigh].position,
-        upper: length(sub(byName[thigh].origin, byName[shin].origin)),
-        lower: byName[shin].origin[1],
-        target: rootSpace([at[0], at[1] + lift, at[2]]),
-        pole: rotate(worlds.hips.rotation, [SIDES[side] * 0.15, 0, -1]),
-        hingeSign: -1,
-        parentRotation: worlds.hips.rotation,
-      });
-      place(thigh, leg.upperLocal);
-      place(shin, fromEuler([leg.bend, 0, 0]));
-      if (planted) {
-        lift += at[1] - lowestPoint([byName[shin]], { worlds }).y;
-      }
-    }
+    this.locals[name] = { rotation: toEuler(rotation, this.previous[name]?.rotation), position: offset, scale: boneScale };
   }
 
-  const arm = (side, target, pole = [SIDES[side] * 0.5, -0.6, 1]) => {
-    const [upperArm, forearm, hand] = [`upper_arm_${side}`, `forearm_${side}`, `hand_${side}`];
-    place(upperArm, IDENTITY);
-    const solved = twoBoneIk({
-      start: worlds[upperArm].position,
-      upper: length(sub(byName[upperArm].origin, byName[forearm].origin)),
-      lower: length(sub(byName[forearm].origin, rig.grip[side])),
+  /** Places a bone with the angles and offset the pose gives it, or at rest. */
+  placeFree(name) {
+    const { rot = [0, 0, 0], pos = [0, 0, 0] } = this.pose[name] ?? {};
+    this.place(name, fromEuler(rot), pos);
+  }
+
+  /** Turns a bone to an orientation given in model space. */
+  placeOriented(name, orientation, offset, boneScale) {
+    const parent = this.worlds[this.rig.byName[name].parent];
+    this.place(name, multiply(transpose(parent.rotation), orientation), offset, boneScale);
+  }
+
+  /** Where a point of the rest model, attached to a bone, is now. */
+  pointOf(name, restPoint) {
+    const { position, rotation, origin } = this.worlds[name];
+    return add(position, rotate(rotation, sub(restPoint, origin)));
+  }
+
+  /** Bends `upper` and `lower` so that `tip`, a point of the rest model attached to `lower`, gets to `target`. */
+  placeLimb([upper, lower], { tip, target, pole, hingeSign }) {
+    const { byName } = this.rig;
+    this.place(upper, IDENTITY);
+    const { upperLocal, bend, miss } = twoBoneIk({
+      start: this.worlds[upper].position,
+      upper: length(sub(byName[upper].origin, byName[lower].origin)),
+      lower: length(sub(byName[lower].origin, tip)),
       target,
-      pole: rotate(worlds.root.rotation, pole),
-      hingeSign: 1,
-      parentRotation: worlds.chest.rotation,
+      pole,
+      hingeSign,
+      parentRotation: this.worlds[byName[upper].parent].rotation,
     });
-    place(upperArm, solved.upperLocal);
-    place(forearm, fromEuler([solved.bend, 0, 0]));
-    place(hand, fromEuler(pose[hand]?.rot ?? [0, 0, 0]));
-    if (solved.miss > 0.6) misses.push(`${side} hand ${solved.miss.toFixed(1)} short`);
-  };
-  const hold = (side) => {
-    for (const bone of rig.bones.filter((b) => b.parent === `hand_${side}` && b.held)) {
-      const { dir, up = [0, 1, 0], space = 'root', at, scale: boneScale = 1 } = pose.held?.[bone.name] ?? { dir: [0, 0, -1] };
-      const hand = worlds[bone.parent];
-      const frame = space === 'model' ? IDENTITY : worlds[space].rotation;
-      const local = multiply(transpose(hand.rotation), multiply(frame, aim(dir, up)));
-      let offset = [0, 0, 0];
-      if (at) {
-        const inHand = pointOf(bone.parent, bone.origin);
-        offset = scale(rotate(transpose(hand.rotation), sub(at.point, inHand)), at.weight ?? 1);
-      }
-      place(bone.name, local, offset, boneScale);
-      for (const child of rig.bones.filter((b) => b.parent === bone.name)) free(child.name);
-    }
-  };
-  const hands = Object.entries(pose.hands).sort(([, a], [, b]) => (a.onto ? 1 : 0) - (b.onto ? 1 : 0));
-  for (const [side, hand] of hands) {
-    if (hand.arm) {
-      place(`upper_arm_${side}`, fromEuler(hand.arm));
-      place(`forearm_${side}`, fromEuler([hand.elbow ?? 0, 0, 0]));
-      place(`hand_${side}`, fromEuler(pose[`hand_${side}`]?.rot ?? [0, 0, 0]));
-    } else if (hand.onto) {
-      const weapon = byName[hand.onto];
-      arm(side, pointOf(weapon.name, add(weapon.origin, [0, 0, -hand.along])), hand.pole);
-    } else {
-      arm(side, hand.space === 'chest' ? pointOf('chest', hand.at) : rootSpace(hand.at), hand.pole);
-    }
-    hold(side);
+    this.place(upper, upperLocal);
+    this.place(lower, fromEuler([bend, 0, 0]));
+    if (miss > REACH_TOLERANCE) this.misses.push(`${lower} ${miss.toFixed(1)} px short`);
   }
-  for (const bone of rig.bones) if (!locals[bone.name]) free(bone.name);
-  return { locals, worlds, misses };
+
+  placeLeg(side) {
+    const [thigh, shin, foot] = [`thigh_${side}`, `shin_${side}`, `foot_${side}`];
+    const goal = this.pose.feet[side];
+    if (goal.thigh) {
+      this.place(thigh, fromEuler(goal.thigh));
+      this.place(shin, fromEuler([goal.shin, 0, 0]));
+      this.place(foot, fromEuler([goal.ankle, 0, 0]));
+      return;
+    }
+    const { at, heel = 0 } = goal;
+    const ankle = this.rig.byName[foot].origin;
+    // The heel lifts around the ball of the foot, which stays where the sole is.
+    const ball = [0, 0, this.rig.ball];
+    const raised = add(ball, rotate(fromEuler([-heel, 0, 0]), sub([0, ankle[1], ankle[2]], ball)));
+    const { rotation } = this.worlds.root;
+    this.placeLimb([thigh, shin], {
+      tip: ankle,
+      target: this.pointOf('root', add(at, raised)),
+      pole: rotate(this.worlds.hips.rotation, [SIDES[side] * 0.15, 0, -1]),
+      hingeSign: -1,
+    });
+    this.placeOriented(foot, multiply(rotation, fromEuler([-heel, 0, 0])));
+  }
+
+  placeArm(side) {
+    const { at, space = 'root', onto, along, pole } = this.pose.hands[side];
+    const target = onto
+      ? this.pointOf(onto, add(this.rig.byName[onto].origin, [0, 0, -along]))
+      : this.pointOf(space, at);
+    this.placeLimb([`upper_arm_${side}`, `forearm_${side}`], {
+      tip: this.rig.grip[side], target, pole: rotate(this.worlds.root.rotation, pole), hingeSign: 1,
+    });
+    this.placeFree(`hand_${side}`);
+    for (const bone of this.rig.bones) if (bone.held && bone.parent === `hand_${side}`) this.placeHeld(bone);
+  }
+
+  placeHeld({ name, parent, origin }) {
+    const { dir, up, space = 'root', at, scale: boneScale } = this.pose.held[name];
+    const frame = space === 'model' ? IDENTITY : this.worlds[space].rotation;
+    const inHand = this.pointOf(parent, origin);
+    const offset = at && scale(rotate(transpose(this.worlds[parent].rotation), sub(at.point, inHand)), at.weight);
+    this.placeOriented(name, multiply(frame, aim(dir, up)), offset, boneScale);
+  }
 }
 
-/** Completes the bones into a rig the solver can use. */
-export function rigOf(bones, { grip, foot }) {
-  const left = ([x, y, z]) => [-x, y, z];
+/**
+ * Solves a pose, whose fields are (root space: the model's own axes, carried along when the root turns or moves):
+ * - `root`, `hips`, `torso`, `chest`, `head` and any bone not listed below: `{ rot, pos }` relative to the parent;
+ * - `feet.right|left`: `{ at, heel }`, the sole under the ankle in root space, flat unless the heel is up by `heel`
+ *   degrees; or the angles `{ thigh, shin, ankle }`;
+ * - `hands.right|left`: `{ at, space, pole }`, the grip in root space, or attached to the chest with `space: 'chest'`;
+ *   or `{ onto, along, pole }`, a point of the weapon the other hand holds; `pole` is where the elbow points;
+ * - `held.<weapon>`: `{ dir, up, space, at, scale }`: where its -Z and +Y point, relative to the bone `space` (default
+ *   `root`) or to the `model`; `at: { point, weight }` pulls it out of the hand towards a point of the model space;
+ *   scale 0 hides it.
+ */
+export function solve(rig, pose, previous = {}) {
+  const solver = new PoseSolver(rig, pose, previous);
+  for (const name of ['root', 'hips', 'torso', 'chest', 'head']) solver.placeFree(name);
+  for (const side of Object.keys(SIDES)) solver.placeLeg(side);
+  // A hand put on a weapon waits for the hand that holds this weapon.
+  for (const side of Object.keys(SIDES).sort((a, b) => Boolean(pose.hands[a].onto) - Boolean(pose.hands[b].onto))) solver.placeArm(side);
+  for (const { name } of rig.bones) if (!solver.locals[name]) solver.placeFree(name);
+  return solver;
+}
+
+/** Completes the bones into a rig the solver can use. `ball` is the Z of the ball of the foot, `grip` the right fist. */
+export function rigOf(bones, { grip, ball }) {
   return {
     bones,
     byName: Object.fromEntries(bones.map((bone) => [bone.name, bone])),
-    grip: { right: grip, left: left(grip) },
-    foot: { right: foot, left: left(foot) },
+    grip: { right: grip, left: [-grip[0], grip[1], grip[2]] },
+    ball,
   };
 }
 
@@ -212,11 +221,11 @@ export function inRootSpace(rig, pose) {
   return { ...pose, hands, held };
 }
 
-/** The lowest corner of some bones of a solved pose: to plant a boot, to lay a body down, to notice a weapon in the ground. */
-export function lowestPoint(bones, { worlds, locals = {} }) {
+/** The lowest corner of some bones of a solved pose: to lay a body down, or to notice a weapon in the ground. */
+export function lowestPoint(bones, { worlds, locals }) {
   let lowest = { y: Infinity };
   for (const bone of bones) {
-    if (locals[bone.name]?.scale === 0) continue;
+    if (locals[bone.name].scale === 0) continue;
     const { position, rotation } = worlds[bone.name];
     for (const { name, from, to, origin = [0, 0, 0], rotation: turned = [0, 0, 0] } of bone.cubes) {
       const own = fromEuler(turned);

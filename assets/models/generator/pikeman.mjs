@@ -6,7 +6,7 @@ import { hit, idle, walk } from './gaits.mjs';
 import { human, humanDeath } from './human.mjs';
 import { rivets } from './painter.mjs';
 import { cube, inRootSpace } from './rig.mjs';
-import { unitNumbers } from './units.mjs';
+import { seconds, unitNumbers } from './units.mjs';
 
 /** Where the left hand holds the pike, in front of the right one. */
 const GUIDE = 7;
@@ -18,6 +18,13 @@ function rig() {
       cube('arming_cap', 'gambeson', [2.4, 25.4, -2], [2.95, 29.6, 2.9]),
       cube('arming_cap', 'gambeson', [-2.95, 25.4, -2], [-2.4, 29.6, 2.9]),
       cube('arming_cap_back', 'gambeson', [-2.9, 25.2, 2.5], [2.9, 29.6, 3.1]),
+      cube('hat_brim', 'steel', [-4.9, 29.1, -5], [4.9, 29.8, 5.2]),
+      cube('hat_bowl', 'steel', [-3.2, 29.7, -3.3], [3.2, 32.2, 3.5]),
+      cube('hat_crown', 'steel', [-2.3, 32.1, -2.4], [2.3, 33, 2.6]),
+      cube('hat_comb', 'steel', [-0.35, 32, -3], [0.35, 33.6, 3.2], { light: 0.12 }),
+      cube('hat_band', 'darkLeather', [-3.35, 29.7, -3.45], [3.35, 30.5, 3.65]),
+      cube('chin_strap', 'darkLeather', [2.45, 25.2, -1.7], [3.1, 29.3, -0.9]),
+      cube('chin_strap', 'darkLeather', [-3.1, 25.2, -1.7], [-2.45, 29.3, -0.9]),
     ],
     chest: [
       cube('breastplate', 'steel', [-3.7, 18.7, -3.1], [3.7, 23.9, -1.5], { decal: rivets }),
@@ -43,18 +50,6 @@ function rig() {
     ],
     forearm: [cube('gauntlet', 'leather', [3.95, 13.9, -1.5], [6.7, 16.2, 1.5])],
   };
-  const helmet = {
-    name: 'helmet', parent: 'head', origin: [0, 25, 0.2],
-    cubes: [
-      cube('hat_brim', 'steel', [-4.9, 29.1, -5], [4.9, 29.8, 5.2]),
-      cube('hat_bowl', 'steel', [-3.2, 29.7, -3.3], [3.2, 32.2, 3.5]),
-      cube('hat_crown', 'steel', [-2.3, 32.1, -2.4], [2.3, 33, 2.6]),
-      cube('hat_comb', 'steel', [-0.35, 32, -3], [0.35, 33.6, 3.2], { light: 0.12 }),
-      cube('hat_band', 'darkLeather', [-3.35, 29.7, -3.45], [3.35, 30.5, 3.65]),
-      cube('chin_strap', 'darkLeather', [2.45, 25.2, -1.7], [3.1, 29.3, -0.9]),
-      cube('chin_strap', 'darkLeather', [-3.1, 25.2, -1.7], [-2.45, 29.3, -0.9]),
-    ],
-  };
   const shaft = (name, material, half, z0, z1, extra) => cube(name, material, [gx - half, gy - half, z0], [gx + half, gy + half, z1], extra);
   const pike = {
     name: 'pike', parent: 'hand_right', origin: [gx, gy, 0], held: true,
@@ -75,7 +70,7 @@ function rig() {
   return human({
     materials: { torso: 'gambeson', sleeve: 'gambeson', cuff: 'gambeson', glove: 'leather', breeches: 'hose', shin: 'hose', boot: 'darkLeather' },
     dress,
-    weapons: [helmet, pike],
+    weapons: [pike],
   });
 }
 
@@ -87,7 +82,7 @@ export function pikeman() {
     hips: { pos: [0, -0.8, 0], rot: [0, -16, 0] },
     chest: { rot: [-3, -24, 0] },
     head: { rot: [2, 36, 0] },
-    feet: { right: [3.1, 0, 3], left: [-2.4, 0, -2.8] },
+    feet: { right: { at: [3.1, 0, 3] }, left: { at: [-2.4, 0, -2.8] } },
     hands: {
       right: { space: 'chest', at: [4.6, 14.2, 0.2], pole: [1, -0.4, 1] },
       left: { onto: 'pike', along: GUIDE, pole: [-0.8, -1, 0.2] },
@@ -96,7 +91,8 @@ export function pikeman() {
   };
   const charge = { ...stance, held: { pike: { ...stance.held.pike, dir: [-0.56, 0.36, -0.7] } } };
   const ready = inRootSpace(r, stance);
-  const [impact, end] = [windupTicks / 20, attackTicks / 20];
+  const restYaw = stance.hips.rot[1] + stance.chest.rot[1];
+  const [impact, end] = [seconds(windupTicks), seconds(attackTicks)];
   const back = impact * 0.55;
   const { dir: carried, up: carriedUp } = ready.held.pike;
   // Level the pike while drawing it back, then drive it home with the whole body behind it.
@@ -105,31 +101,30 @@ export function pikeman() {
   const up = track([[0, carriedUp], [back, [0, 1, 0]], [impact + 0.1, [0, 1, 0]], [end, carriedUp]]);
   const along = track([[0, GUIDE], [back, GUIDE], [impact, 5.5], [impact + 0.1, 5.5], [end, GUIDE]]);
   const hips = track([[0, [0, -0.8, 0]], [back, [0, -1, 1.4]], [impact, [0, -2.5, -3.2], 'in'], [impact + 0.1, [0, -2.6, -3.4]], [end, [0, -0.8, 0]]]);
-  const turn = track([[0, [-3, -40]], [back, [4, -62]], [impact, [-17, -26], 'in'], [impact + 0.1, [-18, -24]], [end, [-3, -40]]]);
+  const turn = track([[0, [-3, restYaw]], [back, [4, -62]], [impact, [-17, -26], 'in'], [impact + 0.1, [-18, -24]], [end, [-3, restYaw]]]);
   const step = track([[0, -2.8], [back, -2.8], [impact, -8], [impact + 0.15, -8], [end, -2.8]]);
   const stepUp = track([[0, 0], [back, 0], [(back + impact) / 2, 1.3], [impact, 0], [end - 0.1, 0.6], [end, 0]]);
   const thrust = bake(r, {
     name: 'thrust', ticks: attackTicks, keep: [windupTicks],
     pose: (t) => {
       const [pitch, yaw] = turn(t);
-      const turned = yaw + 40;
-      const settled = 1 - Math.abs(turned) / 40;
+      const turned = yaw - restYaw;
       return {
         hips: { pos: hips(t), rot: [0, -16 + turned * 0.35, 0] },
         torso: { rot: [(pitch + 3) * 0.4, turned * 0.3, 0] },
         chest: { rot: [-3 + (pitch + 3) * 0.6, -24 + turned * 0.35, 0] },
-        head: { rot: [2 - (pitch + 3) * 0.75, 36 - turned * 0.9 * (1 - 0.1 * settled), 0] },
-        feet: { right: [3.1, 0, 3], left: [-2.4, stepUp(t), step(t)] },
+        head: { rot: [2 - (pitch + 3) * 0.75, 36 - turned * 0.9, 0] },
+        feet: { right: { at: [3.1, 0, 3] }, left: { at: [-2.4, stepUp(t), step(t)] } },
         hands: { right: { at: at(t), pole: stance.hands.right.pole }, left: { onto: 'pike', along: along(t), pole: stance.hands.left.pole } },
         held: { pike: { dir: dir(t), up: up(t) } },
       };
     },
   });
   return {
-    name: 'pikeman', bones: r.bones, texture: { size: 128, density: 2 },
+    bones: r.bones, texture: { size: 128, density: 2 },
     animations: [
       idle(r, stance, { ticks: 50, breath: 1 }),
-      walk(r, charge, { ticks: 12, speed, contact: 0.42, lift: 3.4, crouch: 1.3, bob: 0.5, lean: -12, twist: 6, armSwing: [0, 0.3, 0.7], footX: 2 }),
+      walk(r, charge, { ticks: 12, speed, contact: 0.32, lift: 3.4, crouch: 1.7, bob: 0.5, lean: -12, twist: 6, armSwing: [0, 0.3, 0.7], footX: 2 }),
       hit(r, stance, { recoil: 1 }),
       humanDeath(r, stance, {
         ticks: deathTicks, forward: true,

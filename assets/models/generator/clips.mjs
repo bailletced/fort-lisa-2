@@ -1,12 +1,12 @@
 // Turns pose functions into Blockbench clips: every tick is solved, then the keyframes a straight line already gives
-// are dropped. WSEE plays whole ticks, so what it shows is exactly what was solved.
+// are dropped. WSEE plays whole ticks, so what it shows is what was solved, within `TOLERANCE`.
 import { lowestPoint, solve, solveGrounded } from './rig.mjs';
+import { seconds } from './units.mjs';
 
-export const TICKS_PER_SECOND = 20;
-const seconds = (tick) => Math.round((tick / TICKS_PER_SECOND) * 100) / 100;
 const REST = { rotation: [0, 0, 0], position: [0, 0, 0], scale: [1, 1, 1] };
 /** How deep a cube may sink into the ground, in px, before the build reports it. */
 const GROUND_TOLERANCE = 0.75;
+/** Largest error a dropped keyframe may cause: degrees, px, factor. */
 const TOLERANCE = { rotation: 0.25, position: 0.02, scale: 0.005 };
 
 /**
