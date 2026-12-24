@@ -7,8 +7,8 @@ import fortlisa.apps.server.command.ScenarioCommand
 import fortlisa.apps.server.command.TraceCommand
 import fortlisa.apps.server.debug.NavDebugOverlay
 import fortlisa.apps.server.render.FallbackRenderer
+import fortlisa.apps.server.render.PlaceholderProjectileRenderer
 import fortlisa.apps.server.render.PlaceholderRenderer
-import fortlisa.apps.server.render.ProjectileRenderer
 import fortlisa.apps.server.render.RenderDriver
 import fortlisa.apps.server.render.wsee.WseeRenderer
 import fortlisa.apps.server.runner.JsonlTraceFiles
@@ -16,9 +16,6 @@ import fortlisa.apps.server.runner.MatchRunner
 import fortlisa.apps.server.runner.TraceFiles
 import fortlisa.battle.application.reader.ContentCatalog
 import fortlisa.battle.application.reader.ReplayReader
-import fortlisa.battle.domain.api.ProjectileView
-import fortlisa.battle.domain.api.UnitView
-import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.infra.content.YamlContentCatalog
 import fortlisa.battle.infra.trace.JsonReplayReader
 import net.minestom.server.ServerProcess
@@ -37,8 +34,11 @@ import kotlin.io.path.isRegularFile
 /** Qualifies the engine version string recorded in traces and replays (docs/data-formats.md §Empreintes). */
 internal val ENGINE_VERSION_QUALIFIER: Qualifier = named("engineVersion")
 
-/** Qualifies the `(UnitDef) -> Boolean` telling whether a unit type has a converted model (FallbackRenderer). */
+/** Qualifies the `(String) -> Boolean` telling whether a model name has a converted model (the renderers' choice). */
 internal val HAS_MODEL_QUALIFIER: Qualifier = named("hasModel")
+
+/** The model every projectile is shown with: J1 has one projectile, the archer's arrow (engine.md §6.2). */
+internal const val PROJECTILE_MODEL = "arrow"
 
 /**
  * The game on a Minestom process (architecture.md §Serveur, ADR 0022): the instance holding the arena, the renderers
@@ -50,21 +50,18 @@ internal val HAS_MODEL_QUALIFIER: Qualifier = named("hasModel")
  */
 internal fun serverModule(): Module = module {
     single { get<ServerProcess>().instance().createInstanceContainer().apply { setChunkSupplier(::LightingChunk) } }
-    single { WseeRenderer(get<InstanceContainer>()) }
+    single { WseeRenderer(get<InstanceContainer>(), PROJECTILE_MODEL) }
     single { NavDebugOverlay(get<InstanceContainer>()) }
     single { ArenaStage(get<InstanceContainer>(), get()) }
     single {
+        val hasModel = get<(String) -> Boolean>(HAS_MODEL_QUALIFIER)
         val placeholderRenderer = PlaceholderRenderer(get<InstanceContainer>())
-        val renderer = FallbackRenderer(get<WseeRenderer>(), placeholderRenderer, get(HAS_MODEL_QUALIFIER))
-        // Projectiles are not shown yet: feat/server-projectiles brings their renderer.
-        val projectileRenderer = object : ProjectileRenderer {
-            override fun spawn(projectile: ProjectileView, target: UnitView?) = Unit
-
-            override fun update(projectile: ProjectileView, target: UnitView?) = Unit
-
-            override fun despawn(projectileId: Int) = Unit
-
-            override fun clear() = Unit
+        val renderer = FallbackRenderer(get<WseeRenderer>(), placeholderRenderer) { unitDef -> hasModel(unitDef.model) }
+        // Like the units: the arrow model when it was converted, else the placeholder (CLAUDE.md rule 7).
+        val projectileRenderer = if (hasModel(PROJECTILE_MODEL)) {
+            get<WseeRenderer>().projectiles
+        } else {
+            PlaceholderProjectileRenderer(get<InstanceContainer>())
         }
         MatchRunner(RenderDriver(renderer, projectileRenderer), get(ENGINE_VERSION_QUALIFIER), get(), get<ArenaStage>())
     }
@@ -101,7 +98,7 @@ internal fun localServerModule(process: ServerProcess, dataRoot: Path, modelsDir
         single<ReplayReader> { JsonReplayReader() }
         single<TraceFiles> { JsonlTraceFiles(Path.of("run", "traces"), Clock.systemDefaultZone()) }
         single(ENGINE_VERSION_QUALIFIER) { engineVersion }
-        single<(UnitDef) -> Boolean>(HAS_MODEL_QUALIFIER) {
-            { unitDef -> modelsDir.resolve("${unitDef.model}.bbmodel").isRegularFile() }
+        single<(String) -> Boolean>(HAS_MODEL_QUALIFIER) {
+            { model -> modelsDir.resolve("$model.bbmodel").isRegularFile() }
         }
     }

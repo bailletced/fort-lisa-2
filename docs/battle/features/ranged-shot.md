@@ -32,6 +32,7 @@ flèche voler ; un tir déjà parti touche même si l'archer meurt entre-temps.
 | Kind | `RangedShotKind` |
 | Système (phase 5) | `ProjectileSystem` |
 | État | `Projectile` |
+| Rendu en jeu (C4) | `ProjectileRenderer`, `PlaceholderProjectileRenderer`, `WseeRenderer` |
 
 ## Tests de référence
 

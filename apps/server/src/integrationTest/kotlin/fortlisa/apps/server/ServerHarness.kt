@@ -3,7 +3,6 @@ package fortlisa.apps.server
 import fortlisa.apps.server.runner.TraceFiles
 import fortlisa.battle.application.reader.ContentCatalog
 import fortlisa.battle.application.reader.ReplayReader
-import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.infra.content.YamlContentCatalog
 import fortlisa.battle.infra.trace.JsonReplayReader
 import net.minestom.server.ServerProcess
@@ -25,7 +24,7 @@ import java.time.Duration
 internal class ServerHarness(
     private val env: Env,
     traceFiles: TraceFiles = RecordingTraceFiles(),
-    hasModel: (UnitDef) -> Boolean = { false },
+    hasModel: (String) -> Boolean = { false },
     val contentCatalog: ContentCatalog = YamlContentCatalog(Path.of("data")),
 ) {
     /** The server of `main` (serverModule), on the process of [env] and with the given ports. */
