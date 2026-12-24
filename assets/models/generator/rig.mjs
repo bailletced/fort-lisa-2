@@ -18,6 +18,9 @@ export const mirrored = (cubes) => cubes.map((c) => ({
   ...(c.rotation && { rotation: [c.rotation[0], -c.rotation[1], -c.rotation[2]] }),
 }));
 
+/** The cubes of the right side and their mirror. */
+export const both = (cubes) => [...cubes, ...mirrored(cubes)];
+
 /**
  * Bones shared by every biped, without cubes, from its joints: hips, torso, chest, head, then shoulder, elbow, wrist,
  * hip, knee, ankle of the right side.

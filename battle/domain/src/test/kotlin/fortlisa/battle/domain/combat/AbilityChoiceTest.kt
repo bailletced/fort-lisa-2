@@ -108,7 +108,10 @@ class AbilityChoiceTest {
         // The rider's charge needs an edge of 5: 1 + 0.4 + 5 = 6.4 between centres.
         val far = riderAgainst(footmanX = 16.5)
         val near = riderAgainst(footmanX = 16.3)
-        val nearAndRecharging = riderAgainst(footmanX = 16.3).apply { units[0].cooldowns.fill(9) }
+        val nearAndRecharging = riderAgainst(footmanX = 16.3).apply {
+            // sword, charge, terror: the charge would be ready first
+            intArrayOf(9, 3, 12).copyInto(units[0].cooldowns)
+        }
 
         for (world in listOf(far, near, nearAndRecharging)) DecisionSystem().run(world)
 

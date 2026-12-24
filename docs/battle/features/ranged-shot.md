@@ -22,6 +22,8 @@ flèche voler ; un tir déjà parti touche même si l'archer meurt entre-temps.
 
 - Phase 4 : `ProjectileLaunched(projectileId, ownerId, targetId)` puis `StateChanged(→RECOVER)`.
 - Phase 5 : `Damaged` (avec `sourceId = ownerId`) à l'arrivée, ou `ProjectileExpired`.
+- Rendu : un projectile retiré par le moteur peut rester affiché quelques ticks, le temps que le client le voie atteindre
+  sa cible (`WseeRenderer`, contracts.md C4).
 - Trace : champ `p` de chaque ligne `tick`, tuples `[id, ownerId, targetId, x, y, z]`. Clés YAML : `kind: ranged_shot`,
   `projectile.speed`, `preferredRange`.
 

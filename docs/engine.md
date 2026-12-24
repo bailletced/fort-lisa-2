@@ -30,14 +30,14 @@ Les phases 2 à 8 ne s'exécutent que si `phase == BATTLE` **après** la phase 1
 | 1 | Commandes du tick, dans l'ordre de soumission. `StartBattle` fait passer en `BATTLE`, fixe `battleStartTick = tick` et émet `BattleStarted`. Au tick 0, `UnitSpawned` est émis pour chaque unité, par id, **avant** les commandes. | oui |
 | 2 | `SpatialSystem` : reconstruit `world.spatial` | non |
 | 3 | `DecisionSystem` (§5) | non |
-| 4 | `AbilitySystem` : recharges `−1` (minimum 0) pour chaque unité vivante, par id, puis impacts (§6) | non |
+| 4 | `AbilitySystem` : recharges `−1` (minimum 0) pour chaque unité vivante, par id, puis impacts et charges en cours (§6) | non |
 | 5 | `ProjectileSystem` (§6.2) | non |
 | 6 | `MovementSystem` (§8) | non |
 | 7 | `DeathSystem` : unités `hp ≤ 0` et non `DEAD` → `DEAD` (par id) ; retraits (§5.5) | non |
 | 8 | `EndSystem` (§9) | non |
 | 9 | Hash (§3.4), puis `TickOutput` | oui |
 
-- **Ordre des événements :** par phase ; dans une phase, selon l'ordre de traitement : l'unité qui agit par id croissant (en phase 5, le projectile par id). Pour une même unité : `StateChanged(→WINDUP)` puis `AttackStarted` ; à l'impact, les événements de l'impact (dans l'ordre des cibles, §6.3) puis `StateChanged(→RECOVER)`. Phase 7 : un seul passage par id ; une unité émet `StateChanged(→DEAD)` puis `Died`, ou bien `Removed`.
+- **Ordre des événements :** par phase ; dans une phase, selon l'ordre de traitement : l'unité qui agit par id croissant (en phase 5, le projectile par id). Pour une même unité : `StateChanged(→WINDUP)` puis `AttackStarted` ; à l'impact, les événements de l'impact (dans l'ordre des cibles, §6.3) puis `StateChanged(→RECOVER)`, ou `StateChanged(→CHARGING)` si une charge part ; à la fin d'une charge, ses derniers coups puis `StateChanged(→RECOVER)`. Phase 7 : un seul passage par id ; une unité émet `StateChanged(→DEAD)` puis `Died`, ou bien `Removed`.
 - **Replays :** une commande enregistrée `{tick: t}` est soumise juste avant le `step()` qui produit le tick t.
 
 ## 3. Déterminisme
@@ -102,7 +102,7 @@ rng : 4 × Long
   - `cols = ceil(n / r)` ; l'unité k (en partant de 0) a `row = k / cols` (division entière) et `col = k % cols` ;
   - `z = atZ + (col − (cols − 1) / 2.0) · s` ;
   - `x = atX + f · ((r − 1) / 2.0 − row) · s`, avec `f = +1` pour le rouge et `−1` pour le bleu.
-- **État initial :** `yaw` = 0 (rouge) ou π (bleu) ; `IDLE`, `stateTicks = 0`, `hp = def.hp`, recharges à 0, `intent` en `HOLD`, `targetId`, `pendingAbility`, `knockback`, `killerId` à `null`, `animation = animations.idle`, `animationStartTick = 0`, `y = floorY + 1`, `vx = vz = 0`.
+- **État initial :** `yaw` = 0 (rouge) ou π (bleu) ; `IDLE`, `stateTicks = 0`, `hp = def.hp`, recharges à 0, `intent` en `HOLD`, `targetId`, `pendingAbility`, `knockback`, `charge`, `fear`, `killerId` à `null`, `animation = animations.idle`, `animationStartTick = 0`, `y = floorY + 1`, `vx = vz = 0`.
 
 ## 5. IA (stream A : `DecisionSystem`, `DeathSystem`)
 

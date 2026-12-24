@@ -167,7 +167,7 @@ class ChargeMotion(val dirX: Double, val dirZ: Double, val perTick: Double, val 
     var elapsed: Int; val hitIds: MutableList<Int>
 }
 class Fear(val sourceId: Int, var x: Double, var z: Double, var ticksRemaining: Int)
-/** Produit par A (phase 3), consommé par B (phase 6). Un par unité, modifié sur place. */
+/** Produit par A (phase 3 ; phase 4 pour une fuite qui commence), consommé par B (phase 6). Un par unité, modifié sur place. */
 class MovementIntent(var mode: Mode = Mode.HOLD, var targetX: Double = 0.0, var targetZ: Double = 0.0,
                      var targetRadius: Double = 0.0, var stopDistance: Double = 0.0,
                      var facesTarget: Boolean = false) {                       // engine.md §8, étape 3

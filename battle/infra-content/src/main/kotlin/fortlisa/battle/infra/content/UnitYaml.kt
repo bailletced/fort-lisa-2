@@ -181,13 +181,11 @@ internal object UnitYaml {
             RangedParams(projectileSpeed = projectile.required("speed").double(Bound.above(0.0)))
         }
 
-        CLEAVE_KNOCKBACK -> {
-            CleaveParams(
-                arcDegrees = ability.required("arc").double(Bound.aboveUpTo(0.0, FULL_TURN)),
-                maxTargets = ability.required("maxTargets").int(Bound.atLeast(1.0)),
-                knockback = readKnockback(ability),
-            )
-        }
+        CLEAVE_KNOCKBACK -> CleaveParams(
+            arcDegrees = ability.required("arc").double(Bound.aboveUpTo(0.0, FULL_TURN)),
+            maxTargets = ability.required("maxTargets").int(Bound.atLeast(1.0)),
+            knockback = readKnockback(ability),
+        )
 
         CHARGE -> readCharge(ability)
 

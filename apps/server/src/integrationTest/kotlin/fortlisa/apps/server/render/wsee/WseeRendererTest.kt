@@ -8,6 +8,7 @@ import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.api.UnitTag
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.KnockbackDef
+import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.EquipmentSlot
 import net.minestom.server.item.ItemStack
@@ -316,18 +317,24 @@ internal class WseeRendererTest {
     }
 
     @Test
+    fun `a wound interrupts the walk of a large unit, but not the halt of its charge`(env: Env) {
+        val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
+        val walking = walker.copy(type = "dread_rider")
+        scene.play(0, listOf(walking))
+        scene.play(1, listOf(walking), listOf(damaged(targetId = 1)))
+        val next = scene.playUntilCompleted("hit", firstTick = 2, listOf(walking))
+
+        val halting = walking.copy(state = UnitStateKind.RECOVER, animation = "halt", animationStartTick = next)
+        scene.play(next, listOf(halting))
+        scene.play(next + 1, listOf(halting), listOf(damaged(targetId = 1)))
+        scene.playUntilCompleted("halt", firstTick = next + 2, listOf(halting))
+
+        assertEquals(listOf("hit", "halt"), scene.completedClips)
+    }
+
+    @Test
     fun `a charging unit gallops until the end of its run`(env: Env) {
-        val params = ChargeParams(
-            minRange = 5.0,
-            speed = 14.0,
-            overrun = 3.0,
-            runAnimation = "gallop",
-            stopAnimation = "halt",
-            knockback = KnockbackDef(distance = 3.0, height = 1.0, ticks = 8),
-        )
-        val sword = SpikeUnits.unitDef("dread_rider", attackClip = "rear")
-        val rider = sword.copy(abilities = sword.abilities.map { it.copy(kind = "charge", params = params) })
-        val scene = WseeScene(env, mapOf("dread_rider" to rider))
+        val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
         val viewer = scene.connect()
         val charging = walker.copy(type = "dread_rider", state = UnitStateKind.CHARGING, animation = "gallop")
         for (tick in 0..GALLOP_CYCLES_TICKS) scene.play(tick, listOf(charging))
@@ -428,6 +435,22 @@ internal class WseeRendererTest {
     private fun WseeScene.displayedBones() =
         instance.entities.filterIsInstance<BoneEntity>().filter { bone -> bone.name != "root" }
 
+    private fun chargingRider(): UnitDef {
+        val rider = SpikeUnits.unitDef("dread_rider", attackClip = "rear")
+        val params = ChargeParams(
+            minRange = 5.0,
+            speed = 14.0,
+            overrun = 3.0,
+            runAnimation = "gallop",
+            stopAnimation = "halt",
+            knockback = KnockbackDef(distance = 3.0, height = 1.0, ticks = 8),
+        )
+        return rider.copy(
+            tags = setOf(UnitTag.LARGE),
+            abilities = rider.abilities.map { it.copy(kind = "charge", params = params) },
+        )
+    }
+
     private fun damaged(targetId: Int) =
         Damaged(sourceId = 9, targetId = targetId, amount = 16.0, type = DamageType.HACK, hpAfter = 104.0)
 
@@ -436,6 +459,6 @@ internal class WseeRendererTest {
         const val SLASH_END_TICK = 14 // footman.yaml: 8 ticks of windup, 6 of recovery
         const val GALLOP_CYCLES_TICKS = 30 // the gallop lasts 9 ticks
         const val LANDING_TICKS = 3 // WseeRenderer.LANDING_TICKS
-        const val MAX_ATTACK_TICKS = 40 // longer than every attack clip (≤ 1.4 s)
+        const val MAX_ATTACK_TICKS = 40 // longer than every clip of attackClips (≤ 1.4 s)
     }
 }

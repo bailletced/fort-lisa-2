@@ -4,7 +4,7 @@ import { add, fromEuler, rotate, sub, track } from './math.mjs';
 import { bake } from './clips.mjs';
 import { shifted, wave } from './gaits.mjs';
 import { blendHooves, gaitHooves, horseBones, mountRider, standing } from './horse.mjs';
-import { biped, cube, dressBones, mirrored, rigOf } from './rig.mjs';
+import { biped, both, cube, dressBones, rigOf } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
 
 const JOINTS = {
@@ -16,7 +16,6 @@ const SOLE = 14.4;
 /** Radius of the ring at scale 1, and how deep it is buried at rest, in px. */
 const WAVE = { radius: 10, depth: 36, segments: 16 };
 
-const both = (cubes) => [...cubes, ...mirrored(cubes)];
 
 function sword() {
   const [gx, gy] = GRIP;
@@ -207,7 +206,7 @@ function idle(r) {
 }
 
 /** Diagonal pairs, the body rising twice a cycle; the rider rises with it. */
-function trot(r, name, speed, { ticks = 9, extra = () => ({}), fields = () => ({}) } = {}) {
+function trot(r, name, speed, { ticks = 9, extra = () => ({}), fields = {} } = {}) {
   const period = seconds(ticks);
   const phases = { fore_right: 0, hind_left: 0, fore_left: 0.5, hind_right: 0.5 };
   return bake(r, {
@@ -227,7 +226,7 @@ function trot(r, name, speed, { ticks = 9, extra = () => ({}), fields = () => ({
           ...extra(p),
         }),
         hooves: gaitHooves(p, { period, speed, contact: 0.3, lift: 6, phases }),
-        ...fields(p),
+        ...fields,
       };
     },
   });
@@ -271,7 +270,7 @@ const flee = (r, speed) => trot(r, 'flee', speed, {
       chest: { rot: [-24, 0, 3 * shake] }, head: { rot: [6, 50 * Math.sin(2 * Math.PI * p), 0] },
     };
   },
-  fields: () => ({ hands: hands([4.2, 47.4, -5.5], [-3.6, 47.6, -6]), held: blade(120, 0.7) }),
+  fields: { hands: hands([4.2, 47.4, -5.5], [-3.6, 47.6, -6]), held: blade(120, 0.7) },
 });
 
 /** Flinch: the horse tosses its head, the rider rocks back. */
@@ -396,11 +395,10 @@ function halt(r, ticks) {
 
 /** A ring of the wave: bursts out of the ground at `start`, grows to `full` size, then sinks at the edge of its range. */
 function ringRun(start, end, full) {
-  const stop = Math.min(end, start + 0.6);
+  const stop = start + 0.6;
   const sunk = WAVE.depth - 24; // 24 px under the ground: more than the tallest spike at full size
-  const rest = (value) => (stop < end ? [[end, value]] : []);
-  const size = track([[0, 1], [start - 0.05, 1], [start, 1.6, 'linear'], [stop, full, 'out'], ...rest(full)]);
-  const height = track([[0, 0], [start - 0.05, 0], [start, WAVE.depth, 'linear'], [stop - 0.2, WAVE.depth], [stop, sunk, 'in'], ...rest(sunk)]);
+  const size = track([[0, 1], [start - 0.05, 1], [start, 1.6, 'linear'], [stop, full, 'out'], [end, full]]);
+  const height = track([[0, 0], [start - 0.05, 0], [start, WAVE.depth, 'linear'], [stop - 0.2, WAVE.depth], [stop, sunk, 'in'], [end, sunk]]);
   return (t) => ({ scale: size(t), pos: [0, height(t), 0] });
 }
 

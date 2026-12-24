@@ -21,7 +21,7 @@ battent dans un ordre illisible, et le replay diverge.
   engagement ; l'intent suit toujours l'état final (`DecisionSystem`, §5.4–5.5). La peur baisse avant tout (voir [terror-wave](terror-wave.md)).
 - Engagement : en `APPROACH`, cible vivante à `edge ≤ range`, capacité utilisable et recharge à 0 ⇒ `WINDUP`, recharge armée, `yaw` vers la
   cible (conservé si les centres sont confondus) (`DecisionSystem`, §5.5).
-- Clip : celui de l'état, posé à l'entrée (`World`, §5.6) ; `RECOVER` garde le clip d'attaque, sauf après une [charge](charge.md) ; en `APPROACH`, une unité à portée de sa cible qui attend sa
+- Clip : celui de l'état, posé à l'entrée (`World`, §5.6) ; `RECOVER` garde le clip d'attaque, sauf pour une capacité [`charge`](charge.md), lancée ou non ; en `APPROACH`, une unité à portée de sa cible qui attend sa
   recharge joue `idle`, hors de portée `move` ; seul un changement de clip le redémarre (`DecisionSystem`, §5.4 étape 4).
 - Phase 4 : les recharges des unités vivantes baissent d'abord toutes, puis les impacts ont lieu par id, à
   `stateTicks == windupTicks` ; un attaquant mort ne frappe pas mais passe quand même en `RECOVER` ; une charge lancée passe en `CHARGING` (`AbilitySystem`, §5.5, §6).

@@ -1,7 +1,7 @@
 // A war horse to be ridden: its bones, how its legs reach the ground, and its gaits. It faces -Z, withers 28 px high.
 // The rig of the rider is a biped whose hips hang from the `barrel`; `mountRider` places the horse first.
 import { add, fromEuler, multiply, rotate, sub } from './math.mjs';
-import { cube, mirrored } from './rig.mjs';
+import { both, cube, mirrored } from './rig.mjs';
 
 const LEGS = {
   fore: { shoulder: [4, 20, -9], hinge: [4, 11.5, -9], fetlock: [4, 3, -9], parent: 'barrel', pole: [0, 0, -1], hingeSign: -1 },
@@ -9,7 +9,6 @@ const LEGS = {
 };
 const SIDES = { right: 1, left: -1 };
 const HOOVES = Object.keys(LEGS).flatMap((end) => Object.keys(SIDES).map((side) => `${end}_${side}`));
-const both = (cubes) => [...cubes, ...mirrored(cubes)];
 
 const legCubes = {
   fore: {
@@ -140,21 +139,21 @@ export function horseBones() {
 
 /**
  * Places the horse of a pose, before its rider: `barrel`, `neck`… as free bones, and `hooves.<fore|hind>_<side>` as
- * `{ at, tilt, space }`: the sole under the fetlock in the space of a bone (default `root`), its toe down by `tilt`.
+ * `{ at, tilt }`: the sole under the fetlock in root space, its toe down by `tilt`.
  */
 export function mountRider(solver) {
   for (const name of ['root', 'barrel', 'croup', 'neck', 'mane', 'horse_head', 'horse_jaw', 'tail', 'tail_tip']) solver.placeFree(name);
   for (const key of HOOVES) {
     const [end, side] = key.split('_');
     const { fetlock, pole, hingeSign, parent } = LEGS[end];
-    const { at, tilt = 0, space = 'root' } = solver.pose.hooves[key];
+    const { at, tilt = 0 } = solver.pose.hooves[key];
     const tip = [SIDES[side] * fetlock[0], fetlock[1], fetlock[2]];
     // A tipped hoof stands on its toe, which holds the fetlock higher.
     const height = fetlock[1] + 2 * Math.sin((Math.max(0, tilt) * Math.PI) / 180);
     solver.placeLimb([`${end}_upper_${side}`, `${end}_lower_${side}`], {
-      tip, target: solver.pointOf(space, add(at, [0, height, 0])), pole: rotate(solver.worlds[parent].rotation, pole), hingeSign,
+      tip, target: solver.pointOf('root', add(at, [0, height, 0])), pole: rotate(solver.worlds[parent].rotation, pole), hingeSign,
     });
-    solver.placeOriented(`${end}_hoof_${side}`, multiply(solver.worlds[space].rotation, fromEuler([-tilt, 0, 0])));
+    solver.placeOriented(`${end}_hoof_${side}`, multiply(solver.worlds.root.rotation, fromEuler([-tilt, 0, 0])));
   }
 }
 
@@ -188,8 +187,8 @@ export function gaitHooves(p, { period, speed, contact, lift, phases, gather = 0
   }));
 }
 
-/** Two hooves in a pose, `weight` of the way from one to the other; both in the same space. */
+/** The four hooves, `weight` of the way from one pose to another. */
 export const blendHooves = (from, to, weight) => Object.fromEntries(HOOVES.map((key) => {
   const [a, b] = [from[key], to[key]];
-  return [key, { at: add(a.at, sub(b.at, a.at).map((v) => v * weight)), tilt: (a.tilt ?? 0) + ((b.tilt ?? 0) - (a.tilt ?? 0)) * weight, space: b.space }];
+  return [key, { at: add(a.at, sub(b.at, a.at).map((v) => v * weight)), tilt: (a.tilt ?? 0) + ((b.tilt ?? 0) - (a.tilt ?? 0)) * weight }];
 }));

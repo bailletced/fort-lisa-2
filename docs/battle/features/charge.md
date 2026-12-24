@@ -12,17 +12,19 @@ et projeté. Sans elle, un cavalier n'est qu'un fantassin plus gros.
 - La capacité n'est choisie qu'à `edge ≥ minRange` : trop près, il n'y a pas d'élan (`ChargeKind`, `AbilityChoice`,
   engine.md §5.3). Elle est engagée si, de plus, `edge ≤ range` (`DecisionSystem`, §5.4).
 - L'impact du windup lance la course vers la position qu'a la cible à cet instant, `overrun` blocs au-delà. La direction
-  ne change plus : une cible qui s'écarte évite la charge (engine.md §6.4).
+  ne change plus : une cible qui s'écarte évite la charge (`ChargeKind`, §6.4).
+- Sans cible vivante à l'impact, ou centres confondus : pas de course, `RECOVER` directement, avec le clip d'arrêt
+  (`ChargeKind`, §6.4, §5.6).
 - Chaque ennemi vivant touché à l'avant subit les dégâts puis, s'il survit, la projection, une seule fois par charge.
   Pas de tir ami (`ChargeKind`, §6.4).
 - La course finit à son terme ou contre un mur ; l'unité récupère alors avec son clip d'arrêt (`AbilitySystem`, §6.4).
-- Une projection ou une onde de terreur annule la charge, sans remboursement de recharge (§5.5).
+- Une projection ou une onde de terreur annule la charge, sans remboursement de recharge (`CleaveKnockbackKind`,
+  `ChargeKind`, `TerrorWaveKind`, §5.5).
 
 ## Contrat observable
 
 - `StateChanged(→WINDUP)`, `AttackStarted`, `StateChanged(→CHARGING)`, puis pour chaque ennemi touché `Damaged` et,
-  s'il survit, `KnockedBack` et
-  `StateChanged(→KNOCKED_BACK)`, enfin `StateChanged(→RECOVER)`.
+  s'il survit, `KnockedBack` et `StateChanged(→KNOCKED_BACK)`, enfin `StateChanged(→RECOVER)`.
 - Clés YAML : `kind: charge`, `charge.minRange`, `.speed`, `.overrun`, `.run`, `.stop`, `knockback.*`.
 
 ## Points d'entrée

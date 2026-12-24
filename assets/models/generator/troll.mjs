@@ -4,7 +4,7 @@ import { add, scale, track } from './math.mjs';
 import { bake } from './clips.mjs';
 import { flee, hit, idle, walk } from './gaits.mjs';
 import { drawing, rivets } from './painter.mjs';
-import { bentLeg, biped, cube, dressBones, inRootSpace, legAngles, mirrored, rigOf } from './rig.mjs';
+import { bentLeg, biped, both, cube, dressBones, inRootSpace, legAngles, rigOf } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
 
 const JOINTS = {
@@ -30,7 +30,6 @@ const loinclothHem = ({ face, w, h, set }) => {
   for (let x = 0; x < w; x += 1) if (x % 4 !== 1) set(x, h - 1, 'cloth', 0.15);
 };
 
-const both = (cubes) => [...cubes, ...mirrored(cubes)];
 
 function jaw() {
   return {
@@ -200,14 +199,15 @@ function smash(r, stance, windupTicks, attackTicks) {
   const up = track([[0, from.up], [cocked * 0.5, [0, 0.8, 0.5]], [cocked, [0, 1, -0.3]], [over, [0, 0.3, 0.95], 'in'], [impact, [0, 0.95, -0.3], 'linear'], [end, from.up]]);
   // The left arm balances the blow: stretched out in front, then thrown back.
   const left = track([[0, ready.hands.left.at], [cocked, [-20, 25, -15]], [impact, [-25, 18, 0], 'in'], [impact + 0.15, [-25, 18, 1]], [end, ready.hands.left.at]]);
-  const straight = track([[0, 0], [cocked * 0.7, 1], [impact + 0.15, 1], [end - 0.1, 0], [end, 0]]);
+  // How much of the stance's twist is left: the blow is struck square.
+  const twisted = track([[0, 1], [cocked * 0.7, 0], [impact + 0.15, 0], [end - 0.1, 1], [end, 1]]);
   const back = track([[0, 0], [cocked, 20], [over, 8, 'in'], [impact, -44, 'linear'], [impact + 0.15, -46], [end, 0]]);
   const hips = track([[0, stance.hips.pos], [cocked, [0, -0.6, 1.8]], [impact, [0, -3, -2], 'in'], [impact + 0.15, [0, -3.2, -2]], [end, stance.hips.pos]]);
   const mouth = track([[0, 0], [cocked, -26], [impact, -32], [impact + 0.15, -14], [end, 0]]);
   return bake(r, {
     name: 'smash', ticks: attackTicks, keep: [windupTicks],
     pose: (t) => {
-      const twist = 1 - straight(t);
+      const twist = twisted(t);
       return {
         hips: { pos: hips(t), rot: [back(t) * 0.15, stance.hips.rot[1] * twist, 0] },
         torso: { rot: [stance.torso.rot[0] + back(t) * 0.4, 0, 0] },

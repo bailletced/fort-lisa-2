@@ -10,17 +10,21 @@ tête, en regardant derrière eux. Elle le dégage quand il est encerclé ; sans
 ## Règles
 
 - Effraie tous les ennemis vivants à `edge ≤ range`, tout autour, sans dégâts (`TerrorWaveKind`, engine.md §6.5).
-- Une unité effrayée passe en `FLEEING` : windup ou charge annulés sans remboursement, ni décision ni attaque, course à
-  l'opposé de la source, ou de l'endroit où elle est morte (`DecisionSystem`, engine.md §5.4 et §5.5).
-- Une unité en l'air atterrit d'abord, puis fuit s'il lui reste de la peur. Une nouvelle onde renouvelle la durée.
-- Utilité : N = autres ennemis à portée ; l'onde devient le meilleur choix quand l'unité est entourée.
-- Une unité en fuite contre la bordure s'y plaque : elle ne contourne rien, faute de recherche de chemin au J1.
+- Une unité effrayée passe en `FLEEING` : windup ou charge annulés sans remboursement (`TerrorWaveKind`, §6.5). Ni
+  décision ni attaque ; elle court à l'opposé de la source, ou de l'endroit où celle-ci est morte (`DecisionSystem`,
+  §5.4 et §5.5).
+- Une unité en l'air atterrit d'abord, puis fuit s'il lui reste de la peur (`DecisionSystem`, §5.5). Une nouvelle onde
+  renouvelle la durée (`TerrorWaveKind`, §6.5).
+- Utilité : N = autres ennemis à portée ; avec un `utility.perExtraTarget` positif, l'onde devient le meilleur choix
+  quand l'unité est entourée (`TerrorWaveKind`, `AbilityChoice`, §5.3).
+- Une unité en fuite contre la bordure s'y plaque : elle ne contourne rien, faute de recherche de chemin au J1
+  (`MovementSystem`, §8).
 
 ## Contrat observable
 
 - Phase 4, par ennemi : `Frightened(unitId, sourceId, ticks)`, puis `StateChanged(→FLEEING)` si l'état change.
 - `animations.flee`, requis pour chaque unité, joué en boucle ; le renderer joue d'abord `hit`, un sursaut.
-- Clés YAML : `kind: terror_wave`, `fearTicks` ; `damage` et `bonus` interdits.
+- Clés YAML : `kind: terror_wave`, `range` (le rayon), `fearTicks`, `utility.perExtraTarget` ; `damage` et `bonus` interdits.
 
 ## Points d'entrée
 

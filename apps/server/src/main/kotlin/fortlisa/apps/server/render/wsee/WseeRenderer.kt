@@ -173,7 +173,7 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
         private val loops = setOf(animations.idle, animations.move, animations.flee) +
             def.abilities.mapNotNull { (it.params as? ChargeParams)?.runAnimation }
 
-        /** The clips a wound does not interrupt: the attacks of a large unit, which would hardly ever be seen whole. */
+        /** The clips no wound interrupts: a large unit is hit so often that its attacks would never be seen whole. */
         private val steadyClips = if (UnitTag.LARGE in def.tags) attackClips(def) else emptySet()
         private var clip: String? = null
         private var clipStartTick = Int.MIN_VALUE
@@ -186,8 +186,8 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
         }
 
         /**
-         * engine.md §5.6 sets a new animationStartTick on every state entry except RECOVER, so a new clip or a new
-         * start tick restarts the animation.
+         * engine.md §5.6 sets a new animationStartTick on every state entry, except a RECOVER that keeps the attack
+         * clip, so a new clip or a new start tick restarts the animation.
          */
         fun play(animation: String, animationStartTick: Int) {
             if (animation == clip && animationStartTick == clipStartTick) return

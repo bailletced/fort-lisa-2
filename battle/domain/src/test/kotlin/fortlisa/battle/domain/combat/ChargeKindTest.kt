@@ -160,16 +160,34 @@ class ChargeKindTest {
     }
 
     @Test
-    fun `at the end of its run the unit recovers with its halt clip`() {
-        val world = world(red("rider", 10.0, 10.0), blue("footman", 30.0, 10.0))
+    fun `at the end of its run the unit strikes once more, then recovers with its halt clip`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 11.5, 10.0))
         val rider = world.units[0]
         charging(rider, elapsed = 20)
 
         abilities.run(world)
 
         assertNull(rider.charge)
-        assertEquals(UnitStateKind.RECOVER, rider.state)
+        assertEquals<List<BattleEvent>>(
+            listOf(
+                Damaged(1, 2, trample, DamageType.CRUSH, 120.0 - trample),
+                KnockedBack(2, 1, 1.0, 0.0, 2.0, 8),
+                StateChanged(2, UnitStateKind.IDLE, UnitStateKind.KNOCKED_BACK),
+                StateChanged(1, UnitStateKind.CHARGING, UnitStateKind.RECOVER),
+            ),
+            world.events,
+        )
         assertEquals("halt", rider.animation)
+    }
+
+    @Test
+    fun `an enemy on the very centre of a charging unit flies along the charge`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 10.0, 10.0))
+        charging(world.units[0], dirX = 0.6, dirZ = 0.8)
+
+        abilities.run(world)
+
+        assertEquals(listOf(KnockedBack(2, 1, 0.6, 0.8, 2.0, 8)), world.events.filterIsInstance<KnockedBack>())
     }
 
     @Test

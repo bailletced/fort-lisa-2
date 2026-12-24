@@ -188,6 +188,20 @@ class MovementSystemTest {
     }
 
     @Test
+    fun `a fleeing unit runs straight away from the source, kept apart from its allies`() {
+        val fleeing = unit(1, 5.0, 4.0).apply { intent.flee(2.0, 0.0) }
+        val ally = unit(2, 4.1, 4.0).apply { intent.hold() }
+
+        move(fleeing, ally)
+
+        // Away from the source: (3, 4) / 5 × 0.2 = (0.12, 0.16); separation: (1 − 0.9 / 1.1) × 0.1 on X; capped to 0.2.
+        val pushedX = 0.12 + (1 - 0.9 / 1.1) * 0.1
+        val magnitude = sqrt(pushedX * pushedX + 0.16 * 0.16)
+        assertEquals(pushedX / magnitude * 0.2, fleeing.vx, 1e-12)
+        assertEquals(0.16 / magnitude * 0.2, fleeing.vz, 1e-12)
+    }
+
+    @Test
     fun `a unit waiting in range faces its target even when an ally pushes it the other way`() {
         val waiting = unit(1, 5.0, 4.0).apply {
             yaw = 1.0

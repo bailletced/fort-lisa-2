@@ -9,7 +9,7 @@ Les unités marchent vers leur cible, s'arrêtent à portée, s'écartent de leu
 ## Règles
 
 - La requête spatiale reconstruite en phase 2 renvoie les unités vivantes à moins de `radius`, triées par id, jusqu'à la phase 6 (`SpatialSystem`, `GridSpatialQuery`, engine.md §2, §8).
-- Le mouvement ne lit que l'intent posé par le combat en phase 3 ; il ne décide rien d'autre (`MovementSystem`, engine.md §8).
+- Le mouvement ne lit que ce que le combat a posé : l'intent (phase 3, ou phase 4 pour une onde de terreur), la projection et la charge en cours ; il ne décide rien d'autre (`MovementSystem`, engine.md §8).
 - Au début de la phase 6, une photo des positions est prise ; vitesse désirée, séparation et plafond la lisent, si bien que l'ordre d'intégration ne change rien aux vitesses (`Photo`, engine.md §8).
 - `HOLD` : vitesse nulle, sans séparation. `SEPARATE_ONLY` : séparation seule. `APPROACH` : vers la position de la cible, ralentie sur la zone d'arrivée, nulle à `stopDistance` bord à bord (`MovementSystem`, engine.md §8 étape 1).
 - La séparation ne compte que les alliés vivants, sommés par id croissant ; deux centres confondus s'écartent sur X, l'id le plus grand vers +X (`MovementSystem`, engine.md §8 étape 2).

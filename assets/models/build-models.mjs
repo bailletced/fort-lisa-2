@@ -13,7 +13,8 @@
 //   z > 0 rolls towards the left (raises the right arm sideways);
 // - attack and death lengths, impact ticks and walking speed come from data/units/*.yaml: an attack lasts windupTicks +
 //   recoverTicks, since RECOVER keeps playing it (engine.md §5.6), and strikes (or releases) on a keyframe at exactly
-//   windupTicks (CLAUDE.md rule 6); death lasts deathTicks and holds its last pose;
+//   windupTicks (CLAUDE.md rule 6); a charge has a clip for its windup, a loop for its run and a clip for its recovery;
+//   death lasts deathTicks and holds its last pose;
 // - what WSEE imposes: no reserved bone name (ADR 0015); the same scale on the three axes of a bone, since its display
 //   scales after rotating;
 // - by caution, a cube turns about one axis at most: the order of several was never checked in a client;

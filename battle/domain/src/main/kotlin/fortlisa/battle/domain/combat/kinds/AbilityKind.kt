@@ -19,7 +19,7 @@ interface AbilityKind {
     /** False for a kind whose abilities carry no damage. */
     val dealsDamage: Boolean get() = true
 
-    /** False when [target] is out of what the ability can be started on, whatever its cooldown (engine.md §5.3). */
+    /** False when the kind refuses [target], like a charge one too close; range and cooldown apart (engine.md §5.3). */
     fun usable(attacker: UnitState, target: UnitState, ability: AbilityDef): Boolean = true
 
     /**
