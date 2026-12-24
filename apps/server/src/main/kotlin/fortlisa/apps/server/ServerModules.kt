@@ -58,15 +58,17 @@ internal fun serverModule(): Module = module {
     single { ArenaStage(get<InstanceContainer>(), get()) }
     single {
         val hasModel = get<(String) -> Boolean>(HAS_MODEL_QUALIFIER)
-        val placeholderRenderer = PlaceholderRenderer(get<InstanceContainer>())
-        val bodies = FallbackRenderer(get<WseeRenderer>(), placeholderRenderer) { unitDef -> hasModel(unitDef.model) }
         val instance = get<InstanceContainer>()
-        val unitRenderer = LayeredUnitRenderer(listOf(bodies, WoundRenderer(instance), HealthGaugeRenderer(instance)))
+        val placeholderRenderer = PlaceholderRenderer(instance)
+        val fallbackRenderer =
+            FallbackRenderer(get<WseeRenderer>(), placeholderRenderer) { unitDef -> hasModel(unitDef.model) }
+        val unitRenderer =
+            LayeredUnitRenderer(listOf(fallbackRenderer, WoundRenderer(instance), HealthGaugeRenderer(instance)))
         // Like the units: the arrow model when it was converted, else the placeholder (CLAUDE.md rule 7).
         val projectileRenderer = if (hasModel(PROJECTILE_MODEL)) {
             get<WseeRenderer>().projectiles
         } else {
-            PlaceholderProjectileRenderer(get<InstanceContainer>())
+            PlaceholderProjectileRenderer(instance)
         }
         val renderDriver = RenderDriver(unitRenderer, projectileRenderer)
         MatchRunner(renderDriver, get(ENGINE_VERSION_QUALIFIER), get(), get<ArenaStage>())

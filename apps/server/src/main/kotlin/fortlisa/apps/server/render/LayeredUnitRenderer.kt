@@ -4,7 +4,7 @@ import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.UnitDef
 
-/** Several renderers of the same units, one over the other: each call goes to every [layers], in order. */
+/** The server's unit renderer: several renderers of the same units, one over the other, called in [layers] order. */
 class LayeredUnitRenderer(private val layers: List<UnitRenderer>) : UnitRenderer {
     override fun spawn(unit: UnitView, def: UnitDef) = layers.forEach { it.spawn(unit, def) }
 

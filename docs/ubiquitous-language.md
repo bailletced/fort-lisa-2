@@ -81,7 +81,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Ordre des tags | `tagOrder` | Ordre de déclaration de `UnitTag`, dans lequel on multiplie les bonus et on somme les préférences | — |
 | Clip | `clip`, `animation`, `AnimationSet` | Animation nommée d'un modèle Blockbench (`idle`, `walk`, `slash`, `hit`, `death`…), jouée en boucle ou une fois | `Anim`, `Sequence` |
 | Modèle | `BlockbenchModel`, `blockbenchModel` | Modèle Blockbench d'une unité affichée par WSEE : un os par entité d'affichage | `Mesh`, `Skin` |
-| Unité affichée | `ShownUnit`, `shownUnits` | Unité dont le renderer montre le modèle, avec son clip en cours | `RenderedEntity` |
+| Unité affichée | `ShownUnit`, `shownUnits` | Unité qu'un renderer montre, avec ce qu'il en retient (son clip en cours, sa dernière position) | `RenderedEntity` |
 | Os | `BONES`, `bones` | Partie articulée d'un modèle Blockbench, affichée par une entité d'affichage | `Part`, `Joint` |
 | Pack de modèles | `WseeModelPack` | Conversion des `.bbmodel` en pack de ressources et en données d'os que WSEE lit à l'exécution | `ResourceManager` |
 | Spectateur | `addViewer`, `removeViewer` | Joueur à qui un renderer envoie les modèles des unités | `Watcher`, `Observer` |
@@ -89,7 +89,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Renderer provisoire | `PlaceholderRenderer` | Renderer sans modèle : un bloc de laine par unité | `DebugRenderer` |
 | Jauge de points de vie | `HealthGaugeRenderer` | Fine barre au-dessus d'une unité blessée, à la couleur de son équipe | `HealthBar`, `Nameplate` |
 | Blessure affichée | `WoundRenderer` | Éclats rouges à la poitrine d'une unité qui subit des dégâts | `Blood`, `HitEffect` |
-| Renderers superposés | `LayeredUnitRenderer` | Transmet chaque appel à plusieurs renderers des mêmes unités | — |
+| Renderers superposés | `LayeredUnitRenderer` | Le renderer d'unités du serveur, piloté par `RenderDriver` : transmet chaque appel à ses couches, le corps (`FallbackRenderer`), les blessures et les jauges | — |
 | Renderer de projectiles | `ProjectileRenderer` | Affichage en écriture seule des projectiles d'un `TickOutput`, piloté par `RenderDriver` ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) ; `WseeRenderer.projectiles` montre le modèle `arrow` | — |
 | Renderer de projectiles provisoire | `PlaceholderProjectileRenderer` | Renderer de projectiles sans modèle : un `item_display` de flèche par projectile | — |
 | Cap d'un projectile | `ProjectileHeading` | Lacet et tangage Minecraft d'un projectile, vers la poitrine de sa cible : la direction de son vol | `Direction`, `Orientation` |
@@ -104,7 +104,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Écouteur de la boucle | `MatchRunnerListener` | Ce que `MatchRunner` prévient depuis la tâche du tick : nouvelle session, tick joué, ligne de chat | `Observer` |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |
 | Fichiers de trace JSONL | `JsonlTraceFiles` | `TraceFiles` du serveur : `run/traces/<scénario>-<horodatage>.jsonl.gz`, écrit par `JsonlTraceSink` | — |
-| Renderer de repli | `FallbackRenderer` | Le renderer du serveur, piloté par `RenderDriver` : chaque unité, et les événements qui la concernent, vont au renderer WSEE si son `.bbmodel` est converti, sinon à `PlaceholderRenderer` ([ADR 0015](decisions/0015-verdict-spike-wsee.md)) | — |
+| Renderer de repli | `FallbackRenderer` | Le corps des unités : chacune, avec les événements qui la concernent, va au renderer WSEE si son `.bbmodel` est converti, sinon à `PlaceholderRenderer` ([ADR 0015](decisions/0015-verdict-spike-wsee.md)) | — |
 | Lignes du chat | `ChatLines` | Toutes les lignes que le serveur écrit dans le chat, des commandes comme de la tâche du tick, aux formats du CLI quand il en a un (`ERROR`, `RESULT`, `DIVERGED`, `FINGERPRINT_MISMATCH`) | `Messages` |
 | Commande de joueur | `…Command` de `fortlisa.apps.server.command` | Commande Minestom tapée dans le chat (`/scenario`, `/battle`, `/replay`, `/trace`, `/debug`), distincte de la `Command` du moteur ; elle ne touche jamais la session : elle dépose une demande que la tâche du tick applique | — |
 | Demande de spectateur | `ViewerRequest` | Arrivée ou départ d'un joueur, déposé par les écouteurs de Minestom ; la tâche du tick l'applique à `WseeRenderer` (`addViewer`, `removeViewer`) | — |

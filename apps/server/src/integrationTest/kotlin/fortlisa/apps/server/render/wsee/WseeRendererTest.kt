@@ -13,6 +13,7 @@ import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.EquipmentSlot
+import net.minestom.server.entity.metadata.display.ItemDisplayMeta
 import net.minestom.server.item.ItemStack
 import net.minestom.server.network.packet.server.ServerPacket
 import net.minestom.server.network.packet.server.play.EntityEquipmentPacket
@@ -344,12 +345,43 @@ internal class WseeRendererTest {
     }
 
     @Test
+    fun `a unit wounded in the tick of its first step walks like an unhurt one`(env: Env) {
+        val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
+        val resting = walker.copy(type = "dread_rider", state = UnitStateKind.IDLE, animation = "idle")
+        for (tick in 0..SETTLING_TICKS) scene.play(tick, listOf(resting, resting.copy(id = 2)))
+        val walkTick = SETTLING_TICKS + 1
+        val walking = walker.copy(type = "dread_rider", animationStartTick = walkTick)
+        val riders = listOf(walking, walking.copy(id = 2))
+
+        // `hit`, which also moves the hooves, would still play at the last of these ticks.
+        scene.play(walkTick, riders, listOf(damaged(targetId = 1)))
+        for (tick in walkTick + 1..walkTick + BLEND_IN_TICKS) scene.play(tick, riders)
+
+        val (wounded, unhurt) = scene.bones("fore_hoof_right").map { hoof ->
+            (hoof.entityMeta as ItemDisplayMeta).let { it.leftRotation.toList() + it.rightRotation.toList() }
+        }
+        assertEquals(unhurt, wounded)
+    }
+
+    @Test
+    fun `a wound does not interrupt the flight of a unit`(env: Env) {
+        val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
+        val fleeing = walker.copy(type = "dread_rider", state = UnitStateKind.FLEEING, animation = "flee")
+        for (tick in 0..SETTLING_TICKS) scene.play(tick, listOf(fleeing))
+
+        scene.play(SETTLING_TICKS + 1, listOf(fleeing), listOf(damaged(targetId = 1)))
+        repeat(2 * HOOF_TICKS) { scene.play(SETTLING_TICKS + 2 + it, listOf(fleeing)) }
+
+        assertEquals(emptyList(), scene.completedClips) // no `hit`
+    }
+
+    @Test
     fun `every charge of a unit gallops, not only the first`(env: Env) {
         val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
         val viewer = scene.connect()
         val walking = walker.copy(type = "dread_rider")
         var tick = 0
-        val moves = List(2) {
+        val movesPerCharge = List(2) {
             val rearing = walking.copy(state = UnitStateKind.WINDUP, animation = "rear", animationStartTick = tick)
             repeat(REAR_TICKS) { scene.play(tick++, listOf(rearing)) }
             val charging = walking.copy(
@@ -365,7 +397,7 @@ internal class WseeRendererTest {
             moves
         }
 
-        assertTrue(moves.all { it >= MIN_HOOF_MOVES }, "the hoof moved in $moves ticks")
+        assertTrue(movesPerCharge.all { it >= MIN_HOOF_MOVES }, "the hoof moved in $movesPerCharge ticks")
     }
 
     @Test

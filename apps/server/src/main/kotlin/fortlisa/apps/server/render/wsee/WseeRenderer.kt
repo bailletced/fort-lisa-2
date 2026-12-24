@@ -169,15 +169,18 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
     ) {
         private val animations = def.animations
 
-        /** The clips that go on until the next one: the states they play in have no fixed length. */
-        private val loops = setOf(animations.idle, animations.move, animations.flee) +
+        /** The clips of a unit on its way, to the enemy or through it. */
+        private val runs = setOf(animations.move) +
             def.abilities.mapNotNull { (it.params as? ChargeParams)?.runAnimation }
+
+        /** The clips that go on until the next one: the states they play in have no fixed length. */
+        private val loops = runs + animations.idle + animations.flee
 
         /**
          * The clips no wound interrupts: those of a run, whose legs would freeze while the unit goes on, and the
          * attacks of a large unit, hit so often that they would never be seen whole.
          */
-        private val steadyClips = loops - animations.idle +
+        private val steadyClips = runs + animations.flee +
             if (UnitTag.LARGE in def.tags) attackClips(def) else emptySet()
         private var clip: String? = null
         private var clipStartTick = Int.MIN_VALUE
@@ -216,13 +219,20 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
         }
 
         /**
-         * WSEE leaves a loop that has once been blended out at weight 0, and forgets to raise it when the loop is asked
-         * for in the last ticks of a one-shot: the unit would then slide without moving a limb.
+         * WSEE 13.0.4 starts a loop asked for during a one-shot when the one-shot ends, and leaves it at weight 0 if it
+         * was blended out before: the unit would slide without moving a limb. So the weight is restored, and a run cuts
+         * the one-shot. `flee` does not: the start of a frightened unit is seen whole (contracts.md C4).
          */
         private fun playLoop(animation: String) {
-            val oneShotPlaying = animationHandler.playing.let { it != null && it !in loops }
+            val oneShot = animationHandler.playing?.takeIf { it !in loops }
             animationHandler.playRepeat(animation, BLEND_TICKS)
-            if (oneShotPlaying) animationHandler.getAnimation(animation)?.setWeight(1.0)
+            if (oneShot == null) return
+            val loop = checkNotNull(animationHandler.getAnimation(animation)) { "no clip $animation" }
+            loop.setWeight(1.0)
+            if (animation in runs) {
+                animationHandler.getAnimation(oneShot)?.stop()
+                loop.play(false)
+            }
         }
 
         fun flinch() {
@@ -239,7 +249,7 @@ class WseeRenderer(private val instance: Instance, projectileModel: String) : Un
         private fun attackClips(def: UnitDef): Set<String> = def.abilities.flatMapTo(mutableSetOf()) { ability ->
             val params = ability.params
             if (params is ChargeParams) {
-                listOf(ability.animation, params.runAnimation, params.stopAnimation)
+                listOf(ability.animation, params.stopAnimation)
             } else {
                 listOf(ability.animation)
             }

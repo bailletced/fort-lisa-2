@@ -117,8 +117,10 @@ class HealthGaugeRenderer(private val instance: Instance) : UnitRenderer {
     }
 
     private companion object {
-        /** Blocks over the feet: just over the head of the tallest model, the pikeman's (2.1) and the rider's (3.2). */
+        /** Blocks over the feet: just over the tallest model that is not large, the pikeman's (2.1). */
         const val ABOVE = 2.35
+
+        /** The same for the large ones: the dread rider's (3.2). */
         const val ABOVE_LARGE = 3.5
         const val STRIP_THICKNESS = 0.08
         const val FILLING_THICKNESS = 0.05
@@ -126,7 +128,10 @@ class HealthGaugeRenderer(private val instance: Instance) : UnitRenderer {
         const val FILLING_DEPTH = 0.03
         const val FULL_LIGHT = 15
 
-        /** A client moves the root of a model, an armor stand, over 3 ticks: the gauge stays with it. */
+        /**
+         * A client moves the root of a model, an armor stand, over 3 ticks: the gauge stays with it. It trails a wool
+         * block, which moves faster.
+         */
         const val MODEL_INTERPOLATION_TICKS = 3
     }
 }
