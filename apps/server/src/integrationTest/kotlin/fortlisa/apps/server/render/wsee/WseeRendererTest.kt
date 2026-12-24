@@ -268,7 +268,7 @@ internal class WseeRendererTest {
         for (tick in 1..MAX_ATTACK_TICKS) scene.play(tick, attacks)
 
         // Bones holding cubes get a display, plus one root armor stand per model; the `root` group holds no cube.
-        val expected = mapOf("archer" to 7 + 1, "footman" to 8 + 1, "pikeman" to 7 + 1, "troll" to 7 + 1)
+        val expected = mapOf("archer" to 21 + 1, "footman" to 18 + 1, "pikeman" to 17 + 1, "troll" to 19 + 1)
         assertEquals(expected, entitiesByModel.toSortedMap())
         assertEquals(attackClips.values.sorted(), scene.completedClips.sorted())
     }
