@@ -10,13 +10,19 @@ import {
     MeshLambertMaterial,
     PlaneGeometry,
 } from "three";
-import type { ArenaDef, Zone } from "../trace/types";
+import type { ArenaDef, Terrain, TerrainZone, Zone } from "../trace/types";
 import { TEAM_COLORS } from "../model/units";
 import { SegmentBatch } from "./segments";
 
 const FLOOR_COLOR = 0x5b8c3a;
 const BORDER_COLOR = 0x8a8a8a;
 const GRID_COLOR = 0x47702c;
+const TERRAIN_COLORS: Record<Terrain, number> = {
+    ground: FLOOR_COLOR,
+    wall: BORDER_COLOR,
+    water: 0x2f6fb5,
+    ladder: 0xb5803a,
+};
 
 function box(
     minX: number,
@@ -48,6 +54,16 @@ function zonePlane(zone: Zone, top: number, color: number): Mesh {
     return plane;
 }
 
+/**
+ * Walls stand as high as the border; the others lie on the floor, each a hair above the previous zone, which it covers.
+ * A ladder is flat too: a unit crosses it at floor level (docs/engine.md §8).
+ */
+function terrainMesh(zone: TerrainZone, index: number, top: number, wallHeight: number): Mesh {
+    const height = zone.kind === "wall" ? wallHeight : 0.02 + index * 0.001;
+    const color = TERRAIN_COLORS[zone.kind];
+    return box(zone.minX, zone.maxX + 1, top, top + height, zone.minZ, zone.maxZ + 1, color);
+}
+
 /** Top of the floor blocks, where the feet of the units are. */
 export function floorTop(arena: ArenaDef): number {
     return arena.floorY + 1;
@@ -67,6 +83,10 @@ export function buildArena(arena: ArenaDef): Group {
 
     group.add(zonePlane(arena.deployZones.red, top, TEAM_COLORS.red));
     group.add(zonePlane(arena.deployZones.blue, top, TEAM_COLORS.blue));
+
+    arena.terrain.forEach((zone, index) => {
+        group.add(terrainMesh(zone, index, top, arena.border.height));
+    });
 
     const grid = new SegmentBatch(new LineBasicMaterial({ color: GRID_COLOR }));
     const lines: number[] = [];

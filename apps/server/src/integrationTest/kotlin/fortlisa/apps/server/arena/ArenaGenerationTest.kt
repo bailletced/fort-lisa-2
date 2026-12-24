@@ -2,6 +2,9 @@ package fortlisa.apps.server.arena
 
 import fortlisa.apps.server.ServerHarness
 import fortlisa.battle.domain.def.ArenaDef
+import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.infra.content.YamlContentCatalog
 import net.minestom.server.instance.Instance
 import net.minestom.server.instance.block.Block
@@ -23,6 +26,25 @@ internal class ArenaGenerationTest {
         ArenaGenerator.generate(instance, arena)
 
         assertEquals(emptyList(), mismatches(instance, arena))
+    }
+
+    @Test
+    fun `walls and ladders rise on the floor and water replaces it`(env: Env) {
+        fun column(x: Int) = CellRect(minX = x, maxX = x, minZ = 3, maxZ = 3)
+        val terrain = listOf(Terrain.WALL, Terrain.LADDER, Terrain.WATER).mapIndexed { index, terrain ->
+            TerrainZone(terrain, column(3 + index))
+        }
+        val instance = env.createEmptyInstance()
+
+        ArenaGenerator.generate(instance, arena(sizeX = 12, sizeZ = 10).copy(terrain = terrain))
+
+        fun blocks(x: Int) = (64..67).map { instance.getBlock(x, it, 3).name() }
+        val (floor, wall, ladder) = listOf("minecraft:grass_block", "minecraft:stone_bricks", "minecraft:ladder")
+        assertEquals(listOf(floor, wall, wall, "minecraft:air"), blocks(3))
+        assertEquals(listOf(floor, ladder, ladder, "minecraft:air"), blocks(4))
+        assertEquals(listOf("minecraft:water", "minecraft:air", "minecraft:air", "minecraft:air"), blocks(5))
+        ArenaGenerator.clear(instance, arena(sizeX = 12, sizeZ = 10).copy(terrain = terrain))
+        assertEquals(List(4) { "minecraft:air" }, blocks(4))
     }
 
     @Test

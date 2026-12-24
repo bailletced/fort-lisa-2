@@ -22,9 +22,11 @@ class ChargeKind : AbilityKind {
 
     override fun accepts(params: KindParams): Boolean = params is ChargeParams
 
-    /** Too close, there is no run-up. */
-    override fun usable(attacker: UnitState, target: UnitState, ability: AbilityDef): Boolean =
-        edge(attacker, target) >= (ability.params as ChargeParams).minRange
+    /** Too close, there is no run-up; and a charge goes straight. */
+    override fun usable(world: World, attacker: UnitState, target: UnitState, ability: AbilityDef): Boolean {
+        if (edge(attacker, target) < (ability.params as ChargeParams).minRange) return false
+        return world.nav.pathsOf(attacker.def).isWayClear(attacker.x, attacker.z, target.x, target.z)
+    }
 
     /** Who stands on the way is not known before the run: no extra target (engine.md §5.3). */
     override fun extraTargets(world: World, attacker: UnitState, target: UnitState, ability: AbilityDef): Int = 0

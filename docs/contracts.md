@@ -4,7 +4,7 @@ Source de vérité des types partagés entre modules. J0 les transcrit en Kotlin
 
 **Fichiers contrats :**
 - `battle/domain/src/main/kotlin/fortlisa/battle/domain/{api,def,core}/**` (C1, C1b, C2)
-- `battle/domain/src/main/kotlin/fortlisa/battle/domain/nav/NavGrid.kt` : **signatures** seulement (C1b). J0 implémente `flat`, `cell` et `isValid` ; B en est ensuite propriétaire (optimisation, relief à J3)
+- `battle/domain/src/main/kotlin/fortlisa/battle/domain/nav/NavGrid.kt` : **signatures** seulement (C1b). J0 implémente `of`, `cell` et `isValid` ; B en est ensuite propriétaire (optimisation, relief à J3)
 - `battle/application/src/main/kotlin/fortlisa/battle/application/{reader,port,replay,session,usecase}/**` (C5 : signatures seulement, les corps appartiennent à D)
 - `apps/server/src/main/kotlin/fortlisa/apps/server/render/{UnitRenderer,ProjectileRenderer}.kt` (C4)
 - `battle/infra-trace/src/main/resources/trace-v1.schema.json` (C3)
@@ -107,7 +107,12 @@ data class MatchDefinition(val arena: ArenaDef, val unitTypes: List<UnitDef>,   
 data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: Int,
                     val floorBlock: String, val borderBlock: String, val borderHeight: Int,
                     val deployZones: Map<Team, CellRect>,
-                    val places: Map<String, PlaceDef> = emptyMap())
+                    val places: Map<String, PlaceDef> = emptyMap(),
+                    val terrain: List<TerrainZone> = emptyList()) {   // la dernière zone l'emporte
+    fun terrainAt(i: Int, j: Int): Terrain                             // GROUND hors de toute zone
+}
+enum class Terrain { GROUND, WALL, WATER, LADDER }
+data class TerrainZone(val terrain: Terrain, val cells: CellRect)
 data class PlaceDef(val x: Double, val z: Double)
 /** own_base, enemy_base, ou un nom de ArenaDef.places ; null si l'arène ne le connaît pas (engine.md §5.1). */
 object Place { fun find(arena: ArenaDef, name: String, team: Team): PlaceDef? }
@@ -120,6 +125,7 @@ data class UnitDef(
     val animations: AnimationSet, val deathTicks: Int,
     val perception: PerceptionDef? = null,                // null : toute l'arène est perçue
     val behaviors: List<BehaviorDef> = BehaviorDef.DEFAULT,        // engage, enemy_perceived ; ordre significatif
+    val traversal: Map<Terrain, Double> = emptyMap(),     // WATER, LADDER : coût d'un bloc, 1 au sol
 )
 data class PerceptionDef(val radius: Double, val leash: Double)   // blocs, bord à bord
 sealed interface BehaviorDef {
@@ -175,6 +181,7 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: 
     var knockback: KnockbackMotion?
     var charge: ChargeMotion?                             // non null ssi CHARGING
     var fear: Fear?                                       // en fuite, ou KNOCKED_BACK avant de fuir
+    val route: Route                                      // cases à suivre (engine.md §8) ; hors du hash
     val intent: MovementIntent                            // modifié sur place (pas d'allocation par tick)
     var animation: String; var animationStartTick: Int
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
@@ -217,7 +224,7 @@ class World(
     val definition: MatchDefinition,
     val units: MutableList<UnitState>,          // triée par id
     val projectiles: MutableList<Projectile>,   // triée par id
-    val nav: NavGrid,                           // fortlisa.battle.domain.nav (signatures ci-dessous, corps : B)
+    val nav: Navigation,                        // fortlisa.battle.domain.nav (signatures ci-dessous, corps : B)
     var spatial: SpatialQuery,
     val rng: Rng,                               // fortlisa.battle.domain.random
     val events: MutableList<BattleEvent>,       // vidée en phase 0
@@ -248,18 +255,23 @@ fun interface TickSystem { fun run(world: World) }
 /** Utilisée par Match, et par les tests qui veulent une grille non plate. Applique engine.md §4 (validation comprise). */
 object WorldFactory {
     fun create(definition: MatchDefinition, seed: Long, debug: Boolean,
-               nav: NavGrid = NavGrid.flat(definition.arena)): World
+               nav: Navigation = Navigation.of(definition.arena)): World
 }
 ```
 
 ```kotlin
 package fortlisa.battle.domain.nav      // signatures : J0 ; corps : B
 
-data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int, val clearance: Double)
+data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int)   // cost : 10 au sol
 class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // index = j * sizeX + i
     fun cell(i: Int, j: Int): NavCell
     fun isValid(x: Double, z: Double, radius: Double): Boolean           // engine.md §1, « Position valide »
-    companion object { fun flat(arena: ArenaDef): NavGrid }              // engine.md §8, « Grille »
+    companion object { fun of(arena: ArenaDef, traversal: Map<Terrain, Double> = emptyMap()): NavGrid }  // engine.md §8
+}
+/** La grille et les chemins de chaque type d'unité (engine.md §8, « Chemin »). */
+class Navigation(gridFor: (Map<Terrain, Double>) -> NavGrid) {
+    fun pathsOf(unitDef: UnitDef): UnitPaths
+    companion object { fun of(arena: ArenaDef): Navigation }
 }
 ```
 

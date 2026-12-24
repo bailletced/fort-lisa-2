@@ -80,6 +80,7 @@ class DecisionSystem : TickSystem {
         val enemy = behaviorChoice.enemy
         if (unit.targetId != enemy?.id) unit.targetId = enemy?.id
         chooseAbility(world, unit, enemy)
+        world.planRoute(unit)
         world.debug?.decision(trace(unit))
         return startOrStop(world, unit)
     }
@@ -130,7 +131,7 @@ class DecisionSystem : TickSystem {
         val abilityIndex = unit.pendingAbility
         if (target == null || abilityIndex == null) return
         val ability = unit.def.abilities[abilityIndex]
-        val inRange = edge(unit, target) <= ability.range && abilityChoice.usable(unit, target, ability)
+        val inRange = edge(unit, target) <= ability.range && abilityChoice.usable(world, unit, target, ability)
         if (unit.cooldowns[abilityIndex] == 0 && inRange) {
             startAttack(world, unit, target, abilityIndex, ability)
         }

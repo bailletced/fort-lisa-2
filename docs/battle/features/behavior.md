@@ -22,7 +22,8 @@ le plus proche, où qu'il soit.
 - La peur force `FLEE`, puis l'unité revient à son dernier choix (`DecisionSystem`, §5.4 étape 1).
 - Sans `perception` ni `behaviors`, une unité perçoit toute l'arène et engage : les unités du J1 n'ont pas changé.
 - Un lieu inconnu de l'arène, ou où l'unité ne tient pas, est refusé au chargement (`BehaviorsLeadToAPlaceRule`).
-- Non traité : une foule trop large pour arriver, dont le bord pousse sans fin ; contourner un obstacle, faute de recherche de chemin ; plusieurs `advance` dans une liste ; revenir
+- Sans chemin vers l'ennemi ou le lieu, `ENGAGE` et `ADVANCE` ne sont pas valides ([traversée](traversal.md)).
+- Non traité : une foule trop large pour arriver, dont le bord pousse sans fin ; plusieurs `advance` dans une liste ; revenir
   à son poste après un combat, car `HOLD` reste là où l'unité se trouve (un `advance` la ramène).
 
 ## Contrat observable

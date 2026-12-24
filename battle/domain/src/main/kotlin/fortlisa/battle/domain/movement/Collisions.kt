@@ -32,7 +32,7 @@ class Collisions(private val photo: Photo = Photo()) {
                 if (photo.alive[i]) accumulatePairsOf(world, i)
             }
             for (i in 0 until count) {
-                if (photo.alive[i]) moveWithFallback(world.nav, units[i], accX[i], accZ[i])
+                if (photo.alive[i]) moveWithFallback(world.nav.pathsOf(units[i].def), units[i], accX[i], accZ[i])
             }
         }
     }

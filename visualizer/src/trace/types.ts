@@ -138,6 +138,13 @@ export interface Zone {
     readonly maxZ: number;
 }
 
+export const TERRAINS = ["ground", "wall", "water", "ladder"] as const;
+export type Terrain = (typeof TERRAINS)[number];
+
+export interface TerrainZone extends Zone {
+    readonly kind: Terrain;
+}
+
 export interface ArenaDef {
     readonly id: string;
     readonly size: { readonly x: number; readonly z: number };
@@ -145,6 +152,8 @@ export interface ArenaDef {
     readonly floorBlock: string;
     readonly border: { readonly block: string; readonly height: number };
     readonly deployZones: { readonly red: Zone; readonly blue: Zone };
+    /** Where two zones overlap, the last one counts. */
+    readonly terrain: readonly TerrainZone[];
 }
 
 export interface AbilityInfo {

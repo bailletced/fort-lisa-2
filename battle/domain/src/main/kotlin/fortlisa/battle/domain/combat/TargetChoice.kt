@@ -13,17 +13,25 @@ internal class TargetChoice {
     private val topScores = DoubleArray(TOP_CANDIDATES)
     private var topCount = 0
 
+    private var keepsTarget = false
+    private var needsWay = false
+
     val topCandidates: List<ScoredId> get() = List(topCount) { ScoredId(topIds[it], topScores[it]) }
 
     fun clear() {
         topCount = 0
     }
 
-    /** [keepsTarget]: the current target is given up beyond the leash only, not beyond the radius. */
-    fun choose(world: World, unit: UnitState, keepsTarget: Boolean): UnitState? {
+    /**
+     * [keepsTarget]: the current target is given up beyond the leash only, not beyond the radius. [approaches]: only an
+     * enemy that a path leads to counts.
+     */
+    fun choose(world: World, unit: UnitState, keepsTarget: Boolean, approaches: Boolean): UnitState? {
         topCount = 0
+        this.keepsTarget = keepsTarget
+        needsWay = approaches && !world.nav.pathsOf(unit.def).isOpen
         val recordTop = world.debug != null
-        var best = world.livingTargetOf(unit)?.takeIf { unit.perceives(it, keepsTarget) }
+        var best = world.livingTargetOf(unit)?.takeIf { counts(world, unit, it) }
         var bestId = best?.id ?: Int.MAX_VALUE
         var bestScore = if (best == null) Double.MAX_VALUE else score(unit, best, preference(unit.def, best.def))
         // Only the enemies perceived, and near enough to beat the current target, are read. The debug top needs them
@@ -34,7 +42,7 @@ internal class TargetChoice {
         var preference = 0.0
         for (i in 0 until candidates.size) {
             val enemy = candidates[i]
-            if (!enemy.alive || enemy.team == unit.team || !unit.perceives(enemy, keepsTarget)) continue
+            if (enemy.team == unit.team || !counts(world, unit, enemy)) continue
             if (enemy.def !== preferenceDef) {
                 preferenceDef = enemy.def
                 preference = preference(unit.def, enemy.def)
@@ -49,6 +57,9 @@ internal class TargetChoice {
         }
         return best
     }
+
+    private fun counts(world: World, unit: UnitState, enemy: UnitState): Boolean =
+        enemy.alive && unit.perceives(enemy, keepsTarget) && (!needsWay || world.canApproach(unit, enemy))
 
     /**
      * Every perceived enemy that may reach [scoreToBeat], whatever its type, among other units: sorted by id. The

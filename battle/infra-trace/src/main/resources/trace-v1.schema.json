@@ -157,6 +157,42 @@
                 "blue"
               ],
               "additionalProperties": false
+            },
+            "terrain": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "ground",
+                      "wall",
+                      "water",
+                      "ladder"
+                    ]
+                  },
+                  "minX": {
+                    "type": "integer"
+                  },
+                  "maxX": {
+                    "type": "integer"
+                  },
+                  "minZ": {
+                    "type": "integer"
+                  },
+                  "maxZ": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "minX",
+                  "maxX",
+                  "minZ",
+                  "maxZ"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -165,7 +201,8 @@
             "floorY",
             "floorBlock",
             "border",
-            "deployZones"
+            "deployZones",
+            "terrain"
           ],
           "additionalProperties": false
         },

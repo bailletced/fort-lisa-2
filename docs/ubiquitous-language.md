@@ -43,7 +43,10 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Distance bord à bord | `edge` | Distance entre centres moins les deux rayons | — |
 | Intent | `MovementIntent` | Ce que le combat demande au mouvement : `HOLD`, `SEPARATE_ONLY`, `APPROACH`, `FLEE` | `Order`, `Goal` |
 | Séparation | `separation` | Force qui écarte les alliés trop proches | `Avoidance` |
-| Grille de navigation | `NavGrid`, `NavCell` | Cases praticables et clearance, construites depuis l'arène | `Map`, `Mesh` |
+| Grille de navigation | `NavGrid`, `NavCell`, `Navigation` | Cases praticables et leur coût pour un type d'unité, construites depuis l'arène | `Map`, `Mesh` |
+| Terrain | `Terrain`, `TerrainZone` | Ce dont une case est faite : sol, mur, eau, échelle | `Block`, `Biome` |
+| Traversée | `traversal` | Terrains qu'un type d'unité sait franchir, et le temps qu'y prend un bloc | `Skill`, `MovementType` |
+| Chemin, route | `UnitPaths`, `Route` | Cases qu'une unité suit pour contourner ou franchir un terrain | `Waypoints` |
 | Clearance | `clearance` | Distance d'une case au carré non praticable le plus proche | — |
 | Arène | `ArenaDef` | Terrain de bataille et zones de déploiement | `Map`, `World` (réservé à l'état interne) |
 | Lieu | `PlaceDef`, `Place`, `places` | Point nommé de l'arène, ou base d'une équipe, où un `ADVANCE` mène | `Waypoint`, `Location` |

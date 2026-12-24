@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.UnitDef
+import fortlisa.battle.domain.nav.Route
 
 /** Mutable state of one unit. Initial values are those of engine.md §4; WorldFactory sets the position. */
 class UnitState(
@@ -49,6 +50,10 @@ class UnitState(
 
     /** Mutated in place: no allocation per tick. */
     val intent: MovementIntent = MovementIntent()
+
+    /** The way round what stands between the unit and where it goes; follows from the hashed state. */
+    val route: Route = Route()
+
     var animation: String = def.animations.idle
     var animationStartTick: Int = 0
 

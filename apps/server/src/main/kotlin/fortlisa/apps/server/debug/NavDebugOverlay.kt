@@ -34,11 +34,11 @@ class NavDebugOverlay(private val instance: Instance) {
     }
 
     /**
-     * The grid the engine builds from the same ArenaDef (engine.md §8, « Grille »), rebuilt here: J1's grid is flat.
-     * From J3 (relief and obstacles) the overlay needs the engine's own grid, read-only, through the session's view.
+     * The grid the engine builds from the same ArenaDef (engine.md §8, « Grille ») for a unit that only walks: water
+     * and ladders show as blocked, although some units cross them.
      */
     fun show(arena: ArenaDef) {
-        val grid = NavGrid.flat(arena)
+        val grid = NavGrid.of(arena)
         blockedCells = buildList {
             for (j in 0 until grid.sizeZ) {
                 for (i in 0 until grid.sizeX) {

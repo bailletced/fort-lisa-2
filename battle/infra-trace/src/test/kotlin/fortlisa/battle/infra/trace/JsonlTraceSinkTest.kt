@@ -29,6 +29,10 @@ import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitSpawned
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.api.UnitView
+import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -62,7 +66,7 @@ class JsonlTraceSinkTest {
 
     private fun write(path: Path) {
         val sink = JsonlTraceSink(path)
-        sink.header(TraceHeader("0.1.0", 1, "duel", sha, TestDefinitions.duel(), firstTick = 0))
+        sink.header(TraceHeader("0.1.0", 1, "duel", sha, duel(), firstTick = 0))
         sink.tick(
             TickOutput(
                 tick = 3,
@@ -114,6 +118,11 @@ class JsonlTraceSinkTest {
         sink.close()
     }
 
+    private fun duel(): MatchDefinition {
+        val pond = TerrainZone(Terrain.WATER, CellRect(minX = 30, maxX = 31, minZ = 1, maxZ = 9))
+        return TestDefinitions.duel().let { it.copy(arena = it.arena.copy(terrain = listOf(pond))) }
+    }
+
     @Test
     fun `every line is written with its tuples, enumerations in lowercase and numbers rounded half up`() {
         val path = dir.resolve("traces/duel.jsonl")
@@ -126,7 +135,8 @@ class JsonlTraceSinkTest {
                 """"scenario":{"id":"duel","sha256":"$sha"},"arena":{"id":"flat-small","size":{"x":64,"z":40},""" +
                 """"floorY":64,"floorBlock":"grass_block","border":{"block":"stone_bricks","height":2},""" +
                 """"deployZones":{"red":{"minX":2,"maxX":18,"minZ":2,"maxZ":37},""" +
-                """"blue":{"minX":45,"maxX":61,"minZ":2,"maxZ":37}}},"unitTypes":{""" +
+                """"blue":{"minX":45,"maxX":61,"minZ":2,"maxZ":37}},"terrain":[""" +
+                """{"kind":"water","minX":30,"maxX":31,"minZ":1,"maxZ":9}]},"unitTypes":{""" +
                 """"archer":{"radius":0.35,"maxHp":70.0,"tags":["infantry","ranged"],"preferredRange":9.0,""" +
                 """"abilities":[{"id":"bow_shot","kind":"ranged_shot","range":10.0}]},""" +
                 """"footman":{"radius":0.4,"maxHp":120.0,"tags":["infantry"],"preferredRange":null,""" +

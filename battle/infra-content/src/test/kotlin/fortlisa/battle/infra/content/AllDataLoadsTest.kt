@@ -39,6 +39,7 @@ class AllDataLoadsTest {
             scenarioIds.containsAll(
                 listOf(
                     "archers-vs-troll",
+                    "crossings",
                     "dread-rider-vs-army",
                     "mirror-10v10",
                     "mixed-20v20",
@@ -50,7 +51,10 @@ class AllDataLoadsTest {
             scenarioIds.toString(),
         )
         assertEquals(
-            listOf("archer", "dread_rider", "footman", "hermit", "pikeman", "raider", "troll", "villager"),
+            listOf(
+                "archer", "dread_rider", "fisher", "footman", "hermit", "pikeman", "raider", "scout", "troll",
+                "villager",
+            ),
             unitIds,
         )
     }

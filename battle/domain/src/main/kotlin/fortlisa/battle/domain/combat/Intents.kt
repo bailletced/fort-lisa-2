@@ -28,10 +28,11 @@ private fun World.avoid(unit: UnitState) {
     unit.intent.flee(enemy.x, enemy.z)
 }
 
-private fun advance(unit: UnitState) {
+private fun World.advance(unit: UnitState) {
     val place = checkNotNull(unit.destination) { "unit ${unit.id} advances to no place" }
     // The distance to stop at is counted from the edge of the unit: here its centre must reach the place.
     unit.intent.approach(place.x, place.z, radius = 0.0, stop = -unit.def.radius)
+    followRoute(unit)
 }
 
 /** Towards the target, and the clip of a unit waiting in range (engine.md §5.6). */
@@ -43,4 +44,5 @@ private fun World.approach(unit: UnitState) {
     val inRange = edge(unit, target) <= ability.range
     unit.intent.approach(target.x, target.z, target.def.radius, stop, facesTarget = inRange)
     switchClip(unit, if (inRange) unit.def.animations.idle else unit.def.animations.move)
+    if (edge(unit, target) > stop) followRoute(unit)
 }

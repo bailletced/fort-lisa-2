@@ -1,0 +1,15 @@
+# From west to east, a wall with a ladder and a way round at its south end, then a river with a way round at its north.
+id: crossing
+size: { x: 64, z: 40 }          # cells; the border ring is included
+floorY: 64                      # floor block at y=64, unit feet at y=65
+floorBlock: grass_block
+border: { block: stone_bricks, height: 2 }   # blocks y=65..66 on the ring
+deployZones:                    # inclusive cell bounds
+  red:  { minX: 2,  maxX: 18, minZ: 2, maxZ: 37 }
+  blue: { minX: 45, maxX: 61, minZ: 2, maxZ: 37 }
+places:
+  refuge: [30.5, 14.5]          # between the wall and the river
+terrain:                        # inclusive cell bounds; where two zones overlap, the last one counts
+  - { kind: wall,   minX: 24, maxX: 24, minZ: 1,  maxZ: 32 }
+  - { kind: ladder, minX: 24, maxX: 24, minZ: 20, maxZ: 20 }
+  - { kind: water,  minX: 36, maxX: 38, minZ: 7,  maxZ: 38 }

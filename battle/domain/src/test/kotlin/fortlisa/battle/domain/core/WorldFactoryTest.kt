@@ -10,6 +10,7 @@ import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.nav.NavCell
 import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -91,15 +92,15 @@ class WorldFactoryTest {
     @Test
     fun `validation uses the given grid`() {
         val definition = TestDefinitions.duel()
-        val flat = NavGrid.flat(definition.arena)
-        val walled = NavGrid(flat.sizeX, flat.sizeZ, Array(flat.sizeX * flat.sizeZ) { NavCell(false, 64.0, 10, 0.0) })
+        val flat = NavGrid.of(definition.arena)
+        val walled = NavGrid(flat.sizeX, flat.sizeZ, Array(flat.sizeX * flat.sizeZ) { NavCell(false, 64.0, 10) })
 
         val error = assertFailsWith<InvalidMatchDefinition> {
             WorldFactory.create(
                 definition,
                 seed = 1,
                 debug = false,
-                nav = walled,
+                nav = Navigation { walled },
             )
         }
         assertEquals("UnitsStartOnValidPositionsRule", error.rule)

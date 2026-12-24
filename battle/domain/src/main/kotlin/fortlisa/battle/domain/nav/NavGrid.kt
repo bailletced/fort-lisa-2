@@ -1,11 +1,16 @@
 package fortlisa.battle.domain.nav
 
 import fortlisa.battle.domain.def.ArenaDef
+import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.math.EngineMath
 
-data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int, val clearance: Double)
+/** [cost]: tenths, per block; the ground costs 10. */
+data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int)
 
-/** Cell (i, j) covers [i, i+1) × [j, j+1); index = j * sizeX + i (engine.md §1). */
+/**
+ * The arena as the units that cross the same terrains see it (engine.md §8, "Grille"). Cell (i, j) covers
+ * [i, i+1) × [j, j+1); index = j * sizeX + i (engine.md §1).
+ */
 class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
     private val cells: Array<NavCell> = cells.copyOf()
 
@@ -14,9 +19,8 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
     }
 
     /**
-     * Clearance of each cell, never overestimated, and exact up to MAX_CLEARANCE. Recomputed from walkability (squares
-     * beyond the grid included) rather than read from NavCell.clearance: the fast path of isValid must never trust a
-     * value it cannot check.
+     * Distance from the centre of each cell to the nearest non-walkable square, squares beyond the grid included:
+     * never overestimated, and exact up to MAX_CLEARANCE.
      */
     private val clearances = DoubleArray(sizeX * sizeZ) { index -> clearance(index % sizeX, index / sizeX) }
 
@@ -40,6 +44,22 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
             radius + HALF_DIAGONAL_BOUND <= clearances[j * sizeX + i] -> true
             else -> !blockedWithin(x, z, radius)
         }
+    }
+
+    /** What a block costs at (x, z), 1 on the ground. The position must be in the grid. */
+    fun costAt(x: Double, z: Double): Double =
+        cells[EngineMath.floor(z).toInt() * sizeX + EngineMath.floor(x).toInt()].cost / DEFAULT_COST.toDouble()
+
+    /**
+     * The walkable cells form a full rectangle, all at the cost of the ground: every straight line between two valid
+     * positions is valid, and no other way is cheaper.
+     */
+    fun isOpenGround(): Boolean {
+        val walkable = cells.indices.filter { cells[it].walkable }
+        if (walkable.isEmpty()) return true
+        val width = walkable.maxOf { it % sizeX } - walkable.minOf { it % sizeX } + 1
+        val depth = walkable.last() / sizeX - walkable.first() / sizeX + 1
+        return walkable.size == width * depth && walkable.all { cells[it].cost == DEFAULT_COST }
     }
 
     /** Only squares that intersect the bounding box of the disc can be closer than radius. */
@@ -93,20 +113,29 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
          */
         private const val HALF_DIAGONAL_BOUND = 0.7072
 
-        /** engine.md §8, "Grille": the outer ring is not walkable, the rest is. */
-        fun flat(arena: ArenaDef): NavGrid {
+        /**
+         * engine.md §8, "Grille": the outer ring, the walls and the terrains missing from [traversal] are not
+         * walkable; the others cost what [traversal] says.
+         */
+        fun of(arena: ArenaDef, traversal: Map<Terrain, Double> = emptyMap()): NavGrid {
             val sizeX = arena.sizeX
             val sizeZ = arena.sizeZ
-            val floorY = arena.floorY.toDouble()
             val cells = Array(sizeX * sizeZ) { index ->
                 val i = index % sizeX
                 val j = index / sizeX
                 val ring = i == 0 || j == 0 || i == sizeX - 1 || j == sizeZ - 1
-                // Distance from the cell centre to the nearest ring square, along the closest axis.
-                val clearance = if (ring) 0.0 else minOf(i - 0.5, sizeX - i - 1.5, j - 0.5, sizeZ - j - 1.5)
-                NavCell(walkable = !ring, floorY = floorY, cost = DEFAULT_COST, clearance = clearance)
+                cellOf(if (ring) Terrain.WALL else arena.terrainAt(i, j), arena.floorY.toDouble(), traversal)
             }
             return NavGrid(sizeX, sizeZ, cells)
+        }
+
+        fun cellOf(terrain: Terrain, floorY: Double, traversal: Map<Terrain, Double>): NavCell {
+            val cost = if (terrain == Terrain.GROUND) 1.0 else traversal[terrain]
+            return NavCell(
+                walkable = cost != null,
+                floorY = floorY,
+                cost = EngineMath.floor((cost ?: 1.0) * DEFAULT_COST + CENTRE).toInt(), // to the nearest tenth
+            )
         }
     }
 }

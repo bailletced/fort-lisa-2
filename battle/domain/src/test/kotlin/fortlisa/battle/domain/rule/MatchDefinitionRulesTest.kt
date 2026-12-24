@@ -7,7 +7,7 @@ import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -23,7 +23,7 @@ class MatchDefinitionRulesTest {
         )
 
     private fun violation(definition: MatchDefinition): String? = try {
-        MatchDefinitionRules.checkAll(definition, NavGrid.flat(definition.arena))
+        MatchDefinitionRules.checkAll(definition, Navigation.of(definition.arena))
         null
     } catch (e: InvalidMatchDefinition) {
         e.rule
@@ -58,7 +58,7 @@ class MatchDefinitionRulesTest {
         val error = assertFailsWith<InvalidMatchDefinition> {
             MatchDefinitionRules.checkAll(
                 noZones,
-                NavGrid.flat(noZones.arena),
+                Navigation.of(noZones.arena),
             )
         }
         assertEquals("no deploy zone for the red army", error.message)
@@ -96,7 +96,7 @@ class MatchDefinitionRulesTest {
 
         val error = assertFailsWith<InvalidMatchDefinition> {
             val definition = redFootmanAt(10.0, 10.0, blue = ghost)
-            MatchDefinitionRules.checkAll(definition, NavGrid.flat(definition.arena))
+            MatchDefinitionRules.checkAll(definition, Navigation.of(definition.arena))
         }
         assertEquals("ScenarioUnitsExistRule", error.rule)
         assertEquals("unknown unit 'ghost' in the blue army", error.message)

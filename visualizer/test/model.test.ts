@@ -152,6 +152,23 @@ describe("projectiles", () => {
 });
 
 describe("arena", () => {
+    it("adds the walls to the unwalkable cells, unless a later zone covers them", () => {
+        const cell = (i: number) => ({ minX: i, maxX: i, minZ: 1, maxZ: 1 });
+        const terrain = [
+            { kind: "wall", minX: 1, maxX: 3, minZ: 1, maxZ: 1 },
+            { kind: "ladder", ...cell(2) },
+            { kind: "water", ...cell(4) },
+        ] as const;
+        const arena = { ...index.header.arena, size: { x: 6, z: 3 }, terrain };
+
+        const inside = unwalkableCells(arena).filter(({ i, j }) => j === 1 && i > 0 && i < 5);
+
+        expect(inside).toEqual([
+            { i: 1, j: 1 },
+            { i: 3, j: 1 },
+        ]);
+    });
+
     it("has the outer ring of cells unwalkable (engine.md §8, Grille)", () => {
         const arena = { ...index.header.arena, size: { x: 4, z: 3 } };
         const cells = unwalkableCells(arena).map(({ i, j }) => `${String(i)},${String(j)}`);

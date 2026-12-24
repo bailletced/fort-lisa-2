@@ -1,0 +1,41 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "crossing",
+        "sha256": "93c5b0e58c2f4b98f4053225f7b929d0cc7fee4ac4ac16eeb1cdac02dafcaa53"
+    },
+    "scenario": {
+        "id": "crossings",
+        "sha256": "796544027980e487358666508852dcfa802d351a58295b99f67418c4ca0ebbc6"
+    },
+    "content": {
+        "sha256": "57792c222a1b70b7a22665bc8c457f448222f8c3a3fcedffc137b3b33395ec24"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 988,
+        "winner": "red",
+        "reason": "elimination",
+        "finalHash": "0fe36c93fbdba727",
+        "hashes": {
+            "0": "27f72ecc431c2d79",
+            "100": "8bc927e5fad52e42",
+            "200": "1a68dc0552e2d31c",
+            "300": "42387c5874b0c212",
+            "400": "d5aafeef023cd184",
+            "500": "d989b8d657d9d435",
+            "600": "aedc82872a2501ad",
+            "700": "08b6a1aea1570b6c",
+            "800": "f82ae2d4d236d8e2",
+            "900": "459add9f6c0e8fc0"
+        }
+    }
+}

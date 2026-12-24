@@ -188,6 +188,12 @@ describe("a schema error gives its line number", () => {
             "arena.size.x must be an integer",
         ],
         [
+            "an unknown terrain",
+            0,
+            (l) => void (o(a(o(l["arena"])["terrain"])[0])["kind"] = "lava"),
+            "arena.terrain[0].kind must be one of",
+        ],
+        [
             "a repeated tag",
             0,
             (l) => void (footman(l)["tags"] = ["infantry", "infantry"]),
