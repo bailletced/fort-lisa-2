@@ -6,7 +6,7 @@ Source de vérité des types partagés entre modules. J0 les transcrit en Kotlin
 - `battle/domain/src/main/kotlin/fortlisa/battle/domain/{api,def,core}/**` (C1, C1b, C2)
 - `battle/domain/src/main/kotlin/fortlisa/battle/domain/nav/NavGrid.kt` : **signatures** seulement (C1b). J0 implémente `flat`, `cell` et `isValid` ; B en est ensuite propriétaire (optimisation, relief à J3)
 - `battle/application/src/main/kotlin/fortlisa/battle/application/{reader,port,replay,session,usecase}/**` (C5 : signatures seulement, les corps appartiennent à D)
-- `apps/server/src/main/kotlin/fortlisa/apps/server/render/UnitRenderer.kt` (C4)
+- `apps/server/src/main/kotlin/fortlisa/apps/server/render/{UnitRenderer,ProjectileRenderer}.kt` (C4)
 - `battle/infra-trace/src/main/resources/trace-v1.schema.json` (C3)
 
 Le stream E (visualiseur) n'a besoin que de C3.
@@ -246,15 +246,26 @@ interface UnitRenderer {
     fun despawn(unitId: Int)
     fun clear()
 }
+
+/** target : l'unité visée par le projectile, prise dans le même TickOutput ; null si elle n'y figure pas. */
+interface ProjectileRenderer {
+    fun spawn(projectile: ProjectileView, target: UnitView?)
+    fun update(projectile: ProjectileView, target: UnitView?)
+    fun despawn(projectileId: Int)
+    fun clear()
+}
 ```
 
-`RenderDriver` est la seule classe qui appelle un renderer. Pour chaque `TickOutput`, elle fait dans l'ordre :
+`RenderDriver(unitRenderer, projectileRenderer)` est la seule classe qui appelle un renderer. Pour chaque `TickOutput`, elle fait dans l'ordre :
 1. `spawn` des nouvelles unités ;
 2. `onEvent` pour chaque événement, dans l'ordre ;
 3. `update` de chaque unité, par id ;
-4. `despawn` des ids qui ont disparu de la sortie.
+4. `despawn` des ids d'unité qui ont disparu de la sortie ;
+5. `spawn` des nouveaux projectiles, par id ;
+6. `update` de chaque projectile, par id ;
+7. `despawn` des ids de projectile qui ont disparu de la sortie.
 
-`RenderDriver.reset()` vide l'ensemble des ids affichés, puis appelle `clear()`. Le clip `hit` est joué par le renderer quand il reçoit `Damaged`.
+Un projectile est donc affiché tant qu'il figure dans `TickOutput.projectiles` : de son lancement à son impact ou à son expiration (engine.md §6.2). Celui qui touche dans le tick même de son lancement n'est jamais affiché. `RenderDriver.reset()` vide les ensembles d'ids affichés, puis appelle `clear()` sur le renderer d'unités, puis sur celui de projectiles. Le clip `hit` est joué par le renderer quand il reçoit `Damaged`.
 
 ## C5 — Couche application (`fortlisa.battle.application`)
 

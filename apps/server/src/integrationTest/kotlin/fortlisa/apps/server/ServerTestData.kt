@@ -2,6 +2,7 @@ package fortlisa.apps.server
 
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.ProjectileView
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitStateKind
@@ -27,11 +28,19 @@ internal object ServerTestData {
         animation = "idle", animationStartTick = 0,
     )
 
-    fun output(tick: Int, units: List<UnitView>, events: List<BattleEvent> = emptyList()) = TickOutput(
+    fun projectile(id: Int, targetId: Int, x: Double = 12.5, z: Double = 10.5, ownerId: Int = 1) =
+        ProjectileView(id = id, ownerId = ownerId, targetId = targetId, x = x, y = FLOOR_Y + 2.2, z = z)
+
+    fun output(
+        tick: Int,
+        units: List<UnitView>,
+        events: List<BattleEvent> = emptyList(),
+        projectiles: List<ProjectileView> = emptyList(),
+    ) = TickOutput(
         tick = tick,
         phase = MatchPhase.BATTLE,
         units = units,
-        projectiles = emptyList(),
+        projectiles = projectiles,
         events = events,
         stateHash = 0L,
         debug = null,

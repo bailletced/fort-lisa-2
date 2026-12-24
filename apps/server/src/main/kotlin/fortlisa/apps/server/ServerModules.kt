@@ -8,6 +8,7 @@ import fortlisa.apps.server.command.TraceCommand
 import fortlisa.apps.server.debug.NavDebugOverlay
 import fortlisa.apps.server.render.FallbackRenderer
 import fortlisa.apps.server.render.PlaceholderRenderer
+import fortlisa.apps.server.render.ProjectileRenderer
 import fortlisa.apps.server.render.RenderDriver
 import fortlisa.apps.server.render.wsee.WseeRenderer
 import fortlisa.apps.server.runner.JsonlTraceFiles
@@ -15,6 +16,8 @@ import fortlisa.apps.server.runner.MatchRunner
 import fortlisa.apps.server.runner.TraceFiles
 import fortlisa.battle.application.reader.ContentCatalog
 import fortlisa.battle.application.reader.ReplayReader
+import fortlisa.battle.domain.api.ProjectileView
+import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.infra.content.YamlContentCatalog
 import fortlisa.battle.infra.trace.JsonReplayReader
@@ -53,7 +56,17 @@ internal fun serverModule(): Module = module {
     single {
         val placeholderRenderer = PlaceholderRenderer(get<InstanceContainer>())
         val renderer = FallbackRenderer(get<WseeRenderer>(), placeholderRenderer, get(HAS_MODEL_QUALIFIER))
-        MatchRunner(RenderDriver(renderer), get(ENGINE_VERSION_QUALIFIER), get(), get<ArenaStage>())
+        // Projectiles are not shown yet: feat/server-projectiles brings their renderer.
+        val projectileRenderer = object : ProjectileRenderer {
+            override fun spawn(projectile: ProjectileView, target: UnitView?) = Unit
+
+            override fun update(projectile: ProjectileView, target: UnitView?) = Unit
+
+            override fun despawn(projectileId: Int) = Unit
+
+            override fun clear() = Unit
+        }
+        MatchRunner(RenderDriver(renderer, projectileRenderer), get(ENGINE_VERSION_QUALIFIER), get(), get<ArenaStage>())
     }
 
     single {
