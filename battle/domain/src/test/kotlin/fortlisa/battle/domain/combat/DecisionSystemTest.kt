@@ -12,6 +12,7 @@ import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.tuning.Tuning
+import kotlin.math.hypot
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -173,7 +174,11 @@ class DecisionSystemTest {
             }
 
             assertEquals(all, nearby)
-            changes += (0 until UNITS / 2).count { i -> nearby[i] != targets[i] }
+            // Further away, the target would not bound the search: every enemy is read.
+            changes += (0 until UNITS / 2).count { i ->
+                val target = placements[checkNotNull(targets[i]) - 1]
+                nearby[i] != targets[i] && hypot(target.x - placements[i].x, target.z - placements[i].z) < NEAR
+            }
         }
         assertTrue(changes > BATTLES, "only $changes targets changed: the comparison proves little")
     }
@@ -592,6 +597,7 @@ class DecisionSystemTest {
 
     private companion object {
         const val SEED = 7
+        const val NEAR = 6.0 // blocks between the centres
         const val BATTLES = 50
         const val UNITS = 40
     }

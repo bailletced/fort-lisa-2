@@ -12,7 +12,9 @@ import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
+import net.minestom.server.coordinate.Vec
 import net.minestom.server.entity.EquipmentSlot
+import net.minestom.server.entity.Metadata
 import net.minestom.server.entity.MetadataDef
 import net.minestom.server.item.ItemStack
 import net.minestom.server.network.packet.server.ServerPacket
@@ -86,6 +88,20 @@ internal class WseeRendererTest {
     }
 
     @Test
+    fun `seen from afar only, a unit still turns, once`(env: Env) {
+        val scene = WseeScene(env)
+        val viewer = scene.connect()
+        viewer.player.teleport(Pos(0.0, SpikeUnits.FLOOR_Y + 1.0, FAR_Z)).join()
+        scene.play(0, listOf(walker))
+
+        val turns = viewer.received(EntityRotationPacket::class.java) {
+            for (tick in 1..4) scene.play(tick, listOf(walker.copy(yaw = 0.3)))
+        }
+
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, turns.map { it.yaw })
+    }
+
+    @Test
     fun `a turn too small for a client to show sends nothing, until the turns add up to a visible one`(env: Env) {
         val scene = WseeScene(env)
         val viewer = scene.connect()
@@ -132,35 +148,38 @@ internal class WseeRendererTest {
             .singleOrNull { it.entityId == leg }?.let { abs(rotationIn(it).first()) } ?: 0f
 
         val fading = (5..7).map(::legSwingOf)
+        val faded = legSwingOf(8)
         // The same ticks of the walk, two whole cycles later, without the fade.
-        for (tick in 8 until 5 + 2 * WALK_CYCLE_TICKS) scene.play(tick, walking)
-        val walkingAlone = (0..2).map { legSwingOf(5 + 2 * WALK_CYCLE_TICKS + it) }
+        for (tick in 9 until 5 + 2 * WALK_CYCLE_TICKS) scene.play(tick, walking)
+        val walkingAlone = (0..3).map { legSwingOf(5 + 2 * WALK_CYCLE_TICKS + it) }
 
         assertEquals(0f, fading[0], "the first pose is the one the unit rested in")
         assertTrue(fading[1] > 0f && fading[1] < walkingAlone[1], "$fading, then $walkingAlone")
         assertTrue(fading[2] > fading[1] && fading[2] < walkingAlone[2], "$fading, then $walkingAlone")
+        assertEquals(walkingAlone[3], faded)
     }
 
     @Test
     fun `a viewer who joins late sees the current pose and yaw`(env: Env) {
-        val scene = WseeScene(env)
+        // The rings of its wave grow: a clip that changes the scale of bones, not only their place and rotation.
+        val scene = WseeScene(env, mapOf("dread_rider" to SpikeUnits.unitDef("dread_rider", attackClip = "terror")))
         val early = scene.connect()
-        scene.play(0, listOf(walker))
-        val shown = mutableMapOf<Int, List<Any>>()
-        val turned = walker.copy(yaw = 0.3)
+        val rider = walker.copy(type = "dread_rider", state = UnitStateKind.WINDUP, animation = "terror")
+        val shown = mutableMapOf<Int, Map<Int, Metadata.Entry<*>>>()
         early.received(EntityMetaDataPacket::class.java) {
-            for (tick in 1..LATE_TICKS) scene.play(tick, listOf(turned))
-        }.forEach { shown[it.entityId] = poseIn(it) }
+            scene.play(0, listOf(rider))
+            for (tick in 1..LATE_TICKS) scene.play(tick, listOf(rider.copy(yaw = 0.3)))
+        }.forEach { shown[it.entityId] = shown[it.entityId].orEmpty() + it.entries() }
         val late = scene.connect(watch = false)
 
         val packets = late.received(ServerPacket::class.java) { scene.renderer.addViewer(late.player) }
 
         val bones = scene.displayedBones().map { it.entityId }
         val spawns = packets.filterIsInstance<SpawnEntityPacket>().filter { it.entityId in bones }
-        val poses = packets.filterIsInstance<EntityMetaDataPacket>().filter { it.entityId in shown }
-        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, spawns.map { it.position.yaw })
-        assertTrue(shown.isNotEmpty())
-        assertEquals(shown, poses.associate { it.entityId to poseIn(it) })
+        val poses = packets.filterIsInstance<EntityMetaDataPacket>().associate { it.entityId to poseIn(it.entries()) }
+        assertEquals(List(bones.size) { boneYaw(0.3) }, spawns.map { it.position.yaw })
+        assertEquals(bones.associateWith { poseIn(shown.getValue(it)) }, poses.filterKeys { it in bones })
+        assertTrue(poses.values.map { it.first() }.distinct().size > 1, "no bone grows: the scale is not tested")
     }
 
     @Test
@@ -587,8 +606,12 @@ internal class WseeRendererTest {
         return (if (degrees >= 180.0) degrees - 360.0 else degrees).toFloat()
     }
 
-    private fun poseIn(packet: EntityMetaDataPacket): List<Any> =
-        listOf(checkNotNull(packet.entries()[MetadataDef.Display.TRANSLATION.index()]).value(), rotationIn(packet))
+    /** Its scale, translation and rotation; a scale of 1 is the client's default, not always sent. */
+    private fun poseIn(entries: Map<Int, Metadata.Entry<*>>): List<Any?> = listOf(
+        entries[MetadataDef.Display.SCALE.index()]?.value() ?: Vec.ONE,
+        entries[MetadataDef.Display.TRANSLATION.index()]?.value(),
+        (entries[MetadataDef.Display.ROTATION_RIGHT.index()]?.value() as FloatArray?)?.toList(),
+    )
 
     private fun rotationIn(packet: EntityMetaDataPacket): List<Float> =
         (checkNotNull(packet.entries()[MetadataDef.Display.ROTATION_RIGHT.index()]).value() as FloatArray).toList()
@@ -634,7 +657,7 @@ internal class WseeRendererTest {
     private companion object {
         const val WALK_CYCLE_TICKS = 20
         const val WALK_CYCLES_TICKS = 45 // more than two walk cycles: the end of one must not pause
-        const val LATE_TICKS = 7
+        const val LATE_TICKS = 20
         const val FAR_Z = -40.0 // beyond ShownUnit.NEAR_BLOCKS
         const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (ClipPlayer.FADE_TICKS), plus 2 of margin
         const val SLASH_END_TICK = 14 // footman.yaml: 8 ticks of windup, 6 of recovery
