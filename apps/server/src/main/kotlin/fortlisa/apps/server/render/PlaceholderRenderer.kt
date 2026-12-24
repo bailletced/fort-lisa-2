@@ -66,9 +66,6 @@ class PlaceholderRenderer(private val instance: Instance) : UnitRenderer {
     /** engine.md §1: y is the feet. */
     private fun UnitView.position() = Pos(x, y, z, mcYaw(yaw), 0f)
 
-    /** engine.md §1: mcYaw = toDegrees(yaw) − 90. */
-    private fun mcYaw(yaw: Double): Float = (Math.toDegrees(yaw) - MINECRAFT_YAW_OFFSET).toFloat()
-
     /** A shown unit: its entity, and the UnitView of its last teleport. */
     private class Display(val entity: Entity, var sent: UnitView)
 
@@ -76,6 +73,5 @@ class PlaceholderRenderer(private val instance: Instance) : UnitRenderer {
         const val HEIGHT = 1.8
         const val LARGE_HEIGHT = 2.5
         const val INTERPOLATION_TICKS = 1
-        const val MINECRAFT_YAW_OFFSET = 90.0
     }
 }

@@ -16,11 +16,11 @@ import kotlin.test.assertTrue
  *
  * A whole first battle warms the JIT up, first contact and deaths included; then `/battle reset` starts the measured
  * battle, from its session-start tick (200 spawns) to its end. Measured on the dev container: placeholder mean
- * ~0.2 ms and p99 ~0.5 ms, about 100 times under the ADR 0013 gate (mean < 25 ms, p99 < 50 ms), which it asserts.
+ * ~0.3 ms and p99 ~0.8 ms, more than 50 times under the ADR 0013 gate (mean < 25 ms, p99 < 50 ms), which it asserts.
  *
  * The same battle with the WSEE models of stream H (the ADR 0015 follow-up) only reports its figures and guards
- * against a regression of an order of magnitude, like WseeRendererPerfTest: mean ~1.2 ms and p99 ~5 ms, ten times
- * under the gate, but its session-start tick (200 models built) reaches ~120 ms and the WSEE animation tasks make it
+ * against a regression of an order of magnitude, like WseeRendererPerfTest: mean ~3 ms and p99 ~9 ms, five times
+ * under the gate, but its session-start tick (200 models built) reaches ~240 ms and the WSEE animation tasks make it
  * noisier on a shared machine, so the ADR 0013 gate is asserted on the placeholder run only (ADR 0015 §Mesures).
  */
 @EnvTest

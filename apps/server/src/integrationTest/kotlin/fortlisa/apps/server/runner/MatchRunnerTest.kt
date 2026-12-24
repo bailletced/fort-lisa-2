@@ -3,6 +3,7 @@ package fortlisa.apps.server.runner
 import fortlisa.apps.server.RecordingTraceFiles
 import fortlisa.apps.server.ServerHarness
 import fortlisa.apps.server.chat.ChatLines
+import fortlisa.apps.server.render.CLIENT_DELAY_TICKS
 import fortlisa.battle.application.fixtures.RecordingTraceSink
 import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.domain.api.BattleStarted
@@ -11,12 +12,15 @@ import fortlisa.battle.domain.hash.StateHash
 import fortlisa.battle.infra.trace.JsonReplayReader
 import fortlisa.battle.infra.trace.JsonReplayWriter
 import net.minestom.server.entity.EntityType
+import net.minestom.server.network.packet.server.play.ParticlePacket
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.io.IOException
 import java.nio.file.Path
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.io.path.exists
@@ -134,6 +138,32 @@ internal class MatchRunnerTest {
         assertEquals(listOf(0, 1, 2), trace.ticks)
         assertTrue(harness.chatLines().any { it.startsWith("RESULT winner=draw reason=timeout tick=2 hash=") })
         assertEquals("TRACE not recorded: the battle has ended", harness.chatLines().last())
+    }
+
+    @Test
+    fun `the wounds of the last blow are shown after the end`(env: Env) {
+        val harness = ServerHarness(env)
+        harness.type("replay play $GOLDEN")
+        harness.tickUntil { harness.chatLines().any { it.startsWith("RESULT") } }
+
+        val wounds = harness.connection.trackIncoming(ParticlePacket::class.java)
+        harness.tick(times = CLIENT_DELAY_TICKS)
+
+        assertTrue(wounds.collect().isNotEmpty())
+    }
+
+    @Test
+    fun `a trace that cannot be written does not stop the battle`(env: Env) {
+        val failures = mutableListOf<Throwable>()
+        env.process().exception().setExceptionHandler(failures::add)
+        val harness = ServerHarness(env, traceFiles = { throw IOException("disk full") })
+        val scenario = withMaxTicks(harness.contentCatalog.resolve("mixed-20v20"), maxTicks = 3)
+        harness.server.matchRunner.replaceSession(SessionPlan(scenario, seed = 1))
+
+        harness.type("trace record on", "battle start")
+        harness.tickUntil(Duration.ofSeconds(20)) { harness.chatLines().any { it.startsWith("RESULT") } }
+
+        assertEquals(listOf("disk full"), failures.map { it.cause?.message })
     }
 
     @Test

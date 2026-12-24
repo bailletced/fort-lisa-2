@@ -107,6 +107,5 @@ Livrables (les garde-fous du point 6 sont branchés dès que le squelette compil
 
 | Question | À trancher avant |
 |---|---|
-| Versions ; renderer final | J0 (ADR 0014) ; fin de G (ADR 0015) |
 | Pack de ressources, authentification | J2 |
 | Licence ; hébergement ; univers | publication ; J5 ; J6 |

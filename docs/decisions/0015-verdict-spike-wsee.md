@@ -88,6 +88,14 @@ Limites : charge synthétique (voir plus haut) ; `TestConnection` garde les paqu
 - J2 (pack de ressources) : servir le pack au client ; vérifier l'orientation (`mcYaw`) en client réel ; mesurer l'encodage et les octets avec plusieurs spectateurs ; mesurer le débit réel avec compression (~1,1 Mo/s par joueur non compressé dans la charge ci-dessus) ; envisager de n'envoyer un `yaw` que s'il change d'au moins un degré.
 - Si WSEE ne suit plus Minestom, le **plan B** reste celui de l'ADR 0006, chiffré par ce spike : (1) convertir le `.bbmodel` (os, cubes, UV, textures) en un modèle d'item par os et un `range_dispatch` ; (2) une entité `item_display` par os, passagère d'une racine ; (3) échantillonner les clips (keyframes linéaires et Catmull-Rom) et n'envoyer que les transformations qui changent, avec l'interpolation du client (2 ticks) ; (4) clips pilotés par `animation` et `animationStartTick` de `UnitView`, donc positionnables, avec un calque pour `hit`. Environ 1 500 lignes, l'essentiel dans la conversion du pack.
 
+## Mise à jour (2026-12-24, après le J1)
+Les mesures et constats ci-dessus sont ceux du spike. Depuis, `WseeRenderer` a changé sur ces points :
+- **Un clip unique s'arrête :** `getAnimation(clip).stop()` le permet. Une course (`move`, `charge.run`) coupe donc le clip unique en cours au lieu d'attendre sa fin, et l'unité ne glisse plus sans bouger les jambes (`ShownUnit.playLoop`).
+- **`hit` n'interrompt pas tout :** ni une course, ni une fuite, ni les attaques d'une grande unité (`ShownUnit.steadyClips`).
+- **Le `yaw` n'est envoyé que s'il se voit :** un client le reçoit en 256 pas par tour ; en deçà d'un pas, rien ne part.
+- **Un modèle sans spectateur à moins de 32 blocs est dessiné un tick sur deux** (`BlockbenchModel.draw`), les os étant de toute façon interpolés sur 2 ticks par le client. L'animation était plus de la moitié du coût d'une bataille de 800 unités.
+- **Combien d'unités :** `make stress` ([tooling.md §Stress test](../tooling.md#stress-test)) remplace l'extrapolation depuis 200 modèles.
+
 ## Alternatives écartées
 - **Renderer maison tout de suite :** WSEE fonctionne et tient le budget ; le plan B reste prêt.
 - **bbstom (EmortalMC), hephaestus-engine :** non évalués : l'ADR 0006 ne demande que WSEE, avec un renderer maison pour plan B.

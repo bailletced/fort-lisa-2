@@ -20,11 +20,8 @@ internal data class ProjectileHeading(val yaw: Float, val pitch: Float) {
             val dz = target.z - projectile.z
             val horizontal = hypot(dx, dz)
             if (horizontal == 0.0 && dy == 0.0) return null
-            val yaw = Math.toDegrees(atan2(dz, dx)) - MINECRAFT_YAW_OFFSET // engine.md §1: mcYaw = toDegrees(yaw) − 90
             val pitch = -Math.toDegrees(atan2(dy, horizontal))
-            ProjectileHeading(yaw.toFloat(), pitch.toFloat())
+            ProjectileHeading(mcYaw(atan2(dz, dx)), pitch.toFloat())
         }
-
-        private const val MINECRAFT_YAW_OFFSET = 90.0
     }
 }

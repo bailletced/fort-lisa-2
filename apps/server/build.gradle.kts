@@ -66,7 +66,7 @@ val stressTestTask = tasks.register<Test>("stressTest") {
     useJUnitPlatform { includeTags(stressTag) }
     // About what `make server` gets, a quarter of Docker's memory: at the 512 MB of a test, the GC would be measured.
     maxHeapSize = "3g"
-    val units = providers.gradleProperty("fortlisa.stress.units").orElse("200,400,500,600,800")
+    val units = providers.gradleProperty("fortlisa.stress.units").orElse("400,600,800,1000,1200")
     val renderer = providers.gradleProperty("fortlisa.stress.renderer").orElse("wsee")
     systemProperty("fortlisa.stress.units", units.get())
     systemProperty("fortlisa.stress.renderer", renderer.get())
