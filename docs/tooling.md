@@ -118,7 +118,7 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `DIVERGED tick=<n> expected=<hex> actual=<hex>` | premier écart d'un replay (`actual` = 0 si le tick n'est pas atteint) |
 | `FINGERPRINT_MISMATCH <arena\|scenario\|content>` | `/replay play` d'un replay enregistré sur un autre contenu : il n'est pas joué |
 | `WARN engineVersion=<a>→<b>` | `/replay play` d'un replay d'une autre version du moteur : il est joué quand même |
-| `TRACE <fichier>`, `TRACE stopped <fichier>`, `no trace active`, `TRACE not recorded: the battle has ended` | `/trace record on\|off` |
+| `TRACE <fichier>`, `TRACE stopped <fichier>`, `ERROR trace <fichier>: <raison>` (écriture impossible), `no trace active`, `TRACE not recorded: the battle has ended` | `/trace record on\|off` |
 | `usage: /<commande> …` | une commande tapée sans les arguments qu'il lui faut (`/battle`, `/scenario`, `/replay`, `/trace`, `/debug`) |
 | `ERROR <fichier\|sujet>: <message>` | contenu illisible, bloc d'arène inconnu, ou commande refusée : `/battle start` pendant un replay, `/battle` ou `/trace record on\|off` sans scénario chargé |
 
@@ -127,13 +127,14 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 `make stress` cherche combien d'unités le serveur tient à 20 ticks par seconde (`ServerStressTest`). Il joue les 700 premiers ticks de batailles de plus en plus grandes, avec les armées de `stress-100v100` agrandies, et écrit une ligne `STRESS` par palier, puis le plus grand palier dans le budget de l'[ADR 0013](decisions/0013-cible-100v100.md) :
 
 ```
-STRESS units=600 renderer=wsee ticks=700 mean_ms=19.1 p50_ms=18.6 p99_ms=42.6 max_ms=80.0 late_ticks=3 budget=held
-STRESS renderer=wsee max_units_within_budget=600
+STRESS units=800 renderer=wsee ticks=700 mean_ms=17.4 p50_ms=17.6 p99_ms=38.5 max_ms=61.3 late_ticks=2 budget=held
+STRESS renderer=wsee max_units_within_budget=800
 ```
 
-- `UNITS=200,1000,2000` choisit les paliers (total des deux armées, pair, de 200 à 2 000) ; par défaut `200,400,500,600,800`, en 2 à 3 minutes.
+- `UNITS=200,1000,2000` choisit les paliers (total des deux armées, pair, de 200 à 2 000) ; par défaut `400,600,800,1000,1200`, en 2 à 3 minutes.
 - `RENDERER=placeholder` remplace les modèles animés par des blocs de laine : le coût du moteur, à peu près seul.
 - Les chiffres sont ceux de la machine : arrêter les autres charges avant, et ne comparer que des mesures d'une même machine. Le p99 tient à 7 ticks par palier, souvent des pauses du ramasse-miettes : relancer avant de conclure sur un palier limite. Aucun seuil ne fait échouer la commande.
+- Le spectateur est à plus de 32 blocs de la plupart des unités, que le serveur anime alors un tick sur deux (`BlockbenchModel`). Avec un joueur au cœur de la mêlée, les unités proches coûtent le double : le maximum est plus bas.
 - Ni l'encodage des paquets, ni le réseau, ni la fluidité du client ne sont mesurés, et il n'y a qu'un spectateur.
 
 ## Tâches Gradle
@@ -153,7 +154,7 @@ STRESS renderer=wsee max_units_within_budget=600
 | `pitest` (`:battle:domain`, `:battle:application`) | mutation testing des tests unitaires ([test-strategy.md](test-strategy.md#mutation-testing)) | non |
 | `koverXmlReport` | couverture | non |
 | `buildHealth` | dependency-analysis : échoue sur toute dépendance inutilisée, non déclarée ou dans la mauvaise configuration | oui |
-| `infraLint` | `scripts/lint-infra.sh` : shellcheck sur `scripts/**`, hadolint sur `docker/**/Dockerfile`, actionlint sur `.github/workflows/`, gitleaks sur le dépôt (`--no-git`) | oui |
+| `infraLint` | `scripts/lint-infra.sh` : shellcheck sur `scripts/**`, hadolint sur `docker/**/Dockerfile`, actionlint sur `.github/workflows/`, gitleaks sur les fichiers du dépôt, sans l'historique (`gitleaks dir`) | oui |
 | `qa` | `detektMain`, `detektTest`, `:architecture-tests:test`, `docCheck`, `buildHealth`, `infraLint` (l'analyse statique seule, rapide) | — |
 | `:apps:server:run` | serveur local hors ligne, port 25565 | — |
 

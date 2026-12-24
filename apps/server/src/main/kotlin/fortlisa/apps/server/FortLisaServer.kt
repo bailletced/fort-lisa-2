@@ -10,7 +10,6 @@ import net.minestom.server.event.player.AsyncPlayerConfigurationEvent
 import net.minestom.server.event.player.PlayerDisconnectEvent
 import net.minestom.server.event.player.PlayerSpawnEvent
 import net.minestom.server.instance.InstanceContainer
-import net.minestom.server.timer.TaskSchedule
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
@@ -31,7 +30,7 @@ class FortLisaServer(
     private val viewerRequests = ConcurrentLinkedQueue<ViewerRequest>()
 
     init {
-        instance.scheduler().buildTask(::tick).repeat(TaskSchedule.nextTick()).schedule()
+        scheduleTick()
         for (command in commands) process.command().register(command)
 
         process.eventHandler().addListener(AsyncPlayerConfigurationEvent::class.java) { event ->
@@ -45,6 +44,17 @@ class FortLisaServer(
         }
         process.eventHandler().addListener(PlayerDisconnectEvent::class.java) { event ->
             viewerRequests.add(ViewerRequest(event.player, joined = false))
+        }
+    }
+
+    /**
+     * Each tick schedules the next one before its work: Minestom reports an exception but drops the task that threw,
+     * and a repeated task would then freeze every battle until a restart.
+     */
+    private fun scheduleTick() {
+        instance.scheduler().scheduleNextTick {
+            scheduleTick()
+            tick()
         }
     }
 

@@ -3,7 +3,7 @@
 Auto-battler en équipe, dans l'esprit de *Castle Fight*, joué dans Minecraft.
 Les joueurs composent des armées, qui avancent et combattent seules jusqu'au château adverse.
 
-**État actuel :** conception. Aucun code pour l'instant.
+**État actuel :** jalon 1 jouable. Un bac à sable où deux armées s'affrontent, 100 contre 100, dans Minecraft ou dans le visualiseur.
 
 ## En une phrase technique
 

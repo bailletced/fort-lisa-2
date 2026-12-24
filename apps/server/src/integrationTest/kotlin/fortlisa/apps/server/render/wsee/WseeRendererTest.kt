@@ -64,6 +64,46 @@ internal class WseeRendererTest {
     }
 
     @Test
+    fun `seen from afar only, a walking unit sends its bones every other tick, each at its turn`(env: Env) {
+        val scene = WseeScene(env)
+        val viewer = scene.connect()
+        viewer.player.teleport(Pos(0.0, SpikeUnits.FLOOR_Y + 1.0, FAR_Z)).join()
+        val walkers = listOf(walker, walker.copy(id = 2, x = 4.5))
+        for (tick in 0..BLEND_IN_TICKS) scene.play(tick, walkers)
+        val bonesOf = walkers.map { unit ->
+            scene.displayedBones().filter { it.position.x == unit.x }.map { it.entityId }.toSet()
+        }
+
+        val drawnPerTick = (1..6).map { tick ->
+            val drawn = viewer.received(EntityMetaDataPacket::class.java) { scene.play(BLEND_IN_TICKS + tick, walkers) }
+                .map { it.entityId }
+            bonesOf.map { bones -> drawn.any { it in bones } }
+        }
+
+        assertTrue(drawnPerTick.all { (first, second) -> first != second }, "$drawnPerTick")
+        assertEquals(listOf(3, 3), listOf(drawnPerTick.count { it[0] }, drawnPerTick.count { it[1] }))
+    }
+
+    @Test
+    fun `a turn too small for a client to show sends nothing, until the turns add up to a visible one`(env: Env) {
+        val scene = WseeScene(env)
+        val viewer = scene.connect()
+        val facing = walker.copy(state = UnitStateKind.IDLE, animation = "idle", yaw = 0.001)
+        scene.play(0, listOf(facing))
+
+        // A client knows 256 yaws, 0.0245 rad apart: this turns by 0.02 rad, then by 0.03 rad.
+        val tooSmall = viewer.received(EntityRotationPacket::class.java) {
+            scene.play(1, listOf(facing.copy(yaw = 0.021)))
+        }
+        val visible = viewer.received(EntityRotationPacket::class.java) {
+            scene.play(2, listOf(facing.copy(yaw = 0.031)))
+        }
+
+        assertEquals(0 to true, tooSmall.size to visible.isNotEmpty())
+        assertEquals(List(SpikeUnits.BONES) { boneYaw(0.031) }, scene.displayedBones().map { it.position.yaw })
+    }
+
+    @Test
     fun `an update moves the root to the unit position and turns every bone to its yaw`(env: Env) {
         val scene = WseeScene(env)
         scene.play(0, listOf(walker))
@@ -347,6 +387,7 @@ internal class WseeRendererTest {
     @Test
     fun `a unit wounded in the tick of its first step walks like an unhurt one`(env: Env) {
         val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
+        scene.connect() // unseen, the two riders would be drawn at different ticks
         val resting = walker.copy(type = "dread_rider", state = UnitStateKind.IDLE, animation = "idle")
         for (tick in 0..SETTLING_TICKS) scene.play(tick, listOf(resting, resting.copy(id = 2)))
         val walkTick = SETTLING_TICKS + 1
@@ -535,7 +576,8 @@ internal class WseeRendererTest {
         Damaged(sourceId = 9, targetId = targetId, amount = 16.0, type = DamageType.HACK, hpAfter = 104.0)
 
     private companion object {
-        const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (WseeRenderer.BLEND_TICKS), plus 2 of margin
+        const val FAR_Z = -40.0 // beyond BlockbenchModel.NEAR_BLOCKS
+        const val BLEND_IN_TICKS = 5 // a loop fades in over 3 ticks (ShownUnit.BLEND_TICKS), plus 2 of margin
         const val SLASH_END_TICK = 14 // footman.yaml: 8 ticks of windup, 6 of recovery
         const val REAR_TICKS = 18 // dread_rider.yaml: the windup of the charge, as long as its clip
         const val SETTLING_TICKS = 8 // the end of a blend

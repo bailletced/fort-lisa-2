@@ -6,6 +6,7 @@ import fortlisa.battle.domain.api.Died
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitSpawned
+import fortlisa.battle.domain.api.UnitView
 
 /**
  * Accumulates the TeamStats of contracts.md C5 from the events of every tick. The id → team table is filled
@@ -19,13 +20,16 @@ internal class TeamStatsTally {
     fun record(output: TickOutput) {
         for (event in output.events) {
             when (event) {
-                is UnitSpawned -> output.units.firstOrNull { it.id == event.unitId }?.let { teamOf[it.id] = it.team }
+                is UnitSpawned -> output.unit(event.unitId)?.let { teamOf[it.id] = it.team }
                 is Damaged -> teamOf[event.sourceId]?.let { damageDealt[it.ordinal] += event.amount }
                 is Died -> event.killerId?.let(teamOf::get)?.let { kills[it.ordinal] += 1 }
                 else -> Unit
             }
         }
     }
+
+    /** By binary search, units being sorted by id (contracts.md C1): a whole army spawns in one tick. */
+    private fun TickOutput.unit(id: Int): UnitView? = units.getOrNull(units.binarySearch { it.id.compareTo(id) })
 
     /** Survivors are the living units of [last], the output of the final tick. */
     fun stats(last: TickOutput): Map<Team, TeamStats> {

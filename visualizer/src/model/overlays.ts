@@ -8,6 +8,11 @@ import type { DisplayUnit } from "./units";
 /** Steering vectors are in blocks per tick: scaled by the tick rate, they show one second of motion. */
 export const STEERING_SCALE = 20;
 const CIRCLE_SEGMENTS = 32;
+/** Cosine and sine of each corner of a circle, the first one repeated at the end: drawn for every unit, every frame. */
+const CIRCLE_CORNERS = Array.from({ length: CIRCLE_SEGMENTS + 1 }, (_, k) => {
+    const angle = (2 * Math.PI * k) / CIRCLE_SEGMENTS;
+    return [Math.cos(angle), Math.sin(angle)] as const;
+});
 /** Circles float a little above the floor so that they are not hidden by it. */
 const CIRCLE_LIFT = 0.05;
 
@@ -42,12 +47,12 @@ export function targetLinks(units: readonly DisplayUnit[]): TargetLinks {
 }
 
 function circle(out: Segments, x: number, y: number, z: number, radius: number): void {
-    for (let k = 0; k < CIRCLE_SEGMENTS; k++) {
-        const a = (2 * Math.PI * k) / CIRCLE_SEGMENTS;
-        const b = (2 * Math.PI * (k + 1)) / CIRCLE_SEGMENTS;
-        out.push(x + radius * Math.cos(a), y, z + radius * Math.sin(a));
-        out.push(x + radius * Math.cos(b), y, z + radius * Math.sin(b));
-    }
+    CIRCLE_CORNERS.forEach(([cos, sin], k) => {
+        const cornerX = x + radius * cos;
+        const cornerZ = z + radius * sin;
+        if (k > 0) out.push(cornerX, y, cornerZ);
+        if (k < CIRCLE_SEGMENTS) out.push(cornerX, y, cornerZ);
+    });
 }
 
 /**

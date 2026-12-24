@@ -44,5 +44,5 @@ ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'in
 
 ## Décisions
 
-- Les cibles se cherchent en parcourant toutes les unités plutôt que par `SpatialQuery` : au J1 la perception couvre
-  l'arène entière et un coup en arc est rare ; une requête spatiale n'élaguerait presque rien.
+- Les cibles se cherchent par `SpatialQuery` (`unitsNear`), comme pour la charge et l'onde de terreur : le choix de capacité
+  compte les cibles à chaque décision, et parcourir toutes les unités coûterait trop dans une grande bataille.

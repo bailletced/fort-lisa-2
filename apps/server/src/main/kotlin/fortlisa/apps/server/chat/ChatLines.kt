@@ -28,7 +28,7 @@ object ChatLines {
     /** `ERROR <file>: <message>`: the loader's message already starts with the file and the key. */
     fun error(error: ContentException): String = "ERROR ${error.message}"
 
-    /** `ERROR <subject>: <message>`, for what the server refuses itself, such as an unknown arena block. */
+    /** `ERROR <subject>: <message>`, for what the server refuses itself: an unknown arena block, a trace given up. */
     fun error(subject: String, message: String?): String = "ERROR $subject: $message"
 
     fun loading(scenarioId: String): String = "loading $scenarioId"

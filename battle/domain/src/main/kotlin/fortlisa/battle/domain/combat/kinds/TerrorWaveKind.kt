@@ -3,6 +3,7 @@ package fortlisa.battle.domain.combat.kinds
 import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.combat.edge
+import fortlisa.battle.domain.combat.unitsNear
 import fortlisa.battle.domain.core.Fear
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
@@ -20,8 +21,9 @@ class TerrorWaveKind : AbilityKind {
 
     override fun extraTargets(world: World, attacker: UnitState, target: UnitState, ability: AbilityDef): Int {
         var count = 0
-        for (i in 0 until world.units.size) {
-            val other = world.units[i]
+        val candidates = world.unitsNear(attacker, ability.range)
+        for (i in 0 until candidates.size) {
+            val other = candidates[i]
             if (other !== target && inWave(attacker, other, ability)) count++
         }
         return count
@@ -30,8 +32,9 @@ class TerrorWaveKind : AbilityKind {
     override fun impact(world: World, attacker: UnitState, abilityIndex: Int) {
         val ability = attacker.def.abilities[abilityIndex]
         val fearTicks = (ability.params as TerrorParams).fearTicks
-        for (i in 0 until world.units.size) {
-            val enemy = world.units[i]
+        val candidates = world.unitsNear(attacker, ability.range)
+        for (i in 0 until candidates.size) {
+            val enemy = candidates[i]
             if (inWave(attacker, enemy, ability)) frighten(world, attacker, enemy, fearTicks)
         }
     }

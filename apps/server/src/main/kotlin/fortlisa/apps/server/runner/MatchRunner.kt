@@ -1,12 +1,14 @@
 package fortlisa.apps.server.runner
 
 import fortlisa.apps.server.chat.ChatLines
+import fortlisa.apps.server.render.CLIENT_DELAY_TICKS
 import fortlisa.apps.server.render.RenderDriver
 import fortlisa.battle.application.session.MatchSession
 import fortlisa.battle.application.usecase.ReplayPlayback
 import fortlisa.battle.application.usecase.VerdictAccumulator
 import fortlisa.battle.domain.api.Command
 import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.UnitDef
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicReference
@@ -67,10 +69,11 @@ class MatchRunner(
             if (queued.plan === active.plan) active.session.submit(queued.command)
         }
         applyTraceRequests(active)
-        // 3. An ended battle is not stepped.
-        if (active.session.match.phase == MatchPhase.ENDED) return
+        // 3. An ended battle is not stepped: its last blows are only shown.
+        if (active.session.match.phase == MatchPhase.ENDED) return showLastBlows(active)
         // 4. Step the session (a replay's playback submits the replay's commands of this tick first), then render.
         val output = active.playback?.step() ?: active.session.step()
+        active.lastOutput = output
         renderDriver.apply(output, active.unitTypes)
         listener.ticked(output, active.unitTypes)
         active.verdictAccumulator?.observe(output)?.let { verdict ->
@@ -84,12 +87,13 @@ class MatchRunner(
     }
 
     /**
-     * The listener comes first (it generates the arena): if it throws, the previous session keeps its trace, its
-     * display and its place, and the plan stays pending. Only then is the plan marked taken (unless a newer one came
-     * meanwhile), the old trace stopped (architecture.md §Serveur: stopTrace(), then RenderDriver.reset()).
+     * A plan is tried once: it is marked taken first, unless a newer one came meanwhile. The listener comes next (it
+     * generates the arena): if it throws, the previous session keeps its trace, its display and its place. Only then is
+     * the old trace stopped (architecture.md §Serveur: stopTrace(), then RenderDriver.reset()).
      */
     private fun replacePendingSession() {
         val pending = plans.get()?.takeIf { it.pending } ?: return
+        plans.compareAndSet(pending, pending.copy(pending = false))
         val plan = pending.latest
         val session = MatchSession(plan.resolvedScenario, plan.seed, engineVersion)
         val next = ActiveSession(
@@ -100,11 +104,21 @@ class MatchRunner(
             unitTypes = plan.resolvedScenario.definition.unitTypes.associateBy { it.id },
         )
         listener.sessionStarted(plan.resolvedScenario.definition)
-        plans.compareAndSet(pending, pending.copy(pending = false))
         active?.session?.stopTrace()
         renderDriver.reset()
         active = next
         listener.announce(ChatLines.scenario(plan.scenarioId, plan.seed, replaying = plan.replay != null))
+    }
+
+    /**
+     * Wounds are shown [CLIENT_DELAY_TICKS] late (architecture.md §Serveur): the last state is rendered that many more
+     * ticks, without its events, which have already been played.
+     */
+    private fun showLastBlows(active: ActiveSession) {
+        val lastOutput = active.lastOutput ?: return
+        if (active.ticksShownAfterEnd == CLIENT_DELAY_TICKS) return
+        active.ticksShownAfterEnd++
+        renderDriver.apply(lastOutput.copy(events = emptyList()), active.unitTypes)
     }
 
     private fun clearRequests() {
@@ -125,14 +139,20 @@ class MatchRunner(
         // MatchSession.startTrace has no effect after ENDED: no file is opened for it.
         if (active.session.match.phase == MatchPhase.ENDED) return listener.announce(ChatLines.TRACE_AFTER_END)
         val traceFile = traceFiles.open(active.plan.scenarioId)
-        active.session.startTrace(traceFile.traceSink) // closes the previous trace, if any
+        active.session.stopTrace()
         active.traceLocation = traceFile.location
         listener.announce(ChatLines.trace(traceFile.location))
+        val traceSink = FailSafeTraceSink(traceFile.traceSink) { failure ->
+            active.traceLocation = null
+            listener.announce(ChatLines.error("trace ${traceFile.location}", failure.message))
+        }
+        active.session.startTrace(traceSink)
     }
 
     private fun stopTrace(active: ActiveSession) {
         val location = active.traceLocation ?: return listener.announce(ChatLines.NO_TRACE)
         active.session.stopTrace()
+        if (active.traceLocation == null) return // closing it failed, which has been announced
         active.traceLocation = null
         listener.announce(ChatLines.trace(location, stopped = true))
     }
@@ -151,6 +171,8 @@ class MatchRunner(
     ) {
         /** Where the active trace is written; null when no trace records this session. */
         var traceLocation: String? = null
+        var lastOutput: TickOutput? = null
+        var ticksShownAfterEnd = 0
     }
 
     /** Left by `/trace record on|off` for the tick task: `TraceRequest` in the glossary. */

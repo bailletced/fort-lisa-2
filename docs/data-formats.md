@@ -2,10 +2,10 @@
 
 ```
 data/
-  units/       footman.yaml  archer.yaml  pikeman.yaml  troll.yaml
+  units/       footman.yaml  archer.yaml  pikeman.yaml  troll.yaml  dread_rider.yaml
   arenas/      flat-small.yaml  flat-large.yaml
   scenarios/   mirror-10v10.yaml  pikemen-vs-troll.yaml  archers-vs-troll.yaml
-               mixed-20v20.yaml  stress-100v100.yaml
+               mixed-20v20.yaml  stress-100v100.yaml  dread-rider-vs-army.yaml
   goldens/     <scenario-id>.replay.json    (un par scénario)
 assets/
   models/      <model>.bbmodel
@@ -148,7 +148,7 @@ Unité lourde ajoutée après le J1 : elle charge, sème la terreur et frappe à
 
 Elle est faite par `fortlisa.battle.infra.content.ModelValidator`, qui lit le `.bbmodel` comme du JSON (champ `animations[].name` et `length` en secondes).
 - Si `assets/models/<model>.bbmodel` est **absent** : le contrôle est ignoré avec un avertissement, sauf si la propriété système `requireModels` vaut `true`. Gradle la transmet aux tests et à `:apps:server:run` depuis `gradle.properties`. Le stream H passe ce drapeau à `true` quand les 4 modèles sont livrés.
-- Si le fichier est présent, chaque clip référencé (`animations.*`, `abilities[].animation`, `charge.run`, `charge.stop`, ainsi que `hit`) doit exister. Pour chaque capacité, `windupTicks ≤ length × 20` doit être vrai.
+- Si le fichier est présent, chaque clip référencé (`animations.*`, `abilities[].animation`, `charge.run`, `charge.stop`, ainsi que `hit`) doit exister. Les clips durent ce que dit le YAML (`length × 20`, au demi-tick près) : `windupTicks + recoverTicks` pour le clip d'une capacité, `deathTicks` pour `animations.death`. Pour une `charge`, `animation` dure `windupTicks` et `charge.stop` dure `recoverTicks`. Un temps changé sans régénérer le modèle est donc refusé : le coup se verrait avant ou après ses dégâts. Un tick déplacé de l'armement à la récupération échappe à ce contrôle.
 
 ## Arène (`data/arenas/<id>.yaml`)
 

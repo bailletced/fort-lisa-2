@@ -1,5 +1,6 @@
 package fortlisa.battle.infra.content
 
+import fortlisa.battle.application.replay.ReplayFormat
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.ScenarioDef
@@ -8,7 +9,7 @@ import fortlisa.battle.domain.def.ScenarioDef
 internal object ScenarioYaml {
     val ID = Regex("[a-z0-9-]+")
     private const val DEFAULT_MAX_TICKS = 6000
-    private const val MAX_TICKS = 72_000.0
+    private val MAX_TICKS_BOUND = Bound.between(1.0, ReplayFormat.LAST_START_TICK.toDouble())
     private const val DEFAULT_SPACING = 1.0
     private const val AT_ARITY = 2
 
@@ -17,7 +18,7 @@ internal object ScenarioYaml {
         val id = fields.required("id").string(ID)
         val arenaId = fields.required("arena").string()
         val seed = fields.required("seed").long()
-        val maxTicks = fields.optional("maxTicks")?.int(Bound.between(1.0, MAX_TICKS)) ?: DEFAULT_MAX_TICKS
+        val maxTicks = fields.optional("maxTicks")?.int(MAX_TICKS_BOUND) ?: DEFAULT_MAX_TICKS
         val armies = fields.required("armies").fields()
         armies.allowOnly(Team.entries.map { it.name.lowercase() })
         return ScenarioDef(

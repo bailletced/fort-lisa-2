@@ -3,6 +3,7 @@ package fortlisa.battle.domain.combat.kinds
 import fortlisa.battle.domain.combat.Damage
 import fortlisa.battle.domain.combat.edge
 import fortlisa.battle.domain.combat.livingTargetOf
+import fortlisa.battle.domain.combat.unitsNear
 import fortlisa.battle.domain.core.ChargeMotion
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
@@ -45,14 +46,12 @@ class ChargeKind : AbilityKind {
         )
     }
 
-    /**
-     * One tick of contact, before the run goes on: enemies within CHARGE_REACH and not behind, by id. Every unit is
-     * scanned: a charge is short and rare.
-     */
+    /** One tick of contact, before the run goes on: enemies within CHARGE_REACH and not behind, by id. */
     fun strike(world: World, attacker: UnitState, abilityIndex: Int, charge: ChargeMotion) {
         val ability = attacker.def.abilities[abilityIndex]
-        for (i in 0 until world.units.size) {
-            val enemy = world.units[i]
+        val candidates = world.unitsNear(attacker, Tuning.CHARGE_REACH)
+        for (i in 0 until candidates.size) {
+            val enemy = candidates[i]
             if (!touches(attacker, enemy, charge)) continue
             charge.hitIds += enemy.id
             Damage.deal(world, attacker.id, ability, enemy)

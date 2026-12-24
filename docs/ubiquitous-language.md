@@ -49,7 +49,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Monde | `World`, `WorldFactory` | État interne complet de la simulation, lu et écrit par les systèmes | `State`, `Context` |
 | Système | `…System`, `TickSystem` | Étape d'un tick qui fait évoluer le monde (une par phase 2 à 8) | `Handler`, `Processor` |
 | Collecteur de debug | `DebugCollector`, `RecordingDebugCollector` | Reçoit les traces de décision et de steering d'un tick, en mode debug | `Logger` |
-| Requête spatiale | `SpatialQuery` | Recherche des unités vivantes proches d'un point | `Index`, `Lookup` |
+| Requête spatiale | `SpatialQuery`, `unitsNear` | Recherche des unités vivantes proches d'un point ; `unitsNear`, de celles qui sont peut-être à portée d'une unité, à filtrer avec `edge` | `Index`, `Lookup` |
 | Grille spatiale | `UniformGrid`, `GridSpatialQuery` | Unités rangées par cases carrées, reconstruite à chaque tick : accélère la requête spatiale sans en changer les résultats | `Quadtree` |
 | Photo | `Photo` | Positions copiées au début de la phase 6, puis avant chaque itération de collision ; les calculs la lisent pendant que les unités bougent | `Snapshot` |
 | Collisions | `Collisions` | Écartement des unités vivantes qui se chevauchent, après l'intégration | `Physics` |
@@ -72,7 +72,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Empreinte | `Fingerprints` | SHA-256 de l'arène, du scénario et du contenu | `Checksum` |
 | Contenu | `ContentCatalog` | Unités, arènes, scénarios de `data/` | `Config` |
 | Erreur de contenu | `ContentException` | Problème de chargement de `data/`, qui nomme le fichier et la clé en cause | `ParseError` |
-| Validation des modèles | `ModelValidator` | Vérifie qu'un `.bbmodel` contient les clips d'une unité, assez longs pour chaque windup | — |
+| Validation des modèles | `ModelValidator` | Vérifie qu'un `.bbmodel` contient les clips d'une unité, et que ceux des capacités et de la mort durent ce que dit le YAML | — |
 | Renderer | `UnitRenderer` | Affichage des unités dans Minestom | `View` |
 | Comportement de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
 | Calcul des dégâts | `Damage` | Formule d'engine.md §7 et son application à une cible | `DamageCalculator` |
@@ -80,7 +80,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Cible vivante | `livingTargetOf` | Cible encore présente dans le monde et vivante, sinon aucune | — |
 | Ordre des tags | `tagOrder` | Ordre de déclaration de `UnitTag`, dans lequel on multiplie les bonus et on somme les préférences | — |
 | Clip | `clip`, `animation`, `AnimationSet` | Animation nommée d'un modèle Blockbench (`idle`, `walk`, `slash`, `hit`, `death`…), jouée en boucle ou une fois | `Anim`, `Sequence` |
-| Modèle | `BlockbenchModel`, `blockbenchModel` | Modèle Blockbench d'une unité affichée par WSEE : un os par entité d'affichage | `Mesh`, `Skin` |
+| Modèle | `BlockbenchModel`, `blockbenchModel` | Modèle Blockbench d'une unité affichée par WSEE : un os par entité d'affichage, dessiné un tick sur deux sans spectateur à moins de 32 blocs | `Mesh`, `Skin` |
 | Unité affichée | `ShownUnit`, `shownUnits` | Unité qu'un renderer montre, avec ce qu'il en retient (son clip en cours, sa dernière position) | `RenderedEntity` |
 | Os | `BONES`, `bones` | Partie articulée d'un modèle Blockbench, affichée par une entité d'affichage | `Part`, `Joint` |
 | Pack de modèles | `WseeModelPack` | Conversion des `.bbmodel` en pack de ressources et en données d'os que WSEE lit à l'exécution | `ResourceManager` |
@@ -104,6 +104,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Scène de l'arène | `ArenaStage` | Ce que l'instance montre autour des unités : l'arène de la session, les particules de debug, les lignes du chat | `InstanceDisplay`, `WorldManager` |
 | Écouteur de la boucle | `MatchRunnerListener` | Ce que `MatchRunner` prévient depuis la tâche du tick : nouvelle session, tick joué, ligne de chat | `Observer` |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |
+| Trace tolérante | `FailSafeTraceSink` | `TraceSink` du serveur qui abandonne une trace devenue impossible à écrire, sans gêner la bataille | — |
 | Fichiers de trace JSONL | `JsonlTraceFiles` | `TraceFiles` du serveur : `run/traces/<scénario>-<horodatage>.jsonl.gz`, écrit par `JsonlTraceSink` | — |
 | Renderer de repli | `FallbackRenderer` | Le corps des unités : chacune, avec les événements qui la concernent, va au renderer WSEE si son `.bbmodel` est converti, sinon à `PlaceholderRenderer` ([ADR 0015](decisions/0015-verdict-spike-wsee.md)) | — |
 | Lignes du chat | `ChatLines` | Toutes les lignes que le serveur écrit dans le chat, des commandes comme de la tâche du tick, aux formats du CLI quand il en a un (`ERROR`, `RESULT`, `DIVERGED`, `FINGERPRINT_MISMATCH`) | `Messages` |

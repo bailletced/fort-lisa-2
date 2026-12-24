@@ -38,13 +38,29 @@ async function gunzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array<ArrayB
  */
 export async function readTrace(bytes: Uint8Array<ArrayBuffer>): Promise<Trace> {
     const raw = isGzip(bytes) ? await gunzip(bytes) : bytes;
-    let text: string;
-    try {
-        text = new TextDecoder("utf-8", { fatal: true }).decode(raw);
-    } catch {
-        throw new TraceFormatError(null, "the file is not UTF-8 text");
+    return parseLines(decodedLines(raw));
+}
+
+const NEWLINE = 0x0a;
+
+/**
+ * The lines of a UTF-8 file, decoded one at a time: a long battle holds more characters than one JavaScript string may
+ * (2^29 in V8).
+ */
+function* decodedLines(raw: Uint8Array): Generator<string> {
+    const decoder = new TextDecoder("utf-8", { fatal: true });
+    for (let from = 0; from < raw.length;) {
+        const newline = raw.indexOf(NEWLINE, from);
+        const to = newline === -1 ? raw.length : newline;
+        let line: string;
+        try {
+            line = decoder.decode(raw.subarray(from, to));
+        } catch {
+            throw new TraceFormatError(null, "the file is not UTF-8 text");
+        }
+        yield line;
+        from = to + 1;
     }
-    return parseTrace(text);
 }
 
 function decodeAt(lineNumber: number, text: string): TraceLine {
@@ -208,12 +224,17 @@ class TraceBuilder {
 export function parseTrace(text: string): Trace {
     const lines = text.split("\n");
     if (lines.at(-1) === "") lines.pop();
-    if (lines.length === 0) throw new TraceFormatError(null, "the file is empty");
+    return parseLines(lines);
+}
+
+function parseLines(lines: Iterable<string>): Trace {
     const builder = new TraceBuilder();
-    for (const [index, line] of lines.entries()) {
-        const lineNumber = index + 1;
+    let lineNumber = 0;
+    for (const line of lines) {
+        lineNumber += 1;
         if (line.trim() === "") throw new TraceFormatError(lineNumber, "empty line");
         builder.add(lineNumber, decodeAt(lineNumber, line));
     }
+    if (lineNumber === 0) throw new TraceFormatError(null, "the file is empty");
     return builder.build();
 }
