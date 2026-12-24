@@ -6,7 +6,8 @@ plugins {
 application { mainClass.set("fortlisa.apps.server.MainKt") }
 
 // Server integration and performance tests (docs/test-strategy.md, Integration/Server): Minestom's in-process
-// environment (ADR 0007). Not part of `check`: `./gradlew :apps:server:integrationTest`.
+// environment (ADR 0007). Not part of `check`: `./gradlew :apps:server:integrationTest`, and the 100v100
+// measurements tagged `perf` (ADR 0013 gate) apart: `./gradlew :apps:server:perfTest`, run by CI on every PR.
 val integrationTest: SourceSet = sourceSets.create("integrationTest") {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
@@ -16,12 +17,13 @@ kotlin.target.compilations.named("integrationTest") {
     associateWith(kotlin.target.compilations.getByName("main"))
 }
 
-val integrationTestTask = tasks.register<Test>("integrationTest") {
+// Two 100v100 battles each: kept out of the local loop (integrationTest is in every server change's DoD).
+val perfTag = "perf"
+
+fun Test.serverTests() {
     group = "verification"
-    description = "Server integration and performance tests (net.minestom:testing)."
     testClassesDirs = integrationTest.output.classesDirs
     classpath = integrationTest.runtimeClasspath
-    shouldRunAfter(tasks.test)
     // Minestom asserts that players are created on virtual threads, except inside tests (TestConnection.connect).
     systemProperty("minestom.inside-test", "true")
     // Scenario content and goldens are read from data/ at the repository root: editing them must rerun the tests.
@@ -34,8 +36,26 @@ val integrationTestTask = tasks.register<Test>("integrationTest") {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
-// Kover depends on every Test task it instruments, which would pull integrationTest into `check`.
-kover { currentProject { instrumentation { disabledForTestTasks.add(integrationTestTask.name) } } }
+val integrationTestTask = tasks.register<Test>("integrationTest") {
+    description = "Server integration tests (net.minestom:testing), without the performance measurements."
+    serverTests()
+    useJUnitPlatform { excludeTags(perfTag) }
+    shouldRunAfter(tasks.test)
+}
+
+val perfTestTask = tasks.register<Test>("perfTest") {
+    description = "Server performance measurements, stress-100v100 against the ADR 0013 gate."
+    serverTests()
+    useJUnitPlatform { includeTags(perfTag) }
+    shouldRunAfter(integrationTestTask)
+}
+
+// Kover depends on every Test task it instruments, which would pull these tasks into `check`.
+kover {
+    currentProject {
+        instrumentation { disabledForTestTasks.addAll(integrationTestTask.name, perfTestTask.name) }
+    }
+}
 
 // The engine version recorded in traces and replays is gradle.properties' `version` (docs/data-formats.md §Empreintes).
 val engineVersion = version.toString()

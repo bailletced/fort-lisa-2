@@ -44,9 +44,9 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # integrationTest arrives with stream F.
+      # integrationTest arrives with stream F; perfTest holds the ADR 0013 gate (kept out of the local loop).
       - if: hashFiles('apps/server/src/integrationTest/**') != ''
-        run: scripts/ci-run ./gradlew --no-daemon :apps:server:integrationTest
+        run: scripts/ci-run ./gradlew --no-daemon :apps:server:integrationTest :apps:server:perfTest
 
   bench:
     needs: image

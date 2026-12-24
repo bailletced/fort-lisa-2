@@ -118,7 +118,8 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 | `:apps:cli:verifyGoldens` | `verify data/goldens/*.replay.json` ; échoue si un scénario de `data/scenarios/` n'a pas de golden | oui |
 | `:apps:cli:regenerateGoldens` | `golden` pour chaque scénario | non |
 | `:apps:cli:benchCheck` | `bench --scenario stress-100v100`, seuil selon l'[ADR 0013](decisions/0013-cible-100v100.md) (seuil CI si la variable `CI=true`) | non |
-| `:apps:server:integrationTest` | tests d'intégration et de performance du serveur | non |
+| `:apps:server:integrationTest` | tests d'intégration du serveur, sans les mesures marquées `@Tag("perf")` | non |
+| `:apps:server:perfTest` | les seules mesures `@Tag("perf")` (`ServerPerfTest`, `WseeRendererPerfTest` : deux batailles 100v100 chacune), seuil de l'[ADR 0013](decisions/0013-cible-100v100.md) ; en CI sur chaque PR, en local sur demande | non |
 | `pitest` (`:battle:domain`, `:battle:application`) | mutation testing des tests unitaires ([test-strategy.md](test-strategy.md#mutation-testing)) | non |
 | `koverXmlReport` | couverture | non |
 | `buildHealth` | dependency-analysis : échoue sur toute dépendance inutilisée, non déclarée ou dans la mauvaise configuration | oui |
@@ -134,7 +135,7 @@ J0 crée ces workflows. Une étape dont la tâche n'existe pas encore est sauté
 |---|---|---|
 | `ci.yml` | push, PR | `qa` (`./gradlew qa`) · `test` (`./gradlew test :apps:cli:verifyGoldens koverXmlReport`, rapport de couverture en artefact) · `dependency-review` (`actions/dependency-review-action`, sur les PR) |
 | `quality.yml` | PR, push sur `main` | `qodana` (Qodana JVM Community, `qodana.yaml`, aucun problème toléré) · `codeql` (`java-kotlin`, build manuel `./gradlew assemble testClasses` sur le runner) · `zizmor` (workflows) · `lychee` (hors ligne : liens et ancres des `.md`) · `trivy` (`trivy fs`, vulnérabilités des dépendances, sévérité HIGH et plus) |
-| `integration.yml` | PR | `server` (`:apps:server:integrationTest`) · `bench` (`:apps:cli:benchCheck`) · `mutation` (`pitest`, bloquant au seuil de l'[ADR 0017](decisions/0017-methode-de-travail.md)) ; les rapports sont publiés en artefacts |
+| `integration.yml` | PR | `server` (`:apps:server:integrationTest :apps:server:perfTest`) · `bench` (`:apps:cli:benchCheck`) · `mutation` (`pitest`, bloquant au seuil de l'[ADR 0017](decisions/0017-methode-de-travail.md)) ; les rapports sont publiés en artefacts |
 | `visualizer.yml` | PR qui touche `visualizer/**` ou `battle/infra-trace/src/**` | `npm ci && npm run lint && npm run build && npm test` |
 
 Sur `main`, un job `metrics` de `ci.yml` lance `pitest` et `:apps:cli:benchCheck`, puis publie un artefact `qa-metrics.json` (couverture, score de mutation, temps du bench).
