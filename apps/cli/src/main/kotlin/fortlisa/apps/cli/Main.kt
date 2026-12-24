@@ -10,7 +10,7 @@ fun main(args: Array<String>) {
     // UTF-8 whatever the console locale: the WARN line of tooling.md §CLI carries a '→'.
     val out = PrintStream(FileOutputStream(FileDescriptor.out), true, Charsets.UTF_8)
     val err = PrintStream(FileOutputStream(FileDescriptor.err), true, Charsets.UTF_8)
-    // The composition root (ADR 0022): the only place that asks Koin for an object.
+    // Composition root (ADR 0022): objects come from Koin here, by constructor injection everywhere else.
     val cli = koinApplication { modules(cliModule(out, err)) }.koin.get<Cli>()
     exitProcess(cli.execute(args.toList()))
 }

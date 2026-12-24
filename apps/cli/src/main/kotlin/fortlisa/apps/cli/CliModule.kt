@@ -1,8 +1,6 @@
 package fortlisa.apps.cli
 
 import fortlisa.battle.application.port.ReplayWriter
-import fortlisa.battle.application.port.TraceSink
-import fortlisa.battle.application.reader.ContentCatalog
 import fortlisa.battle.application.reader.ReplayReader
 import fortlisa.battle.application.usecase.ReplayBattle
 import fortlisa.battle.application.usecase.RunBattle
@@ -12,56 +10,25 @@ import fortlisa.battle.infra.trace.JsonReplayReader
 import fortlisa.battle.infra.trace.JsonReplayWriter
 import fortlisa.battle.infra.trace.JsonlTraceSink
 import org.koin.core.module.Module
-import org.koin.core.parameter.parametersOf
-import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import java.io.PrintStream
 import java.nio.file.Path
 
 /**
- * The Koin module of the CLI (ADR 0022): the adapters of `battle:infra-*`, the use cases and the commands. The data
- * root is known only once `--data` is parsed: the catalog and the use cases are factories taking it as parameter,
- * and the commands receive them as functions. [out] receives the machine lines, [err] the `ERROR` lines.
+ * The Koin module of the CLI (ADR 0022): the replay adapters, the commands and the Cli. What depends on the data
+ * root, known only once `--data` is parsed, is built per run by the functions the commands receive (the catalog and
+ * the use cases over it), and so is the trace sink of `--trace`. [out] receives the machine lines, [err] the `ERROR`
+ * lines.
  */
 internal fun cliModule(out: PrintStream, err: PrintStream): Module = module {
-    single(named(ENGINE_VERSION)) { EngineVersion.value }
     single<ReplayReader> { JsonReplayReader() }
     single<ReplayWriter> { JsonReplayWriter() }
-    factory<TraceSink> { (location: Path) -> JsonlTraceSink(location) }
-    factory<ContentCatalog> { (dataRoot: Path) -> YamlContentCatalog(dataRoot) }
-    factory { (dataRoot: Path) -> RunBattle(get { parametersOf(dataRoot) }, get(named(ENGINE_VERSION))) }
-    factory { (dataRoot: Path) -> ReplayBattle(get { parametersOf(dataRoot) }, get(named(ENGINE_VERSION))) }
-    factory { (dataRoot: Path) -> VerifyReplay(get { parametersOf(dataRoot) }, get(named(ENGINE_VERSION))) }
 
-    factory {
-        RunCommand(
-            out,
-            runBattleFor = { dataRoot -> get { parametersOf(dataRoot) } },
-            traceSinkFor = { location -> get { parametersOf(location) } },
-            replayWriter = get(),
-        )
-    }
-    factory {
-        ReplayCommand(
-            out,
-            replayBattleFor = { dataRoot -> get { parametersOf(dataRoot) } },
-            traceSinkFor = { location -> get { parametersOf(location) } },
-            replayReader = get(),
-        )
-    }
-    factory {
-        VerifyCommand(out, verifyReplayFor = { dataRoot -> get { parametersOf(dataRoot) } }, replayReader = get())
-    }
-    factory {
-        GoldenCommand(out, runBattleFor = { dataRoot -> get { parametersOf(dataRoot) } }, replayWriter = get())
-    }
-    factory {
-        BenchCommand(
-            out,
-            contentCatalogFor = { dataRoot -> get { parametersOf(dataRoot) } },
-            engineVersion = get(named(ENGINE_VERSION)),
-        )
-    }
+    factory { RunCommand(out, ::runBattleOn, traceSinkFor = ::JsonlTraceSink, replayWriter = get()) }
+    factory { ReplayCommand(out, ::replayBattleOn, traceSinkFor = ::JsonlTraceSink, replayReader = get()) }
+    factory { VerifyCommand(out, ::verifyReplayOn, replayReader = get()) }
+    factory { GoldenCommand(out, ::runBattleOn, replayWriter = get()) }
+    factory { BenchCommand(out, contentCatalogFor = ::YamlContentCatalog, engineVersion = EngineVersion.value) }
     factory {
         val commands = listOf(
             get<RunCommand>(),
@@ -74,5 +41,8 @@ internal fun cliModule(out: PrintStream, err: PrintStream): Module = module {
     }
 }
 
-/** Qualifies the engine version string (docs/data-formats.md §Empreintes) among the definitions. */
-private const val ENGINE_VERSION = "engineVersion"
+private fun runBattleOn(dataRoot: Path) = RunBattle(YamlContentCatalog(dataRoot), EngineVersion.value)
+
+private fun replayBattleOn(dataRoot: Path) = ReplayBattle(YamlContentCatalog(dataRoot), EngineVersion.value)
+
+private fun verifyReplayOn(dataRoot: Path) = VerifyReplay(YamlContentCatalog(dataRoot), EngineVersion.value)

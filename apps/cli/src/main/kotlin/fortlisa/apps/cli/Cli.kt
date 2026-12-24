@@ -15,8 +15,8 @@ import java.util.Properties
 
 /**
  * The headless entry point (docs/tooling.md §CLI): one machine line per result, starting with an upper-case keyword.
- * A content or argument error prints `ERROR <file|argument>: <message>` on [err] and returns 2. Built by Koin
- * (cliModule) for one command line: clikt [commands] keep the options they parsed.
+ * A content or argument error prints `ERROR <file|argument>: <message>` on [err] and returns 2. Built anew for each
+ * command line (a cliModule factory): clikt [commands] keep the options they parsed.
  */
 class Cli(private val out: PrintStream, private val err: PrintStream, private val commands: List<CliktCommand>) {
     /** Runs one command line and returns its exit code. */

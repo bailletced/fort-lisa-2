@@ -15,7 +15,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Wiring and outputs of docs/tooling.md §CLI, on the real data/ (the use cases are tested in battle:application). */
+/**
+ * Outputs of docs/tooling.md §CLI, on the real data/ (the use cases are tested in battle:application; the wiring of
+ * cliModule in CliModuleTest).
+ */
 class CliTest {
     @TempDir
     lateinit var dir: Path
@@ -32,7 +35,7 @@ class CliTest {
         return Outcome(code, lines(out), lines(err))
     }
 
-    /** The Cli of `main`, built by the production Koin module (ADR 0022): these tests also check its wiring. */
+    /** The Cli of `main`, built by cliModule (ADR 0022). */
     private fun cliOf(out: PrintStream, err: PrintStream): Cli =
         koinApplication { modules(cliModule(out, err)) }.koin.get()
 
