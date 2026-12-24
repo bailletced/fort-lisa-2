@@ -45,12 +45,12 @@ internal class ClipPlayer(private val clips: Map<String, ClipPoses>, private val
         once?.let { if (onceTick == it.lengthTicks) finish(it) }
         val playedOnce = once
         if (playedOnce != null) {
-            if (drawn) model.pose = playedOnce.at(onceTick)
+            if (drawn) model.show(playedOnce.at(onceTick))
             onceTick++
             return
         }
         val looped = loop ?: return
-        if (drawn) model.pose = faded(looped.looped(loopTick))
+        if (drawn) model.show(faded(looped.looped(loopTick)))
         loopTick++
         if (loopTick == FADE_TICKS) fadeFrom = null
     }

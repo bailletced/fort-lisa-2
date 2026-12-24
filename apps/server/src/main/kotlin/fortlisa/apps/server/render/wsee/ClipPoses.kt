@@ -50,12 +50,6 @@ internal class BonePose(val translation: Point, val scale: Point, val rotation: 
         val length = sqrt(mixed.sumOf { (it * it).toDouble() }).toFloat()
         return FloatArray(mixed.size) { mixed[it] / length }
     }
-
-    private inline fun FloatArray.sumOf(value: (Float) -> Double): Double {
-        var sum = 0.0
-        for (element in this) sum += value(element)
-        return sum
-    }
 }
 
 /** The pose of every bone, in the order of the model, at each tick of the clip [name], from 0 to [lengthTicks]. */
@@ -77,7 +71,7 @@ internal class ClipPoses(val name: String, private val frames: List<List<BonePos
 /**
  * The clips of the model [modelId], by name. WSEE plays each clip once, on a model that stands at [position] without a
  * viewer and goes at once, and the pose of every tick is kept: a pose depends on the clip and the tick only, and
- * computing it again for each unit was over half the cost of a battle of 1000 units.
+ * computing it for each unit is too slow for a large battle (ADR 0015).
  */
 internal fun sampleClips(modelId: String, instance: Instance, position: Pos): Map<String, ClipPoses> {
     val model = BlockbenchModel(modelId)

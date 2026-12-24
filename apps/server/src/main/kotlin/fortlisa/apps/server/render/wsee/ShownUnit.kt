@@ -42,10 +42,14 @@ internal class ShownUnit(
     /** The yaw the bones were last turned to. */
     private var shownYaw = position.yaw
 
-    /** Moves the model; [animate] turns it. A unit that stands still sends nothing. */
+    /**
+     * Moves the model, and turns it with the move if the turn can be seen; [animate] turns a far one. A unit that
+     * stands still sends nothing.
+     */
     fun moveTo(newPosition: Pos) {
         if (!newPosition.samePoint(position)) blockbenchModel.position = newPosition
         position = newPosition
+        if (isSeenClosely()) turn()
     }
 
     /**

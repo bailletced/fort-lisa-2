@@ -46,15 +46,16 @@ internal class ServerStressTest {
             contentCatalog = InMemoryContentCatalog(unitCounts.distinct().map { template.withUnits(it) }),
         )
 
-        // Where the armies meet, or where a player joins: 64 blocks or more from there, so that no model is near.
         val arena = template.definition.arena
+        // The harness player stays 35 blocks above the units, too far to see them closely; or over the point where the
+        // armies meet.
         if (viewer == MELEE) {
             harness.player.teleport(Pos(arena.sizeX / 2.0, arena.floorY + MELEE_HEIGHT, arena.sizeZ / 2.0)).join()
         }
 
         measure(harness, unitCounts.first()) // warms the JIT up
         val steps = unitCounts.map { unitCount ->
-            measure(harness, unitCount).also { println(it.line("$renderer viewer=$viewer")) }
+            measure(harness, unitCount).also { println(it.line(renderer, viewer)) }
         }
 
         val maxUnits = steps.filter(Step::holds).maxOfOrNull(Step::units) ?: "none"
@@ -116,13 +117,13 @@ internal class ServerStressTest {
         private val p99Ms = percentileMs(PERCENT_99)
         val holds = meanMs < MEAN_BUDGET_MS && p99Ms < TICK_MS
 
-        fun line(renderer: String) =
-            "STRESS units=$units renderer=$renderer ticks=${sortedTickNanos.size} mean_ms=${meanMs.ms()} " +
-                "p50_ms=${percentileMs(PERCENT_50).ms()} p99_ms=${p99Ms.ms()} " +
-                "max_ms=${(sortedTickNanos.last() / NANOS_PER_MS).ms()} " +
-                "late_ticks=${sortedTickNanos.count { it > TICK_MS * NANOS_PER_MS }} " +
-                "packets=${load.packets} kbytes=${load.kbytes} encode_ms=${load.encodeMs.ms()} " +
-                "budget=${if (holds) "held" else "exceeded"}"
+        fun line(renderer: String, viewer: String) = "STRESS units=$units renderer=$renderer viewer=$viewer " +
+            "ticks=${sortedTickNanos.size} mean_ms=${meanMs.ms()} " +
+            "p50_ms=${percentileMs(PERCENT_50).ms()} p99_ms=${p99Ms.ms()} " +
+            "max_ms=${(sortedTickNanos.last() / NANOS_PER_MS).ms()} " +
+            "late_ticks=${sortedTickNanos.count { it > TICK_MS * NANOS_PER_MS }} " +
+            "packets=${load.packets} kbytes=${load.kbytes} encode_ms=${load.encodeMs.ms()} " +
+            "budget=${if (holds) "held" else "exceeded"}"
 
         private fun percentileMs(percent: Int) = sortedTickNanos[sortedTickNanos.size * percent / 100] / NANOS_PER_MS
 

@@ -17,59 +17,25 @@ import net.worldseed.multipart.model_bones.display_entity.RootBoneEntity
 
 /**
  * One WSEE multipart model: a display entity per bone, read from the data [WseeModelPack] produced. It shows the
- * [pose] it is given.
+ * poses it is given.
  */
 internal class BlockbenchModel(private val modelId: String) : GenericModelImpl() {
     /** Read once the model is initialised, which creates the bones. */
     private val bones: List<BoneEntity> by lazy(LazyThreadSafetyMode.NONE) { viewableBones.mapNotNull { it.entity } }
+    private val roots = mutableListOf<BoneEntity>()
 
-    /**
-     * The pose the viewers see, one entry per bone: only the bones that move are sent. Null before the first one, while
-     * the model rests. The packets are written here and not through the metadata of the entities, whose bookkeeping for
-     * thousands of bones cost more than the poses; [addViewer] brings the entities up to date.
-     */
-    var pose: List<BonePose>? = null
-        set(next) {
-            val previous = field
-            field = next
-            if (next == null || audience.isEmpty()) return
-            for (i in next.indices) {
-                val shown = previous?.get(i)
-                if (shown != null && shown.looksLike(next[i])) continue
-                send(EntityMetaDataPacket(bones[i].entityId, next[i].metadataAfter(shown)))
-            }
-        }
-
-    /** The pose WSEE computes for the clips it is playing on this model. */
-    fun computePose(): List<BonePose> {
-        draw()
-        return bones.map { bone ->
-            val meta = bone.entityMeta as ItemDisplayMeta
-            BonePose(meta.translation, meta.scale, meta.rightRotation)
-        }
-    }
-
-    /** The yaw the viewers see, once [turn] has changed the one the model was spawned with. */
-    private var turnedYaw: Float? = null
-
-    /**
-     * Turns every bone to [yaw]. As for [pose], the packets are written here: WSEE would also send each bone a head
-     * rotation, which a client ignores on a display (checked in Minecraft 26.4.1).
-     */
-    fun turn(yaw: Float) {
-        turnedYaw = yaw
-        val boneYaw = Pos.fixYaw(yaw + HALF_TURN)
-        for (bone in bones) send(EntityRotationPacket(bone.entityId, boneYaw, 0f, false))
-    }
-
-    private fun send(packet: ServerPacket) = PacketSendingUtils.sendGroupedPacket(audience, packet)
-
-    /** The viewers as a list: going through WSEE's concurrent set for each packet was a sixth of a tick. */
+    /** The viewers as a list: WSEE's concurrent set is slow to go through for each packet. */
     private var audience: List<Player> = emptyList()
 
     /** Where [setPosition] last put the model; WSEE's own field, which only it can write, keeps the first place. */
     private var movedTo: Pos? = null
-    private val roots = mutableListOf<BoneEntity>()
+
+    /** The yaw the viewers see, once [turn] has changed the one the model was spawned with. */
+    private var turnedYaw: Float? = null
+
+    /** The pose the viewers see, one entry per bone; null before the first [show], while the model rests. */
+    var pose: List<BonePose>? = null
+        private set
 
     override fun getId(): String = modelId
 
@@ -81,6 +47,42 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
         val rootPosition = position.withView(0f, 0f)
         for (root in roots) root.refreshPosition(rootPosition, true)
     }
+
+    /**
+     * Sends the bones that move to [next]. The packets are written here and not through the metadata of the entities,
+     * too slow for thousands of bones (ADR 0015); [addViewer] brings the entities up to date.
+     */
+    fun show(next: List<BonePose>) {
+        val previous = pose
+        pose = next
+        if (audience.isEmpty()) return
+        for (i in next.indices) {
+            val shown = previous?.get(i)
+            if (shown != null && shown.looksLike(next[i])) continue
+            send(EntityMetaDataPacket(bones[i].entityId, next[i].metadataAfter(shown)))
+        }
+    }
+
+    /** The pose WSEE computes for the clips it is playing on this model. */
+    fun computePose(): List<BonePose> {
+        draw()
+        return bones.map { bone ->
+            val meta = bone.entityMeta as ItemDisplayMeta
+            BonePose(meta.translation, meta.scale, meta.rightRotation)
+        }
+    }
+
+    /**
+     * Turns every bone to [yaw]. As in [show], the packets are written here: WSEE would also send each bone a head
+     * rotation, which a client ignores on a display (checked in Minecraft 26.4.1).
+     */
+    fun turn(yaw: Float) {
+        turnedYaw = yaw
+        val boneYaw = Pos.fixYaw(yaw + HALF_TURN)
+        for (bone in bones) send(EntityRotationPacket(bone.entityId, boneYaw, 0f, false))
+    }
+
+    private fun send(packet: ServerPacket) = PacketSendingUtils.sendGroupedPacket(audience, packet)
 
     /** A new viewer is sent the bones as their entities hold them: with the current yaw and pose. */
     override fun addViewer(player: Player): Boolean {

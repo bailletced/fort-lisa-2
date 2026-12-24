@@ -13,7 +13,6 @@ import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.EquipmentSlot
-import net.minestom.server.entity.Metadata
 import net.minestom.server.entity.MetadataDef
 import net.minestom.server.item.ItemStack
 import net.minestom.server.network.packet.server.ServerPacket
@@ -30,6 +29,7 @@ import net.minestom.testing.EnvTest
 import net.worldseed.multipart.model_bones.BoneEntity
 import org.junit.jupiter.api.Test
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
@@ -121,15 +121,36 @@ internal class WseeRendererTest {
     }
 
     @Test
+    fun `a unit that starts walking glides from its rest to the walk over 3 ticks`(env: Env) {
+        val scene = WseeScene(env)
+        val viewer = scene.connect()
+        val still = walker.copy(state = UnitStateKind.IDLE, animation = "idle")
+        val walking = listOf(walker.copy(animationStartTick = 5))
+        for (tick in 0..4) scene.play(tick, listOf(still))
+        val leg = scene.bones("leg_left").single().entityId
+        fun legSwingOf(tick: Int) = viewer.received(EntityMetaDataPacket::class.java) { scene.play(tick, walking) }
+            .singleOrNull { it.entityId == leg }?.let { abs(rotationIn(it).first()) } ?: 0f
+
+        val fading = (5..7).map(::legSwingOf)
+        // The same ticks of the walk, two whole cycles later, without the fade.
+        for (tick in 8 until 5 + 2 * WALK_CYCLE_TICKS) scene.play(tick, walking)
+        val walkingAlone = (0..2).map { legSwingOf(5 + 2 * WALK_CYCLE_TICKS + it) }
+
+        assertEquals(0f, fading[0], "the first pose is the one the unit rested in")
+        assertTrue(fading[1] > 0f && fading[1] < walkingAlone[1], "$fading, then $walkingAlone")
+        assertTrue(fading[2] > fading[1] && fading[2] < walkingAlone[2], "$fading, then $walkingAlone")
+    }
+
+    @Test
     fun `a viewer who joins late sees the current pose and yaw`(env: Env) {
         val scene = WseeScene(env)
         val early = scene.connect()
         scene.play(0, listOf(walker))
-        val shown = mutableMapOf<Int, Metadata.Entry<*>?>()
+        val shown = mutableMapOf<Int, List<Any>>()
         val turned = walker.copy(yaw = 0.3)
         early.received(EntityMetaDataPacket::class.java) {
             for (tick in 1..LATE_TICKS) scene.play(tick, listOf(turned))
-        }.forEach { shown[it.entityId] = it.entries()[MetadataDef.Display.ROTATION_RIGHT.index()] }
+        }.forEach { shown[it.entityId] = poseIn(it) }
         val late = scene.connect(watch = false)
 
         val packets = late.received(ServerPacket::class.java) { scene.renderer.addViewer(late.player) }
@@ -138,8 +159,8 @@ internal class WseeRendererTest {
         val spawns = packets.filterIsInstance<SpawnEntityPacket>().filter { it.entityId in bones }
         val poses = packets.filterIsInstance<EntityMetaDataPacket>().filter { it.entityId in shown }
         assertEquals(List(SpikeUnits.BONES) { boneYaw(0.3) }, spawns.map { it.position.yaw })
-        assertEquals(shown.keys, poses.map { it.entityId }.toSet())
-        assertTrue(poses.all { rotationIn(it) == rotationIn(shown.getValue(it.entityId)) })
+        assertTrue(shown.isNotEmpty())
+        assertEquals(shown, poses.associate { it.entityId to poseIn(it) })
     }
 
     @Test
@@ -566,11 +587,11 @@ internal class WseeRendererTest {
         return (if (degrees >= 180.0) degrees - 360.0 else degrees).toFloat()
     }
 
-    private fun rotationIn(packet: EntityMetaDataPacket) =
-        rotationIn(packet.entries()[MetadataDef.Display.ROTATION_RIGHT.index()])
+    private fun poseIn(packet: EntityMetaDataPacket): List<Any> =
+        listOf(checkNotNull(packet.entries()[MetadataDef.Display.TRANSLATION.index()]).value(), rotationIn(packet))
 
-    private fun rotationIn(entry: Metadata.Entry<*>?): List<Float> =
-        (checkNotNull(entry).value() as FloatArray).toList()
+    private fun rotationIn(packet: EntityMetaDataPacket): List<Float> =
+        (checkNotNull(packet.entries()[MetadataDef.Display.ROTATION_RIGHT.index()]).value() as FloatArray).toList()
 
     private fun WseeScene.displayedBones() =
         instance.entities.filterIsInstance<BoneEntity>().filter { bone -> bone.name != "root" }
@@ -611,6 +632,7 @@ internal class WseeRendererTest {
         Damaged(sourceId = 9, targetId = targetId, amount = 16.0, type = DamageType.HACK, hpAfter = 104.0)
 
     private companion object {
+        const val WALK_CYCLE_TICKS = 20
         const val WALK_CYCLES_TICKS = 45 // more than two walk cycles: the end of one must not pause
         const val LATE_TICKS = 7
         const val FAR_Z = -40.0 // beyond ShownUnit.NEAR_BLOCKS

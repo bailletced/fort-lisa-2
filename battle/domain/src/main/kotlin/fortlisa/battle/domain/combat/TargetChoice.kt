@@ -21,6 +21,8 @@ internal class TargetChoice {
         var best = world.livingTargetOf(unit)
         var bestId = best?.id ?: Int.MAX_VALUE
         var bestScore = if (best == null) Double.MAX_VALUE else score(unit, best, preference(unit.def, best.def))
+        // The current target sets the score to beat: only the enemies near enough to beat it are read. The debug top
+        // needs them all.
         val candidates = if (best == null || recordTop) world.units else contenders(world, unit, bestScore)
         // Enemies of one type follow each other, by id: their preference is summed once per run, not once per enemy.
         var preferenceDef: UnitDef? = null

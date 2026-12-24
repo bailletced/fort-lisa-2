@@ -35,6 +35,7 @@ fun Test.serverTests() {
     classpath = integrationTest.runtimeClasspath
     // Minestom asserts that players are created on virtual threads, except inside tests (TestConnection.connect).
     systemProperty("minestom.inside-test", "true")
+    entityThreads()
     // Scenario content and goldens are read from data/ at the repository root: editing them must rerun the tests.
     inputs.files(layout.settingsDirectory.dir("data").asFileTree)
         .withPropertyName("content")
@@ -76,7 +77,6 @@ val stressTestTask = tasks.register<Test>("stressTest") {
     val renderer = providers.gradleProperty("fortlisa.stress.renderer").orElse("wsee")
     systemProperty("fortlisa.stress.units", units.get())
     systemProperty("fortlisa.stress.renderer", renderer.get())
-    entityThreads()
     systemProperty("fortlisa.stress.viewer", providers.gradleProperty("fortlisa.stress.viewer").orElse("far").get())
     testLogging.showStandardStreams = true
     doNotTrackState("a measure of this machine, now: never up to date nor cached")
