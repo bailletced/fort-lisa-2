@@ -87,7 +87,7 @@ data class ChargeParams(
     val overrun: Double,
     /** The clip of CHARGING, a loop. */
     val runAnimation: String,
-    /** The clip of the RECOVER that follows. */
+    /** The clip of RECOVER, even when the charge was not launched (engine.md §5.6). */
     val stopAnimation: String,
     val knockback: KnockbackDef,
 ) : KindParams

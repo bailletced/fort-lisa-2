@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs';
 export const TICKS_PER_SECOND = 20;
 export const seconds = (ticks) => Math.round((ticks / TICKS_PER_SECOND) * 100) / 100;
 
-/** Reads the few scalar keys the clips depend on; `ability` is needed for a unit that has several. */
+/**
+ * Reads the few scalar keys the clips depend on; `ability` is needed for a unit that has several. Relies on the layout
+ * of data/units: one `  - { id: …,` per ability.
+ */
 export function unitNumbers(id, ability) {
   let yaml = readFileSync(new URL(`../../../data/units/${id}.yaml`, import.meta.url), 'utf8');
   if (ability) {

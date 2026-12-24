@@ -46,6 +46,7 @@ Les unités marchent vers leur cible, s'arrêtent à portée, s'écartent de leu
 
 ## Décisions
 
+- Une unité à portée regarde sa cible plutôt que sa vitesse : la séparation, qui la pousse pendant la recharge, retournait les archers.
 - La grille uniforme remplace le parcours exhaustif sans en changer les résultats : la requête renvoie un sur-ensemble trié par id, filtré à la distance exacte.
 - Les collisions parcourent les paires (i, j > i) dans l'ordre lexicographique grâce aux candidats triés de la grille : chaque somme reçoit les mêmes termes dans le même ordre que le parcours exhaustif, d'où l'égalité bit pour bit.
 - `NavGrid` recalcule sa clearance depuis la praticabilité au lieu de lire `NavCell.clearance` : le raccourci de `isValid` ne doit jamais dépendre d'une valeur qu'il ne peut pas vérifier. La marge (demi-diagonale arrondie au-dessus) dépasse toute erreur d'arrondi.

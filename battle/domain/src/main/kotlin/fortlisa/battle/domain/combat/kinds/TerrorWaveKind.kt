@@ -46,6 +46,6 @@ class TerrorWaveKind : AbilityKind {
         if (enemy.state == UnitStateKind.KNOCKED_BACK) return
         enemy.charge = null
         if (enemy.state != UnitStateKind.FLEEING) world.enterState(enemy, UnitStateKind.FLEEING)
-        enemy.intent.flee(attacker.x, attacker.z)
+        enemy.intent.flee(attacker.x, attacker.z) // phase 3 is over: without it, the run would start a tick late
     }
 }

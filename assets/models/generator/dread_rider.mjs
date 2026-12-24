@@ -260,7 +260,7 @@ function gallop(r, speed) {
   });
 }
 
-/** The mount in fear: head thrown up, eyes back, while the rider ducks behind his arm. */
+/** The mount in fear: head thrown up and shaking from side to side, while the rider ducks behind his arm. */
 const flee = (r, speed) => trot(r, 'flee', speed, {
   ticks: 8,
   extra: (p) => {

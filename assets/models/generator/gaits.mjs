@@ -106,7 +106,7 @@ export function flee(rig, stance, { gait, hands, held }) {
   });
 }
 
-/** Flinch on Damaged: 0.3 s, thrown back, then back to the stance. */
+/** Flinch on Damaged and Frightened: 0.3 s, thrown back, then back to the stance. */
 export function hit(rig, stance, { recoil, extra = () => ({}) }) {
   const shock = [0, 0.75, 1, 0.65, 0.35, 0.12, 0];
   return bake(rig, {
