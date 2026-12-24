@@ -13,7 +13,6 @@ import net.minestom.server.utils.PacketSendingUtils
 import net.worldseed.multipart.GenericModel
 import net.worldseed.multipart.GenericModelImpl
 import net.worldseed.multipart.model_bones.BoneEntity
-import net.worldseed.multipart.model_bones.ModelBone
 import net.worldseed.multipart.model_bones.display_entity.RootBoneEntity
 
 /**
@@ -24,16 +23,8 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
     /** Read once the model is initialised, which creates the bones. */
     private val bones: List<BoneEntity> by lazy(LazyThreadSafetyMode.NONE) { viewableBones.mapNotNull { it.entity } }
 
-    /** The bones without a parent: each has a root entity, which carries its children. */
-    private val rootBones: List<ModelBone> by lazy(LazyThreadSafetyMode.NONE) {
-        parts.values.filter { it.parent == null }
-    }
-
     /** The viewers as a list: WSEE's concurrent set is slow to go through for each packet. */
     private var audience: List<Player> = emptyList()
-
-    /** Where [setPosition] last put the model; WSEE's own field, which only it can write, keeps the first place. */
-    private var movedTo: Pos? = null
 
     /** The yaw the viewers see, once [turn] has changed the one the model was spawned with. */
     private var turnedYaw: Float? = null
@@ -43,14 +34,6 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
         private set
 
     override fun getId(): String = modelId
-
-    override fun getPosition(): Pos = movedTo ?: super.getPosition()
-
-    /** Moves the roots, which carry the bones: WSEE would go through every bone to find them. */
-    override fun setPosition(position: Pos) {
-        movedTo = position
-        for (bone in rootBones) bone.teleport(position)
-    }
 
     /**
      * Sends the bones that move to [next]. The packets are written here and not through the metadata of the entities,
