@@ -3,7 +3,10 @@ package fortlisa.battle.domain.spatial
 import fortlisa.battle.domain.core.SpatialQuery
 import fortlisa.battle.domain.core.UnitState
 
-/** Reference SpatialQuery (J0): scans every unit. Stream B replaces it with an index rebuilt in phase 2. */
+/**
+ * SpatialQuery that scans every unit: that of a new World, until SpatialSystem indexes the units in the first phase 2,
+ * and the reference its tests compare the index with.
+ */
 class BruteForceSpatialQuery(private val units: List<UnitState>) : SpatialQuery {
     private val buffer = ArrayList<UnitState>()
 

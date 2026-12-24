@@ -3,6 +3,7 @@ package fortlisa.battle.domain.combat.kinds
 import fortlisa.battle.domain.combat.Damage
 import fortlisa.battle.domain.combat.edge
 import fortlisa.battle.domain.combat.livingTargetOf
+import fortlisa.battle.domain.combat.unitsNear
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.AbilityDef
@@ -12,7 +13,7 @@ import fortlisa.battle.domain.math.EngineMath
 
 /**
  * `cleave_knockback` (engine.md §6.3): hits up to maxTargets enemies in an arc, nearest first, and knocks the
- * survivors back. Scans world.units directly: in J1 perception covers the whole arena, and a cleave is rare.
+ * survivors back.
  */
 class CleaveKnockbackKind : AbilityKind {
     override val id: String = "cleave_knockback"
@@ -26,8 +27,9 @@ class CleaveKnockbackKind : AbilityKind {
         val strikeX = strikeX(attacker, target)
         val strikeZ = strikeZ(attacker, target)
         var count = 0
-        for (i in 0 until world.units.size) {
-            val other = world.units[i]
+        val candidates = world.unitsNear(attacker, ability.range)
+        for (i in 0 until candidates.size) {
+            val other = candidates[i]
             if (other !== target && inStrike(attacker, other, ability, strikeX, strikeZ)) count++
         }
         return minOf(count, (ability.params as CleaveParams).maxTargets - 1)
@@ -95,8 +97,9 @@ class CleaveKnockbackKind : AbilityKind {
     ) {
         val maxTargets = (ability.params as CleaveParams).maxTargets
         targets.clear()
-        for (i in 0 until world.units.size) {
-            val other = world.units[i]
+        val candidates = world.unitsNear(attacker, ability.range)
+        for (i in 0 until candidates.size) {
+            val other = candidates[i]
             if (inStrike(attacker, other, ability, strikeX, strikeZ)) keep(attacker, other, maxTargets)
         }
     }
