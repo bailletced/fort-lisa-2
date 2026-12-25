@@ -31,6 +31,12 @@ class TraversalTest {
         behaviors = listOf(BehaviorDef.Advance("refuge")),
     )
     private val hunter = TestDefinitions.footman.copy(id = "hunter")
+
+    /** Peaceful: runs from an enemy at arm's length, otherwise goes to the refuge. */
+    private val timid = walker.copy(
+        id = "timid",
+        behaviors = listOf(BehaviorDef.Avoid(EnemyCondition.ENEMY_PERCEIVED), BehaviorDef.Advance("refuge")),
+    )
     private val bystander = TestDefinitions.footman.copy(
         id = "bystander",
         perception = blind,
@@ -133,20 +139,24 @@ class TraversalTest {
     @Test
     fun `two units that differ only by the cost of the ladder choose different ways`() {
         for ((cost, climbs) in listOf(3.0 to true, 9.0 to false)) {
-            val views = run(walker.crossing(Terrain.LADDER, cost), wall).unit()
+            for (unit in listOf(walker, hunter, timid)) {
+                val views = run(unit.crossing(Terrain.LADDER, cost), wall).unit()
 
-            assertEquals(climbs, wall.crossed(Terrain.LADDER, views), "ladder at $cost")
-            assertArrived(views, "ladder at $cost")
+                assertEquals(climbs, wall.crossed(Terrain.LADDER, views), "${unit.id}, ladder at $cost")
+                assertTrue(views.last().x > 6.0, "${unit.id}, ladder at $cost")
+            }
         }
     }
 
     @Test
     fun `two units that differ only by the cost of the water choose different ways`() {
         for ((cost, swims) in listOf(3.0 to true, 9.0 to false)) {
-            val views = run(walker.crossing(Terrain.WATER, cost), pond).unit()
+            for (unit in listOf(walker, hunter, timid)) {
+                val views = run(unit.crossing(Terrain.WATER, cost), pond).unit()
 
-            assertEquals(swims, pond.crossed(Terrain.WATER, views), "water at $cost")
-            assertArrived(views, "water at $cost")
+                assertEquals(swims, pond.crossed(Terrain.WATER, views), "${unit.id}, water at $cost")
+                assertTrue(views.last().x > 6.0, "${unit.id}, water at $cost")
+            }
         }
     }
 
@@ -393,9 +403,119 @@ class TraversalTest {
         for (radius in listOf(0.3, 0.4, 0.49)) {
             val views = run(walker.copy(radius = radius), thickWall, ticks = 400).unit()
 
-            // From (2.5, 2.5), 4 + 6 + 4 blocks at most, up to 2 from the refuge: at 4 blocks per second, 70 ticks.
+            // 3 + 6 + 3 blocks, less the 2 of the arrival distance: about 50 ticks at 4 blocks per second.
             val arrival = views.indexOfFirst { it.behavior == BehaviorKind.HOLD }
             assertTrue(arrival in 40..90, "radius $radius arrives at $arrival, at ${views.last().x}, ${views.last().z}")
         }
+    }
+
+    @Test
+    fun `a wide unit does not enter a passage it could not leave`() {
+        // The straight way is two cells wide; the unit fits, but its centre fits in no cell of it.
+        val gap = arena(
+            """
+            # # # # # # # # # # #
+            # . . . # # # . . . #
+            # . . . . . . . . . #
+            # . . . . . . . . . #
+            # . . . # # # . . . #
+            # . . . . . . . . . #
+            # . . . . . . . . . #
+            # . . . . . . . . . #
+            # # # # # # # # # # #
+            """,
+        )
+        val match = CombatWorlds.match(
+            red("walker", 2.0, 3.0),
+            blue("bystander", 9.5, 7.5),
+            unitTypes = listOf(bystander, walker.copy(radius = 0.6)),
+            arena = gap,
+        )
+
+        assertArrived(List(300) { match.step() }.unit(), "wide unit")
+    }
+
+    @Test
+    fun `a unit that only charges goes round what stands on its way`() {
+        val charger = TestDefinitions.rider.copy(radius = 0.4, abilities = listOf(TestDefinitions.rider.abilities[1]))
+
+        val views = run(charger, wall, ticks = 300).unit()
+
+        assertTrue(views.last().x > 6.0, "at ${views.last().x}, ${views.last().z}")
+    }
+
+    @Test
+    fun `two units that reach a ladder together for different reasons do not block each other`() {
+        for ((first, second) in listOf("walker" to "hunter", "hunter" to "walker")) {
+            for (gap in listOf(0.0, 0.1, 0.4)) {
+                val match = CombatWorlds.match(
+                    red(first, 4.4, 2.1 - gap),
+                    red(second, 4.4, 2.9 + gap),
+                    blue("bystander", 9.5, 1.5),
+                    unitTypes = listOf(
+                        bystander.copy(hp = 10_000.0),
+                        hunter.crossing(Terrain.LADDER, 2.0),
+                        walker.crossing(Terrain.LADDER, 2.0),
+                    ),
+                    arena = wall,
+                )
+
+                val last = List(150) { match.step() }.last().units
+
+                for (unit in last.take(2)) assertTrue(unit.x > 6.0, "$first, $second, $gap: ${unit.type} at ${unit.x}")
+            }
+        }
+    }
+
+    @Test
+    fun `at the same distance from a ladder the lowest id goes first`() {
+        val world = CombatWorlds.world(
+            red("walker", 4.4, 2.1),
+            red("walker", 4.4, 2.9),
+            blue("bystander", 9.5, 4.5),
+            unitTypes = listOf(bystander, walker.crossing(Terrain.LADDER, 2.0)),
+            arena = wall,
+        )
+        SpatialSystem().run(world)
+
+        DecisionSystem().run(world)
+
+        val modes = world.units.take(2).map { it.intent.mode }
+        assertEquals(listOf(MovementIntent.Mode.APPROACH, MovementIntent.Mode.SEPARATE_ONLY), modes)
+    }
+
+    @Test
+    fun `with no way to any enemy a unit looks for one at its cadence only`() {
+        val world = CombatWorlds.world(
+            red("hunter", 2.5, 2.5),
+            blue("bystander", 8.5, 2.5),
+            unitTypes = listOf(bystander, hunter),
+            arena = river,
+        )
+        val decisions = DecisionSystem()
+        decisions.run(world)
+        world.units[1].x = 3.8 // now on its bank
+
+        val behaviors = List(5) {
+            world.nextTick()
+            decisions.run(world)
+            world.units[0].behavior
+        }
+
+        // Unit 1 decides when (tick + 1) % 5 == 0: at tick 4.
+        assertEquals(List(3) { BehaviorKind.HOLD } + List(2) { BehaviorKind.ENGAGE }, behaviors)
+    }
+
+    @Test
+    fun `a peaceful unit shot from the other bank runs although it cannot reach the archer`() {
+        val shy = hunter.copy(behaviors = listOf(BehaviorDef.Avoid(EnemyCondition.ATTACKED)))
+        val match = CombatWorlds.match(
+            red("hunter", 2.5, 2.5),
+            blue("archer", 8.5, 2.5),
+            unitTypes = listOf(TestDefinitions.archer, shy),
+            arena = river,
+        )
+
+        assertTrue(List(80) { match.step() }.unit().any { it.behavior == BehaviorKind.AVOID })
     }
 }

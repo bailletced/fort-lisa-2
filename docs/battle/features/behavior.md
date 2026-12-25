@@ -12,7 +12,7 @@ le plus proche, où qu'il soit.
 
 - Une unité a une liste ordonnée ; à chaque décision, le premier comportement valide gagne, et `HOLD` si aucun ne l'est
   (`BehaviorChoice`, engine.md §5.1).
-- Une condition désigne l'ennemi concerné : le mieux noté des ennemis perçus (`TargetChoice`), ou l'agresseur (§5.2).
+- Une condition désigne l'ennemi concerné : le mieux noté des ennemis perçus, et accessibles pour `ENGAGE` (`TargetChoice`), ou l'agresseur (§5.2).
 - Un ennemi est remarqué à `radius` et abandonné au-delà de `leash` (`PerceptionDef`). L'écart évite l'hésitation au seuil ;
   il ne vaut que pour la cible du comportement évalué (§5.2).
 - `ENGAGE` seul choisit une capacité et attaque. `AVOID` s'éloigne en ligne droite, même acculé.
@@ -56,5 +56,5 @@ le plus proche, où qu'il soit.
 - `AVOID` est distinct de `FLEE` : la peur est subie et prend fin, l'évitement est choisi. Un seul nom ne dirait pas à
   l'unité, quand sa peur cesse, si elle doit continuer à fuir.
 - L'ennemi évité occupe `targetId`, comme une cible : la laisse s'applique de la même façon, sans second champ.
-- Avec une perception bornée, une unité en `HOLD` ne cherche qu'à sa cadence : une recherche par tick coûterait trop à
+- Avec une perception bornée, ou des obstacles pour elle dans l'arène, une unité en `HOLD` ne cherche qu'à sa cadence : une recherche par tick coûterait trop à
   1 000 unités.

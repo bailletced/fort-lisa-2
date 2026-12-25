@@ -1,5 +1,5 @@
 # Raiders and villagers go round the wall and the river; scouts climb and swim, fishers only swim. Outriders could swim
-# like the scouts, but it costs them more: they prefer the way round.
+# like the scouts, but it costs them so much that they go round, unless it is very far.
 id: crossings
 arena: crossing
 seed: 1

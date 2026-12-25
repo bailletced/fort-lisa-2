@@ -4,8 +4,11 @@ import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.BehaviorDef
+import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.PlaceDef
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.nav.Navigation
 import kotlin.test.Test
@@ -78,6 +81,25 @@ class MatchDefinitionRulesTest {
         for ((mill, expected) in listOf(onTheRing to "BehaviorsLeadToAPlaceRule", onTheFloor to null)) {
             val arena = base.arena.copy(places = mapOf("mill" to mill))
             assertEquals(expected, violation(definition.copy(arena = arena)), "$mill")
+        }
+    }
+
+    @Test
+    fun `a unit is deployed or sent into the water only if it swims`() {
+        val lake = TerrainZone(Terrain.WATER, CellRect(minX = 8, maxX = 12, minZ = 8, maxZ = 12))
+        val inWater = redFootmanAt(10.0, 10.0)
+        val sentThere = redFootmanAt(15.0, 10.0)
+        val sent = TestDefinitions.footman.copy(behaviors = listOf(BehaviorDef.Advance("lake")))
+        val cases = listOf(
+            Triple(inWater, TestDefinitions.footman, "UnitsStartOnValidPositionsRule"),
+            Triple(sentThere, sent, "BehaviorsLeadToAPlaceRule"),
+        )
+        for ((base, unit, rule) in cases) {
+            val arena = base.arena.copy(terrain = listOf(lake), places = mapOf("lake" to PlaceDef(10.0, 10.0)))
+            val swimmer = unit.copy(traversal = mapOf(Terrain.WATER to 2.0))
+
+            assertEquals(rule, violation(base.copy(arena = arena, unitTypes = listOf(unit))))
+            assertEquals(null, violation(base.copy(arena = arena, unitTypes = listOf(swimmer))))
         }
     }
 

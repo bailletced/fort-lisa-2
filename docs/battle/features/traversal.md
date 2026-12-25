@@ -11,12 +11,12 @@ Selon son YAML, une unité grimpe à l'échelle, nage, contourne ou renonce. Si 
 - Le terrain d'une case est celui de la dernière zone qui la couvre, sinon le sol (`ArenaDef`, engine.md §8 « Grille »).
 - Une unité ne franchit que les terrains de sa `traversal` ; les autres lui sont des murs, même poussée ou projetée (`Navigation`, `NavGrid`).
 - Le nombre d'un terrain ralentit l'unité et pèse dans son choix : elle prend le chemin le plus rapide pour elle (`UnitPaths`, `PathFinder`, §8 « Chemin »).
-- Sans chemin vers l'ennemi ou le lieu, le comportement n'est pas valide et la liste passe au suivant (`BehaviorChoice`, §5.1).
+- Pour `ENGAGE`, un ennemi sans chemin laisse sa place au suivant (`TargetChoice`, §5.2). Si aucun n'est accessible, ou sans chemin vers le lieu d'un `ADVANCE`, la liste passe au comportement suivant (`BehaviorChoice`, §5.1). `AVOID` n'exige aucun chemin.
 - Une capacité n'est choisie que si un chemin mène à sa portée : un tireur tire d'une rive à l'autre, un cavalier y préfère son onde à son épée (`AbilityChoice`, §5.3).
 - Une unité trop large pour un passage ne le prend pas ; il doit être un peu plus large qu'elle (`UnitCells`).
-- Deux alliés voisins de même comportement, en route vers la même case, passent l'un après l'autre, le plus proche d'abord ; qui se bat ne retient personne (§8 « Priorité »).
+- Deux alliés voisins, en route vers la même case, passent l'un après l'autre, le plus proche d'abord ; qui se bat ne retient personne (§8 « Priorité »).
 - Une charge exige une ligne droite libre (`ChargeKind`, §5.3).
-- Limite : les cases comptent par leur centre. Une unité de rayon supérieur à 0,49 ne passe donc pas dans un couloir d'une ou deux cases ; déployée là, elle ne bouge plus.
+- Limites : une unité large peut refuser un passage où elle tiendrait de peu, car une case ne compte que si l'unité tient en son centre (§8 « Graphe ») ; déployée là, elle ne bouge plus. Deux alliés qui se croisent sur une échelle se gênent.
 - Non traité : hauteur et étages, ligne de vue des tirs, contournement en fuyant (`AVOID`, `FLEE`).
 
 ## Contrat observable
@@ -40,10 +40,10 @@ Selon son YAML, une unité grimpe à l'échelle, nage, contourne ou renonce. Si 
 
 - `TraversalTest` (Unit/Domain) : deux unités qui ne diffèrent que par un coût, nageur, grimpeur, marcheur, renoncement, file à l'échelle, angle d'un mur épais.
 - `UnitPathsTest` (Unit/Domain) : routes ; sur 200 grilles tirées au sort, le chemin trouvé est le moins cher.
-- Golden `crossings` (Acceptance).
+- `CrossingsTest` (Acceptance) : quel type franchit quel terrain dans `crossings` ; golden du même nom.
 
 ## Décisions
 
 - Un seul nombre par terrain : le choix d'une unité s'explique toujours par le temps qu'elle gagne.
 - `RegionCells` écarte d'un coup un ennemi hors d'atteinte : sinon, dans une arène coupée en deux, chaque unité relirait des centaines de cases par ennemi.
-- Une route est gardée tant que son but a peu bougé, au regard de la distance restante : recalculer à chaque pas d'une cible lointaine coûtait 42 ms par tick à 1 000 unités, contre 16.
+- Une route est gardée tant que son but a peu bougé, au regard de la distance restante : mesures dans l'[ADR 0025](../../decisions/0025-terrain-et-chemins.md).

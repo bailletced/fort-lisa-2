@@ -2,6 +2,7 @@ package fortlisa.battle.domain.combat.kinds
 
 import fortlisa.battle.domain.combat.Damage
 import fortlisa.battle.domain.combat.edge
+import fortlisa.battle.domain.combat.hasClearWay
 import fortlisa.battle.domain.combat.livingTargetOf
 import fortlisa.battle.domain.combat.unitsNear
 import fortlisa.battle.domain.core.ChargeMotion
@@ -24,8 +25,8 @@ class ChargeKind : AbilityKind {
 
     /** Too close, there is no run-up; and a charge goes straight. */
     override fun usable(world: World, attacker: UnitState, target: UnitState, ability: AbilityDef): Boolean {
-        if (edge(attacker, target) < (ability.params as ChargeParams).minRange) return false
-        return world.nav.pathsOf(attacker.def).isWayClear(attacker.x, attacker.z, target.x, target.z)
+        val farEnough = edge(attacker, target) >= (ability.params as ChargeParams).minRange
+        return farEnough && world.hasClearWay(attacker, target)
     }
 
     /** Who stands on the way is not known before the run: no extra target (engine.md §5.3). */

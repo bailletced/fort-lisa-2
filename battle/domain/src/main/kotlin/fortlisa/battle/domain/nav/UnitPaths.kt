@@ -6,7 +6,7 @@ import fortlisa.battle.domain.tuning.Tuning
 /** Where the units of one type can stand, and which way they take (engine.md §8, "Chemin"). */
 class UnitPaths(private val grid: NavGrid, private val radius: Double) {
     private val cells = UnitCells(grid, radius)
-    private val lines = StraightLines(grid, radius)
+    private val lines = StraightLines(cells, radius)
 
     val isOpen: Boolean get() = finder == null
 
@@ -74,8 +74,9 @@ class UnitPaths(private val grid: NavGrid, private val radius: Double) {
     }
 
     /**
-     * Drops the cells of [route] that a unit at (x, z) has reached, being at most [stride] away. At a corner it must
-     * also see the following one: turning too early, it would press against the wall.
+     * Drops the cells of [route] that a unit at (x, z) has reached, being at most [stride] away, or
+     * [Tuning.CELL_REACHED] if it is more. At a corner it must also see the following one: turning too early, it would
+     * press against the wall.
      */
     fun follow(route: Route, x: Double, z: Double, stride: Double) {
         val near = EngineMath.max(stride, Tuning.CELL_REACHED)

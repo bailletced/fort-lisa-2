@@ -132,7 +132,7 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
 
         fun cellOf(terrain: Terrain, floorY: Double, traversal: Map<Terrain, Double>): NavCell {
             val cost = if (terrain == Terrain.GROUND) 1.0 else traversal[terrain]
-            // Never read on a cell that is not walkable.
+            // Not walkable: the cost of the ground, so that a body touching a wall costs no more.
             val tenths = if (cost == null) DEFAULT_COST else EngineMath.floor(cost * DEFAULT_COST + ROUND_HALF).toInt()
             return NavCell(
                 walkable = cost != null,

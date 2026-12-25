@@ -20,6 +20,9 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
         for (cell in 0 until count) if (fits[cell] && regions[cell] == NONE) fillRegion(cell, stack)
     }
 
+    /** By cell: a unit that stands there finds a cell to leave from. */
+    private val hasStart = BooleanArray(count) { startAt(it % grid.sizeX + CENTRE, it / grid.sizeX + CENTRE) != NONE }
+
     private val regionCells = RegionCells(regions, grid.sizeX, grid.sizeZ)
 
     /** Diagonal steps need both cells beside them, so that they join nothing more: four neighbours are enough. */
@@ -50,6 +53,9 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
 
     /** The cell a unit at (x, z) leaves from: its own, or the nearest around it if it stands too near an obstacle. */
     fun startAt(x: Double, z: Double): Int = nearest(x, z, ANY_REGION, maxDistance = Double.MAX_VALUE, around = 1)
+
+    /** False where a wide unit fits but would be stuck, too far from any cell: no way may go through (x, z). */
+    fun canLeave(x: Double, z: Double): Boolean = hasStart[cellIndex(z) * grid.sizeX + cellIndex(x)]
 
     /**
      * Where to go from [start] to be at (x, z): its cell, else the nearest one whose centre is within
@@ -95,7 +101,10 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
         const val NONE = -1
         private const val ANY_REGION = -2
 
-        /** Blocks: exactly as wide as a passage, a unit would need an exact position, which rounding forbids. */
+        /**
+         * Added to the radius, in blocks: a unit exactly as wide as a passage could only enter it at an exact
+         * position, which rounding forbids.
+         */
         private const val MARGIN = 0.01
         private const val CENTRE = 0.5
         private const val SIDES = 4

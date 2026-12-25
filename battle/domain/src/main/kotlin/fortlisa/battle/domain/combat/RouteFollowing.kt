@@ -1,5 +1,6 @@
 package fortlisa.battle.domain.combat
 
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
@@ -42,8 +43,8 @@ private fun isBeside(unit: UnitState, other: UnitState): Boolean {
     return isAlly && edge(unit, other) <= Tuning.SEP_MARGIN
 }
 
-/** An ally that attacks, or waits in range, keeps its route but no longer follows it: it blocks nobody. */
+/** An ally that attacks, waits in range or flees keeps its route but no longer follows it: it blocks nobody. */
 private fun World.goesToTheSameCell(unit: UnitState, ally: UnitState): Boolean {
-    val follows = ally.state == UnitStateKind.MOVING && ally.behavior == unit.behavior && ally.route.isActive
+    val follows = ally.state == UnitStateKind.MOVING && ally.behavior != BehaviorKind.FLEE && ally.route.isActive
     return follows && ally.route.nextCell == unit.route.nextCell && !isInRange(ally)
 }

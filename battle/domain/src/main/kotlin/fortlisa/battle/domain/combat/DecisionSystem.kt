@@ -126,8 +126,9 @@ class DecisionSystem : TickSystem {
         val abilityIndex = unit.pendingAbility
         if (target == null || abilityIndex == null) return
         val ability = unit.def.abilities[abilityIndex]
-        val inRange = edge(unit, target) <= ability.range && abilityChoice.usable(world, unit, target, ability)
-        if (unit.cooldowns[abilityIndex] == 0 && inRange) {
+        // The costly question last.
+        val ready = unit.cooldowns[abilityIndex] == 0 && edge(unit, target) <= ability.range
+        if (ready && abilityChoice.usable(world, unit, target, ability)) {
             startAttack(world, unit, target, abilityIndex, ability)
         }
     }

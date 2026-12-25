@@ -254,7 +254,7 @@ fun UnitStateKind.on(trigger: UnitTrigger): UnitStateKind?
 
 fun interface TickSystem { fun run(world: World) }
 
-/** Utilisée par Match, et par les tests qui veulent une grille non plate. Applique engine.md §4 (validation comprise). */
+/** Utilisée par Match, et par les tests qui dessinent leur propre grille. Applique engine.md §4 (validation comprise). */
 object WorldFactory {
     fun create(definition: MatchDefinition, seed: Long, debug: Boolean,
                nav: Navigation = Navigation.of(definition.arena)): World
@@ -270,7 +270,10 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // inde
     fun isValid(x: Double, z: Double, radius: Double): Boolean           // engine.md §1, « Position valide »
     fun costAt(x: Double, z: Double): Double                             // 1 au sol
     fun isOpenGround(): Boolean                                          // rectangle de sol, sans obstacle
-    companion object { fun of(arena: ArenaDef, traversal: Map<Terrain, Double> = emptyMap()): NavGrid }  // engine.md §8
+    companion object {
+        fun of(arena: ArenaDef, traversal: Map<Terrain, Double> = emptyMap()): NavGrid                   // engine.md §8
+        fun cellOf(terrain: Terrain, floorY: Double, traversal: Map<Terrain, Double>): NavCell
+    }
 }
 /** La grille et les chemins de chaque type d'unité (engine.md §8, « Chemin »). */
 class Navigation(gridFor: (Map<Terrain, Double>) -> NavGrid) {

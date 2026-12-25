@@ -145,8 +145,9 @@ class MovementSystem : TickSystem {
     private fun charge(world: World, u: UnitState, charge: ChargeMotion) {
         u.vx = charge.dirX * charge.perTick
         u.vz = charge.dirZ * charge.perTick
-        val free = world.nav.pathsOf(u.def).isValid(u.x + u.vx, u.z + u.vz)
-        if (free) moveWithFallback(world.nav.pathsOf(u.def), u, u.vx, u.vz)
+        val paths = world.nav.pathsOf(u.def)
+        val free = paths.isValid(u.x + u.vx, u.z + u.vz)
+        if (free) moveWithFallback(paths, u, u.vx, u.vz)
         charge.elapsed = if (free) charge.elapsed + 1 else charge.totalTicks
     }
 

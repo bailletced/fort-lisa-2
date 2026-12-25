@@ -43,13 +43,12 @@ internal class ArenaGenerationTest {
         assertEquals(listOf(floor, wall, wall, "minecraft:air"), blocks(3))
         assertEquals(listOf(floor, ladder, ladder, "minecraft:air"), blocks(4))
         assertEquals(listOf("minecraft:water", "minecraft:air", "minecraft:air", "minecraft:air"), blocks(5))
-        ArenaGenerator.clear(instance, arena(sizeX = 12, sizeZ = 10).copy(terrain = terrain))
-        assertEquals(List(4) { "minecraft:air" }, blocks(4))
     }
 
     @Test
     fun `clear puts air back over the whole arena`(env: Env) {
-        val large = arena(sizeX = 24, sizeZ = 20, floorY = 10, borderHeight = 3)
+        val wall = TerrainZone(Terrain.WALL, CellRect(minX = 5, maxX = 5, minZ = 3, maxZ = 6))
+        val large = arena(sizeX = 24, sizeZ = 20, floorY = 10, borderHeight = 3).copy(terrain = listOf(wall))
         val small = arena(sizeX = 12, sizeZ = 10, floorY = 12, borderHeight = 1)
         val instance = env.createEmptyInstance()
         ArenaGenerator.generate(instance, large)

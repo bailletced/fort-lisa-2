@@ -20,38 +20,37 @@ internal fun World.canReach(unit: UnitState, enemy: UnitState, range: Double): B
 internal fun World.canGoTo(unit: UnitState, place: PlaceDef): Boolean =
     nav.pathsOf(unit.def).leads(unit.x, unit.z, place.x, place.z, Tuning.ADVANCE_ARRIVED)
 
-/** [unit] perceives every enemy and can reach them all: if it holds, none is left, which does not last. */
+/**
+ * [unit] perceives every enemy and can reach them all. When its behavior is HOLD, no enemy is left: it decides at every
+ * tick, since that does not last.
+ */
 internal fun World.seesEveryWay(unit: UnitState): Boolean = unit.def.perception == null && nav.pathsOf(unit.def).isOpen
 
 /** engine.md §8, "Chemin": after each decision, the way to where the unit goes. AVOID runs straight away. */
 internal fun World.planRoute(unit: UnitState) {
     val route = unit.route
-    when (unit.behavior) {
-        BehaviorKind.ENGAGE -> {
-            val target = checkNotNull(livingTargetOf(unit)) { "unit ${unit.id} engages no living target" }
-            route.headTo(target.x, target.z, arrivalDistance(unit, target, largestRange(unit.def)))
-        }
-
-        BehaviorKind.ADVANCE -> {
-            val place = checkNotNull(unit.destination) { "unit ${unit.id} advances to no place" }
-            route.headTo(place.x, place.z, Tuning.ADVANCE_ARRIVED)
-        }
-
-        else -> {
-            route.clear()
-            return
-        }
+    val target = if (unit.behavior == BehaviorKind.ENGAGE) livingTargetOf(unit) else null
+    val place = if (unit.behavior == BehaviorKind.ADVANCE) unit.destination else null
+    when {
+        target != null -> route.headTo(target.x, target.z, arrivalDistance(unit, target, largestRange(unit.def)))
+        place != null -> route.headTo(place.x, place.z, Tuning.ADVANCE_ARRIVED)
+        else -> return route.clear()
     }
     nav.pathsOf(unit.def).plan(route, unit.x, unit.z)
 }
 
-/** The unit attacks a living target, within the range of its pending ability. */
+/** The unit attacks a living target, within the range of its pending ability and, for a charge, in a clear line. */
 internal fun World.isInRange(unit: UnitState): Boolean {
     val abilityIndex = unit.pendingAbility
     val target = livingTargetOf(unit)
     if (unit.behavior != BehaviorKind.ENGAGE || abilityIndex == null || target == null) return false
-    return edge(unit, target) <= unit.def.abilities[abilityIndex].range
+    val ability = unit.def.abilities[abilityIndex]
+    return edge(unit, target) <= ability.range && (ability.params !is ChargeParams || hasClearWay(unit, target))
 }
+
+/** Nothing stops [unit] on the straight line to [target]. */
+internal fun World.hasClearWay(unit: UnitState, target: UnitState): Boolean =
+    nav.pathsOf(unit.def).isWayClear(unit.x, unit.z, target.x, target.z)
 
 /** Between centres. */
 private fun arrivalDistance(unit: UnitState, enemy: UnitState, range: Double): Double =

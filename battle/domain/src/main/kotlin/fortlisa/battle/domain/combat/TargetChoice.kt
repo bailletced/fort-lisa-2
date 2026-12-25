@@ -32,6 +32,8 @@ internal class TargetChoice {
         // On open ground, there is always a way.
         val needsWay = approaches && !world.nav.pathsOf(unit.def).isOpen
         val recordTop = world.debug != null
+        best = null
+        bestScore = Double.MAX_VALUE
         startFromTarget(world, unit, keepsTarget, needsWay)
         // Only the enemies perceived, and near enough to beat the current target, are read. The debug top needs them
         // all.
@@ -62,8 +64,6 @@ internal class TargetChoice {
 
     /** The current target, if it still counts, is the first to beat. */
     private fun startFromTarget(world: World, unit: UnitState, keepsTarget: Boolean, needsWay: Boolean) {
-        best = null
-        bestScore = Double.MAX_VALUE
         val target = world.livingTargetOf(unit) ?: return
         if (unit.perceives(target, keepsTarget) && hasWay(world, unit, target, needsWay)) {
             best = target

@@ -232,7 +232,7 @@ class UnitPathsTest {
             val arena = asciiArena(text)
             val unit = TestDefinitions.footman.copy(traversal = swimmer)
             val paths = arena.navigation.pathsOf(unit)
-            val grid = arena.navigationGrid(swimmer)
+            val grid = arena.gridFor(swimmer)
             val open = (0 until SIZE * SIZE).filter { grid.cell(it % SIZE, it / SIZE).walkable }
             val start = open.first()
             val goal = open.last()

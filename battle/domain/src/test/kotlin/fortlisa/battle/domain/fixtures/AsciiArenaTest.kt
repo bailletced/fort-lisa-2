@@ -4,6 +4,7 @@ import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.Terrain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -14,20 +15,21 @@ import kotlin.test.assertTrue
 
 class AsciiArenaTest {
     @Test
-    fun `a line is a z, a token is an x, and only hashes block`() {
+    fun `a line is a z, a token is an x, and each symbol a terrain`() {
         val ascii = asciiArena(
             """
             . . . . . .
-            . . # # . .
+            . . # # ~ H
             """,
         )
 
         assertEquals(6, ascii.arena.sizeX)
         assertEquals(2, ascii.arena.sizeZ)
-        assertFalse(ascii.nav.cell(2, 1).walkable)
-        assertFalse(ascii.nav.cell(3, 1).walkable)
-        assertTrue(ascii.nav.cell(3, 0).walkable)
-        assertTrue(ascii.nav.cell(1, 1).walkable)
+        assertFalse(ascii.walkerGrid.cell(2, 1).walkable)
+        assertFalse(ascii.walkerGrid.cell(3, 1).walkable)
+        assertTrue(ascii.walkerGrid.cell(3, 0).walkable)
+        val terrains = (1..5).map { ascii.arena.terrainAt(it, 1) }
+        assertEquals(listOf(Terrain.GROUND, Terrain.WALL, Terrain.WALL, Terrain.WATER, Terrain.LADDER), terrains)
     }
 
     @Test
@@ -37,7 +39,7 @@ class AsciiArenaTest {
         assertEquals(CellRect(0, 2, 0, 1), ascii.arena.deployZones.getValue(Team.RED))
         assertEquals(CellRect(0, 2, 0, 1), ascii.arena.deployZones.getValue(Team.BLUE))
         assertEquals(70, ascii.arena.floorY)
-        assertEquals(70.0, ascii.nav.cell(1, 1).floorY)
+        assertEquals(70.0, ascii.walkerGrid.cell(1, 1).floorY)
     }
 
     @Test

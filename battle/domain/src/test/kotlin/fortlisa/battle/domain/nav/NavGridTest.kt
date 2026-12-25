@@ -117,7 +117,7 @@ class NavGridTest {
             # . . . . . . . . . . #
             # # # # # # # # # # # #
             """,
-        ).nav
+        ).walkerGrid
         val rng = Rng(7L)
         repeat(20_000) {
             val x = rng.nextDouble() * 13.0 - 0.5

@@ -170,7 +170,7 @@ Unité lourde ajoutée après le J1 : elle charge, sème la terreur et frappe à
 
 ### Les tempéraments (`raider`, `villager`, `hermit`)
 
-Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit. Trois autres s'en déduisent par leur seule `traversal` : `scout`, un `raider` qui grimpe et nage, `outrider`, à qui nager coûte bien plus et qui préfère le détour, et `fisher`, un `villager` qui nage.
+Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit. Trois autres s'en déduisent par leur seule `traversal` : `scout`, un `raider` qui grimpe et nage, `outrider`, à qui nager coûte si cher qu'il fait le détour, et `fisher`, un `villager` qui nage.
 
 | Unité | Tempérament | Comportements |
 |---|---|---|
@@ -214,7 +214,7 @@ terrain:                        # une échelle dans un mur : la dernière zone l
   - { type: ladder, minX: 24, maxX: 24, minZ: 20, maxZ: 20 }
 ```
 
-Côté unité, `traversal: { ladder: 2.0, water: 8.0 }` : elle grimpe volontiers et ne nage que pour éviter un long détour.
+Côté unité, `traversal: { ladder: 2.0, water: 20.0 }` : elle grimpe volontiers et ne nage que pour éviter un long détour.
 
 La sémantique (repère, cases, validité) est définie dans [engine.md §1](engine.md#1-repère).
 

@@ -17,7 +17,7 @@ tête, en regardant derrière eux. Elle le dégage quand il est encerclé ; sans
   renouvelle la durée (`TerrorWaveKind`, §6.5).
 - Utilité : N = autres ennemis à portée ; avec un `utility.perExtraTarget` positif, l'onde devient le meilleur choix
   quand l'unité est entourée (`TerrorWaveKind`, `AbilityChoice`, §5.3).
-- Contre un mur, une unité en fuite glisse le long ; de face, elle s'y plaque : elle ne contourne rien, faute de recherche de chemin au J1
+- Contre un mur, une unité en fuite glisse le long ; de face, elle s'y plaque : elle ne contourne rien, car la fuite va droit devant ([traversée](traversal.md))
   (`MovementSystem`, §8).
 
 ## Contrat observable

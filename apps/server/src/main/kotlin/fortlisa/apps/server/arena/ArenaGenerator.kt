@@ -25,12 +25,12 @@ object ArenaGenerator {
     fun generate(instance: Instance, arena: ArenaDef) {
         val floor = blockOf(arena.floorBlock, arena)
         val wall = blockOf(arena.borderBlock, arena)
-        fill(instance, arena) { terrain, onFloor ->
+        fill(instance, arena) { terrain, isFloor ->
             when (terrain) {
-                Terrain.GROUND -> if (onFloor) floor else Block.AIR
-                Terrain.WALL -> if (onFloor) floor else wall
-                Terrain.WATER -> if (onFloor) Block.WATER else Block.AIR
-                Terrain.LADDER -> if (onFloor) floor else Block.LADDER
+                Terrain.GROUND -> if (isFloor) floor else Block.AIR
+                Terrain.WALL -> if (isFloor) floor else wall
+                Terrain.WATER -> if (isFloor) Block.WATER else Block.AIR
+                Terrain.LADDER -> if (isFloor) floor else Block.LADDER
             }
         }
     }
@@ -38,7 +38,7 @@ object ArenaGenerator {
     /** Puts air back wherever [generate] placed a block of this arena. */
     fun clear(instance: Instance, arena: ArenaDef) = fill(instance, arena) { _, _ -> Block.AIR }
 
-    private fun fill(instance: Instance, arena: ArenaDef, blockFor: (terrain: Terrain, onFloor: Boolean) -> Block) {
+    private fun fill(instance: Instance, arena: ArenaDef, blockFor: (terrain: Terrain, isFloor: Boolean) -> Block) {
         for (x in 0 until arena.sizeX) {
             for (z in 0 until arena.sizeZ) {
                 val onRing = x == 0 || z == 0 || x == arena.sizeX - 1 || z == arena.sizeZ - 1

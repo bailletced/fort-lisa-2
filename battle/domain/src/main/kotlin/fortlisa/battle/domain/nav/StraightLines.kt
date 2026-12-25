@@ -3,9 +3,11 @@ package fortlisa.battle.domain.nav
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.tuning.Tuning
 
-/** What going straight costs a unit of [radius], on its [grid] (engine.md §8, "Chemin"). */
-internal class StraightLines(private val grid: NavGrid, private val radius: Double) {
-    /** Read every [Tuning.LINE_STEP]; infinite if the unit does not fit on the way. */
+/** What going straight costs a unit of [radius] (engine.md §8, "Chemin"). */
+internal class StraightLines(private val cells: UnitCells, private val radius: Double) {
+    private val grid = cells.grid
+
+    /** Read every [Tuning.LINE_STEP]; infinite if the unit does not fit on the way, or could not leave it. */
     fun cost(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Double {
         val length = distance(fromX, fromZ, toX, toZ)
         val steps = EngineMath.ceil(length / Tuning.LINE_STEP).toInt()
@@ -14,7 +16,7 @@ internal class StraightLines(private val grid: NavGrid, private val radius: Doub
             val t = (k + HALF) / steps
             val x = fromX + (toX - fromX) * t
             val z = fromZ + (toZ - fromZ) * t
-            if (!grid.isValid(x, z, radius)) return Double.POSITIVE_INFINITY
+            if (!grid.isValid(x, z, radius) || !cells.canLeave(x, z)) return Double.POSITIVE_INFINITY
             cost += costUnder(x, z)
         }
         return if (steps == 0) 0.0 else cost * length / steps
