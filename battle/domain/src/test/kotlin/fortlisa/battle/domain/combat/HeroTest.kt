@@ -198,7 +198,7 @@ class HeroTest {
     @Test
     fun `a hero knows no fear and walks through its allies`() {
         val shouter = TestDefinitions.rider.copy(abilities = TestDefinitions.rider.abilities.takeLast(1))
-        val definition = arenaWide(attackers(entry("rider", 46.0)), shouter)
+        val definition = arenaWide(attackers(entry("rider", 46.0)), shouter, blue = listOf(entry("footman", 48.0)))
         val match = siegeMatch(definition, join)
 
         val outputs = match.play(60)
@@ -246,8 +246,8 @@ class HeroTest {
     }
 
     /** Both armies may deploy anywhere; [unit] joins the unit types. */
-    private fun arenaWide(waves: List<WaveDef>, unit: UnitDef): MatchDefinition {
-        val siege = TestDefinitions.siege(waves, units = listOf(unit))
+    private fun arenaWide(waves: List<WaveDef>, unit: UnitDef, blue: List<ArmyEntry> = emptyList()): MatchDefinition {
+        val siege = TestDefinitions.siege(waves, blue, units = listOf(unit))
         val whole = CellRect(minX = 1, maxX = 62, minZ = 1, maxZ = 38)
         return siege.copy(arena = siege.arena.copy(deployZones = siege.arena.deployZones.mapValues { whole }))
     }

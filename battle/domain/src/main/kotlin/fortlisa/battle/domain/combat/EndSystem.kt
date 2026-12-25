@@ -35,8 +35,5 @@ class EndSystem : TickSystem {
     /** The attackers are not beaten while a wave is to come. */
     private fun World.awaitsWave(): Boolean = siege?.let { it.wavesSent < it.def.waves.size } ?: false
 
-    private fun World.hasLostItsBanner(): Boolean {
-        val banner = siege?.def?.banner ?: return false
-        return units.none { it.alive && it.team == SiegeDef.DEFENDERS && it.def.id == banner }
-    }
+    private fun World.hasLostItsBanner(): Boolean = siege != null && units.none { it.alive && it.isBanner }
 }

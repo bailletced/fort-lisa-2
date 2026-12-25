@@ -252,7 +252,7 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 - La direction ne change pas pendant la course : une cible qui s'écarte évite la charge.
 
 ### 6.5 `terror_wave`
-- **À l'impact**, pour chaque ennemi vivant, sauf un héros (§11), tel que `edge ≤ range`, par id : `fear = Fear(source, position de la source, ticksRemaining = fearTicks)`, émission de `Frightened`, puis, sauf en `KNOCKED_BACK` (l'unité atterrit d'abord, §5.5), comportement `FLEE` et, si elle n'est pas déjà en `MOVING`, `fire(INTERRUPT)`. Une unité qui fuit déjà voit seulement sa peur renouvelée. Tout autour de l'attaquant, sans arc ni plafond.
+- **À l'impact**, pour chaque ennemi vivant, sauf un héros ou une bannière (§11), tel que `edge ≤ range`, par id : `fear = Fear(source, position de la source, ticksRemaining = fearTicks)`, émission de `Frightened`, puis, sauf en `KNOCKED_BACK` (l'unité atterrit d'abord, §5.5), comportement `FLEE` et, si elle n'est pas déjà en `MOVING`, `fire(INTERRUPT)`. Une unité qui fuit déjà voit seulement sa peur renouvelée. Tout autour de l'attaquant, sans arc ni plafond.
 - Ce kind n'inflige aucun dégât. Une unité en fuite ne décide ni n'attaque ; ses recharges continuent.
 
 ## 7. Dégâts
@@ -287,7 +287,7 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
 **Collisions,** `COLLISION_ITERATIONS` fois :
 - on photographie les positions ;
 - sur cette photo, on trouve les paires (i < j, par id) d'unités vivantes qui se poussent (« Hauteur ») et se chevauchent (`dist < ri + rj`) ;
-- pour chaque paire, dans l'ordre lexicographique (i, j), avec `o = ri + rj − dist`, `mi = ri²`, `mj = rj²`, on accumule `−o·mj/(mi+mj)` pour i et `+o·mi/(mi+mj)` pour j, le long de l'axe i→j. Si les centres sont confondus, l'axe est +X ;
+- pour chaque paire, dans l'ordre lexicographique (i, j), avec `o = ri + rj − dist`, `mi = ri²`, `mj = rj²`, on accumule `−o·mj/(mi+mj)` pour i et `+o·mi/(mi+mj)` pour j, le long de l'axe i→j. Si les centres sont confondus, l'axe est +X ; face à une bannière (§11), l'autre unité fait tout le chemin ;
 - on applique ensuite la somme accumulée de chaque unité, par id, avec le repli de l'étape 4.
 - Le résultat doit être identique, bit pour bit (`toRawBits`), à un parcours exhaustif des paires dans cet ordre. B peut construire son propre index en phase 6, tant que l'ordre d'accumulation est respecté.
 
@@ -301,7 +301,7 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
 - **`y`**, après les collisions : `floorY` de la case + 1 + altitude + élévation si la case est une échelle + projection (étape 5). `floorY` de la case vaut celui de l'arène, plus la hauteur du mur pour `TOP`, moins `SWIM_DEPTH` dans l'eau, sauf en vol.
 - **À la même hauteur :** deux unités au sol dont les élévations diffèrent de moins de `BODY_HEIGHT`, ou deux unités volantes.
 - **Orientation :** entre les deux bouts de son échelle, une unité qui grimpe ou descend regarde le premier mur voisin, dans l'ordre −X, +X, −Z, +Z.
-- **Se poussent** (séparation, collisions) : deux unités à la même hauteur, sauf deux alliés dont l'un est sur la case d'une échelle (la case prise à la fin du tick précédent) et l'un est en route (`MOVING`, sauf s'il attend à portée de sa cible), ou dont l'un est un héros : ils se laissent passer.
+- **Se poussent** (séparation, collisions) : deux unités à la même hauteur, sauf deux alliés dont l'un est sur la case d'une échelle (la case prise à la fin du tick précédent) et l'un est en route (`MOVING`, sauf s'il attend à portée de sa cible), ou dont l'un est un héros, ou dont l'un cède à l'autre le passage (« Priorité ») vers une échelle, à `LADDER_MOUTH` (1.5) au plus de sa prochaine case : ils se laissent passer, sinon celui qui attend dans l'embouchure de l'échelle bloquerait celui qui a la priorité.
 - Perception et distances restent mesurées à plat.
 - `footing` et `elevation` ne sont pas dans le hash : `y`, qui y est, en découle.
 
@@ -353,6 +353,8 @@ Les trois dernières exigent un héros vivant.
 - **Coup :** en `MOVING` et hors d'une échelle, la capacité demandée part dès qu'elle est prête. `AttackStarted` n'a pas de cible : l'arc s'ouvre devant le regard, qui peut tourner jusqu'à l'impact.
 - **Déplacement :** comportement `ADVANCE`, à sa vitesse et sans ralentir à l'arrivée, même en `WINDUP` et en `RECOVER` ; seul un recul l'arrête. Tout droit à moins de `HERO_NEAR` du lieu voulu et sur le même appui, sinon par le chemin que prendrait toute unité (§8). Sur l'échelle de son joueur, il monte ou descend selon l'élévation de celui-ci.
 - Il traverse ses alliés, ne leur cède jamais le passage, et ne connaît pas la peur. Les ennemis l'arrêtent et l'attaquent comme les autres.
+
+**Bannière :** une unité du type `banner`, chez les bleus. Rien ne la déplace : ni la foule, ni un recul, ni la peur.
 
 **Ordres :** une unité bleue qui a `obey` dans sa liste (§5.1) le suit, à la priorité que lui donne cette liste.
 

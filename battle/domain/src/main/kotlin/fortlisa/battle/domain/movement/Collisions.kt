@@ -44,18 +44,21 @@ class Collisions(private val photo: Photo = Photo()) {
         for (k in 0 until n) {
             val j = photo.neighbour(k)
             val other = world.units[j]
-            if (j > i && other.pushes(world.units[i])) accumulatePair(i, ri, j, other.def.radius)
+            if (j > i && other.pushes(world.units[i])) accumulatePair(world, i, j)
         }
     }
 
-    private fun accumulatePair(i: Int, ri: Double, j: Int, rj: Double) {
+    private fun accumulatePair(world: World, i: Int, j: Int) {
+        val ri = world.units[i].def.radius
+        val rj = world.units[j].def.radius
         val dx = photo.x[j] - photo.x[i]
         val dz = photo.z[j] - photo.z[i]
         val dist = EngineMath.sqrt(dx * dx + dz * dz)
         if (dist >= ri + rj) return
         val overlap = ri + rj - dist
-        val mi = ri * ri
-        val mj = rj * rj
+        // The other one makes all the way for a banner, which nothing moves.
+        val mi = if (world.units[j].isBanner) 0.0 else ri * ri
+        val mj = if (world.units[i].isBanner) 0.0 else rj * rj
         // Axis i → j; +X when the centres coincide.
         val axisX = if (dist == 0.0) 1.0 else dx / dist
         val axisZ = if (dist == 0.0) 0.0 else dz / dist

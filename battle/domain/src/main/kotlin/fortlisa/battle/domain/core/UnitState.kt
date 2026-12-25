@@ -19,6 +19,8 @@ class UnitState(
     var destination: PlaceDef? = null,
     /** The player who controls it: it then decides nothing by itself (engine.md §11). */
     val hero: Hero? = null,
+    /** What the siege defends: nothing moves it, not even terror (engine.md §11). */
+    val isBanner: Boolean = false,
 ) {
     var x: Double = 0.0
     var z: Double = 0.0
@@ -91,14 +93,23 @@ class UnitState(
 
     /**
      * They push each other, except two allies at a ladder while one is on its way: in a single cell, one going up and
-     * one coming down would block each other forever (engine.md §8, "Hauteur"). A hero goes through its allies.
+     * one coming down would block each other forever (engine.md §8, "Hauteur"). For the same reason, one that gives way
+     * there lets pass who goes first. A hero goes through its allies.
      */
     fun pushes(other: UnitState): Boolean = isLevelWith(other) && !(team == other.team && letsPass(other))
 
     private fun letsPass(other: UnitState): Boolean = hero != null || other.hero != null || isCrossing(other)
 
-    private fun isCrossing(other: UnitState): Boolean =
-        (isAtALadder || other.isAtALadder) && (isOnItsWay || other.isOnItsWay)
+    private fun isCrossing(other: UnitState): Boolean {
+        val isInTheSameCell = isAtALadder || other.isAtALadder
+        return (isInTheSameCell && (isOnItsWay || other.isOnItsWay)) || givesWay(other) || other.givesWay(this)
+    }
+
+    private fun givesWay(other: UnitState): Boolean =
+        intent.givesWayAtALadder && other.isOnItsWay && !other.intent.givesWayAtALadder
+
+    /** Neither fear nor orders take it away from its post or from its player. */
+    val isFearless: Boolean get() = hero != null || isBanner
 
     private val isOnItsWay: Boolean get() = state == UnitStateKind.MOVING && !waitsInRange
 }

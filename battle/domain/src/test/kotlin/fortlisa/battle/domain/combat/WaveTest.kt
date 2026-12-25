@@ -1,5 +1,6 @@
 package fortlisa.battle.domain.combat
 
+import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.EndReason
 import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.api.Match
@@ -8,6 +9,7 @@ import fortlisa.battle.domain.api.MatchResult
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitSpawned
+import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.WaveDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
@@ -62,6 +64,21 @@ class WaveTest {
         match.playToTheEnd()
 
         assertEquals(MatchResult(Team.RED, match.tick, EndReason.OBJECTIVE), match.result)
+    }
+
+    @Test
+    fun `nothing moves the banner, neither a crowd, a blow that throws nor terror`() {
+        val rider = TestDefinitions.rider.copy(id = "shouter", abilities = TestDefinitions.rider.abilities.takeLast(1))
+        val army = listOf(entry("troll", 17.0), entry("shouter", 12.0), entry("footman", 14.0, count = 6))
+        val siege = TestDefinitions.siege(listOf(WaveDef(0, army)), maxTicks = 700, units = listOf(rider))
+
+        val outputs = siegeMatch(siege).playToTheEnd()
+
+        val banners = outputs.flatMap { it.type("banner") }.filter { it.hp > 0.0 }
+        val stands = banners.map { Triple(it.x, it.z, it.state) }.toSet()
+        assertEquals(setOf(Triple(55.0, 20.0, UnitStateKind.IDLE)), stands)
+        val blows = outputs.flatMap { it.events }.filterIsInstance<AttackStarted>().map { it.abilityId }.toSet()
+        assertEquals(setOf("sword_slash", "terror", "troll_smash"), blows)
     }
 
     @Test

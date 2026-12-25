@@ -495,6 +495,42 @@ class ClimbingTest {
     }
 
     @Test
+    fun `an ally that waits its turn in the mouth of a ladder does not block who goes first`() {
+        val long = arena(
+            """
+        # # # # # # # # # # # # #
+        # . . . . # # # . . . . #
+        # . . . . # # # . . . . #
+        # . . . . # # # . . . . #
+        # . . . . # # # . . . . #
+        # . . . . # # # . . . . #
+        # . . . . # # # . . . . #
+        # . . . . # # # . . . . #
+        # . . . . # # # H . . . #
+        # . . . . # # # . . . . #
+        # . . . . # # # . . . . #
+        # . . . . # # # . . . . #
+        # # # # # # # # # # # # #
+        """,
+            PlaceDef(10.5, 8.5),
+        )
+        // Seen in a siege: the second one is nearer to the ladder than to the way out of its mouth.
+        val match = CombatWorlds.match(
+            red("climber", 7.424, 8.195),
+            red("climber", 7.607, 8.918),
+            red("climber", 6.657, 7.425),
+            red("climber", 7.597, 6.977),
+            blue("sentinel", 11.5, 2.5),
+            unitTypes = listOf(climber, sentinel.copy(perception = blind)),
+            arena = long,
+        )
+
+        val last = List(300) { match.step() }.last()
+
+        for (unit in last.units.take(4)) assertTrue(unit.x > 8.0, "unit ${unit.id} at ${unit.x}, ${unit.y}, ${unit.z}")
+    }
+
+    @Test
     fun `allies that go up and allies that go down the same ladder all arrive`() {
         val up = climber.copy(id = "up", behaviors = listOf(BehaviorDef.Advance("top")))
         val down = climber.copy(id = "down", behaviors = listOf(BehaviorDef.Advance("foot")))

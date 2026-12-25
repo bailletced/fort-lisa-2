@@ -10,7 +10,8 @@ import fortlisa.battle.domain.math.EngineMath
 
 /**
  * The knockback of engine.md §6.3, shared by the kinds that push their targets: throws a living [target] away from
- * [attacker], or along the strike (strikeX, strikeZ) when their centres coincide. KnockedBack, then KNOCKED_BACK.
+ * [attacker], or along the strike (strikeX, strikeZ) when their centres coincide. KnockedBack, then KNOCKED_BACK. The
+ * banner of a siege stays where it is.
  */
 internal fun World.knockBack(
     attacker: UnitState,
@@ -19,6 +20,7 @@ internal fun World.knockBack(
     strikeX: Double,
     strikeZ: Double,
 ) {
+    if (target.isBanner) return
     val dx = target.x - attacker.x
     val dz = target.z - attacker.z
     val length = EngineMath.sqrt(dx * dx + dz * dz)

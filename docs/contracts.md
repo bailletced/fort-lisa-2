@@ -211,7 +211,7 @@ C'est la frontière entre les streams A et B, écrite par J0.
 package fortlisa.battle.domain.core
 
 class UnitState(val id: Int, val team: Team, val def: UnitDef, var destination: PlaceDef? = null,
-                val hero: Hero? = null) {                     // hero : le joueur qui la contrôle (engine.md §11)
+                val hero: Hero? = null, val isBanner: Boolean = false) {   // le joueur qui la contrôle ; ce que défend le siège (§11)
     // initialisées à la création du match (engine.md §4)
     var x: Double; var z: Double; var y: Double; var yaw: Double
     var footing: Footing; var elevation: Double           // engine.md §8, « Hauteur » ; hors du hash, `y` en découle
@@ -237,6 +237,7 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, var destination: 
     val waitsInRange: Boolean                             // ENGAGE, à portée de sa cible, entre deux coups
     fun isLevelWith(other: UnitState): Boolean            // à la même hauteur
     fun pushes(other: UnitState): Boolean                 // séparation et collisions
+    val isFearless: Boolean                               // héros ou bannière
 }
 data class KnockbackMotion(val dirX: Double, val dirZ: Double, val perTick: Double,
                            val height: Double, val totalTicks: Int, var elapsed: Int)
@@ -251,7 +252,8 @@ class MovementIntent(var mode: Mode = Mode.HOLD, var targetX: Double = 0.0, var 
     enum class Mode { HOLD, SEPARATE_ONLY, APPROACH, FLEE }
     var climb: Footing?                                   // où monter ou descendre par l'échelle visée ; null sinon
     fun hold() { mode = Mode.HOLD }
-    fun separateOnly() { mode = Mode.SEPARATE_ONLY }
+    val givesWayAtALadder: Boolean                        // SEPARATE_ONLY pour un allié prioritaire vers une échelle
+    fun separateOnly(atALadder: Boolean = false)          // tous les autres modes le remettent à false
     fun flee(x: Double, z: Double) { mode = Mode.FLEE; targetX = x; targetZ = z }   // à l'opposé de (x, z)
     fun approach(x: Double, z: Double, radius: Double, stop: Double, facesTarget: Boolean = false) {
         mode = Mode.APPROACH; targetX = x; targetZ = z; targetRadius = radius; stopDistance = stop
