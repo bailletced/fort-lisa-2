@@ -9,13 +9,13 @@ internal class StraightLines(private val cells: UnitCells, private val radius: D
 
     /** Between the centres of two cells. A line does not climb: at the ladder where it starts, the unit has climbed. */
     fun costBetween(from: Int, to: Int): Double {
-        val footing = if (cells.footing(from) == Footing.LADDER) cells.footing(to) else cells.footing(from)
+        val footing = cells.footings[if (cells.footings[from] == Footing.LADDER) to else from]
         return cost(cells.centreX(from), cells.centreZ(from), cells.centreX(to), cells.centreZ(to), footing)
     }
 
     /**
-     * For a unit on [footing], read every [Tuning.LINE_STEP]; infinite if it does not fit on the way, or could not leave
-     * it.
+     * For a unit on [footing], read every [Tuning.LINE_STEP]; infinite if it does not fit on the way, or could not
+     * leave it.
      */
     fun cost(fromX: Double, fromZ: Double, toX: Double, toZ: Double, footing: Footing): Double {
         val length = distance(fromX, fromZ, toX, toZ)

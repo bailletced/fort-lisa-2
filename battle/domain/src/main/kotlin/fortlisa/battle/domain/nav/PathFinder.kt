@@ -6,7 +6,7 @@ import fortlisa.battle.domain.math.EngineMath
  * A* over the cells where a unit type fits (engine.md §8, "Chemin"). Its buffers are reused, a search only resets the
  * cells it reads: `visit` tells in which search a cell was last reached.
  */
-internal class PathFinder(private val cells: UnitCells, private val lines: StraightLines, private val wallHeight: Int) {
+internal class PathFinder(private val cells: UnitCells, private val lines: StraightLines) {
     private val sizeX = cells.grid.sizeX
     private val costSoFar = DoubleArray(cells.count)
     private val cameFrom = IntArray(cells.count)
@@ -43,7 +43,7 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
     }
 
     private fun isArrival(cell: Int): Boolean =
-        distanceTo(cell) <= route.goal.arrivalDistance && route.goal.accepts(cells.footing(cell))
+        distanceTo(cell) <= route.goal.arrivalDistance && route.goal.accepts(cells.footings[cell])
 
     private fun distanceTo(cell: Int): Double =
         distance(cells.centreX(cell), cells.centreZ(cell), route.goal.x, route.goal.z)
@@ -71,28 +71,19 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
         val neighbour = (j + dj) * sizeX + i + di
         val cost = (cells.cost(cell) + cells.cost(neighbour)) / 2.0
         val diagonal = di != 0 && dj != 0
-        val isOpen = cells.areJoined(cell, neighbour) &&
-            (!diagonal || (isFree(cell, neighbour, j * sizeX + i + di, cost) && isFree(cell, neighbour, (j + dj) * sizeX + i, cost)))
-        if (!isOpen) return
+        val besideI = j * sizeX + i + di
+        val besideJ = (j + dj) * sizeX + i
+        val isBlocked = diagonal &&
+            !(isFree(cell, neighbour, besideI, cost) && isFree(cell, neighbour, besideJ, cost))
+        if (isBlocked || !cells.footings.areJoined(cell, neighbour)) return
         val length = if (diagonal) DIAGONAL else 1.0
-        record(neighbour, from = cell, costSoFar[cell] + length * cost + climb(cell, neighbour))
+        record(neighbour, from = cell, costSoFar[cell] + length * cost + cells.footings.climbCost(cell, neighbour))
     }
 
     /** A diagonal step also grazes the two cells beside it: they must not block it, nor cost more than it does. */
     private fun isFree(from: Int, to: Int, beside: Int, cost: Double): Boolean {
-        val isJoined = cells.areJoined(from, beside) && cells.areJoined(beside, to)
+        val isJoined = cells.footings.areJoined(from, beside) && cells.footings.areJoined(beside, to)
         return cells.fits(beside % sizeX, beside / sizeX) && isJoined && cells.cost(beside) <= cost
-    }
-
-    /** What the height of a wall costs, counted between its top and the ladder. */
-    private fun climb(cell: Int, neighbour: Int): Double {
-        val from = cells.footing(cell)
-        val to = cells.footing(neighbour)
-        return when {
-            from == Footing.LADDER && to == Footing.TOP -> wallHeight * cells.cost(cell)
-            from == Footing.TOP && to == Footing.LADDER -> wallHeight * cells.cost(neighbour)
-            else -> 0.0
-        }
     }
 
     private fun record(cell: Int, from: Int, cost: Double) {

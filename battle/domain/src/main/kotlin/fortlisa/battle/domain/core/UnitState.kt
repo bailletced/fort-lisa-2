@@ -79,8 +79,7 @@ class UnitState(
     /** A blow reaches from one to the other. Nothing keeps a sword from a flying unit (ADR 0028). */
     fun isAtArmsLengthInHeight(other: UnitState): Boolean = def.flies || other.def.flies || isAsHighAs(other)
 
-    private fun isAsHighAs(other: UnitState): Boolean =
-        EngineMath.abs(elevation - other.elevation) < Tuning.BODY_HEIGHT
+    private fun isAsHighAs(other: UnitState): Boolean = EngineMath.abs(elevation - other.elevation) < Tuning.BODY_HEIGHT
 }
 
 /** A straight run (engine.md §6.4): [hitIds] are the enemies already struck, each only once per charge. */

@@ -6,15 +6,10 @@ import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.tuning.Tuning
 
 /**
- * [cost]: tenths, per block; the ground costs 10. [floorY]: a unit there has its feet one block above, at the foot of the
- * ladder if it is one.
+ * [cost]: tenths, per block; the ground costs 10. [floorY]: a unit there has its feet one block above, at the foot of
+ * the ladder if it is one.
  */
-data class NavCell(
-    val walkable: Boolean,
-    val floorY: Double,
-    val cost: Int,
-    val footing: Footing = Footing.GROUND,
-)
+data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int, val footing: Footing = Footing.GROUND)
 
 /**
  * The arena as the units that cross the same terrains see it (engine.md §8, "Grille"). Cell (i, j) covers
@@ -39,8 +34,8 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
     }
 
     /**
-     * engine.md §1, "Position valide": the centre's cell is open to a unit on [footing], and the distance from the centre
-     * to every square that is not is ≥ radius. Outside the grid, everything is closed.
+     * engine.md §1, "Position valide": the centre's cell is open to a unit on [footing], and the distance from the
+     * centre to every square that is not is ≥ radius. Outside the grid, everything is closed.
      *
      * Fast path: a point of the cell is at most half a diagonal from its centre, so every blocked square is at
      * least `clearance − HALF_DIAGONAL_BOUND` away (triangle inequality).
@@ -65,8 +60,7 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
     }
 
     /** The position must be in the grid. */
-    fun cellAt(x: Double, z: Double): NavCell =
-        cells[EngineMath.floor(z).toInt() * sizeX + EngineMath.floor(x).toInt()]
+    fun cellAt(x: Double, z: Double): NavCell = cells[EngineMath.floor(z).toInt() * sizeX + EngineMath.floor(x).toInt()]
 
     /**
      * The walkable cells form a full rectangle, all on the ground and at its cost: every straight line between two valid
@@ -99,8 +93,8 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
     private fun NavCell.isPlainGround(): Boolean = cost == DEFAULT_COST && footing == Footing.GROUND
 
     /**
-     * Distance from the centre of (i, j) to the nearest square closed to who stands there, at most MAX_CLEARANCE. Only the squares
-     * that close are read: reading every blocked one would cost cells × blocked cells, too much on a large arena.
+     * Distance from the centre of (i, j) to the nearest square closed to who stands there, at most MAX_CLEARANCE. Only
+     * the squares that close are read: reading every blocked one would cost cells × blocked cells, too much on a large arena.
      */
     private fun clearance(i: Int, j: Int): Double {
         val footing = cells[j * sizeX + i].footing

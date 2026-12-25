@@ -10,10 +10,11 @@ class MovementIntent(
     var targetRadius: Double = 0.0,
     var stopDistance: Double = 0.0,
     var facesTarget: Boolean = false,
-    /** Where to climb, or go down to, once on the ladder it approaches; null if it does not climb. */
-    var climb: Footing? = null,
 ) {
     enum class Mode { HOLD, SEPARATE_ONLY, APPROACH, FLEE }
+
+    /** Where to climb, or go down to, once on the ladder it approaches; null if it does not climb. */
+    var climb: Footing? = null
 
     fun hold() {
         mode = Mode.HOLD

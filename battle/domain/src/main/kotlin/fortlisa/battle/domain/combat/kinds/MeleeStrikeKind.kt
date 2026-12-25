@@ -23,6 +23,7 @@ class MeleeStrikeKind : AbilityKind {
         val ability = attacker.def.abilities[abilityIndex]
         val target = world.livingTargetOf(attacker) ?: return
         val reach = ability.range + Tuning.MELEE_TOLERANCE
-        if (edge(attacker, target) <= reach && attacker.isAtArmsLengthInHeight(target)) Damage.deal(world, attacker.id, ability, target)
+        val touches = edge(attacker, target) <= reach && attacker.isAtArmsLengthInHeight(target)
+        if (touches) Damage.deal(world, attacker.id, ability, target)
     }
 }

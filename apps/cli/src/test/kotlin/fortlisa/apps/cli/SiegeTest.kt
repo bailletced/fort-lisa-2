@@ -20,8 +20,7 @@ class SiegeTest {
         val sink = RecordingTraceSink()
         RunBattle(YamlContentCatalog(Path.of("data")), "test")("siege", null, trace = sink, debug = false)
         val views = sink.outputs.flatMap { it.units }.filter { it.hp > 0.0 }.groupBy { it.type }
-        fun of(type: String, zone: CellRect) =
-            views.getValue(type).filter { zone.contains(it.x.toInt(), it.z.toInt()) }
+        fun of(type: String, zone: CellRect) = views.getValue(type).filter { zone.contains(it.x.toInt(), it.z.toInt()) }
 
         assertTrue(of("scout", topOfTheWall).isNotEmpty(), "no scout on the wall")
         assertTrue(of("scout", topOfTheWall).all { it.y >= 69.0 })

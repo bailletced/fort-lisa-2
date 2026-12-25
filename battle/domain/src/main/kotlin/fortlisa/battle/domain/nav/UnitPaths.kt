@@ -5,13 +5,13 @@ import fortlisa.battle.domain.tuning.Tuning
 
 /** Where the units of one type can stand, and which way they take (engine.md §8, "Chemin"). */
 class UnitPaths(val grid: NavGrid, private val radius: Double, wallHeight: Int) {
-    private val cells = UnitCells(grid, radius)
+    private val cells = UnitCells(grid, radius, wallHeight)
     private val lines = StraightLines(cells, radius)
 
     val isOpen: Boolean get() = finder == null
 
     /** Null on open ground: going straight is always possible and never costs more, so that nothing is searched. */
-    private val finder = if (grid.isOpenGround()) null else PathFinder(cells, lines, wallHeight)
+    private val finder = if (grid.isOpenGround()) null else PathFinder(cells, lines)
 
     /** engine.md §1, "Position valide", for a unit of this type on [footing]. */
     fun isValid(x: Double, z: Double, footing: Footing = grid.footingAt(x, z)): Boolean =
@@ -60,7 +60,7 @@ class UnitPaths(val grid: NavGrid, private val radius: Double, wallHeight: Int) 
      */
     private fun isStillGood(route: Route, x: Double, z: Double, footing: Footing, end: Int): Boolean {
         val goal = route.goal
-        if (!route.isActive || !goal.accepts(cells.footing(route.lastCell))) return false
+        if (!route.isActive || !goal.accepts(cells.footings[route.lastCell])) return false
         val left = distance(x, z, goal.x, goal.z)
         val nearest = distance(cells.centreX(end), cells.centreZ(end), goal.x, goal.z)
         val last = distance(cells.centreX(route.lastCell), cells.centreZ(route.lastCell), goal.x, goal.z)
@@ -103,7 +103,7 @@ class UnitPaths(val grid: NavGrid, private val radius: Double, wallHeight: Int) 
 
     /** What [route] wants the unit to stand on once on its next cell, a ladder; null if it does not climb there. */
     fun climbOf(route: Route): Footing? {
-        val climbs = route.isActive && route.hasFollowing && cells.footing(route.nextCell) == Footing.LADDER
-        return if (climbs) cells.footing(route.followingCell).takeIf { it != Footing.LADDER } else null
+        val climbs = route.isActive && route.hasFollowing && cells.footings[route.nextCell] == Footing.LADDER
+        return if (climbs) cells.footings[route.followingCell].takeIf { it != Footing.LADDER } else null
     }
 }

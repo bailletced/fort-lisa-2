@@ -10,7 +10,8 @@ class Navigation(private val wallHeight: Int, private val gridFor: (crossings: M
     private val pathsById = mutableMapOf<String, UnitPaths>()
 
     fun pathsOf(unitDef: UnitDef): UnitPaths = pathsById.getOrPut(unitDef.id) {
-        UnitPaths(grids.getOrPut(unitDef.crossings) { gridFor(unitDef.crossings) }, unitDef.radius, wallHeight)
+        val grid = grids.getOrPut(unitDef.crossings) { gridFor(unitDef.crossings) }
+        UnitPaths(grid, unitDef.radius, wallHeight)
     }
 
     /** Reused for every question asked to [UnitPaths.leads]. */

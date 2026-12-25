@@ -92,9 +92,9 @@ class ClimbingTest {
 
     @Test
     fun `a place on top of a wall is reached only once climbed`() {
-        val high = rampart.copy(places = mapOf("refuge" to PlaceDef(6.5, 2.5)))
+        val high = rampart.copy(places = mapOf("refuge" to PlaceDef(5.5, 2.5)))
         val match = CombatWorlds.match(
-            red("climber", 3.5, 2.5), // 3 blocks from the place: at the foot of the ladder, less than its arrival distance
+            red("climber", 3.5, 2.5), // as near as its arrival distance, but at the foot of the wall
             blue("sentinel", 11.5, 4.5),
             unitTypes = listOf(climber, sentinel),
             arena = high,

@@ -16,7 +16,7 @@ internal fun World.followRoute(unit: UnitState) {
     if (!route.isActive) return
     val x = paths.nextX(route)
     val z = paths.nextZ(route)
-    if (givesWay(unit, x, z)) {
+    if (unit.footing != Footing.LADDER && givesWay(unit, x, z)) {
         unit.intent.separateOnly()
     } else {
         unit.intent.approach(x, z, radius = 0.0, stop = -unit.def.radius - Tuning.ARRIVE_ZONE)
@@ -29,7 +29,6 @@ internal fun World.followRoute(unit: UnitState) {
  * would block each other at a ladder. On the ladder itself, it goes on.
  */
 private fun World.givesWay(unit: UnitState, x: Double, z: Double): Boolean {
-    if (unit.footing == Footing.LADDER) return false
     val own = distance(unit.x, unit.z, x, z)
     val near = unitsNear(unit, Tuning.SEP_MARGIN)
     for (i in 0 until near.size) {

@@ -6,14 +6,14 @@ import fortlisa.battle.domain.math.EngineMath
  * The [grid] as units of [radius] see it: the cells they fit in, and which of them a path joins (engine.md §8,
  * "Chemin").
  */
-internal class UnitCells(val grid: NavGrid, radius: Double) {
+internal class UnitCells(val grid: NavGrid, radius: Double, wallHeight: Int) {
     val count: Int = grid.sizeX * grid.sizeZ
     private val fits = BooleanArray(count) {
         val x = it % grid.sizeX + CENTRE
         val z = it / grid.sizeX + CENTRE
         grid.isValid(x, z, radius + MARGIN)
     }
-    private val footings = Array(count) { grid.cell(it % grid.sizeX, it / grid.sizeX).footing }
+    val footings = Footings(grid, wallHeight)
 
     /** Reused by [startAt]. */
     private val start = Goal()
@@ -41,21 +41,15 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
             for (side in 0 until SIDES) {
                 val i = cell % grid.sizeX + SIDE_I[side]
                 val j = cell / grid.sizeX + SIDE_J[side]
-                if (!fits(i, j) || regions[j * grid.sizeX + i] != NONE) continue
-                if (!areJoined(cell, j * grid.sizeX + i)) continue
-                regions[j * grid.sizeX + i] = first
-                stack[size++] = j * grid.sizeX + i
+                val neighbour = j * grid.sizeX + i
+                if (!fits(i, j) || regions[neighbour] != NONE || !footings.areJoined(cell, neighbour)) continue
+                regions[neighbour] = first
+                stack[size++] = neighbour
             }
         }
     }
 
     fun fits(i: Int, j: Int): Boolean = i in 0 until grid.sizeX && j in 0 until grid.sizeZ && fits[j * grid.sizeX + i]
-
-    /** One step leads from one to the other, both being fit: only a ladder leads to the top of a wall. */
-    fun areJoined(cell: Int, neighbour: Int): Boolean =
-        footings[cell].fits(footings[neighbour]) || footings[cell] == Footing.LADDER
-
-    fun footing(cell: Int): Footing = footings[cell]
 
     /** Per block, 1 on the ground. */
     fun cost(cell: Int): Double = grid.costAt(centreX(cell), centreZ(cell))
@@ -85,8 +79,8 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
     }
 
     /**
-     * The cell of [goal], else the nearest one within its arrival distance, among those up to [around] cells aside. On a
-     * tie, the lowest index.
+     * The cell of [goal], else the nearest one within its arrival distance, among those up to [around] cells aside. On
+     * a tie, the lowest index.
      */
     private fun nearest(goal: Goal, region: Int, around: Int): Int {
         val i = cellIndex(goal.x)
@@ -111,12 +105,11 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
 
     /** A start may be a ladder that the unit is on; a goal may not, unless any footing will do. */
     private fun isIn(region: Int, i: Int, j: Int, goal: Goal): Boolean {
-        if (!fits(i, j)) return false
         val cell = j * grid.sizeX + i
-        return if (region == ANY_REGION) {
-            goal.footing?.fits(footings[cell]) != false
-        } else {
-            regions[cell] == region && goal.accepts(footings[cell])
+        return when {
+            !fits(i, j) -> false
+            region == ANY_REGION -> goal.footing?.fits(footings[cell]) != false
+            else -> regions[cell] == region && goal.accepts(footings[cell])
         }
     }
 

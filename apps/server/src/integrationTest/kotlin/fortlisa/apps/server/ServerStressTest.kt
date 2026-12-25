@@ -22,8 +22,8 @@ import kotlin.test.assertEquals
 
 /**
  * `make stress` (docs/tooling.md §Stress test): how many units the server holds at 20 TPS. The battle of
- * stress-100v100 grows step by step, or the scenario asked for is played; each step prints a `STRESS` line, with the ADR 0013 budget as its verdict. It
- * reports and asserts no threshold: the figures are those of the machine. As in ServerPerfTest, one viewer. The test
+ * stress-100v100 grows step by step, or the scenario asked for is played; each step prints a `STRESS` line, with the
+ * ADR 0013 budget as its verdict. It reports and asserts no threshold: the figures are those of the machine. As in ServerPerfTest, one viewer. The test
  * connection keeps the packets as objects: their number, their size and the time to encode them are measured apart, on
  * [PACKET_SAMPLES] ticks spread over the battle, whose own duration is not counted. No network, no compression.
  */
@@ -86,7 +86,8 @@ internal class ServerStressTest {
             harness.tick()
             System.nanoTime() - start
         }
-        return Step(scenario.armies.values.flatten().sumOf { it.count }, tickNanos.sortedArray(), PacketLoad.of(packets))
+        val unitCount = scenario.armies.values.flatten().sumOf { it.count }
+        return Step(unitCount, tickNanos.sortedArray(), PacketLoad.of(packets))
     }
 
     private fun packetsOfATick(harness: ServerHarness): List<ServerPacket> {
