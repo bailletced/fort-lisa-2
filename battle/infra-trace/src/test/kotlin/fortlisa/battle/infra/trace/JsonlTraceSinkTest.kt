@@ -4,6 +4,7 @@ import fortlisa.battle.application.port.TeamStats
 import fortlisa.battle.application.port.TraceHeader
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BattleStarted
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.DebugInfo
@@ -28,6 +29,10 @@ import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitSpawned
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.api.UnitView
+import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -46,32 +51,35 @@ class JsonlTraceSinkTest {
     private val red = UnitView(
         id = 1, team = Team.RED, type = "footman", x = 10.0005, y = 65.0, z = 20.0004, yaw = -0.0005,
         state = UnitStateKind.WINDUP, hp = 119.95, maxHp = 120.0, targetId = 2, animation = "slash",
-        animationStartTick = 2,
+        animationStartTick = 2, behavior = BehaviorKind.ENGAGE,
+    )
+
+    private val blue = red.copy(
+        id = 2,
+        team = Team.BLUE,
+        x = 53.4994,
+        hp = 0.04,
+        state = UnitStateKind.DEAD,
+        targetId = null,
+        behavior = BehaviorKind.FLEE,
     )
 
     private fun write(path: Path) {
         val sink = JsonlTraceSink(path)
-        sink.header(TraceHeader("0.1.0", 1, "duel", sha, TestDefinitions.duel(), firstTick = 0))
+        sink.header(TraceHeader("0.1.0", 1, "duel", sha, duel(), firstTick = 0))
         sink.tick(
             TickOutput(
                 tick = 3,
                 phase = MatchPhase.BATTLE,
                 units = listOf(
                     red,
-                    red.copy(
-                        id = 2,
-                        team = Team.BLUE,
-                        x = 53.4994,
-                        hp = 0.04,
-                        state = UnitStateKind.DEAD,
-                        targetId = null,
-                    ),
+                    blue,
                 ),
                 projectiles = listOf(ProjectileView(4, 1, 2, x = 11.12345, y = 66.2, z = 20.5)),
                 events = listOf(
                     BattleStarted,
                     UnitSpawned(1),
-                    StateChanged(1, UnitStateKind.APPROACH, UnitStateKind.KNOCKED_BACK),
+                    StateChanged(1, UnitStateKind.MOVING, UnitStateKind.KNOCKED_BACK),
                     AttackStarted(1, 2, "sword_slash"),
                     ProjectileLaunched(4, 1, 2),
                     ProjectileExpired(4),
@@ -110,6 +118,11 @@ class JsonlTraceSinkTest {
         sink.close()
     }
 
+    private fun duel(): MatchDefinition {
+        val pond = TerrainZone(Terrain.WATER, CellRect(minX = 30, maxX = 31, minZ = 1, maxZ = 9))
+        return TestDefinitions.duel().let { it.copy(arena = it.arena.copy(terrain = listOf(pond))) }
+    }
+
     @Test
     fun `every line is written with its tuples, enumerations in lowercase and numbers rounded half up`() {
         val path = dir.resolve("traces/duel.jsonl")
@@ -122,7 +135,8 @@ class JsonlTraceSinkTest {
                 """"scenario":{"id":"duel","sha256":"$sha"},"arena":{"id":"flat-small","size":{"x":64,"z":40},""" +
                 """"floorY":64,"floorBlock":"grass_block","border":{"block":"stone_bricks","height":2},""" +
                 """"deployZones":{"red":{"minX":2,"maxX":18,"minZ":2,"maxZ":37},""" +
-                """"blue":{"minX":45,"maxX":61,"minZ":2,"maxZ":37}}},"unitTypes":{""" +
+                """"blue":{"minX":45,"maxX":61,"minZ":2,"maxZ":37}},"terrain":[""" +
+                """{"type":"water","minX":30,"maxX":31,"minZ":1,"maxZ":9}]},"unitTypes":{""" +
                 """"archer":{"radius":0.35,"maxHp":70.0,"tags":["infantry","ranged"],"preferredRange":9.0,""" +
                 """"abilities":[{"id":"bow_shot","kind":"ranged_shot","range":10.0}]},""" +
                 """"footman":{"radius":0.4,"maxHp":120.0,"tags":["infantry"],"preferredRange":null,""" +
@@ -132,7 +146,7 @@ class JsonlTraceSinkTest {
                 """"troll":{"radius":1.2,"maxHp":600.0,"tags":["large"],"preferredRange":null,""" +
                 """"abilities":[{"id":"troll_smash","kind":"cleave_knockback","range":1.5}]}},""" +
                 """"schema":{"unit":["id","team","type","x","y","z","yaw","state","hp","targetId","animation",""" +
-                """"animationStartTick"],"projectile":["id","ownerId","targetId","x","y","z"]}}""",
+                """"animationStartTick","behavior"],"projectile":["id","ownerId","targetId","x","y","z"]}}""",
             lines[0],
         )
         // 10.0005 → 10.001 and 119.95 → 120.0: half up on the decimal value, not on the binary one.
@@ -141,10 +155,10 @@ class JsonlTraceSinkTest {
             lines[1].substringBefore("\"u\""),
         )
         assertEquals(
-            """"u":[[1,"red","footman",10.001,65.0,20.0,-0.001,"windup",120.0,2,"slash",2],""" +
-                """[2,"blue","footman",53.499,65.0,20.0,-0.001,"dead",0.0,null,"slash",2]],""" +
+            """"u":[[1,"red","footman",10.001,65.0,20.0,-0.001,"windup",120.0,2,"slash",2,"engage"],""" +
+                """[2,"blue","footman",53.499,65.0,20.0,-0.001,"dead",0.0,null,"slash",2,"flee"]],""" +
                 """"p":[[4,1,2,11.123,66.2,20.5]],"e":[["BattleStarted"],["UnitSpawned",1],""" +
-                """["StateChanged",1,"approach","knocked_back"],["AttackStarted",1,2,"sword_slash"],""" +
+                """["StateChanged",1,"moving","knocked_back"],["AttackStarted",1,2,"sword_slash"],""" +
                 """["ProjectileLaunched",4,1,2],["ProjectileExpired",4],["Damaged",1,2,12.9,"pierce",-0.3],""" +
                 """["KnockedBack",2,1,0.707,-0.707,3.0,8],["Frightened",2,1,80],["Died",2,1],""" +
                 """["Died",3,null],["Removed",2],["MatchEnded",null,"timeout"]]}""",

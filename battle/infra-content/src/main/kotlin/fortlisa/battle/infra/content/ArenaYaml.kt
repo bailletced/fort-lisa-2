@@ -3,14 +3,21 @@ package fortlisa.battle.infra.content
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.Place
+import fortlisa.battle.domain.def.PlaceDef
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 
 /** `data/arenas/<id>.yaml` → [ArenaDef] (data-formats.md §Arène). */
 internal object ArenaYaml {
     val ID = Regex("[a-z0-9-]+")
 
+    val PLACE = Regex("[a-z_]+")
+
     /** Minecraft block ids are written without the `minecraft:` namespace. */
     private val BLOCK = Regex("[a-z0-9_]+")
     private const val BLOCK_TEXT = "a block id without namespace ([a-z0-9_]+)"
+    private val CELL_KEYS = listOf("minX", "maxX", "minZ", "maxZ")
     private const val MIN_SIZE = 8.0
     private const val MAX_SIZE = 512.0
     private const val MIN_FLOOR_Y = -64.0
@@ -19,7 +26,7 @@ internal object ArenaYaml {
     private const val MAX_BORDER_HEIGHT = 10.0
 
     fun read(fields: YamlFields): ArenaDef {
-        fields.allowOnly(listOf("id", "size", "floorY", "floorBlock", "border", "deployZones"))
+        fields.allowOnly(listOf("id", "size", "floorY", "floorBlock", "border", "deployZones", "places", "terrain"))
         val id = fields.required("id").string(ID)
         val size = fields.required("size").fields()
         size.allowOnly(listOf("x", "z"))
@@ -34,8 +41,8 @@ internal object ArenaYaml {
             border.optional("height")?.int(Bound.between(1.0, MAX_BORDER_HEIGHT)) ?: DEFAULT_BORDER_HEIGHT
         val zones = fields.required("deployZones").fields()
         zones.allowOnly(Team.entries.map { it.name.lowercase() })
-        val red = readZone(zones.required("red").fields(), sizeX, sizeZ)
-        val blue = readZone(zones.required("blue").fields(), sizeX, sizeZ)
+        val red = readDeployZone(zones.required("red").fields(), sizeX, sizeZ)
+        val blue = readDeployZone(zones.required("blue").fields(), sizeX, sizeZ)
         if (overlap(red, blue)) fields.fail(fields.keyPath("deployZones"), "the red and blue zones overlap")
         return ArenaDef(
             id = id,
@@ -46,12 +53,39 @@ internal object ArenaYaml {
             borderBlock = borderBlock,
             borderHeight = borderHeight,
             deployZones = mapOf(Team.RED to red, Team.BLUE to blue),
+            places = readPlaces(fields),
+            terrain = readTerrain(fields, sizeX, sizeZ),
         )
     }
 
+    private fun readPlaces(fields: YamlFields): Map<String, PlaceDef> {
+        val places = fields.optional("places")?.fields() ?: return emptyMap()
+        return places.keys.associateWith { name ->
+            val keyPath = places.keyPath(name)
+            if (!PLACE.matches(name)) places.fail(keyPath, "'$name' does not match $PLACE")
+            if (name == Place.OWN_BASE || name == Place.ENEMY_BASE) {
+                places.fail(keyPath, "reserved: the centre of a deploy zone")
+            }
+            val at = places.required(name).items()
+            if (at.size != 2) places.fail(keyPath, "expected [x, z]")
+            PlaceDef(at[0].double(), at[1].double())
+        }
+    }
+
+    private fun readTerrain(fields: YamlFields, sizeX: Int, sizeZ: Int): List<TerrainZone> =
+        fields.optional("terrain")?.items().orEmpty().map { item ->
+            val zone = item.fields()
+            zone.allowOnly(CELL_KEYS + "type")
+            TerrainZone(zone.required("type").enumValue(Terrain.entries, "terrain"), readCells(zone, sizeX, sizeZ))
+        }
+
+    private fun readDeployZone(zone: YamlFields, sizeX: Int, sizeZ: Int): CellRect {
+        zone.allowOnly(CELL_KEYS)
+        return readCells(zone, sizeX, sizeZ)
+    }
+
     /** `1 ≤ min ≤ max ≤ size − 2`: the zone stays off the border ring. */
-    private fun readZone(zone: YamlFields, sizeX: Int, sizeZ: Int): CellRect {
-        zone.allowOnly(listOf("minX", "maxX", "minZ", "maxZ"))
+    private fun readCells(zone: YamlFields, sizeX: Int, sizeZ: Int): CellRect {
         val maxCellX = (sizeX - 2).toDouble()
         val maxCellZ = (sizeZ - 2).toDouble()
         val minX = zone.required("minX").int(Bound.between(1.0, maxCellX))

@@ -11,6 +11,12 @@ object Tuning {
     /** engine.md §5.2: score bonus of the current target, in blocks. */
     const val HYSTERESIS: Double = 2.0
 
+    /** engine.md §5.1: an advancing unit has arrived this near its place, in blocks. */
+    const val ADVANCE_ARRIVED: Double = 2.0
+
+    /** engine.md §5.1: once arrived, it sets off again only this far from its place, in blocks. */
+    const val ADVANCE_AGAIN: Double = 4.0
+
     /** engine.md §5.5: stopDistance = range × STOP_FACTOR without preferredRange. */
     const val STOP_FACTOR: Double = 0.9
 
@@ -37,6 +43,18 @@ object Tuning {
 
     /** engine.md §8. */
     const val COLLISION_ITERATIONS: Int = 2
+
+    /** engine.md §8: a straight line is read this often, in blocks. */
+    const val LINE_STEP: Double = 0.25
+
+    /** engine.md §8: a route is kept while its goal moved by less than this share of the distance left. */
+    const val ROUTE_DRIFT: Double = 0.125
+
+    /** engine.md §8: and always while it moved by less than this, in blocks. */
+    const val ROUTE_DRIFT_MIN: Double = 1.5
+
+    /** engine.md §8: how near the centre of a cell of its route a unit passes, in blocks. */
+    const val CELL_REACHED: Double = 0.3
 
     /** engine.md §8: below this speed the yaw is kept. */
     const val YAW_EPSILON: Double = 1e-6

@@ -2,7 +2,7 @@
 // size (docs/architecture.md: 2r × 2r × 1.8, 2.5 high if `large`), red or blue, grey once DEAD.
 
 import type { TraceIndex } from "../trace/index";
-import type { Team, UnitStateKind, UnitTuple, UnitTypeInfo } from "../trace/types";
+import type { BehaviorKind, Team, UnitStateKind, UnitTuple, UnitTypeInfo } from "../trace/types";
 import type { Pose } from "./coords";
 import { interpolatePose } from "./interpolate";
 
@@ -12,16 +12,33 @@ export const DEAD_COLOR = 0x7c7c7c;
 const HEIGHT = 1.8;
 const LARGE_HEIGHT = 2.5;
 
-export const STATE_LABELS: Readonly<Record<UnitStateKind, string>> = {
+const STATE_LABELS: Readonly<Record<UnitStateKind, string>> = {
     idle: "IDLE",
-    approach: "APPROACH",
+    moving: "MOVING",
     windup: "WINDUP",
     recover: "RECOVER",
     knocked_back: "KNOCKED BACK",
     dead: "DEAD",
     charging: "CHARGING",
-    fleeing: "FLEEING",
 };
+/** Labels of moving units, by behavior; `engage` has none and shows MOVING. */
+const MOVING_LABELS: Readonly<Partial<Record<BehaviorKind, string>>> = {
+    flee: "FLEEING",
+    avoid: "AVOIDING",
+    advance: "ADVANCING",
+};
+
+/** Every text that `unitLabel` may return. */
+export const UNIT_LABELS: readonly string[] = [
+    ...Object.values(STATE_LABELS),
+    ...Object.values(MOVING_LABELS),
+];
+
+/** The text above a unit: its behavior if it moves for another reason than to engage, otherwise its state. */
+export function unitLabel(unit: Pick<DisplayUnit, "state" | "behavior">): string {
+    const reason = unit.state === "moving" ? MOVING_LABELS[unit.behavior] : undefined;
+    return reason ?? STATE_LABELS[unit.state];
+}
 
 /**
  * A unit as drawn this frame: the fields of its tuple at the current tick that the scene reads,
@@ -31,6 +48,7 @@ export interface DisplayUnit {
     readonly id: number;
     readonly team: Team;
     readonly state: UnitStateKind;
+    readonly behavior: BehaviorKind;
     readonly hp: number;
     readonly targetId: number | null;
     readonly info: UnitTypeInfo;
@@ -60,13 +78,14 @@ function poseOf([, , , x, y, z, yaw]: UnitTuple): Pose {
 export function displayUnits(index: TraceIndex, tick: number, fraction: number): DisplayUnit[] {
     const hasNext = fraction > 0 && tick < index.lastTick;
     return index.tick(tick).u.map((unit) => {
-        const [id, team, type, , , , , state, hp, targetId] = unit;
+        const [id, team, type, , , , , state, hp, targetId, , , behavior] = unit;
         const next = hasNext ? index.unitAt(tick + 1, id) : undefined;
         const info = index.unitType(type);
         return {
             id,
             team,
             state,
+            behavior,
             hp,
             targetId,
             info,

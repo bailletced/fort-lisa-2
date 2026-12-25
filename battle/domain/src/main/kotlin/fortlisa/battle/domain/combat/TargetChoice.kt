@@ -6,48 +6,90 @@ import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.tuning.Tuning
 
-/** engine.md §5.2: the living enemy of lowest score; on a tie, the lowest id. */
+/** engine.md §5.2: the perceived living enemy of lowest score; on a tie, the lowest id. */
 internal class TargetChoice {
     /** Debug only: the best candidates of the last choice, by increasing score then id. */
     private val topIds = IntArray(TOP_CANDIDATES)
     private val topScores = DoubleArray(TOP_CANDIDATES)
     private var topCount = 0
 
+    /** Of the choice being made. */
+    private var best: UnitState? = null
+    private var bestScore = Double.MAX_VALUE
+
     val topCandidates: List<ScoredId> get() = List(topCount) { ScoredId(topIds[it], topScores[it]) }
 
-    fun choose(world: World, unit: UnitState): UnitState? {
+    fun clear() {
         topCount = 0
+    }
+
+    /**
+     * [keepsTarget]: the current target is given up beyond the leash only, not beyond the radius. [approaches]: only an
+     * enemy that a path leads to counts.
+     */
+    fun choose(world: World, unit: UnitState, keepsTarget: Boolean, approaches: Boolean): UnitState? {
+        topCount = 0
+        // On open ground, there is always a way.
+        val needsWay = approaches && !world.nav.pathsOf(unit.def).isOpen
         val recordTop = world.debug != null
-        var best = world.livingTargetOf(unit)
-        var bestId = best?.id ?: Int.MAX_VALUE
-        var bestScore = if (best == null) Double.MAX_VALUE else score(unit, best, preference(unit.def, best.def))
-        // The current target sets the score to beat: only the enemies near enough to beat it are read. The debug top
-        // needs them all.
-        val candidates = if (best == null || recordTop) world.units else contenders(world, unit, bestScore)
+        best = null
+        bestScore = Double.MAX_VALUE
+        startFromTarget(world, unit, keepsTarget, needsWay)
+        // Only the enemies perceived, and near enough to beat the current target, are read. The debug top needs them
+        // all.
+        val candidates = if (recordTop) world.units else contenders(world, unit, bestScore)
         // Enemies of one type follow each other, by id: their preference is summed once per run, not once per enemy.
         var preferenceDef: UnitDef? = null
         var preference = 0.0
         for (i in 0 until candidates.size) {
             val enemy = candidates[i]
-            if (!enemy.alive || enemy.team == unit.team) continue
+            if (enemy.team == unit.team || !notices(unit, enemy, keepsTarget)) continue
             if (enemy.def !== preferenceDef) {
                 preferenceDef = enemy.def
                 preference = preference(unit.def, enemy.def)
             }
             val score = score(unit, enemy, preference)
-            if (score < bestScore || (score == bestScore && enemy.id < bestId)) {
-                best = enemy
-                bestId = enemy.id
-                bestScore = score
+            val wins = beatsBest(enemy, score)
+            // The way last, and only if it matters: it is the costly part.
+            if ((wins || recordTop) && hasWay(world, unit, enemy, needsWay)) {
+                if (recordTop) recordCandidate(enemy.id, score)
+                if (wins) {
+                    best = enemy
+                    bestScore = score
+                }
             }
-            if (recordTop) recordCandidate(enemy.id, score)
         }
         return best
     }
 
-    /** Every enemy that may reach [scoreToBeat], whatever its type, among other units: sorted by id. */
+    /** The current target, if it still counts, is the first to beat. */
+    private fun startFromTarget(world: World, unit: UnitState, keepsTarget: Boolean, needsWay: Boolean) {
+        val target = world.livingTargetOf(unit) ?: return
+        if (unit.perceives(target, keepsTarget) && hasWay(world, unit, target, needsWay)) {
+            best = target
+            bestScore = score(unit, target, preference(unit.def, target.def))
+        }
+    }
+
+    private fun beatsBest(enemy: UnitState, score: Double): Boolean {
+        val best = best
+        return score < bestScore || (score == bestScore && best != null && enemy.id < best.id)
+    }
+
+    private fun notices(unit: UnitState, enemy: UnitState, keepsTarget: Boolean): Boolean =
+        enemy.alive && unit.perceives(enemy, keepsTarget)
+
+    private fun hasWay(world: World, unit: UnitState, enemy: UnitState, needsWay: Boolean): Boolean =
+        !needsWay || world.canApproach(unit, enemy)
+
+    /**
+     * Every perceived enemy that may reach [scoreToBeat], whatever its type, among other units: sorted by id. The
+     * current target may be missing beyond the radius: it is already the best.
+     */
     private fun contenders(world: World, unit: UnitState, scoreToBeat: Double): List<UnitState> {
-        val reach = scoreToBeat + largestPreference(world, unit.def) // an enemy further than this scores higher
+        val contending = scoreToBeat + largestPreference(world, unit.def) // an enemy further than this scores higher
+        val perception = unit.def.perception
+        val reach = if (perception == null) contending else minOf(contending, perception.radius)
         return if (reach > NEARBY_REACH) world.units else world.unitsNear(unit, maxOf(reach, 0.0))
     }
 
@@ -94,7 +136,10 @@ internal class TargetChoice {
         /** DecisionTrace.topCandidates holds at most 3 entries (contracts.md C1). */
         const val TOP_CANDIDATES = 3
 
-        /** Blocks. Beyond, most of the battle is near: reading every unit costs less than asking the index. */
+        /**
+         * Blocks. Beyond, reading every unit costs less than asking the index, even with a bounded perception: at
+         * 12 blocks, a battle of 1 000 raiders is a third slower with the index.
+         */
         const val NEARBY_REACH = 8.0
     }
 }

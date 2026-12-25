@@ -3,21 +3,23 @@ package fortlisa.battle.domain.core
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.RecordingDebugCollector
 import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.Place
 import fortlisa.battle.domain.math.EngineMath
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.random.Rng
 import fortlisa.battle.domain.rule.MatchDefinitionRules
 import fortlisa.battle.domain.spatial.BruteForceSpatialQuery
 import fortlisa.battle.domain.spatial.Formation
 
-/** Used by Match, and by tests that want a non-flat grid. Applies engine.md §4, validation included. */
+/** Used by Match, and by tests that draw their own grid. Applies engine.md §4, validation included. */
 object WorldFactory {
     fun create(
         definition: MatchDefinition,
         seed: Long,
         debug: Boolean,
-        nav: NavGrid = NavGrid.flat(definition.arena),
+        nav: Navigation = Navigation.of(definition.arena),
     ): World {
         MatchDefinitionRules.checkAll(definition, nav)
         val unitDefs = definition.unitTypes.associateBy { it.id }
@@ -28,8 +30,10 @@ object WorldFactory {
             val yaw = if (team == Team.RED) 0.0 else EngineMath.PI
             for (entry in definition.scenario.armies[team].orEmpty()) {
                 val def = unitDefs.getValue(entry.unit)
+                val destination = def.behaviors.filterIsInstance<BehaviorDef.Advance>().firstOrNull()
+                    ?.let { Place.find(definition.arena, it.to, team) }
                 for ((posX, posZ) in Formation.positions(entry, team)) {
-                    units += UnitState(nextId++, team, def).apply {
+                    units += UnitState(nextId++, team, def, destination).apply {
                         x = posX
                         z = posZ
                         y = feetY

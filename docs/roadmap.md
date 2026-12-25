@@ -26,8 +26,8 @@ Livrables (les garde-fous du point 6 sont branchés dès que le squelette compil
 4. **Domaine :**
    - `Match` et la boucle de [engine.md §2](engine.md#2-temps-tick-commandes), avec les systèmes de C1b instanciés dans l'ordre : 6 stubs à corps vide, et `EndSystem` implémenté entièrement (§9) ;
    - `SpatialQuery` en force brute ;
-   - `NavGrid` : `flat`, `cell`, `isValid` (§1, §8 « Grille ») ;
-   - `World.enterState` (§5.6) ;
+   - `NavGrid` : `of`, `cell`, `isValid` (§1, §8 « Grille ») ;
+   - `World.fire` et `UnitTrigger` (§5.5, §5.6) ;
    - création du match et règles de validation (§4) ;
    - `Rng`, `EngineMath`, hash (§3) ;
    - `Tuning`, pré-rempli avec toutes les constantes d'engine.md.
@@ -98,7 +98,7 @@ Livrables (les garde-fous du point 6 sont branchés dès que le squelette compil
 | Jalon | Contenu |
 |---|---|
 | **J2 — Placement et « juice »** | `PlaceUnit` et `RemoveUnit`, `MatchDefinition.players` ; hotbar et silhouette fantôme ; budget ; pack de ressources ; reculs, morts, particules, sons ; écran de réglages |
-| **J3 — Terrain** | Relief et obstacles, table des blocs, A* et ligne de vue, test de cohérence entre grille et monde |
+| **J3 — Terrain** | Relief et étages, table des blocs, ligne de vue (murs, eau, échelles et A* sont faits, [ADR 0025](decisions/0025-terrain-et-chemins.md)), test de cohérence entre grille et monde |
 | **J4 — Équilibrage** | `cli balance`, graphiques, premier héros à capacités |
 | **J5 — Castle Fight** | Contexte `lobby` ; voies et flow fields (le parallélisme fera l'objet d'un ADR) ; château, économie, 2v2 ; une instance par partie ; IA adverse ; événements d'intégration |
 | **J6 — Univers** | Factions, noms, direction artistique |

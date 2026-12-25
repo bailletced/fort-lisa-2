@@ -1,5 +1,6 @@
 package fortlisa.battle.domain.hash
 
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
@@ -11,7 +12,7 @@ import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.math.EngineMath
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.random.Rng
 import fortlisa.battle.domain.spatial.BruteForceSpatialQuery
 import kotlin.test.Test
@@ -28,7 +29,7 @@ class HashTest {
     @Test
     fun `a hand-built world hashes to the frozen value`() {
         // Frozen with an independent Python implementation of the engine.md §3.4 layout.
-        assertEquals("3c4d77f33ba541d1", StateHash.toHex(StateHash.of(handBuiltWorld(vz = -0.0))))
+        assertEquals("9c2181be392c0fa9", StateHash.toHex(StateHash.of(handBuiltWorld(vz = -0.0))))
     }
 
     @Test
@@ -37,7 +38,7 @@ class HashTest {
     }
 
     @Test
-    fun `velocity, knockback, charge and fear are part of the hash`() {
+    fun `velocity, knockback, charge, fear, behaviors and attacker are part of the hash`() {
         val reference = StateHash.of(handBuiltWorld(vz = 0.0))
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.25)))
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].knockback = null }))
@@ -45,6 +46,11 @@ class HashTest {
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].charge = charge }))
         val fear = Fear(sourceId = 1, x = 0.0, z = 0.0, ticksRemaining = 5)
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].fear = fear }))
+        val fleeing = handBuiltWorld(vz = 0.0).apply { units[1].behavior = BehaviorKind.FLEE }
+        assertNotEquals(reference, StateHash.of(fleeing))
+        val advancing = handBuiltWorld(vz = 0.0).apply { units[1].chosenBehavior = BehaviorKind.ADVANCE }
+        assertNotEquals(reference, StateHash.of(advancing))
+        assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].attackerId = 1 }))
     }
 
     @Test
@@ -94,7 +100,7 @@ class HashTest {
             projectiles = mutableListOf(
                 Projectile(1, 1, Team.RED, footman, 2, 0, x = 11.0, y = 66.2, z = 20.5, ticksRemaining = 9),
             ),
-            nav = NavGrid.flat(def.arena),
+            nav = Navigation.of(def.arena),
             spatial = BruteForceSpatialQuery(units),
             rng = Rng(42),
             events = mutableListOf(),

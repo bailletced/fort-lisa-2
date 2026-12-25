@@ -53,7 +53,7 @@ describe("events", () => {
     const cases: [TraceEvent, readonly number[], string][] = [
         [["BattleStarted"], [], "BattleStarted"],
         [["UnitSpawned", 1], [1], "UnitSpawned #1"],
-        [["StateChanged", 1, "idle", "approach"], [1], "StateChanged #1 idle → approach"],
+        [["StateChanged", 1, "idle", "moving"], [1], "StateChanged #1 idle → moving"],
         [["AttackStarted", 1, 2, "sword_slash"], [1, 2], "AttackStarted #1 → #2 sword_slash"],
         [["ProjectileLaunched", 7, 1, 2], [1, 2], "ProjectileLaunched p7 #1 → #2"],
         [["ProjectileExpired", 7], [], "ProjectileExpired p7"],

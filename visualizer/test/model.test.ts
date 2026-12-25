@@ -12,6 +12,7 @@ import {
     displayUnits,
     hpFraction,
     TEAM_COLORS,
+    unitLabel,
 } from "../src/model/units";
 import { TraceIndex } from "../src/trace/index";
 import { parseTrace } from "../src/trace/parse";
@@ -84,10 +85,18 @@ describe("units", () => {
         expect(hpFraction(1, 0)).toBe(0);
     });
 
+    it("are labelled by their state, or by why they move", () => {
+        expect(unitLabel({ state: "knocked_back", behavior: "flee" })).toBe("KNOCKED BACK");
+        expect(unitLabel({ state: "moving", behavior: "engage" })).toBe("MOVING");
+        expect(unitLabel({ state: "moving", behavior: "flee" })).toBe("FLEEING");
+        expect(unitLabel({ state: "moving", behavior: "avoid" })).toBe("AVOIDING");
+        expect(unitLabel({ state: "moving", behavior: "advance" })).toBe("ADVANCING");
+    });
+
     it("carry the fields of their tuple and their type", () => {
         const [red] = displayUnits(index, 1, 0);
 
-        expect(red).toMatchObject({ id: 1, team: "red", state: "approach", hp: 120, targetId: 2 });
+        expect(red).toMatchObject({ id: 1, team: "red", state: "moving", hp: 120, targetId: 2 });
         expect(red?.info.radius).toBe(FOOTMAN_RADIUS);
     });
 
@@ -143,6 +152,23 @@ describe("projectiles", () => {
 });
 
 describe("arena", () => {
+    it("adds the walls to the unwalkable cells, unless a later zone covers them", () => {
+        const cell = (i: number) => ({ minX: i, maxX: i, minZ: 1, maxZ: 1 });
+        const terrain = [
+            { type: "wall", minX: 1, maxX: 3, minZ: 1, maxZ: 1 },
+            { type: "ladder", ...cell(2) },
+            { type: "water", ...cell(4) },
+        ] as const;
+        const arena = { ...index.header.arena, size: { x: 6, z: 3 }, terrain };
+
+        const inside = unwalkableCells(arena).filter(({ i, j }) => j === 1 && i > 0 && i < 5);
+
+        expect(inside).toEqual([
+            { i: 1, j: 1 },
+            { i: 3, j: 1 },
+        ]);
+    });
+
     it("has the outer ring of cells unwalkable (engine.md §8, Grille)", () => {
         const arena = { ...index.header.arena, size: { x: 4, z: 3 } };
         const cells = unwalkableCells(arena).map(({ i, j }) => `${String(i)},${String(j)}`);
@@ -201,7 +227,7 @@ describe("inspector", () => {
         const fields = unitFields(defined(index.unitAt(1, 1)));
 
         expect(fields.map((f) => f.name)).toEqual(index.header.schema.unit);
-        expect(fields.find((f) => f.name === "state")?.value).toBe("approach");
+        expect(fields.find((f) => f.name === "state")?.value).toBe("moving");
     });
 
     it("shows a missing target as null", () => {

@@ -48,8 +48,8 @@ class MatchTest {
         assertEquals(
             listOf(
                 BattleStarted,
-                StateChanged(1, UnitStateKind.IDLE, UnitStateKind.APPROACH),
-                StateChanged(2, UnitStateKind.IDLE, UnitStateKind.APPROACH),
+                StateChanged(1, UnitStateKind.IDLE, UnitStateKind.MOVING),
+                StateChanged(2, UnitStateKind.IDLE, UnitStateKind.MOVING),
             ),
             output.events,
         )
@@ -69,8 +69,8 @@ class MatchTest {
                 UnitSpawned(1),
                 UnitSpawned(2),
                 BattleStarted,
-                StateChanged(1, UnitStateKind.IDLE, UnitStateKind.APPROACH),
-                StateChanged(2, UnitStateKind.IDLE, UnitStateKind.APPROACH),
+                StateChanged(1, UnitStateKind.IDLE, UnitStateKind.MOVING),
+                StateChanged(2, UnitStateKind.IDLE, UnitStateKind.MOVING),
             ),
             output.events,
         )
@@ -110,7 +110,7 @@ class MatchTest {
             UnitView(
                 id = 2, team = Team.BLUE, type = "footman", x = 53.5, y = 65.0, z = 20.5, yaw = EngineMath.PI,
                 state = UnitStateKind.IDLE, hp = 120.0, maxHp = 120.0, targetId = null,
-                animation = "idle", animationStartTick = 0,
+                animation = "idle", animationStartTick = 0, behavior = BehaviorKind.HOLD,
             ),
             output.units[1],
         )
@@ -125,7 +125,7 @@ class MatchTest {
         val match = Match(TestDefinitions.duel(), seed = 1)
         repeat(3) { match.step() }
 
-        assertEquals(0xeed2035ec433b7b4uL.toLong(), match.stateHash)
+        assertEquals(0xf683d2ba07cd0904uL.toLong(), match.stateHash)
     }
 
     @Test

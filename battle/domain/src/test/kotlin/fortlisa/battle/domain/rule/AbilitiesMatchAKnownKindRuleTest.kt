@@ -7,7 +7,7 @@ import fortlisa.battle.domain.def.MeleeParams
 import fortlisa.battle.domain.def.RangedParams
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -15,7 +15,7 @@ import kotlin.test.assertFailsWith
 class AbilitiesMatchAKnownKindRuleTest {
     @Test
     fun `the four units of J1 use known kinds with their params`() {
-        AbilitiesMatchAKnownKindRule().check(TestDefinitions.mixed(), NavGrid.flat(TestDefinitions.flatSmall))
+        AbilitiesMatchAKnownKindRule().check(TestDefinitions.mixed(), Navigation.of(TestDefinitions.flatSmall))
     }
 
     @Test
@@ -50,7 +50,7 @@ class AbilitiesMatchAKnownKindRuleTest {
         val sword = TestDefinitions.footman.abilities[0]
         val terror = TestDefinitions.rider.abilities[2]
         val accepted = withFootman(TestDefinitions.footman.copy(abilities = listOf(terror)))
-        AbilitiesMatchAKnownKindRule().check(accepted, NavGrid.flat(accepted.arena))
+        AbilitiesMatchAKnownKindRule().check(accepted, Navigation.of(accepted.arena))
 
         for (wrong in listOf(sword.copy(damage = null), terror.copy(damage = sword.damage))) {
             val error = violation(TestDefinitions.footman.copy(abilities = listOf(wrong)))
@@ -72,7 +72,7 @@ class AbilitiesMatchAKnownKindRuleTest {
 
     private fun violation(footman: UnitDef): InvalidMatchDefinition = assertFailsWith<InvalidMatchDefinition> {
         val definition = withFootman(footman)
-        AbilitiesMatchAKnownKindRule().check(definition, NavGrid.flat(definition.arena))
+        AbilitiesMatchAKnownKindRule().check(definition, Navigation.of(definition.arena))
     }
 
     private fun withFootman(footman: UnitDef): MatchDefinition = TestDefinitions.duel().let { duel ->

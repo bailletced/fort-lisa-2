@@ -1,0 +1,14 @@
+# Raiders and villagers go round the wall and the river; scouts climb and swim, fishers only swim. Outriders could swim
+# like the scouts, but it costs them so much that they go round, unless it is very far.
+id: crossings
+arena: crossing
+seed: 1
+maxTicks: 1200
+armies:
+  red:
+    - { unit: raider, at: [14.0, 24.0], count: 4, rows: 2, spacing: 1.0 }
+    - { unit: scout, at: [14.0, 16.0], count: 4, rows: 2, spacing: 1.0 }
+    - { unit: outrider, at: [14.0, 10.0], count: 2, rows: 1, spacing: 1.0 }
+  blue:
+    - { unit: villager, at: [50.0, 14.0], count: 3, rows: 1, spacing: 1.5 }
+    - { unit: fisher, at: [50.0, 24.0], count: 3, rows: 1, spacing: 1.5 }

@@ -12,6 +12,7 @@ import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.MeleeParams
 import fortlisa.battle.domain.def.RangedParams
 import fortlisa.battle.domain.def.TargetingDef
+import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.TerrorParams
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.UtilityDef
@@ -22,6 +23,10 @@ internal object UnitYaml {
     private const val DEFAULT_DEATH_TICKS = 30
     private const val MAX_RADIUS = 3.0
     private const val MAX_SPEED = 20.0
+    private const val MAX_TERRAIN_COST = 20.0
+
+    /** The ground is for everyone, a wall for no one. */
+    private val CROSSABLE = listOf(Terrain.WATER, Terrain.LADDER)
     private const val FULL_TURN = 360.0
     private const val DEFAULT_UTILITY_BASE = 1.0
 
@@ -33,7 +38,8 @@ internal object UnitYaml {
 
     private val UNIT_KEYS = listOf(
         "id", "model", "tags", "cost", "hp", "radius", "speed", "armor", "preferredRange",
-        "targeting", "deathTicks", "animations", "abilities",
+        "targeting", "deathTicks", "animations", "abilities", "perception", "behaviors",
+        "traversal",
     )
     private val ABILITY_KEYS = listOf(
         "id",
@@ -79,6 +85,8 @@ internal object UnitYaml {
             id = id, model = model, tags = tags, cost = cost, hp = hp, radius = radius, speed = speed,
             armor = armor, preferredRange = preferredRange, targeting = targeting, abilities = abilities,
             animations = animations, deathTicks = deathTicks,
+            perception = BehaviorYaml.readPerception(fields), behaviors = BehaviorYaml.readBehaviors(fields),
+            traversal = fields.enumDoubles("traversal", CROSSABLE, "terrain", Bound.between(1.0, MAX_TERRAIN_COST)),
         )
     }
 

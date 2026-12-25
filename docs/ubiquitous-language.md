@@ -13,13 +13,20 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Unité | `UnitState` (état), `UnitView` (vue publiée), `UnitDef` (type) | Combattant autonome, représenté par un cercle | `Mob`, `Entity`, `Creature` |
 | Type d'unité | `UnitDef`, `type` | `footman`, `archer`, `pikeman`, `troll` au J1 ; `dread_rider` ensuite | `Class`, `Kind` (réservé aux capacités) |
 | Tag | `UnitTag` | Catégorie utilisée par les bonus et le ciblage : `INFANTRY`, `RANGED`, `LARGE` | `Category` |
-| État d'unité | `UnitStateKind` | `IDLE`, `APPROACH`, `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `FLEEING`, `DEAD` | `Status` |
+| État d'unité | `UnitStateKind` | Où en est l'action, jamais pourquoi : `IDLE`, `MOVING`, `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `DEAD` | `Status` |
+| Comportement | `BehaviorKind`, `behavior`, `World.adopt` | Ce que l'unité veut : `ENGAGE` (combattre), `AVOID` (s'éloigner d'un ennemi, par choix), `ADVANCE` (aller à un lieu), `HOLD` (rester), `FLEE` (fuir, forcée par la peur) | `Goal`, `Strategy`, `Mode` |
+| Déclencheur | `UnitTrigger`, `World.fire` | Ce qui fait changer une unité d'état : `MOVE`, `STAND_DOWN`, `START_ATTACK`, `STRIKE`, `START_CHARGE`, `END_CHARGE`, `INTERRUPT`, `KNOCK_BACK`, `DIE`. `STRIKE` est la fin du windup, que le coup porte ou non. `MOVE` : l'unité se met en route d'elle-même ; `INTERRUPT` : la peur coupe l'action en cours | `Event` (réservé à `BattleEvent`), `Action` |
 | Vivant | `alive` | `hp > 0` | — |
-| Cible | `targetId` | Ennemi choisi par une décision | `Enemy`, `Focus` |
-| Décision | `DecisionSystem`, `AbilityChoice`, `DecisionTrace` | Choix de la cible et de la capacité, tous les 5 ticks ou quand la cible meurt | `Think` |
+| Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
+| Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED` | `Trigger` (réservé à `UnitTrigger`) |
+| Perception | `PerceptionDef` | Distance à laquelle une unité remarque un ennemi (`radius`), et celle où elle l'abandonne (`leash`) | `Aggro`, `Vision` |
+| Agresseur | `attackerId` | Premier ennemi à avoir frappé l'unité, gardé tant qu'il vit et reste dans `leash` | `Killer` (réservé à la mort) |
+| Tempérament | — | Façon de nommer une liste : hostile, pacifique, neutre. Absent du code, sauf des tests | `Personality` |
+| Cible | `targetId` | Ennemi choisi par une décision, à attaquer (`ENGAGE`) ou à éviter (`AVOID`) | `Enemy`, `Focus` |
+| Décision | `DecisionSystem`, `AbilityChoice`, `DecisionTrace` | Choix du comportement, puis de la cible, puis de la capacité, tous les 5 ticks ou plus tôt (engine.md §5.1) | `Think` |
 | Capacité | `AbilityDef` | Kind paramétré en YAML (`pike_thrust`) | `Skill`, `Spell`, `Attack` |
-| Kind | `kind` | Comportement codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave` | `Type` |
-| Engagement | `APPROACH → WINDUP` | Début d'une attaque, quand la cible est à portée | — |
+| Kind | `kind` | Effet codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave` | `Type` |
+| Engagement | `MOVING → WINDUP` | Début d'une attaque, quand la cible est à portée | — |
 | Windup | `windupTicks` | Délai entre le début d'une attaque et son impact | `Cast`, `Charge` (c'est un kind) |
 | Recover | `recoverTicks` | Délai après l'impact avant de pouvoir agir | `Cooldown` (c'est autre chose) |
 | Recharge | `cooldownTicks`, `cooldowns` | Délai avant de réutiliser une capacité, compté depuis l'engagement | — |
@@ -30,15 +37,21 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Projection | `KnockedBack`, `KnockbackMotion` | Déplacement imposé par un coup | `Push`, `Stun` |
 | Charge | `ChargeMotion`, `ChargeKind` | Course en ligne droite qui frappe et projette ce qu'elle touche, une fois par ennemi | `Dash`, `Rush` |
 | Onde de terreur | `TerrorWaveKind` | Capacité sans dégâts qui effraie les ennemis à portée | `Scream`, `Fear aura` |
-| Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (`FLEEING`), sans décider ni attaquer | `Panic`, `Debuff` |
+| Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (comportement `FLEE`), sans décider ni attaquer | `Panic`, `Debuff` |
 | Projectile | `Projectile` | Tir guidé d'un `ranged_shot` | `Arrow`, `Bullet` |
 | Portée | `range`, `preferredRange` | Distance bord à bord | `Reach` |
 | Distance bord à bord | `edge` | Distance entre centres moins les deux rayons | — |
 | Intent | `MovementIntent` | Ce que le combat demande au mouvement : `HOLD`, `SEPARATE_ONLY`, `APPROACH`, `FLEE` | `Order`, `Goal` |
 | Séparation | `separation` | Force qui écarte les alliés trop proches | `Avoidance` |
-| Grille de navigation | `NavGrid`, `NavCell` | Cases praticables et clearance, construites depuis l'arène | `Map`, `Mesh` |
+| Grille de navigation | `NavGrid`, `NavCell`, `Navigation` | Cases praticables et leur coût pour les unités de même `traversal`, construites depuis l'arène | `Map`, `Mesh` |
+| Terrain | `Terrain`, `TerrainZone` | Ce dont une case est faite : sol, mur, eau, échelle | `Block`, `Biome` |
+| Traversée | `traversal` | Terrains qu'un type d'unité sait franchir, et le temps qu'y prend un bloc | `Skill`, `MovementType` |
+| Région | `regions`, `RegionCells` | Cases qu'un chemin relie, pour un type d'unité | `Zone`, `Area` |
+| Distance d'arrivée | `arrivalDistance` | Distance, entre centres, à laquelle une unité est arrivée à son but | `Reach` |
+| Chemin, route | `UnitPaths`, `Route` | Cases qu'une unité suit pour contourner ou franchir un terrain | `Waypoints` |
 | Clearance | `clearance` | Distance d'une case au carré non praticable le plus proche | — |
 | Arène | `ArenaDef` | Terrain de bataille et zones de déploiement | `Map`, `World` (réservé à l'état interne) |
+| Lieu | `PlaceDef`, `Place`, `places` | Point nommé de l'arène, ou base d'une équipe, où un `ADVANCE` mène | `Waypoint`, `Location` |
 | Zone de déploiement | `deployZones` | Rectangle de cases où une équipe place ses unités | `Spawn` |
 | Scénario | `ScenarioDef` | Arène, graine, armées et durée maximale | `Level`, `Preset` |
 | Formation | `Formation`, `rows`, `spacing` | Disposition en rangs d'une entrée d'armée ; chaque unité y reçoit une `Position` (`x`, `z`) | — |
@@ -53,7 +66,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Grille spatiale | `UniformGrid`, `GridSpatialQuery` | Unités rangées par cases carrées, reconstruite à chaque tick : accélère la requête spatiale sans en changer les résultats | `Quadtree` |
 | Photo | `Photo` | Positions copiées au début de la phase 6, puis avant chaque itération de collision ; les calculs la lisent pendant que les unités bougent | `Snapshot` |
 | Collisions | `Collisions` | Écartement des unités vivantes qui se chevauchent, après l'intégration | `Physics` |
-| Arène ASCII | `asciiArena`, `AsciiArena` | Arène dessinée en texte (`.` praticable, `#` non), pour les tests | — |
+| Arène ASCII | `asciiArena`, `AsciiArena` | Arène dessinée en texte (`.` sol, `#` mur, `~` eau, `H` échelle), pour les tests | — |
 | Réglage | `Tuning` | Constantes nommées d'engine.md | `Config`, `Settings` |
 | Générateur aléatoire | `Rng` | xoshiro256** à graine, seule source d'aléa du moteur | `Random` |
 | Maths du moteur | `EngineMath` | Seule porte vers les fonctions mathématiques (StrictMath) | `MathUtils` |
@@ -74,7 +87,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Erreur de contenu | `ContentException` | Problème de chargement de `data/`, qui nomme le fichier et la clé en cause | `ParseError` |
 | Validation des modèles | `ModelValidator` | Vérifie qu'un `.bbmodel` contient les clips d'une unité, et que ceux des capacités et de la mort durent ce que dit le YAML | — |
 | Renderer | `UnitRenderer` | Affichage des unités dans Minestom | `View` |
-| Comportement de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
+| Code de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
 | Calcul des dégâts | `Damage` | Formule d'engine.md §7 et son application à une cible | `DamageCalculator` |
 | Direction de frappe | `strikeX`, `strikeZ` | Direction d'un coup en arc : vers la cible principale vivante, sinon selon le `yaw` | — |
 | Cible vivante | `livingTargetOf` | Cible encore présente dans le monde et vivante, sinon aucune | — |
@@ -107,7 +120,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Boucle du serveur | `MatchRunner` | Tâche planifiée à chaque tick : remplace la session demandée, lui transmet les commandes, la fait avancer et pilote le rendu ([architecture.md §Serveur](architecture.md#serveur-minestom-appsserver)) | `GameLoop` |
 | Plan de session | `SessionPlan` | Ce dont une nouvelle session est faite (scénario résolu, graine, replay éventuel) ; `/battle reset` en refait une session | — |
 | Fichier de trace | `TraceFiles`, `TraceFile` | Ouverture du fichier de `/trace record on` et le `TraceSink` qui l'écrit | — |
-| Surcouche de debug de navigation | `NavDebugOverlay` | Particules de `/debug nav` : centres et cercles de collision du moteur, cases non praticables | `NavDebugView` |
+| Surcouche de debug de navigation | `NavDebugOverlay` | Particules de `/debug nav` : centres et cercles de collision du moteur, cases non praticables pour une unité qui ne fait que marcher | `NavDebugView` |
 | Scène de l'arène | `ArenaStage` | Ce que l'instance montre autour des unités : l'arène de la session, les particules de debug, les lignes du chat | `InstanceDisplay`, `WorldManager` |
 | Écouteur de la boucle | `MatchRunnerListener` | Ce que `MatchRunner` prévient depuis la tâche du tick : nouvelle session, tick joué, ligne de chat | `Observer` |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |

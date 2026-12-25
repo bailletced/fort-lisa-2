@@ -3,12 +3,12 @@ package fortlisa.battle.domain.rule
 import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.def.MatchDefinition
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.spatial.Formation
 
 /** Every deployed position lies in [minX, maxX+1) × [minZ, maxZ+1) of its team's zone. */
 class UnitsDeployInsideTheirZoneRule : MatchDefinitionRule {
-    override fun check(definition: MatchDefinition, nav: NavGrid) {
+    override fun check(definition: MatchDefinition, nav: Navigation) {
         for (team in Team.entries) {
             val entries = definition.scenario.armies[team].orEmpty()
             if (entries.isEmpty()) continue

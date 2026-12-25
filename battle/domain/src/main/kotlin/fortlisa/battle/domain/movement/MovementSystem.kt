@@ -47,7 +47,7 @@ class MovementSystem : TickSystem {
 
                 else -> {
                     steer(world, p, u)
-                    moveWithFallback(world.nav, u, u.vx, u.vz)
+                    moveWithFallback(world.nav.pathsOf(u.def), u, u.vx, u.vz)
                 }
             }
         }
@@ -56,7 +56,7 @@ class MovementSystem : TickSystem {
 
     /** Steps 1 to 3. */
     private fun steer(world: World, p: Int, u: UnitState) {
-        val speed = u.def.speed / Tuning.TICKS_PER_SECOND
+        val speed = u.def.speed / Tuning.TICKS_PER_SECOND / world.nav.pathsOf(u.def).costAt(photo.x[p], photo.z[p])
         desire(p, u, speed)
         separationX = 0.0
         separationZ = 0.0
@@ -95,8 +95,12 @@ class MovementSystem : TickSystem {
         val dz = intent.targetZ - photo.z[p]
         val dist = EngineMath.sqrt(dx * dx + dz * dz)
         val v = when (intent.mode) {
-            MovementIntent.Mode.APPROACH -> speed * arrival(dist - u.def.radius - intent.targetRadius, intent)
+            // Never beyond the target, so that a unit stops on the very centre of a cell where it turns.
+            MovementIntent.Mode.APPROACH ->
+                EngineMath.min(speed * arrival(dist - u.def.radius - intent.targetRadius, intent), dist)
+
             MovementIntent.Mode.FLEE -> -speed
+
             MovementIntent.Mode.HOLD, MovementIntent.Mode.SEPARATE_ONLY -> return
         }
         if (dist > 0.0) { // normalize((0, 0)) = (0, 0)
@@ -141,14 +145,16 @@ class MovementSystem : TickSystem {
     private fun charge(world: World, u: UnitState, charge: ChargeMotion) {
         u.vx = charge.dirX * charge.perTick
         u.vz = charge.dirZ * charge.perTick
-        val free = world.nav.isValid(u.x + u.vx, u.z + u.vz, u.def.radius)
-        if (free) moveWithFallback(world.nav, u, u.vx, u.vz)
+        val paths = world.nav.pathsOf(u.def)
+        val free = paths.isValid(u.x + u.vx, u.z + u.vz)
+        if (free) moveWithFallback(paths, u, u.vx, u.vz)
         charge.elapsed = if (free) charge.elapsed + 1 else charge.totalTicks
     }
 
     /** Step 5. */
     private fun knockBack(world: World, u: UnitState, knockback: KnockbackMotion) {
-        moveWithFallback(world.nav, u, knockback.dirX * knockback.perTick, knockback.dirZ * knockback.perTick)
+        val paths = world.nav.pathsOf(u.def)
+        moveWithFallback(paths, u, knockback.dirX * knockback.perTick, knockback.dirZ * knockback.perTick)
         knockback.elapsed += 1
         val t = knockback.elapsed.toDouble() / knockback.totalTicks
         u.y = world.definition.arena.floorY + 1.0 + ARC_FACTOR * knockback.height * t * (1.0 - t)

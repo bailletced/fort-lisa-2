@@ -4,7 +4,7 @@ Source de vérité des types partagés entre modules. J0 les transcrit en Kotlin
 
 **Fichiers contrats :**
 - `battle/domain/src/main/kotlin/fortlisa/battle/domain/{api,def,core}/**` (C1, C1b, C2)
-- `battle/domain/src/main/kotlin/fortlisa/battle/domain/nav/NavGrid.kt` : **signatures** seulement (C1b). J0 implémente `flat`, `cell` et `isValid` ; B en est ensuite propriétaire (optimisation, relief à J3)
+- `battle/domain/src/main/kotlin/fortlisa/battle/domain/nav/{NavGrid,Navigation,UnitPaths,Route}.kt` : **signatures** seulement (C1b). J0 implémente `of`, `cell` et `isValid` ; B en est ensuite propriétaire (optimisation, relief à J3)
 - `battle/application/src/main/kotlin/fortlisa/battle/application/{reader,port,replay,session,usecase}/**` (C5 : signatures seulement, les corps appartiennent à D)
 - `apps/server/src/main/kotlin/fortlisa/apps/server/render/{UnitRenderer,ProjectileRenderer}.kt` (C4)
 - `battle/infra-trace/src/main/resources/trace-v1.schema.json` (C3)
@@ -20,7 +20,8 @@ package fortlisa.battle.domain.api
 
 enum class Team { RED, BLUE }                       // JSON/YAML : "red", "blue"
 enum class MatchPhase { DEPLOY, BATTLE, ENDED }     // "deploy", "battle", "ended"
-enum class UnitStateKind { IDLE, APPROACH, WINDUP, RECOVER, KNOCKED_BACK, DEAD, CHARGING, FLEEING }   // "idle" … "fleeing"
+enum class UnitStateKind { IDLE, MOVING, WINDUP, RECOVER, KNOCKED_BACK, DEAD, CHARGING }   // "idle" … "charging"
+enum class BehaviorKind { ENGAGE, FLEE, AVOID, ADVANCE, HOLD }                            // "engage" … "hold"
 enum class DamageType { HACK, PIERCE, CRUSH }       // "hack", "pierce", "crush"
 enum class UnitTag { INFANTRY, RANGED, LARGE }      // "infantry", "ranged", "large" — ensemble fermé
 enum class EndReason { ELIMINATION, TIMEOUT }       // "elimination", "timeout"
@@ -63,6 +64,7 @@ data class UnitView(
     val x: Double, val y: Double, val z: Double, val yaw: Double,
     val state: UnitStateKind, val hp: Double, val maxHp: Double,
     val targetId: Int?, val animation: String, val animationStartTick: Int,
+    val behavior: BehaviorKind,
 )
 data class ProjectileView(val id: Int, val ownerId: Int, val targetId: Int,
                           val x: Double, val y: Double, val z: Double)
@@ -104,15 +106,37 @@ data class MatchDefinition(val arena: ArenaDef, val unitTypes: List<UnitDef>,   
                            val scenario: ScenarioDef)
 data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: Int,
                     val floorBlock: String, val borderBlock: String, val borderHeight: Int,
-                    val deployZones: Map<Team, CellRect>)
-data class CellRect(val minX: Int, val maxX: Int, val minZ: Int, val maxZ: Int)   // bornes incluses
+                    val deployZones: Map<Team, CellRect>,
+                    val places: Map<String, PlaceDef> = emptyMap(),
+                    val terrain: List<TerrainZone> = emptyList()) {   // la dernière zone l'emporte
+    fun terrainAt(i: Int, j: Int): Terrain                             // GROUND hors de toute zone
+}
+enum class Terrain { GROUND, WALL, WATER, LADDER }
+data class TerrainZone(val terrain: Terrain, val cells: CellRect)
+data class PlaceDef(val x: Double, val z: Double)
+/** own_base, enemy_base, ou un nom de ArenaDef.places ; null si l'arène ne le connaît pas (engine.md §5.1). */
+object Place { fun find(arena: ArenaDef, name: String, team: Team): PlaceDef? }
+data class CellRect(val minX: Int, val maxX: Int, val minZ: Int, val maxZ: Int) {   // bornes incluses
+    fun contains(i: Int, j: Int): Boolean
+}
 data class UnitDef(
     val id: String, val model: String, val tags: Set<UnitTag>, val cost: Int,
     val hp: Double, val radius: Double, val speed: Double,         // speed en blocs/s
     val armor: Map<DamageType, Double>, val preferredRange: Double?,
     val targeting: TargetingDef, val abilities: List<AbilityDef>,  // ordre significatif
     val animations: AnimationSet, val deathTicks: Int,
+    val perception: PerceptionDef? = null,                // null : toute l'arène est perçue
+    val behaviors: List<BehaviorDef> = BehaviorDef.DEFAULT,        // engage, enemy_perceived ; ordre significatif
+    val traversal: Map<Terrain, Double> = emptyMap(),     // WATER, LADDER : coût d'un bloc, 1 au sol
 )
+data class PerceptionDef(val radius: Double, val leash: Double)   // blocs, bord à bord
+sealed interface BehaviorDef {
+    data class Engage(val condition: EnemyCondition) : BehaviorDef
+    data class Avoid(val condition: EnemyCondition) : BehaviorDef
+    data class Advance(val to: String) : BehaviorDef              // un nom de Place
+    data object Hold : BehaviorDef
+}
+enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED }           // "enemy_perceived", "attacked"
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
 data class AnimationSet(val idle: String, val move: String, val death: String, val flee: String)
 data class AbilityDef(
@@ -145,17 +169,21 @@ C'est la frontière entre les streams A et B, écrite par J0.
 ```kotlin
 package fortlisa.battle.domain.core
 
-class UnitState(val id: Int, val team: Team, val def: UnitDef) {
+class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: PlaceDef? = null) {
     // initialisées à la création du match (engine.md §4)
     var x: Double; var z: Double; var y: Double; var yaw: Double
     var vx: Double; var vz: Double
     var hp: Double
     var state: UnitStateKind; var stateTicks: Int
+    var behavior: BehaviorKind                            // changé par World.adopt
+    var chosenBehavior: BehaviorKind                      // dernier choix dans la liste, repris après une fuite
+    var attackerId: Int?                                  // premier ennemi à l'avoir frappée (engine.md §7)
     var targetId: Int?; var pendingAbility: Int?          // index dans def.abilities
     val cooldowns: IntArray
     var knockback: KnockbackMotion?
     var charge: ChargeMotion?                             // non null ssi CHARGING
-    var fear: Fear?                                       // FLEEING, ou KNOCKED_BACK avant de fuir
+    var fear: Fear?                                       // en fuite, ou KNOCKED_BACK avant de fuir
+    val route: Route                                      // cases à suivre (engine.md §8) ; hors du hash
     val intent: MovementIntent                            // modifié sur place (pas d'allocation par tick)
     var animation: String; var animationStartTick: Int
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
@@ -198,7 +226,7 @@ class World(
     val definition: MatchDefinition,
     val units: MutableList<UnitState>,          // triée par id
     val projectiles: MutableList<Projectile>,   // triée par id
-    val nav: NavGrid,                           // fortlisa.battle.domain.nav (signatures ci-dessous, corps : B)
+    val nav: Navigation,                        // fortlisa.battle.domain.nav (signatures ci-dessous, corps : B)
     var spatial: SpatialQuery,
     val rng: Rng,                               // fortlisa.battle.domain.random
     val events: MutableList<BattleEvent>,       // vidée en phase 0
@@ -208,27 +236,70 @@ class World(
 ) {
     fun unit(id: Int): UnitState?
     fun nextProjectileId(): Int
-    /** Seule façon de changer d'état : stateTicks = 0, animation (engine.md §5.6), StateChanged. Autorise from == to. */
-    fun enterState(u: UnitState, to: UnitStateKind)
+    /** Seule façon de changer d'état : celui où mène trigger (engine.md §5.5), stateTicks = 0, animation (§5.6),
+     *  StateChanged. Un déclencheur illégal lève IllegalStateException. */
+    fun fire(u: UnitState, trigger: UnitTrigger)
+    /** Seule façon de changer de comportement : une unité en MOVING prend aussitôt le clip du nouveau (§5.6). */
+    fun adopt(u: UnitState, behavior: BehaviorKind)
+    /** Lance clip à ce tick, sauf s'il joue déjà. */
+    fun switchClip(u: UnitState, clip: String)
 }
+
+/** Déclencheurs d'engine.md §5.5 : chacun mène à un seul état, et n'est légal que depuis certains. */
+enum class UnitTrigger(val to: UnitStateKind, val from: List<UnitStateKind>) {
+    MOVE, STAND_DOWN, START_ATTACK, STRIKE, START_CHARGE, END_CHARGE, INTERRUPT, KNOCK_BACK, DIE
+}
+/** L'état où mène trigger ; null s'il est illégal dans cet état. */
+fun UnitStateKind.on(trigger: UnitTrigger): UnitStateKind?
 
 fun interface TickSystem { fun run(world: World) }
 
-/** Utilisée par Match, et par les tests qui veulent une grille non plate. Applique engine.md §4 (validation comprise). */
+/** Utilisée par Match, et par les tests qui dessinent leur propre grille. Applique engine.md §4 (validation comprise). */
 object WorldFactory {
     fun create(definition: MatchDefinition, seed: Long, debug: Boolean,
-               nav: NavGrid = NavGrid.flat(definition.arena)): World
+               nav: Navigation = Navigation.of(definition.arena)): World
 }
 ```
 
 ```kotlin
 package fortlisa.battle.domain.nav      // signatures : J0 ; corps : B
 
-data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int, val clearance: Double)
+data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int)   // cost : 10 au sol
 class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // index = j * sizeX + i
     fun cell(i: Int, j: Int): NavCell
     fun isValid(x: Double, z: Double, radius: Double): Boolean           // engine.md §1, « Position valide »
-    companion object { fun flat(arena: ArenaDef): NavGrid }              // engine.md §8, « Grille »
+    fun costAt(x: Double, z: Double): Double                             // 1 au sol
+    fun isOpenGround(): Boolean                                          // rectangle de sol, sans obstacle
+    companion object {
+        fun of(arena: ArenaDef, traversal: Map<Terrain, Double> = emptyMap()): NavGrid                   // engine.md §8
+        fun cellOf(terrain: Terrain, floorY: Double, traversal: Map<Terrain, Double>): NavCell
+    }
+}
+/** La grille et les chemins de chaque type d'unité (engine.md §8, « Chemin »). */
+class Navigation(gridFor: (Map<Terrain, Double>) -> NavGrid) {
+    fun pathsOf(unitDef: UnitDef): UnitPaths
+    companion object { fun of(arena: ArenaDef): Navigation }
+}
+/** Où tient un type d'unité, et par où il passe. */
+class UnitPaths(grid: NavGrid, radius: Double) {
+    val isOpen: Boolean                                                  // aucun obstacle : toujours tout droit
+    fun isValid(x: Double, z: Double): Boolean
+    fun costAt(x: Double, z: Double): Double
+    fun isWayClear(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Boolean
+    fun isGroundOnly(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Boolean
+    fun leads(fromX: Double, fromZ: Double, toX: Double, toZ: Double, arrivalDistance: Double): Boolean
+    fun plan(route: Route, x: Double, z: Double)
+    fun follow(route: Route, x: Double, z: Double, stride: Double)
+    fun nextX(route: Route): Double
+    fun nextZ(route: Route): Double
+}
+/** Où va une unité, et les cases qui y mènent ; modifiée sur place. */
+class Route {
+    val toX: Double; val toZ: Double; val arrivalDistance: Double
+    val isActive: Boolean                                                // il reste une case à rejoindre
+    val nextCell: Int; val hasFollowing: Boolean; val followingCell: Int; val lastCell: Int
+    fun headTo(x: Double, z: Double, arrivalDistance: Double)
+    fun clear(); fun add(cell: Int); fun pass()
 }
 ```
 

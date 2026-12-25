@@ -83,6 +83,7 @@ describe("parseTrace on the fixtures", () => {
             null,
             "idle",
             0,
+            "hold",
         ]);
         expect([...trace.debug.keys()]).toEqual([1]);
         expect(trace.end?.winner).toBe("red");
@@ -187,6 +188,12 @@ describe("a schema error gives its line number", () => {
             "arena.size.x must be an integer",
         ],
         [
+            "an unknown terrain",
+            0,
+            (l) => void (o(a(o(l["arena"])["terrain"])[0])["type"] = "lava"),
+            "arena.terrain[0].type must be one of",
+        ],
+        [
             "a repeated tag",
             0,
             (l) => void (footman(l)["tags"] = ["infantry", "infantry"]),
@@ -227,10 +234,10 @@ describe("a schema error gives its line number", () => {
             "u[0][7] must be one of",
         ],
         [
-            "a unit tuple of 11 items",
+            "a unit tuple of 12 items",
             1,
             (l) => void unitOf(l, 0).pop(),
-            "u[0] must have exactly 12 items",
+            "u[0] must have exactly 13 items",
         ],
         ["a unit id of 0", 1, (l) => void (unitOf(l, 0)[0] = 0), "u[0][0] must be at least 1"],
         ["a green unit", 1, (l) => void (unitOf(l, 0)[1] = "green"), "u[0][1] must be one of"],
@@ -246,6 +253,12 @@ describe("a schema error gives its line number", () => {
             1,
             (l) => void (unitOf(l, 0)[11] = 0.5),
             "u[0][11] must be an integer",
+        ],
+        [
+            "an unknown behavior",
+            1,
+            (l) => void (unitOf(l, 0)[12] = "panic"),
+            "u[0][12] must be one of",
         ],
         ["a malformed hash", 1, (l) => void (l["h"] = "XYZ"), "h must be 16 hexadecimal digits"],
         ["an unknown phase", 1, (l) => void (l["phase"] = "pause"), "phase must be one of"],

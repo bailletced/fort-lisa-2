@@ -1,13 +1,14 @@
 package fortlisa.battle.domain.core
 
 import fortlisa.battle.domain.api.BattleEvent
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MatchResult
 import fortlisa.battle.domain.api.StateChanged
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.MatchDefinition
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.random.Rng
 
 /** The whole simulation state that systems read and write (contracts.md C1b). */
@@ -17,7 +18,7 @@ class World(
     val units: MutableList<UnitState>,
     /** Sorted by id. */
     val projectiles: MutableList<Projectile>,
-    val nav: NavGrid,
+    val nav: Navigation,
     var spatial: SpatialQuery,
     val rng: Rng,
     /** Cleared in phase 0. */
@@ -51,15 +52,19 @@ class World(
     /** Projectiles have their own sequence, starting at 1 (engine.md §4). */
     fun nextProjectileId(): Int = ++lastProjectileId
 
-    /** The only way to change state: stateTicks = 0, animation (engine.md §5.6), StateChanged. Allows from == to. */
-    fun enterState(u: UnitState, to: UnitStateKind) {
+    /**
+     * The only way to change state: the one [trigger] leads to (engine.md §5.5), stateTicks = 0, animation (§5.6),
+     * StateChanged. An illegal trigger is an IllegalStateException.
+     */
+    fun fire(u: UnitState, trigger: UnitTrigger) {
         val from = u.state
+        val to = checkNotNull(from.on(trigger)) { "unit ${u.id}: $trigger is illegal in $from" }
         u.state = to
         u.stateTicks = 0
         val clip = when (to) {
             UnitStateKind.IDLE, UnitStateKind.KNOCKED_BACK -> u.def.animations.idle
 
-            UnitStateKind.APPROACH -> u.def.animations.move
+            UnitStateKind.MOVING -> movingClip(u)
 
             UnitStateKind.WINDUP -> {
                 val ability = checkNotNull(u.pendingAbility) { "WINDUP without pendingAbility" }
@@ -68,17 +73,35 @@ class World(
 
             UnitStateKind.DEAD -> u.def.animations.death
 
-            UnitStateKind.FLEEING -> u.def.animations.flee
-
             UnitStateKind.CHARGING -> checkNotNull(chargeParams(u)) { "CHARGING without a charge ability" }.runAnimation
 
             UnitStateKind.RECOVER -> chargeParams(u)?.stopAnimation // otherwise the attack clip keeps playing
         }
-        if (clip != null) {
-            u.animation = clip
-            u.animationStartTick = tick
-        }
+        if (clip != null) play(u, clip)
         events += StateChanged(u.id, from, to)
+    }
+
+    /** The only way to change what [u] wants: a unit already MOVING takes the clip of its new behavior at once. */
+    fun adopt(u: UnitState, behavior: BehaviorKind) {
+        if (u.behavior == behavior) return
+        u.behavior = behavior
+        if (u.state == UnitStateKind.MOVING) switchClip(u, movingClip(u))
+    }
+
+    /** Like [play], but a clip already playing goes on. */
+    fun switchClip(u: UnitState, clip: String) {
+        if (u.animation != clip) play(u, clip)
+    }
+
+    /** Starts [clip] at this tick. */
+    private fun play(u: UnitState, clip: String) {
+        u.animation = clip
+        u.animationStartTick = tick
+    }
+
+    private fun movingClip(u: UnitState): String = when (u.behavior) {
+        BehaviorKind.FLEE, BehaviorKind.AVOID -> u.def.animations.flee
+        BehaviorKind.ENGAGE, BehaviorKind.ADVANCE, BehaviorKind.HOLD -> u.def.animations.move
     }
 
     private fun chargeParams(u: UnitState): ChargeParams? =

@@ -70,7 +70,7 @@ Le reste de l'analyse statique (compilateur, Qodana, CodeQL, linters infra, visu
 
 Le jeu est une application autonome, pas un plugin ([ADR 0002](decisions/0002-minestom.md)).
 
-- **Arène :** une instance au J1, générée depuis l'`ArenaDef` ([ADR 0009](decisions/0009-arene-generee-source-unique.md)). Le sol est à `floorY` sur `[0, sizeX) × [0, sizeZ)`, et la bordure sur la couronne, de `floorY + 1` à `floorY + borderHeight`.
+- **Arène :** une instance au J1, générée depuis l'`ArenaDef` ([ADR 0009](decisions/0009-arene-generee-source-unique.md)). Le sol est à `floorY` sur `[0, sizeX) × [0, sizeZ)`, et la bordure sur la couronne, de `floorY + 1` à `floorY + borderHeight`. Murs et échelles ont la hauteur de la bordure, l'eau remplace le sol.
 - **Boucle :** une tâche planifiée à chaque tick sur l'instance, `MatchRunner`, exécute dans l'ordre :
   1. appliquer l'éventuelle demande de remplacement de session (load, reset ou replay) : `stopTrace()` sur l'ancienne session, puis `RenderDriver.reset()` ;
   2. vider la `ConcurrentLinkedQueue<Command>` dans `session.submit` ;
@@ -89,7 +89,7 @@ Le jeu est une application autonome, pas un plugin ([ADR 0002](decisions/0002-mi
 | `/battle reset` | Nouvelle session, avec la même définition et la même graine |
 | `/replay play <fichier>` | Nouvelle session depuis le replay. Les commandes sont soumises à leur tick, chaque hash attendu est comparé, et `DIVERGED tick=…` s'affiche dans le chat en cas d'écart |
 | `/trace record <on\|off>` | `session.startTrace(...)` vers `run/traces/<scenario>-<horodatage>.jsonl.gz`, ou fermeture du fichier |
-| `/debug nav` | Particules aux positions et sur les cercles de collision du moteur, et sur les cases non praticables |
+| `/debug nav` | Particules aux positions et sur les cercles de collision du moteur, et sur les cases non praticables pour une unité qui ne fait que marcher |
 
 Tapée sans les arguments qu'il lui faut (`/battle`, `/scenario`…), une commande répond par sa ligne d'usage (`usage: /battle start|reset`).
 

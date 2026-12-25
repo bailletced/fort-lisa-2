@@ -6,7 +6,7 @@ import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.KindParams
 
 /**
- * The coded behaviour of a kind (engine.md §6). Each system owns its own instances (see AbilityKinds): a kind may
+ * The code of a kind (engine.md §6). Each system owns its own instances (see AbilityKinds): a kind may
  * keep reusable buffers, so instances are never shared between matches.
  */
 interface AbilityKind {
@@ -19,8 +19,11 @@ interface AbilityKind {
     /** False for a kind whose abilities carry no damage. */
     val dealsDamage: Boolean get() = true
 
-    /** False when the kind refuses [target], like a charge one too close; range and cooldown apart (engine.md §5.3). */
-    fun usable(attacker: UnitState, target: UnitState, ability: AbilityDef): Boolean = true
+    /**
+     * False when the kind refuses [target], like a charge one too close or behind a wall; range and cooldown apart
+     * (engine.md §5.3).
+     */
+    fun usable(world: World, attacker: UnitState, target: UnitState, ability: AbilityDef): Boolean = true
 
     /**
      * N of engine.md §5.3: the enemies other than target that an impact would hit now, capped at maxTargets − 1.

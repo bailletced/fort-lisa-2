@@ -9,14 +9,30 @@ import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.ScenarioDef
-import fortlisa.battle.domain.nav.NavCell
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.random.Rng
 import fortlisa.battle.domain.spatial.BruteForceSpatialQuery
-import kotlin.math.sqrt
 
 /** An arena drawn in text and its grid (docs/test-strategy.md §Arènes ASCII). */
-data class AsciiArena(val arena: ArenaDef, val nav: NavGrid) {
+data class AsciiArena(val arena: ArenaDef) {
+    /** Unlike the grid of a real arena, its outer ring is walkable. */
+    val navigation = Navigation(::gridFor)
+
+    /** For a unit that only walks. */
+    val walkerGrid: NavGrid = gridFor(emptyMap())
+
+    fun gridFor(traversal: Map<Terrain, Double>): NavGrid = NavGrid(
+        arena.sizeX,
+        arena.sizeZ,
+        Array(arena.sizeX * arena.sizeZ) { index ->
+            val terrain = arena.terrainAt(index % arena.sizeX, index / arena.sizeX)
+            NavGrid.cellOf(terrain, arena.floorY.toDouble(), traversal)
+        },
+    )
+
     /**
      * A world in BATTLE at tick 0 holding [units] (sorted by id), for tests that run one system on it.
      * Its spatial query is the brute-force reference; the scenario has no army.
@@ -38,7 +54,7 @@ data class AsciiArena(val arena: ArenaDef, val nav: NavGrid) {
             ),
             units = unitList,
             projectiles = ArrayList(),
-            nav = nav,
+            nav = navigation,
             spatial = BruteForceSpatialQuery(unitList),
             rng = Rng(0L),
             events = ArrayList(),
@@ -51,11 +67,12 @@ data class AsciiArena(val arena: ArenaDef, val nav: NavGrid) {
     }
 }
 
+private val TERRAINS = mapOf("." to Terrain.GROUND, "#" to Terrain.WALL, "~" to Terrain.WATER, "H" to Terrain.LADDER)
+
 /**
- * Builds an [ArenaDef] and its [NavGrid] from [text]: `.` walkable, `#` not walkable; one line per z (0 at the
- * top), one token per x, separated by spaces. Blank lines and surrounding indentation are ignored. Both deploy
- * zones cover the whole arena, so units may start anywhere valid. Each cell's clearance is the exact distance
- * from its centre to the nearest non-walkable square, squares beyond the grid included (engine.md §8, "Grille").
+ * Builds an [ArenaDef] from [text]: `.` ground, `#` wall, `~` water, `H` ladder; one line per z (0 at the top), one
+ * token per x, separated by spaces. Blank lines and surrounding indentation are ignored. Both deploy zones cover the
+ * whole arena, so units may start anywhere valid.
  */
 fun asciiArena(text: String, floorY: Int = 64): AsciiArena {
     val rows = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { it.split(Regex("\\s+")) }
@@ -63,43 +80,24 @@ fun asciiArena(text: String, floorY: Int = 64): AsciiArena {
     val sizeX = rows.first().size
     val sizeZ = rows.size
     require(rows.all { it.size == sizeX }) { "every line needs $sizeX cells" }
-    val walkable = BooleanArray(sizeX * sizeZ) { index ->
-        when (val token = rows[index / sizeX][index % sizeX]) {
-            "." -> true
-            "#" -> false
-            else -> throw IllegalArgumentException("unknown cell '$token': use '.' or '#'")
+    val zones = rows.flatMapIndexed { j, row ->
+        row.mapIndexed { i, token ->
+            val terrain = requireNotNull(TERRAINS[token]) { "unknown cell '$token': use one of ${TERRAINS.keys}" }
+            TerrainZone(terrain, CellRect(minX = i, maxX = i, minZ = j, maxZ = j))
         }
     }
-    val cells = Array(sizeX * sizeZ) { index ->
-        val i = index % sizeX
-        val j = index / sizeX
-        val clearance = if (walkable[index]) clearance(i, j, sizeX, sizeZ, walkable) else 0.0
-        NavCell(walkable = walkable[index], floorY = floorY.toDouble(), cost = 10, clearance = clearance)
-    }
     val whole = CellRect(minX = 0, maxX = sizeX - 1, minZ = 0, maxZ = sizeZ - 1)
-    val arena = ArenaDef(
-        id = "ascii",
-        sizeX = sizeX,
-        sizeZ = sizeZ,
-        floorY = floorY,
-        floorBlock = "grass_block",
-        borderBlock = "stone_bricks",
-        borderHeight = 2,
-        deployZones = mapOf(Team.RED to whole, Team.BLUE to whole),
+    return AsciiArena(
+        ArenaDef(
+            id = "ascii",
+            sizeX = sizeX,
+            sizeZ = sizeZ,
+            floorY = floorY,
+            floorBlock = "grass_block",
+            borderBlock = "stone_bricks",
+            borderHeight = 2,
+            deployZones = mapOf(Team.RED to whole, Team.BLUE to whole),
+            terrain = zones.filter { it.terrain != Terrain.GROUND },
+        ),
     )
-    return AsciiArena(arena, NavGrid(sizeX, sizeZ, cells))
-}
-
-private fun clearance(i: Int, j: Int, sizeX: Int, sizeZ: Int, walkable: BooleanArray): Double {
-    val cx = i + 0.5
-    val cz = j + 0.5
-    // The squares just beyond each side of the grid.
-    var best = minOf(cx, sizeX - cx, cz, sizeZ - cz)
-    for (index in walkable.indices) {
-        if (walkable[index]) continue
-        val dx = maxOf(index % sizeX - cx, cx - (index % sizeX + 1), 0.0)
-        val dz = maxOf(index / sizeX - cz, cz - (index / sizeX + 1), 0.0)
-        best = minOf(best, sqrt(dx * dx + dz * dz))
-    }
-    return best
 }

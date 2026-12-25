@@ -107,7 +107,7 @@ class CollisionTest {
                 }
             }
             for (i in units.indices) {
-                if (units[i].alive) moveWithFallback(world.nav, units[i], accX[i], accZ[i])
+                if (units[i].alive) moveWithFallback(world.nav.pathsOf(units[i].def), units[i], accX[i], accZ[i])
             }
         }
         return overlapped

@@ -11,7 +11,7 @@ Le moteur est le **domaine** du contexte `battle` : module `:battle:domain`, pac
   - Minecraft : `mcYaw = toDegrees(yaw) − 90`.
   - Three.js : `mesh.rotation.y = −yaw`.
 - **Distance bord à bord** : `edge(A, B) = dist(centres) − rA − rB`. C'est l'unité de toutes les portées.
-- **Position valide** pour un rayon r : la case du centre est praticable, et la distance du centre au carré de toute case non praticable est ≥ r.
+- **Position valide** pour un rayon r : la case du centre est praticable pour ce type d'unité (§8, « Grille »), et la distance du centre au carré de toute case non praticable est ≥ r.
 - **Vivant :** une unité est vivante si `hp > 0` (`UnitState.alive`). Dès que `hp ≤ 0`, elle est morte pour toutes les règles : ciblage, impacts, décisions, collisions, fin de partie, et ce **même avant** que la phase 7 la passe en `DEAD`.
 
 ## 2. Temps, tick, commandes
@@ -80,7 +80,7 @@ pour chaque unité (par id) :
   id:Int, team.ordinal:Int, x, z, y, yaw, vx, vz, hp : Double(*),
   state.ordinal:Int, stateTicks:Int, targetId:Int(−1), pendingAbility:Int(−1),
   cooldowns[i]:Int (ordre de def.abilities), knockback.elapsed:Int(−1),
-  charge.elapsed:Int(−1), fear.ticksRemaining:Int(−1)
+  charge.elapsed:Int(−1), fear.ticksRemaining:Int(−1), behavior.ordinal:Int, chosenBehavior.ordinal:Int, attackerId:Int(−1)
 projectiles.size:Int,
 pour chaque projectile (par id) : id:Int, ownerId:Int, targetId:Int, x, y, z : Double(*), ticksRemaining:Int
 rng : 4 × Long
@@ -89,28 +89,53 @@ rng : 4 × Long
 - (*) Un double est encodé par `toRawBits()`, après normalisation de `−0.0` en `0.0`.
 - **Forme texte :** 16 chiffres hexadécimaux en minuscules, valeur non signée, complétée par des zéros à gauche.
 
+La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états passés.
+
 ## 4. Création du match (constructeur de `Match`)
 
-- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`.
+- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`.
   - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe ;
   - `UnitsStartOnValidPositionsRule` : chaque position doit être valide (§1) ;
   - `ScenarioUnitsExistRule` : chaque `unit` doit être dans `unitTypes` ;
-  - `AbilitiesMatchAKnownKindRule` : chaque capacité de `unitTypes` a un `kind` connu (§6) et les paramètres de ce kind (`KindParams`), et des dégâts si et seulement si ce kind en inflige.
+  - `AbilitiesMatchAKnownKindRule` : chaque capacité de `unitTypes` a un `kind` connu (§6) et les paramètres de ce kind (`KindParams`), et des dégâts si et seulement si ce kind en inflige ;
+  - `UnitsAdvanceToOnePlaceRule` : une unité de `unitTypes` a au plus un `Advance` ;
+  - `BehaviorsLeadToAPlaceRule` : le lieu de chaque `Advance` d'une unité déployée existe dans l'arène (§5.1), et l'unité peut s'y tenir (§1).
 - **Ids :** à partir de 1 : l'armée rouge, entrée après entrée dans l'ordre du fichier, puis l'armée bleue. Dans une entrée, on suit l'ordre de formation. Les projectiles ont leur propre séquence, qui commence aussi à 1.
 - **Formation** d'une entrée (`at = [atX, atZ]`, `n`, `rows = r`, `spacing = s`) :
   - les rangs sont perpendiculaires à la direction de marche ; le rang 0 est le premier rang, face à l'ennemi ;
   - `cols = ceil(n / r)` ; l'unité k (en partant de 0) a `row = k / cols` (division entière) et `col = k % cols` ;
   - `z = atZ + (col − (cols − 1) / 2.0) · s` ;
   - `x = atX + f · ((r − 1) / 2.0 − row) · s`, avec `f = +1` pour le rouge et `−1` pour le bleu.
-- **État initial :** `yaw` = 0 (rouge) ou π (bleu) ; `IDLE`, `stateTicks = 0`, `hp = def.hp`, recharges à 0, `intent` en `HOLD`, `targetId`, `pendingAbility`, `knockback`, `charge`, `fear`, `killerId` à `null`, `animation = animations.idle`, `animationStartTick = 0`, `y = floorY + 1`, `vx = vz = 0`.
+- **État initial :** `yaw` = 0 (rouge) ou π (bleu) ; `IDLE`, `stateTicks = 0`, `behavior` et `chosenBehavior` à `HOLD`, `hp = def.hp`, recharges à 0, `intent` en `HOLD`, `targetId`, `pendingAbility`, `knockback`, `charge`, `fear`, `attackerId`, `killerId` à `null`, `animation = animations.idle`, `animationStartTick = 0`, `y = floorY + 1`, `vx = vz = 0`.
 
 ## 5. IA (stream A : `DecisionSystem`, `DeathSystem`)
 
 ### 5.1 Qui décide
-Seules les unités vivantes en `IDLE` ou en `APPROACH` décident. Elles le font si `(tick + id) % DECISION_PERIOD == 0` (constante, 5), **ou** si leur cible est nulle ou morte. Dans tous les autres états, `targetId` et `pendingAbility` restent figés.
+L'**état** (`UnitStateKind`) dit où en est l'action ; le **comportement** (`BehaviorKind`) dit ce que l'unité veut ([ADR 0024](decisions/0024-comportement-des-unites.md)). Seule une unité vivante, en `IDLE` ou en `MOVING`, et que la peur ne force pas à fuir (`FLEE`), décide. Elle décide si `(tick + id) % DECISION_PERIOD == 0` (constante, 5), ou plus tôt :
+
+| Comportement en cours | Décide aussi hors cadence |
+|---|---|
+| `ENGAGE`, `AVOID` | si sa cible est nulle ou morte |
+| `HOLD` | au premier tick de la bataille ; et toujours, sans `perception` et sur un sol sans obstacle pour elle : il n'y a alors plus d'ennemi, ce qui ne dure pas |
+| `ADVANCE` | jamais |
+
+**Une décision** parcourt `def.behaviors` dans l'ordre et garde le **premier valide** (`BehaviorChoice`) :
+
+| Entrée | Valide si | Comportement, et cible |
+|---|---|---|
+| `Engage(condition)` | la condition désigne un ennemi (§5.2) dont un chemin mène à portée (§8, « Chemin ») | `ENGAGE` : attaquer cet ennemi |
+| `Avoid(condition)` | la condition désigne un ennemi | `AVOID` : s'éloigner de cet ennemi, sans jamais attaquer |
+| `Advance(lieu)` | la distance entre le centre de l'unité et le lieu dépasse `ADVANCE_ARRIVED` (2.0), ou `ADVANCE_AGAIN` (4.0) si `chosenBehavior` ne vaut pas `ADVANCE`, et un chemin y mène | `ADVANCE` : aller à ce lieu, sans cible |
+| `Hold` | toujours | `HOLD` : rester sur place, sans cible |
+
+Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans `chosenBehavior` et `behavior`. Seul `behavior` change quand la peur s'en mêle : il devient `FLEE` si une onde de terreur touche l'unité hors `KNOCKED_BACK` (§6.5), et l'étape 1 du §5.4 le réaligne. Il reste figé en `KNOCKED_BACK` et en `DEAD`, comme `targetId` et `pendingAbility` dès que l'unité ne décide pas.
+
+**Lieux :** `own_base` et `enemy_base` sont les centres des zones de déploiement, vus par l'équipe de l'unité ; les autres sont les `places` de l'arène.
 
 ### 5.2 Choix de cible
-- **Candidats :** ennemis vivants. Au J1, la perception couvre toute l'arène.
+- **Perception :** une unité remarque un ennemi à `edge ≤ perception.radius` et n'abandonne sa cible qu'à `edge > perception.leash`, si le comportement évalué est déjà `chosenBehavior` : la cible d'un autre comportement doit être à `radius` pour compter. Sans `perception`, elle perçoit toute l'arène.
+- **`ENEMY_PERCEIVED`** désigne, parmi les ennemis vivants perçus, celui que donne la règle ci-dessous. Pour `Engage`, seuls comptent ceux dont un chemin mène à portée.
+- **`ATTACKED`** désigne `attackerId`, l'ennemi qui a frappé l'unité (§7). Chaque décision commence par l'oublier (`attackerId = null`) s'il est mort, retiré ou à `edge > perception.leash`.
 - **Règle :** le score le plus bas l'emporte ; à égalité, l'id le plus petit.
   ```
   score(e) = edge(self, e) − (e.id == targetId ? HYSTERESIS : 0) − Σ_{tag ∈ e.tags} preferTags[tag]
@@ -118,60 +143,67 @@ Seules les unités vivantes en `IDLE` ou en `APPROACH` décident. Elles le font 
   `HYSTERESIS` vaut 2.0.
 
 ### 5.3 Choix de capacité (après la cible)
-- Une capacité est **utilisable** contre une cible si son kind l'accepte : `charge` exige `edge ≥ minRange` (§6.4), les autres kinds rien.
+- Une capacité est **utilisable** contre une cible si son kind l'accepte : `charge` exige `edge ≥ minRange` et une ligne droite où l'unité tient (§6.4), les autres kinds rien. Il faut aussi qu'un chemin mène à portée de cette capacité (§8, « Chemin ») : depuis sa rive, une unité n'attend pas avec son épée.
 - Pour chaque capacité utilisable dont la recharge est à 0 : `utility = base + perExtraTarget × N`. N est le nombre d'ennemis, autres que la cible, que l'impact toucherait s'il avait lieu maintenant. N vaut 0 pour les kinds sans zone.
 - La plus haute utilité l'emporte ; à égalité, la première dans `def.abilities`. S'il n'y en a aucune, on prend, parmi les utilisables, celle dont la recharge restante est la plus courte (à égalité, la première) ; si aucune n'est utilisable, la première de `def.abilities`.
-- Sans cible : `pendingAbility = null`, et aucune capacité n'est choisie. Pour un kind à zone, N est plafonné à `maxTargets − 1`.
+- Pour tout autre comportement que `ENGAGE` : `pendingAbility = null`, et aucune capacité n'est choisie. Pour un kind à zone, N est plafonné à `maxTargets − 1`.
 - Si `world.debug` existe, on enregistre une `DecisionTrace`.
 
 ### 5.4 Déroulé de la phase 3 pour une unité vivante (par id)
 0. **Peur :** si `fear != null`, `fear.ticksRemaining −= 1` ; à 0, `fear = null`.
-1. **Transition temporelle :** `RECOVER` avec `stateTicks == recoverTicks`, `KNOCKED_BACK` avec `knockback.elapsed == totalTicks`, ou `FLEEING` avec `fear == null`. Si l'une a lieu, on s'arrête là pour ce tick.
-2. **Décision**, si §5.1 l'autorise. Si elle provoque `IDLE↔APPROACH`, on s'arrête là.
-3. **Engagement :** en `APPROACH`, si la cible est vivante, que `edge ≤ range(pendingAbility)`, que cette capacité est utilisable (§5.3) et que sa recharge est à 0, on passe en `WINDUP`.
-4. On met à jour l'intent selon l'état final (§5.5) et, en `APPROACH`, le clip d'attente (§5.6). Cette étape s'exécute **toujours**, même après un arrêt anticipé aux étapes 1 ou 2.
+1. **Transition temporelle :** `RECOVER` avec `stateTicks == recoverTicks`, `KNOCKED_BACK` avec `knockback.elapsed == totalTicks`, ou `MOVING` au comportement `FLEE` avec `fear == null`. Le comportement devient alors `FLEE` si `fear != null`, sinon `chosenBehavior`. Si l'une a lieu, on s'arrête là pour ce tick.
+2. **Décision**, si §5.1 l'autorise. Si elle provoque `IDLE↔MOVING`, on s'arrête là.
+3. **Engagement :** en `MOVING` au comportement `ENGAGE`, si la cible est vivante, que `edge ≤ range(pendingAbility)`, que cette capacité est utilisable (§5.3) et que sa recharge est à 0, on passe en `WINDUP`.
+4. On met à jour l'intent selon l'état final (§5.5) et, pour `ENGAGE` en `MOVING`, le clip d'attente (§5.6). Cette étape s'exécute **toujours**, même après un arrêt anticipé aux étapes 1 ou 2.
+
+**Peut bouger :** `FLEE` et `ADVANCE` toujours ; `ENGAGE` et `AVOID` si la cible est vivante ; `HOLD` jamais.
 
 Il y a donc **au plus une transition par unité et par tick** en phase 3.
 
 ### 5.5 Transitions
 
-| De | Condition | Vers | Effets |
-|---|---|---|---|
-| `IDLE` | décision avec cible | `APPROACH` | — |
-| `APPROACH` | décision sans cible | `IDLE` | `targetId = null`, `pendingAbility = null` |
-| `APPROACH` | engagement (§5.4 étape 3) | `WINDUP` | `cooldowns[i] = cooldownTicks` ; `yaw` vers la cible ; `AttackStarted` |
-| `WINDUP` | `stateTicks == windupTicks` (phase 4) | `RECOVER`, ou `CHARGING` si l'impact a lancé une charge (§6.4) | d'abord l'impact (§6), si l'attaquant est vivant ; ensuite `enterState`, même si l'attaquant est mort |
-| `RECOVER` | `stateTicks == recoverTicks` | `APPROACH` si la cible est vivante, sinon `IDLE` | — |
-| `CHARGING` | `charge.elapsed == charge.totalTicks` (phase 4) | `RECOVER` | `charge = null`, après les derniers coups (§6.4) |
-| tout état vivant | touché par un knockback (phase 4) | `KNOCKED_BACK` (aussi depuis `KNOCKED_BACK` : il redémarre) | windup ou charge annulés, sans impact ni remboursement de recharge ; `charge = null` |
-| tout état vivant sauf `KNOCKED_BACK` et `FLEEING` | touché par une onde de terreur (phase 4) | `FLEEING` | windup ou charge annulés, sans remboursement ; `charge = null` |
-| `KNOCKED_BACK` | `elapsed == totalTicks` | `FLEEING` si `fear != null`, sinon `APPROACH` si la cible est vivante, sinon `IDLE` | `knockback = null` |
-| `FLEEING` | `fear == null` | `APPROACH` si la cible est vivante, sinon `IDLE` | — |
-| non `DEAD` avec `hp ≤ 0` | phase 7 | `DEAD` | `Died(id, killerId)` ; `knockback`, `charge` et `fear` à `null` ; `y = floorY + 1` |
-| `DEAD` | `stateTicks == deathTicks` (phase 7) | retirée de `units` | `Removed` |
+Un système ne choisit pas l'état d'arrivée : il émet un **déclencheur** (`World.fire`), et `UnitStateKind.on` donne l'état suivant. Un déclencheur absent de cette table pour l'état de l'unité est une erreur.
+
+| De | Déclencheur | Condition | Vers | Effets |
+|---|---|---|---|---|
+| `IDLE` | `MOVE` | décision autre que `HOLD` | `MOVING` | — |
+| `MOVING` | `STAND_DOWN` | décision de `HOLD` | `IDLE` | `targetId = null`, `pendingAbility = null` |
+| `MOVING` | `START_ATTACK` | engagement (§5.4 étape 3) | `WINDUP` | `cooldowns[i] = cooldownTicks` ; `yaw` vers la cible ; `AttackStarted` |
+| `WINDUP` | `STRIKE`, ou `START_CHARGE` | `stateTicks == windupTicks` (phase 4) | `RECOVER`, ou `CHARGING` si l'impact a lancé une charge (§6.4) | d'abord l'impact (§6), si l'attaquant est vivant ; ensuite le déclencheur, même si l'attaquant est mort |
+| `RECOVER` | `MOVE`, sinon `STAND_DOWN` | `stateTicks == recoverTicks` | `MOVING` si l'unité peut bouger (§5.4), sinon `IDLE` | — |
+| `CHARGING` | `END_CHARGE` | `charge.elapsed == charge.totalTicks` (phase 4) | `RECOVER` | `charge = null`, après les derniers coups (§6.4) |
+| tout état vivant | `KNOCK_BACK` | touché par un knockback (phase 4) | `KNOCKED_BACK` (aussi depuis `KNOCKED_BACK` : il redémarre) | windup ou charge annulés, sans impact ni remboursement de recharge ; `charge = null` |
+| `IDLE`, `WINDUP`, `CHARGING`, `RECOVER` | `INTERRUPT` | touché par une onde de terreur (phase 4) | `MOVING` | comportement `FLEE` ; windup ou charge annulés, sans remboursement ; `charge = null` |
+| `KNOCKED_BACK` | `MOVE`, sinon `STAND_DOWN` | `elapsed == totalTicks` | `MOVING` si l'unité peut bouger, sinon `IDLE` | `knockback = null` ; comportement `FLEE` si `fear != null`, sinon `chosenBehavior` |
+| `MOVING` (`FLEE`) | aucun, ou `STAND_DOWN` | `fear == null` | reste `MOVING` si l'unité peut bouger, sinon `IDLE` | comportement `chosenBehavior` |
+| non `DEAD` avec `hp ≤ 0` | `DIE` | phase 7 | `DEAD` | `Died(id, killerId)` ; `knockback`, `charge` et `fear` à `null` ; `y = floorY + 1` |
+| `DEAD` | — | `stateTicks == deathTicks` (phase 7) | retirée de `units` | `Removed` |
 
 **Intent selon l'état :**
 
 | État | Intent |
 |---|---|
-| `APPROACH` | `APPROACH` vers la position **courante** de la cible, avec `targetRadius = cible.radius` et `stopDistance = preferredRange ?: (range × STOP_FACTOR)` (constante, 0.9) de `pendingAbility` |
+| `MOVING` (`ENGAGE`) | `APPROACH` vers la position **courante** de la cible, avec `targetRadius = cible.radius` et `stopDistance = preferredRange ?: (range × STOP_FACTOR)` (constante, 0.9) de `pendingAbility` ; `stopDistance = range` si, à portée, la ligne droite ne coûte pas que du sol ; hors de portée, selon la route si elle en suit une (§8, « Chemin ») |
 | `IDLE` | `SEPARATE_ONLY` |
-| `FLEEING` | `FLEE` à l'opposé de `fear` : la position courante de la source, ou la dernière connue si elle est morte |
+| `MOVING` (`FLEE`) | `FLEE` à l'opposé de `fear` : la position courante de la source, ou la dernière connue si elle est morte |
+| `MOVING` (`AVOID`) | `FLEE` à l'opposé de la position courante de la cible |
+| `MOVING` (`ADVANCE`) | `APPROACH` vers le lieu, avec `targetRadius = 0` et `stopDistance = −radius` : c'est le centre de l'unité qui doit y arriver ; ou selon la route |
 | `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `DEAD` | `HOLD` |
 
 Au J1, une unité à distance ne recule jamais : pas de *kiting*.
 
 ### 5.6 Animations
 
-`World.enterState` pose le clip de l'état et son `animationStartTick`. En `APPROACH`, l'étape 4 du §5.4 le revoit ensuite à chaque tick : une unité **à portée** de sa cible (`edge ≤ range(pendingAbility)`) qui n'est pas passée en `WINDUP` attend sa recharge sur place et joue `animations.idle` ; hors de portée, elle joue `animations.move`. Un changement de clip pose `animationStartTick = tick` ; le même clip continue sans redémarrer.
+`World.fire` pose le clip de l'état et son `animationStartTick` ; `World.adopt`, qui change le comportement, pose aussitôt le clip d'une unité déjà en `MOVING`, sauf s'il joue déjà. Pour `ENGAGE` en `MOVING`, l'étape 4 du §5.4 le revoit ensuite à chaque tick : une unité **à portée** de sa cible (`edge ≤ range(pendingAbility)` et, pour une charge, une ligne droite libre) qui n'est pas passée en `WINDUP` attend sa recharge sur place et joue `animations.idle` ; hors de portée, elle joue `animations.move`. Un changement de clip pose `animationStartTick = tick` ; le même clip continue sans redémarrer.
 
 | État | Clip | `animationStartTick` |
 |---|---|---|
 | `IDLE`, `KNOCKED_BACK` | `animations.idle` | tick de l'entrée |
-| `APPROACH` | `animations.idle` à portée de la cible, sinon `animations.move` (revu à l'étape 4 du §5.4) | tick de l'entrée, puis tick de chaque changement de clip |
+| `MOVING` (`ENGAGE`) | `animations.idle` à portée de la cible, sinon `animations.move` (revu à l'étape 4 du §5.4) | tick de l'entrée, puis tick de chaque changement de clip |
 | `WINDUP` | `abilities[pendingAbility].animation` | tick de l'entrée |
 | `CHARGING` | `charge.run` de la capacité, en boucle | tick de l'entrée |
-| `FLEEING` | `animations.flee`, en boucle | tick de l'entrée |
+| `MOVING` (`FLEE`, `AVOID`) | `animations.flee`, en boucle | tick où le clip commence |
+| `MOVING` (`ADVANCE`) | `animations.move` | tick où le clip commence |
 | `RECOVER` | inchangé (le clip d'attaque continue) ; `charge.stop` pour un kind `charge`, même si la course n'a pas eu lieu | inchangé ; tick de l'entrée pour un kind `charge` |
 | `DEAD` | `animations.death` | tick de l'entrée |
 
@@ -199,7 +231,7 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 - **Cibles :** ennemis vivants tels que `edge ≤ range` et dont l'angle avec la direction de frappe est ≤ `arcDegrees / 2`. L'angle vaut `abs(atan2(cross, dot))` entre la direction de frappe et `cible − attaquant` ; si les centres sont confondus, la cible est dans l'arc. On les trie par `edge`, puis par id, et on garde les `maxTargets` premiers. Pas de tir ami.
 - **Pour chaque cible, dans cet ordre :**
   - dégâts (§7) ;
-  - si elle reste vivante : `knockback = KnockbackMotion(dir, perTick = distance / ticks, height, ticks, elapsed = 0)`, avec `dir = normalize(cible − attaquant)`, ou la direction de frappe si les centres sont confondus ; puis `charge = null`, émission de `KnockedBack` et `enterState(KNOCKED_BACK)`. Sinon, rien de plus.
+  - si elle reste vivante : `knockback = KnockbackMotion(dir, perTick = distance / ticks, height, ticks, elapsed = 0)`, avec `dir = normalize(cible − attaquant)`, ou la direction de frappe si les centres sont confondus ; puis `charge = null`, émission de `KnockedBack`, puis `fire(KNOCK_BACK)`. Sinon, rien de plus.
 
 ### 6.4 `charge`
 - **À l'impact**, si la cible est vivante et que les centres sont distincts : `charge = ChargeMotion(dir, perTick = charge.speed / 20, totalTicks = ceil((dist + overrun) / perTick), elapsed = 0)`, avec `dir = normalize(cible − attaquant)`, `yaw` selon `dir`, puis `CHARGING`. Sinon, `RECOVER`. Aucun dégât à ce tick.
@@ -207,7 +239,7 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 - La direction ne change pas pendant la course : une cible qui s'écarte évite la charge.
 
 ### 6.5 `terror_wave`
-- **À l'impact**, pour chaque ennemi vivant tel que `edge ≤ range`, par id : `fear = Fear(source, position de la source, ticksRemaining = fearTicks)`, émission de `Frightened`, puis `enterState(FLEEING)`, sauf depuis `FLEEING` (la peur est renouvelée) et `KNOCKED_BACK` (l'unité atterrit d'abord, §5.5). Tout autour de l'attaquant, sans arc ni plafond.
+- **À l'impact**, pour chaque ennemi vivant tel que `edge ≤ range`, par id : `fear = Fear(source, position de la source, ticksRemaining = fearTicks)`, émission de `Frightened`, puis, sauf en `KNOCKED_BACK` (l'unité atterrit d'abord, §5.5), comportement `FLEE` et, si elle n'est pas déjà en `MOVING`, `fire(INTERRUPT)`. Une unité qui fuit déjà voit seulement sa peur renouvelée. Tout autour de l'attaquant, sans arc ni plafond.
 - Ce kind n'inflige aucun dégât. Une unité en fuite ne décide ni n'attaque ; ses recharges continuent.
 
 ## 7. Dégâts
@@ -215,6 +247,7 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 - `dmg = base × (1 − (armor[type] ?: 0)) × Π_{tag ∈ cible.tags} (bonus[tag] ?: 1)`. Les tags sont parcourus dans l'ordre de déclaration de `UnitTag`, ici et pour la somme du §5.2. PV en `Double`, sans arrondi.
 - On applique `hp −= dmg`, puis on émet `Damaged(sourceId, targetId, dmg, type, hpAfter)`.
 - Si `hp` passe de > 0 à ≤ 0 : `killerId = sourceId`.
+- Si `attackerId` est `null`, ou désigne une unité morte, retirée ou hors de `perception.leash` : `attackerId = sourceId`. Le premier agresseur est donc gardé tant qu'il reste valable ; autrement, sous plusieurs coups, l'unité changerait sans cesse d'adversaire.
 - Une cible déjà morte (`hp ≤ 0`) ne reçoit plus de dégâts.
 
 ## 8. Déplacements (stream B : `SpatialSystem`, `MovementSystem`, `fortlisa.battle.domain.nav`)
@@ -223,15 +256,17 @@ Convention : `normalize((0, 0)) = (0, 0)`. Constantes : `SEP_MARGIN = 0.3`, `SEP
 
 Au début de la phase 6, on photographie les positions de toutes les unités. Les étapes 1 à 3 lisent cette photo ; l'étape 4 intègre ensuite les unités l'une après l'autre.
 
+Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le centre de l'unité (« Grille »).
+
 **Pour chaque unité vivante, par id :**
 0. **Si `knockback != null`** : on saute les étapes 1 à 4, on pose `vx = vz = 0` sans toucher au `yaw`, et on applique seulement l'étape 5. Sinon, **si `charge != null`** : seulement l'étape 6.
 1. **Vitesse désirée :**
    - `HOLD` : 0, sans séparation ;
    - `SEPARATE_ONLY` : 0, plus la séparation ;
    - `FLEE` : `normalize(centre − source) × speed/20`, plus la séparation ;
-   - `APPROACH` : `d = dist − r − targetRadius` ; `v = (speed/20) × clamp((d − stopDistance) / ARRIVE_ZONE, 0, 1)` ; vitesse = `normalize(cible − centre) × v`, plus la séparation.
+   - `APPROACH` : `d = dist − r − targetRadius` ; `v = min((speed/20) × clamp((d − stopDistance) / ARRIVE_ZONE, 0, 1), dist)`, pour ne jamais dépasser le centre visé ; vitesse = `normalize(cible − centre) × v`, plus la séparation.
 2. **Séparation :** en sommant les alliés par id croissant, pour chaque allié vivant tel que `dist < r + rA + SEP_MARGIN`, on ajoute `normalize(p − pA) × (1 − dist / (r + rA + SEP_MARGIN))`. Si les centres sont confondus : `(+1, 0)` pour l'id le plus grand, `(−1, 0)` pour l'autre. La somme est multipliée par `SEP_WEIGHT × speed/20`.
-3. **Plafond :** `|vel| ≤ speed/20`. On stocke `vx`, `vz`. Le `yaw` : une unité en `APPROACH` **à portée** de sa cible (`edge ≤ range(pendingAbility)`) regarde cette cible, où que la séparation la pousse (centres confondus : `yaw` inchangé) ; pour les autres, si `|vel| > YAW_EPSILON` (constante, 1e-6) : `yaw = atan2(vz, vx)`. Si `world.debug` existe, on enregistre une `SteeringTrace` (`desired` = vitesse de l'étape 1 avant séparation et plafond ; `separation` = somme pondérée de l'étape 2).
+3. **Plafond :** `|vel| ≤ speed/20`. On stocke `vx`, `vz`. Le `yaw` : une unité d'intent `APPROACH` **à portée** de sa cible (§5.6) regarde cette cible, où que la séparation la pousse (centres confondus : `yaw` inchangé) ; pour les autres, si `|vel| > YAW_EPSILON` (constante, 1e-6) : `yaw = atan2(vz, vx)`. Si `world.debug` existe, on enregistre une `SteeringTrace` (`desired` = vitesse de l'étape 1 avant séparation et plafond ; `separation` = somme pondérée de l'étape 2).
 4. **Intégration :** on tente `p + vel`. Si la position n'est pas valide, on essaie `(x + vx, z)`, puis `(x, z + vz)`, puis on reste sur place.
 5. **Knockback actif :** on tente `p + dir × perTick` (même repli), puis `elapsed += 1`, et `y = floorY + 1 + 4·height·t·(1 − t)` avec `t = elapsed / totalTicks`.
 6. **Charge active :** `vx, vz = dir × perTick`, sans séparation ni plafond, `yaw` inchangé. Si `p + vel` est valide, on y va et `elapsed += 1` ; sinon la charge s'arrête là : `elapsed = totalTicks`.
@@ -243,7 +278,17 @@ Au début de la phase 6, on photographie les positions de toutes les unités. Le
 - on applique ensuite la somme accumulée de chaque unité, par id, avec le repli de l'étape 4.
 - Le résultat doit être identique, bit pour bit (`toRawBits`), à un parcours exhaustif des paires dans cet ordre. B peut construire son propre index en phase 6, tant que l'ordre d'accumulation est respecté.
 
-**Grille** (`NavGrid`, J1) : la couronne `i ∈ {0, sizeX−1}` ou `j ∈ {0, sizeZ−1}` est non praticable, le reste praticable. `NavCell(walkable, floorY: Double, cost: Int = 10, clearance: Double)`, où `clearance` est la distance du centre de la case au carré non praticable le plus proche (c'est une aide au calcul, la règle reste celle du §1). Relief, table des blocs et A* arrivent **à partir de J3**.
+**Grille** (`NavGrid`, une par `traversal`, fournie par `Navigation`) : sont non praticables la couronne `i ∈ {0, sizeX−1}` ou `j ∈ {0, sizeZ−1}`, les murs, et les terrains absents de `UnitDef.traversal`. Le terrain d'une case est celui de la dernière zone d'`ArenaDef.terrain` qui la contient, sinon `GROUND`. `NavCell(walkable, floorY: Double, cost: Int)` : `cost` vaut 10 au sol, sinon dix fois la valeur de `traversal`, arrondie.
+
+**Chemin** (`UnitPaths`, [ADR 0025](decisions/0025-terrain-et-chemins.md)). Constantes : `LINE_STEP = 0.25`, `CELL_REACHED = 0.3`, `ROUTE_DRIFT = 0.125`, `ROUTE_DRIFT_MIN = 1.5`.
+- **Graphe :** les cases dont le centre est une position valide, avec 0,01 bloc de marge. On passe d'une case à ses 8 voisines, pour un coût de `longueur × (coût a + coût b) / 2`. Un pas en diagonale exige que les deux cases qu'il frôle soient dans le graphe et ne coûtent pas plus que cette moyenne. Les cases reliées forment une **région**.
+- **Case de départ :** celle de l'unité ; si elle n'est pas dans le graphe, la plus proche de ses 8 voisines. S'il n'y en a pas, aucun chemin.
+- **But :** être à la **distance d'arrivée** de (x, z), entre centres : `ADVANCE_ARRIVED` pour un lieu ; pour un ennemi, la plus grande portée de l'unité, charge exceptée, plus les deux rayons. La **case but** est celle de (x, z), sinon la plus proche dont le centre est à cette distance, dans la région de la case de départ. Un chemin mène au but si elle existe, ou si l'unité est déjà à la distance d'arrivée. Une fois la capacité choisie, la route vise la portée de `pendingAbility` (0 pour une charge).
+- **Calcul**, à chaque décision `ENGAGE` ou `ADVANCE` : si la ligne droite ne coûte que du sol, l'unité va tout droit. Sinon elle garde sa route si la prochaine case est encore en ligne droite et si sa dernière case dépasse la distance d'arrivée (ou celle de la case but, si elle est plus loin) d'au plus `max(ROUTE_DRIFT_MIN, ROUTE_DRIFT × distance restante)`. Sinon, A\* jusqu'à la case but ou, avant elle, la première case à la distance d'arrivée : un archer fait deux pas vers la rive plutôt qu'un détour. La case but termine alors la route si elle est en ligne droite, pour trouver place à côté d'un allié déjà posté ; à coût égal, la case de plus petit index d'abord. On ne garde que la case de départ et celles où la route tourne. Enfin, une case est sautée tant qu'aller droit à la suivante ne coûte pas plus.
+- **Ligne droite :** lue tous les `LINE_STEP`. Son coût est celui du terrain le plus cher sous le corps, et pas seulement sous le centre : une route ne frôle pas l'eau qu'elle évite. Elle est coupée là où l'unité ne tient pas, et là où elle tient sans avoir de case de départ : elle y resterait.
+- **Suivi**, à chaque tick, sauf pour une unité à portée de sa cible (§5.6) : `APPROACH` vers le centre de la prochaine case, sans ralentir. Une case est passée à `max(CELL_REACHED, speed/20)` de son centre, si la suivante est en ligne droite : tourner plus tôt plaquerait l'unité contre l'angle du mur.
+- **Priorité :** si un allié à `SEP_MARGIN` au plus, bord à bord, qui suit sa route (`MOVING`, hors `FLEE`, hors de portée de sa cible), est plus près de la même case (à égalité, d'id plus petit), l'unité attend en `SEPARATE_ONLY`. Sans cela, deux unités se bloquent au pied d'une échelle.
+- La route n'est pas dans le hash : elle découle des états passés. Un écart de route ne se voit donc qu'aux positions, parfois plusieurs ticks plus tard.
 
 ## 9. Fin de partie (`EndSystem`, phase 8, écrit par J0)
 

@@ -9,7 +9,8 @@ et projeté. Sans elle, un cavalier n'est qu'un fantassin plus gros.
 
 ## Règles
 
-- La capacité n'est choisie qu'à `edge ≥ minRange` : trop près, il n'y a pas d'élan (`ChargeKind`, `AbilityChoice`,
+- La capacité n'est choisie qu'à `edge ≥ minRange` : trop près, il n'y a pas d'élan ; et si l'unité
+  tient sur toute la ligne droite vers la cible ([traversée](traversal.md)) (`ChargeKind`, `AbilityChoice`,
   engine.md §5.3). Elle est engagée si, de plus, `edge ≤ range` (`DecisionSystem`, §5.4).
 - L'impact du windup lance la course vers la position qu'a la cible à cet instant, `overrun` blocs au-delà. La direction
   ne change plus : une cible qui s'écarte évite la charge (`ChargeKind`, §6.4).

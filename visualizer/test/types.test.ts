@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
     ABILITY_KINDS,
+    BEHAVIORS,
     DAMAGE_TYPES,
     END_REASONS,
     EVENT_NAMES,
     PHASES,
     TAGS,
+    TERRAINS,
     TEAMS,
     UNIT_STATES,
 } from "../src/trace/types";
@@ -39,10 +41,12 @@ describe("the names of types.ts are those of the schema", () => {
         );
         const listed = [
             ABILITY_KINDS,
+            BEHAVIORS,
             DAMAGE_TYPES,
             END_REASONS,
             PHASES,
             TAGS,
+            TERRAINS,
             TEAMS,
             UNIT_STATES,
         ].map((values) => sorted(values).join());

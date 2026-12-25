@@ -3,9 +3,12 @@
 ```
 data/
   units/       footman.yaml  archer.yaml  pikeman.yaml  troll.yaml  dread_rider.yaml
-  arenas/      flat-small.yaml  flat-large.yaml
+               raider.yaml  villager.yaml  hermit.yaml
+               scout.yaml  outrider.yaml  fisher.yaml
+  arenas/      flat-small.yaml  flat-large.yaml  village.yaml  crossing.yaml
   scenarios/   mirror-10v10.yaml  pikemen-vs-troll.yaml  archers-vs-troll.yaml
                mixed-20v20.yaml  stress-100v100.yaml  dread-rider-vs-army.yaml
+               temperaments.yaml  crossings.yaml
   goldens/     <scenario-id>.replay.json    (un par scénario)
 assets/
   models/      <model>.bbmodel
@@ -43,6 +46,9 @@ assets/
 | `deathTicks` | int | ticks | `30` | ≥ 1 |
 | `animations.idle` / `.move` / `.death` / `.flee` | string | clip | requis | — |
 | `abilities` | liste | — | requis, au moins 1 | — |
+| `perception.radius`, `.leash` | double | blocs, bord à bord | sans `perception`, toute l'arène est perçue | > 0 ; ≥ `radius` |
+| `behaviors` | liste | — | `[{ do: engage, when: enemy_perceived }]` | voir *Comportements* |
+| `traversal.water`, `.ladder` | double | fois le temps d'un bloc de sol, au dixième | `{}` : l'unité contourne, ou renonce | 1..20 |
 
 **Capacité** (élément de `abilities`) :
 
@@ -64,6 +70,24 @@ assets/
 | `charge.speed`, `charge.overrun` | double en blocs/s, ]0, 20] ; double en blocs, ≥ 0 | requis pour `charge`, interdit sinon | `charge` |
 | `charge.run`, `charge.stop` | string (clips de la course, en boucle, et de l'arrêt) | requis pour `charge`, interdit sinon | `charge` |
 | `fearTicks` | int ≥ 1 | requis pour `terror_wave`, interdit sinon | `terror_wave` |
+
+### Comportements
+
+Une liste **ordonnée** : à chaque décision, le premier comportement valide gagne ([engine.md §5.1](engine.md#51-qui-décide)). Si aucun ne l'est, l'unité reste sur place.
+
+| `do` | Clé requise | Effet |
+|---|---|---|
+| `engage` | `when` | attaque l'ennemi que désigne la condition |
+| `avoid` | `when` | s'éloigne de cet ennemi, sans jamais attaquer |
+| `advance` | `to`, `[a-z_]+` | va vers un lieu : `own_base`, `enemy_base` ou un nom des `places` de l'arène ; un seul par unité |
+| `hold` | — | reste sur place ; toujours valide, donc en dernier |
+
+| `when` | Ennemi désigné |
+|---|---|
+| `enemy_perceived` | la meilleure cible parmi les ennemis perçus |
+| `attacked` | le premier à avoir frappé l'unité, tant qu'il est vivant et dans `leash` |
+
+Sont refusés : `flee`, que la peur impose et qui ne se choisit pas ; un second `advance` ; ce qui ne serait jamais atteint, soit une entrée après `hold` ou une condition déjà utilisée plus haut.
 
 ### Les 4 unités du jalon 1
 
@@ -144,6 +168,16 @@ abilities:
 
 Unité lourde ajoutée après le J1 : elle charge, sème la terreur et frappe à l'épée. Ses valeurs sont dans `data/units/dread_rider.yaml` ; `dread-rider-vs-army` l'oppose à une armée du même coût (156 points contre 150).
 
+### Les tempéraments (`raider`, `villager`, `hermit`)
+
+Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit. Trois autres s'en déduisent par leur seule `traversal` : `scout`, un `raider` qui grimpe et nage, `outrider`, à qui nager coûte si cher qu'il fait le détour, et `fisher`, un `villager` qui nage.
+
+| Unité | Tempérament | Comportements |
+|---|---|---|
+| `raider` | hostile | attaque ce qu'il voit, sinon marche sur la base ennemie |
+| `villager` | pacifique | s'éloigne de ce qu'il voit, sinon va au `refuge` ; n'attaque jamais |
+| `hermit` | neutre | reste sur place, et n'attaque que celui qui l'a frappé |
+
 ### Validation des modèles
 
 Elle est faite par `fortlisa.battle.infra.content.ModelValidator`, qui lit le `.bbmodel` comme du JSON (champ `animations[].name` et `length` en secondes).
@@ -172,6 +206,16 @@ deployZones:                    # bornes incluses, en cases
 | `floorBlock`, `border.block` | identifiant de bloc Minecraft sans `minecraft:` | requis | — |
 | `border.height` | int | `2` | 1..10 |
 | `deployZones.red`, `.blue` | `{minX, maxX, minZ, maxZ}` int | requis | `1 ≤ min ≤ max ≤ size−2`, les deux zones disjointes |
+| `places.<nom>` | `[x, z]` double | `{}` | nom `[a-z_]+`, autre que `own_base` et `enemy_base` ; l'unité qui y va doit pouvoir s'y tenir |
+| `terrain[]` | `{type, minX, maxX, minZ, maxZ}` | `[]` | `type` : `ground`, `wall`, `water`, `ladder` ; bornes incluses, en cases, comme `deployZones` ; la dernière zone qui couvre une case l'emporte |
+
+```yaml
+terrain:                        # une échelle dans un mur : la dernière zone l'emporte
+  - { type: wall,   minX: 24, maxX: 24, minZ: 1,  maxZ: 32 }
+  - { type: ladder, minX: 24, maxX: 24, minZ: 20, maxZ: 20 }
+```
+
+Côté unité, `traversal: { ladder: 2.0, water: 20.0 }` : elle grimpe volontiers et ne nage que pour éviter un long détour.
 
 La sémantique (repère, cases, validité) est définie dans [engine.md §1](engine.md#1-repère).
 
@@ -204,7 +248,7 @@ armies:
 
 `at` vaut `[x, z]`. Le placement en formation et l'attribution des ids sont définis dans [engine.md §4](engine.md#4-création-du-match-constructeur-de-match).
 
-**Arènes du jalon 1** (stream C) : `flat-small` (ci-dessus), et `flat-large` (`size` 128 × 80, `floorY` 64, zones rouge `{2, 30, 2, 77}` et bleue `{97, 125, 2, 77}`, mêmes blocs).
+**Arènes du jalon 1** (stream C) : `flat-small` (ci-dessus), et `flat-large` (`size` 128 × 80, `floorY` 64, zones rouge `{2, 30, 2, 77}` et bleue `{97, 125, 2, 77}`, mêmes blocs). **Ensuite :** `village`, soit `flat-small` avec un lieu `refuge` ; `crossing`, un mur à échelle puis une rivière, chacun contournable.
 
 **Scénarios du jalon 1** (stream C), sur l'arène `flat-small` sauf mention contraire :
 
@@ -216,6 +260,8 @@ armies:
 | `archers-vs-troll` | 5 archer, `rows: 1, spacing: 0.8` (60 pts) | 1 troll | contre, golden |
 | `mixed-20v20` | 10 footman, 5 archer, 5 pikeman | 2 troll, 10 footman, 8 archer | golden |
 | `stress-100v100` | 60 footman, 40 archer, centrés en x = 16 | 60 footman, 40 archer, en miroir (x = 112, soit sizeX − 16) ; arène `flat-large`, `maxTicks: 72000` ; la bataille doit durer au moins 1 000 ticks (précondition de `benchCheck`, à la charge de C) | performance, golden |
+
+**Ensuite :** `temperaments`, sur `village`, oppose 6 `raider` à 4 `villager` et 2 `hermit` (`maxTicks: 1200`, car rien n'oblige une bataille avec des pacifiques à finir) : perception, comportements, golden. `crossings`, sur `crossing`, mêle 4 `raider`, 4 `scout`, 2 `outrider`, 3 `villager` et 3 `fisher` : échelle, nage, détours, golden.
 
 **Graine effective :** `seed` du scénario, sauf si `--seed` est passé au CLI. C'est la graine effective qui est enregistrée dans le replay et passée à `Match`.
 
@@ -268,9 +314,9 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
 | `engineVersion`, `seed` | voir replay |
 | `firstTick` | premier tick écrit |
 | `scenario` | `{ "id", "sha256" }` |
-| `arena` | l'`ArenaDef` sous la même forme que le YAML (`id`, `size`, `floorY`, `floorBlock`, `border`, `deployZones`) |
+| `arena` | l'`ArenaDef` sous la même forme que le YAML, sans `places` (`id`, `size`, `floorY`, `floorBlock`, `border`, `deployZones`, `terrain`) |
 | `unitTypes` | `{ "<id>": { "radius", "maxHp", "tags", "preferredRange" \| null, "abilities": [ { "id", "kind", "range" } ] } }` |
-| `schema` | Exactement `{"unit":["id","team","type","x","y","z","yaw","state","hp","targetId","animation","animationStartTick"],"projectile":["id","ownerId","targetId","x","y","z"]}`, en `const` dans le schéma JSON. Un lecteur refuse tout autre contenu. |
+| `schema` | Exactement `{"unit":["id","team","type","x","y","z","yaw","state","hp","targetId","animation","animationStartTick","behavior"],"projectile":["id","ownerId","targetId","x","y","z"]}`, en `const` dans le schéma JSON. Un lecteur refuse tout autre contenu. |
 
 ### Ligne `tick`
 | Champ | Contenu |
@@ -280,7 +326,7 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
 | `p` | tableau de tuples de projectile, par id |
 | `e` | tableau de tuples d'événement, dans l'ordre d'émission |
 
-**Tuple d'unité** `u[i]` : `[id, team, type, x, y, z, yaw, state, hp, targetId|null, animation, animationStartTick]`
+**Tuple d'unité** `u[i]` : `[id, team, type, x, y, z, yaw, state, hp, targetId|null, animation, animationStartTick, behavior]`
 
 **Tuple de projectile** `p[i]` : `[id, ownerId, targetId, x, y, z]`
 

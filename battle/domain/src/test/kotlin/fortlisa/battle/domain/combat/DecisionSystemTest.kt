@@ -54,10 +54,10 @@ class DecisionSystemTest {
         decisions.run(world)
 
         val unit = world.units[0]
-        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals(UnitStateKind.MOVING, unit.state)
         assertEquals(2, unit.targetId)
         assertEquals(0, unit.pendingAbility)
-        assertEquals(StateChanged(1, UnitStateKind.IDLE, UnitStateKind.APPROACH), world.events.first())
+        assertEquals(StateChanged(1, UnitStateKind.IDLE, UnitStateKind.MOVING), world.events.first())
     }
 
     @Test
@@ -245,8 +245,7 @@ class DecisionSystemTest {
         for ((i, state) in frozen.withIndex()) {
             world.units[i].apply {
                 this.state = state
-                targetId = 4
-                pendingAbility = 0
+                fights(targetId = 4)
                 if (state == UnitStateKind.KNOCKED_BACK) {
                     knockback = KnockbackMotion(1.0, 0.0, 0.25, 0.0, 8, elapsed = 0)
                 }
@@ -272,7 +271,7 @@ class DecisionSystemTest {
         assertNull(unit.targetId)
         assertNull(unit.pendingAbility)
         assertEquals<List<BattleEvent>>(
-            listOf(StateChanged(1, UnitStateKind.APPROACH, UnitStateKind.IDLE)),
+            listOf(StateChanged(1, UnitStateKind.MOVING, UnitStateKind.IDLE)),
             world.events,
         )
         assertEquals(MovementIntent.Mode.SEPARATE_ONLY, unit.intent.mode)
@@ -305,7 +304,7 @@ class DecisionSystemTest {
         assertEquals(EngineMath.PI / 2, unit.yaw) // towards +Z
         assertEquals("slash" to 3, unit.animation to unit.animationStartTick)
         assertEquals(
-            listOf(StateChanged(1, UnitStateKind.APPROACH, UnitStateKind.WINDUP), AttackStarted(1, 2, "sword_slash")),
+            listOf(StateChanged(1, UnitStateKind.MOVING, UnitStateKind.WINDUP), AttackStarted(1, 2, "sword_slash")),
             world.events.take(2),
         )
         assertEquals(MovementIntent.Mode.HOLD, unit.intent.mode)
@@ -339,7 +338,7 @@ class DecisionSystemTest {
 
         decisions.run(jabbing)
 
-        assertEquals(UnitStateKind.APPROACH, jabbing.units[0].state)
+        assertEquals(UnitStateKind.MOVING, jabbing.units[0].state)
     }
 
     @Test
@@ -369,7 +368,7 @@ class DecisionSystemTest {
 
         decisions.run(world)
 
-        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals(UnitStateKind.MOVING, unit.state)
         assertEquals(0, unit.cooldowns[0])
     }
 
@@ -381,7 +380,7 @@ class DecisionSystemTest {
 
         decisions.run(world)
 
-        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals(UnitStateKind.MOVING, unit.state)
         assertEquals(1, unit.cooldowns[0])
     }
 
@@ -398,7 +397,7 @@ class DecisionSystemTest {
 
         decisions.run(world)
 
-        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals(UnitStateKind.MOVING, unit.state)
         assertEquals("idle" to 2, unit.animation to unit.animationStartTick)
 
         world.nextTick()
@@ -410,7 +409,7 @@ class DecisionSystemTest {
         world.nextTick()
         decisions.run(world)
 
-        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals(UnitStateKind.MOVING, unit.state)
         assertEquals("walk" to 4, unit.animation to unit.animationStartTick)
     }
 
@@ -428,7 +427,7 @@ class DecisionSystemTest {
 
         decisions.run(world)
 
-        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals(UnitStateKind.MOVING, unit.state)
         assertEquals("idle" to 21, unit.animation to unit.animationStartTick)
         assertEquals(MovementIntent.Mode.APPROACH, unit.intent.mode)
         assertTrue(unit.intent.facesTarget)
@@ -444,7 +443,7 @@ class DecisionSystemTest {
         decisions.run(world)
 
         val unit = world.units[0]
-        assertEquals(UnitStateKind.APPROACH, unit.state)
+        assertEquals(UnitStateKind.MOVING, unit.state)
         assertEquals("walk" to 3, unit.animation to unit.animationStartTick)
     }
 
@@ -466,7 +465,7 @@ class DecisionSystemTest {
 
         decisions.run(world)
 
-        assertEquals(UnitStateKind.APPROACH, world.units[0].state)
+        assertEquals(UnitStateKind.MOVING, world.units[0].state)
     }
 
     @Test
@@ -500,8 +499,8 @@ class DecisionSystemTest {
         world.nextTick()
         decisions.run(world)
 
-        assertEquals(UnitStateKind.APPROACH, unit.state) // in range and ready, yet one transition per tick
-        assertEquals(StateChanged(1, UnitStateKind.RECOVER, UnitStateKind.APPROACH), world.events.first())
+        assertEquals(UnitStateKind.MOVING, unit.state) // in range and ready, yet one transition per tick
+        assertEquals(StateChanged(1, UnitStateKind.RECOVER, UnitStateKind.MOVING), world.events.first())
         assertEquals(MovementIntent.Mode.APPROACH, unit.intent.mode)
     }
 
@@ -540,7 +539,7 @@ class DecisionSystemTest {
         assertEquals(UnitStateKind.KNOCKED_BACK, stillFlying.state)
         assertEquals(7, stillFlying.knockback?.elapsed)
         assertEquals(MovementIntent.Mode.HOLD, stillFlying.intent.mode)
-        assertEquals(UnitStateKind.APPROACH, landed.state)
+        assertEquals(UnitStateKind.MOVING, landed.state)
         assertNull(landed.knockback)
     }
 
@@ -583,15 +582,13 @@ class DecisionSystemTest {
     }
 
     private fun approaching(unit: UnitState, targetId: Int): UnitState = unit.apply {
-        state = UnitStateKind.APPROACH
-        this.targetId = targetId
-        pendingAbility = 0
+        state = UnitStateKind.MOVING
+        fights(targetId)
     }
 
     private fun knockedBack(unit: UnitState, targetId: Int, elapsed: Int): UnitState = unit.apply {
         state = UnitStateKind.KNOCKED_BACK
-        this.targetId = targetId
-        pendingAbility = 0
+        fights(targetId)
         knockback = KnockbackMotion(1.0, 0.0, 0.375, 1.5, totalTicks = 8, elapsed = elapsed)
     }
 

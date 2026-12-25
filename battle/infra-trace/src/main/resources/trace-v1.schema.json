@@ -157,6 +157,42 @@
                 "blue"
               ],
               "additionalProperties": false
+            },
+            "terrain": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "enum": [
+                      "ground",
+                      "wall",
+                      "water",
+                      "ladder"
+                    ]
+                  },
+                  "minX": {
+                    "type": "integer"
+                  },
+                  "maxX": {
+                    "type": "integer"
+                  },
+                  "minZ": {
+                    "type": "integer"
+                  },
+                  "maxZ": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "type",
+                  "minX",
+                  "maxX",
+                  "minZ",
+                  "maxZ"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -165,7 +201,8 @@
             "floorY",
             "floorBlock",
             "border",
-            "deployZones"
+            "deployZones",
+            "terrain"
           ],
           "additionalProperties": false
         },
@@ -252,7 +289,8 @@
               "hp",
               "targetId",
               "animation",
-              "animationStartTick"
+              "animationStartTick",
+              "behavior"
             ],
             "projectile": [
               "id",
@@ -309,13 +347,12 @@
         {
           "enum": [
             "idle",
-            "approach",
+            "moving",
             "windup",
             "recover",
             "knocked_back",
             "dead",
-            "charging",
-            "fleeing"
+            "charging"
           ]
         },
         {
@@ -332,10 +369,19 @@
         },
         {
           "type": "integer"
+        },
+        {
+          "enum": [
+            "engage",
+            "flee",
+            "avoid",
+            "advance",
+            "hold"
+          ]
         }
       ],
       "items": false,
-      "minItems": 12
+      "minItems": 13
     },
     "projectile": {
       "type": "array",
@@ -404,25 +450,23 @@
             {
               "enum": [
                 "idle",
-                "approach",
+                "moving",
                 "windup",
                 "recover",
                 "knocked_back",
                 "dead",
-                "charging",
-                "fleeing"
+                "charging"
               ]
             },
             {
               "enum": [
                 "idle",
-                "approach",
+                "moving",
                 "windup",
                 "recover",
                 "knocked_back",
                 "dead",
-                "charging",
-                "fleeing"
+                "charging"
               ]
             }
           ],

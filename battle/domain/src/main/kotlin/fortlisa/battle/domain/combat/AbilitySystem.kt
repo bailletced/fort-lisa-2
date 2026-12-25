@@ -4,6 +4,7 @@ import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.combat.kinds.AbilityKinds
 import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.UnitTrigger
 import fortlisa.battle.domain.core.World
 
 /** Phase 4: cooldowns, then impacts and running charges (engine.md §2, §5.5, §6). */
@@ -36,8 +37,8 @@ class AbilitySystem : TickSystem {
         val ability = unit.def.abilities[abilityIndex]
         if (unit.stateTicks != ability.windupTicks) return
         if (unit.alive) abilityKinds.of(ability).impact(world, unit, abilityIndex)
-        // RECOVER even if the attacker died (engine.md §5.5)
-        world.enterState(unit, if (unit.charge == null) UnitStateKind.RECOVER else UnitStateKind.CHARGING)
+        // the windup ends even if the attacker died (engine.md §5.5)
+        world.fire(unit, if (unit.charge == null) UnitTrigger.STRIKE else UnitTrigger.START_CHARGE)
     }
 
     /** engine.md §6.4: strikes until the end of the run, then recovers. */
@@ -47,6 +48,6 @@ class AbilitySystem : TickSystem {
         abilityKinds.charge.strike(world, unit, abilityIndex, motion)
         if (motion.elapsed < motion.totalTicks) return
         unit.charge = null
-        world.enterState(unit, UnitStateKind.RECOVER)
+        world.fire(unit, UnitTrigger.END_CHARGE)
     }
 }

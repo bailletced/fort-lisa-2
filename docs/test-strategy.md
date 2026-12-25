@@ -54,14 +54,14 @@ La Definition of Done est dans [CLAUDE.md](../CLAUDE.md#definition-of-done), et 
 
 ## Arènes ASCII (Unit/Domain)
 
-`.` = praticable, `#` = non praticable ; une ligne = un z (0 en haut), une colonne = un x, séparées par des espaces :
+`.` = sol, `#` = mur, `~` = eau, `H` = échelle ; une ligne = un z (0 en haut), une colonne = un x, séparées par des espaces :
 
 ```
 . . . . . .
 . . # # . .
 ```
 
-L'utilitaire `asciiArena(text)`, fourni par B dans les testFixtures du domaine, construit une `ArenaDef` et une `NavGrid` à partir de ce texte.
+L'utilitaire `asciiArena(text)`, fourni par B dans les testFixtures du domaine, construit une `ArenaDef` et sa navigation à partir de ce texte.
 
 ## Mutation testing
 

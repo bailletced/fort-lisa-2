@@ -4,14 +4,14 @@ import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.combat.kinds.AbilityKinds
 import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.MatchDefinition
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 
 /**
  * Every ability names a known kind AND carries its params, with damage iff the kind deals some (engine.md §4, §6): no
  * impact can fail mid-battle.
  */
 class AbilitiesMatchAKnownKindRule : MatchDefinitionRule {
-    override fun check(definition: MatchDefinition, nav: NavGrid) {
+    override fun check(definition: MatchDefinition, nav: Navigation) {
         val kinds = AbilityKinds()
         for (unitDef in definition.unitTypes) {
             for (ability in unitDef.abilities) {

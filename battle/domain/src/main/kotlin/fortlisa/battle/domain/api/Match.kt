@@ -93,6 +93,7 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
                 targetId = u.targetId,
                 animation = u.animation,
                 animationStartTick = u.animationStartTick,
+                behavior = u.behavior,
             )
         },
         projectiles = world.projectiles.map { p -> ProjectileView(p.id, p.ownerId, p.targetId, p.x, p.y, p.z) },

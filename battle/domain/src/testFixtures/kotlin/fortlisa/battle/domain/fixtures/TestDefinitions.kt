@@ -7,13 +7,17 @@ import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.AnimationSet
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.DamageDef
+import fortlisa.battle.domain.def.EnemyCondition
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.MeleeParams
+import fortlisa.battle.domain.def.PerceptionDef
+import fortlisa.battle.domain.def.Place
 import fortlisa.battle.domain.def.RangedParams
 import fortlisa.battle.domain.def.ScenarioDef
 import fortlisa.battle.domain.def.TargetingDef
@@ -133,6 +137,32 @@ object TestDefinitions {
             ),
         ),
         animations = animations, deathTicks = 40,
+    )
+
+    private val sight = PerceptionDef(radius = 8.0, leash = 12.0)
+
+    /** Hostile: attacks whoever it sees, otherwise marches on the enemy base. */
+    val raider = footman.copy(
+        id = "raider",
+        perception = sight,
+        behaviors = listOf(
+            BehaviorDef.Engage(EnemyCondition.ENEMY_PERCEIVED),
+            BehaviorDef.Advance(Place.ENEMY_BASE),
+        ),
+    )
+
+    /** Peaceful: never attacks, runs from whoever it sees, otherwise goes home. */
+    val villager = footman.copy(
+        id = "villager",
+        perception = sight,
+        behaviors = listOf(BehaviorDef.Avoid(EnemyCondition.ENEMY_PERCEIVED), BehaviorDef.Advance(Place.OWN_BASE)),
+    )
+
+    /** Neutral: holds its place, and attacks only who struck it. */
+    val hermit = footman.copy(
+        id = "hermit",
+        perception = sight,
+        behaviors = listOf(BehaviorDef.Engage(EnemyCondition.ATTACKED), BehaviorDef.Hold),
     )
 
     /** Sorted by id, as MatchDefinition requires. */
