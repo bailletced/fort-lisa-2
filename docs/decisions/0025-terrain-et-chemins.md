@@ -1,6 +1,6 @@
 # 0025 — Terrain et recherche de chemin : une grille par façon de se déplacer, un seul nombre par terrain
 
-**Statut :** Proposée (2026-12-25). Avance une partie du jalon J3 ; complète l'[ADR 0024](0024-comportement-des-unites.md).
+**Statut :** Acceptée (2026-12-25). Avance une partie du jalon J3 ; complète l'[ADR 0024](0024-comportement-des-unites.md).
 
 ## Contexte
 Les unités doivent pouvoir, ou non, décider de grimper à une échelle, de nager ou de contourner, selon leur YAML. Jusqu'ici l'arène était vide et une unité marchait en ligne droite. Il faut tenir 1 000 unités, rester déterministe, et garder un réglage lisible.
