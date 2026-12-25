@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unwalkableCells } from "../src/model/arena";
+import { cellsOf, heightAt, unwalkableCells } from "../src/model/arena";
 import { topViewDistance } from "../src/model/camera";
 import { decisionOf, unitFields } from "../src/model/inspector";
 import { hashLabel, markerPercent, parseUnitFilter, traceSummary } from "../src/model/labels";
@@ -167,6 +167,24 @@ describe("arena", () => {
             { i: 1, j: 1 },
             { i: 3, j: 1 },
         ]);
+    });
+
+    it("tells the towers from the walls, and makes them higher", () => {
+        const zone = (type: "wall" | "tower", i: number) => ({
+            type,
+            minX: i,
+            maxX: i,
+            minZ: 1,
+            maxZ: 1,
+        });
+        const terrain = [zone("wall", 1), zone("tower", 3)];
+        const arena = { ...index.header.arena, size: { x: 6, z: 3 }, terrain };
+
+        expect(cellsOf(arena, "wall")).toEqual([{ i: 1, j: 1 }]);
+        expect(cellsOf(arena, "tower")).toEqual([{ i: 3, j: 1 }]);
+        expect(unwalkableCells(arena)).toContainEqual({ i: 3, j: 1 });
+        expect(heightAt(arena, { i: 1, j: 1 })).toBe(arena.border.height);
+        expect(heightAt(arena, { i: 3, j: 1 })).toBe(arena.border.height + 8);
     });
 
     it("has the outer ring of cells unwalkable (engine.md §8, Grille)", () => {

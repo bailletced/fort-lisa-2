@@ -28,10 +28,20 @@ data class ArenaDef(
     val terrain: List<TerrainZone> = emptyList(),
 ) {
     fun terrainAt(i: Int, j: Int): Terrain = terrain.lastOrNull { it.cells.contains(i, j) }?.terrain ?: Terrain.GROUND
+
+    /** Of the blocks shown, above the floor: higher than any unit flies. The engine itself has no height. */
+    val towerHeight: Int get() = borderHeight + TOWER_RISE
+
+    private companion object {
+        const val TOWER_RISE = 8
+    }
 }
 
-/** What a cell is made of. Every unit walks on the ground, none crosses a wall ([UnitDef.traversal] for the rest). */
-enum class Terrain { GROUND, WALL, WATER, LADDER }
+/**
+ * What a cell is made of. Every unit crosses the ground, none a tower; only a flying unit crosses a wall
+ * ([UnitDef.crossings]).
+ */
+enum class Terrain { GROUND, WALL, WATER, LADDER, TOWER }
 
 data class TerrainZone(val terrain: Terrain, val cells: CellRect)
 
@@ -67,7 +77,18 @@ data class UnitDef(
      * by the same number: it crosses only if the way round would take more time (engine.md §8).
      */
     val traversal: Map<Terrain, Double> = emptyMap(),
-)
+    /** Blocks between its feet and the ground: above 0, the unit flies, and has no [traversal]. */
+    val altitude: Double = 0.0,
+) {
+    val flies: Boolean get() = altitude > 0.0
+
+    /** The terrains it crosses besides the ground, and their cost: [traversal], or all but the towers in the air. */
+    val crossings: Map<Terrain, Double> get() = if (flies) IN_THE_AIR else traversal
+
+    private companion object {
+        val IN_THE_AIR = mapOf(Terrain.WALL to 1.0, Terrain.WATER to 1.0, Terrain.LADDER to 1.0)
+    }
+}
 
 /** Edge to edge, in blocks: an enemy is noticed within [radius], and given up beyond [leash]. */
 data class PerceptionDef(val radius: Double, val leash: Double)

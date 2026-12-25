@@ -110,8 +110,9 @@ data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: 
                     val places: Map<String, PlaceDef> = emptyMap(),
                     val terrain: List<TerrainZone> = emptyList()) {   // la dernière zone l'emporte
     fun terrainAt(i: Int, j: Int): Terrain                             // GROUND hors de toute zone
+    val towerHeight: Int                                               // blocs affichés, au-dessus du sol
 }
-enum class Terrain { GROUND, WALL, WATER, LADDER }
+enum class Terrain { GROUND, WALL, WATER, LADDER, TOWER }
 data class TerrainZone(val terrain: Terrain, val cells: CellRect)
 data class PlaceDef(val x: Double, val z: Double)
 /** own_base, enemy_base, ou un nom de ArenaDef.places ; null si l'arène ne le connaît pas (engine.md §5.1). */
@@ -128,7 +129,11 @@ data class UnitDef(
     val perception: PerceptionDef? = null,                // null : toute l'arène est perçue
     val behaviors: List<BehaviorDef> = BehaviorDef.DEFAULT,        // engage, enemy_perceived ; ordre significatif
     val traversal: Map<Terrain, Double> = emptyMap(),     // WATER, LADDER : coût d'un bloc, 1 au sol
-)
+    val altitude: Double = 0.0,                           // > 0 : l'unité vole, sans traversal
+) {
+    val flies: Boolean
+    val crossings: Map<Terrain, Double>                   // traversal ; en vol, tout à 1 sauf TOWER
+}
 data class PerceptionDef(val radius: Double, val leash: Double)   // blocs, bord à bord
 sealed interface BehaviorDef {
     data class Engage(val condition: EnemyCondition) : BehaviorDef
@@ -271,8 +276,8 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // inde
     fun costAt(x: Double, z: Double): Double                             // 1 au sol
     fun isOpenGround(): Boolean                                          // rectangle de sol, sans obstacle
     companion object {
-        fun of(arena: ArenaDef, traversal: Map<Terrain, Double> = emptyMap()): NavGrid                   // engine.md §8
-        fun cellOf(terrain: Terrain, floorY: Double, traversal: Map<Terrain, Double>): NavCell
+        fun of(arena: ArenaDef, crossings: Map<Terrain, Double> = emptyMap()): NavGrid                   // engine.md §8
+        fun cellOf(terrain: Terrain, floorY: Double, crossings: Map<Terrain, Double>): NavCell
     }
 }
 /** La grille et les chemins de chaque type d'unité (engine.md §8, « Chemin »). */

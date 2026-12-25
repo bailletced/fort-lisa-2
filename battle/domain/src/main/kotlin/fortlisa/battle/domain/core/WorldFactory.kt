@@ -36,7 +36,7 @@ object WorldFactory {
                     units += UnitState(nextId++, team, def, destination).apply {
                         x = posX
                         z = posZ
-                        y = feetY
+                        y = feetY + def.altitude
                         this.yaw = yaw
                     }
                 }

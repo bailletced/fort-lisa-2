@@ -104,6 +104,18 @@ class MatchDefinitionRulesTest {
     }
 
     @Test
+    fun `a flying unit is deployed only if it passes above the walls`() {
+        val base = redFootmanAt(10.0, 10.0) // walls of 2 blocks
+        for ((altitude, rule) in listOf(1.9 to "UnitsFlyAboveTheWallsRule", 2.0 to null)) {
+            val flyer = TestDefinitions.footman.copy(altitude = altitude)
+
+            assertEquals(rule, violation(base.copy(unitTypes = listOf(flyer))), "altitude $altitude")
+        }
+        val grounded = TestDefinitions.troll.copy(altitude = 1.0)
+        assertEquals(null, violation(base.copy(unitTypes = listOf(TestDefinitions.footman, grounded))), "not deployed")
+    }
+
+    @Test
     fun `a unit that advances to two places is refused`() {
         val behaviors = listOf(BehaviorDef.Advance("own_base"), BehaviorDef.Advance("enemy_base"))
         val definition = redFootmanAt(10.0, 10.0)

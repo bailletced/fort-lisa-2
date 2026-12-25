@@ -1,0 +1,14 @@
+# Four hostile types march on the same base, each by its own way through the stronghold: raiders zigzag on the ground,
+# scouts climb and swim, outriders climb but ford the river, harpies fly from one opening of the towers to the next.
+id: assault
+arena: stronghold
+seed: 1
+maxTicks: 2400
+armies:
+  red:
+    - { unit: raider, at: [8.0, 34.0], count: 3, rows: 1, spacing: 1.0 }
+    - { unit: scout, at: [8.0, 28.0], count: 3, rows: 1, spacing: 1.0 }
+    - { unit: outrider, at: [8.0, 18.0], count: 2, rows: 1, spacing: 1.0 }
+    - { unit: harpy, at: [8.0, 22.0], count: 3, rows: 1, spacing: 1.0 }
+  blue:
+    - { unit: hermit, at: [56.0, 20.0], count: 6, rows: 2, spacing: 1.5 }

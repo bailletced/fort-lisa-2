@@ -115,23 +115,23 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
         private const val HALF_DIAGONAL_BOUND = 0.7072
 
         /**
-         * engine.md §8, "Grille": the outer ring, the walls and the terrains missing from [traversal] are not
-         * walkable; the others cost what [traversal] says.
+         * engine.md §8, "Grille": the outer ring, as high as a tower, and the terrains missing from [crossings] are
+         * not walkable; the others cost what [crossings] says.
          */
-        fun of(arena: ArenaDef, traversal: Map<Terrain, Double> = emptyMap()): NavGrid {
+        fun of(arena: ArenaDef, crossings: Map<Terrain, Double> = emptyMap()): NavGrid {
             val sizeX = arena.sizeX
             val sizeZ = arena.sizeZ
             val cells = Array(sizeX * sizeZ) { index ->
                 val i = index % sizeX
                 val j = index / sizeX
                 val ring = i == 0 || j == 0 || i == sizeX - 1 || j == sizeZ - 1
-                cellOf(if (ring) Terrain.WALL else arena.terrainAt(i, j), arena.floorY.toDouble(), traversal)
+                cellOf(if (ring) Terrain.TOWER else arena.terrainAt(i, j), arena.floorY.toDouble(), crossings)
             }
             return NavGrid(sizeX, sizeZ, cells)
         }
 
-        fun cellOf(terrain: Terrain, floorY: Double, traversal: Map<Terrain, Double>): NavCell {
-            val cost = if (terrain == Terrain.GROUND) 1.0 else traversal[terrain]
+        fun cellOf(terrain: Terrain, floorY: Double, crossings: Map<Terrain, Double>): NavCell {
+            val cost = if (terrain == Terrain.GROUND) 1.0 else crossings[terrain]
             // Not walkable: the cost of the ground, so that a body touching a wall costs no more.
             val tenths = if (cost == null) DEFAULT_COST else EngineMath.floor(cost * DEFAULT_COST + ROUND_HALF).toInt()
             return NavCell(

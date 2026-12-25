@@ -8,8 +8,8 @@ import net.minestom.server.instance.block.Block
 /**
  * Places the blocks of an [ArenaDef] in an instance (ADR 0009: the ArenaDef is the only source of both the engine's
  * grid and the blocks shown). architecture.md §Serveur: the floor at `floorY` on `[0, sizeX) × [0, sizeZ)`, and the
- * border on the outer ring, from `floorY + 1` to `floorY + borderHeight`. Walls and ladders are as high, water replaces
- * the floor: units swim at its surface.
+ * border on the outer ring, from `floorY + 1` to `floorY + borderHeight`. Walls and ladders are as high, towers higher;
+ * water replaces the floor: units swim at its surface.
  */
 object ArenaGenerator {
     /**
@@ -28,7 +28,7 @@ object ArenaGenerator {
         fill(instance, arena) { terrain, isFloor ->
             when (terrain) {
                 Terrain.GROUND -> if (isFloor) floor else Block.AIR
-                Terrain.WALL -> if (isFloor) floor else wall
+                Terrain.WALL, Terrain.TOWER -> if (isFloor) floor else wall
                 Terrain.WATER -> if (isFloor) Block.WATER else Block.AIR
                 Terrain.LADDER -> if (isFloor) floor else Block.LADDER
             }
@@ -43,7 +43,8 @@ object ArenaGenerator {
             for (z in 0 until arena.sizeZ) {
                 val onRing = x == 0 || z == 0 || x == arena.sizeX - 1 || z == arena.sizeZ - 1
                 val terrain = if (onRing) Terrain.WALL else arena.terrainAt(x, z)
-                for (y in arena.floorY..arena.floorY + arena.borderHeight) {
+                val height = if (terrain == Terrain.TOWER) arena.towerHeight else arena.borderHeight
+                for (y in arena.floorY..arena.floorY + height) {
                     instance.setBlock(x, y, z, blockFor(terrain, y == arena.floorY))
                 }
             }

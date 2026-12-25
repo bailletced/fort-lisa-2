@@ -43,9 +43,10 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Distance bord à bord | `edge` | Distance entre centres moins les deux rayons | — |
 | Intent | `MovementIntent` | Ce que le combat demande au mouvement : `HOLD`, `SEPARATE_ONLY`, `APPROACH`, `FLEE` | `Order`, `Goal` |
 | Séparation | `separation` | Force qui écarte les alliés trop proches | `Avoidance` |
-| Grille de navigation | `NavGrid`, `NavCell`, `Navigation` | Cases praticables et leur coût pour les unités de même `traversal`, construites depuis l'arène | `Map`, `Mesh` |
-| Terrain | `Terrain`, `TerrainZone` | Ce dont une case est faite : sol, mur, eau, échelle | `Block`, `Biome` |
+| Grille de navigation | `NavGrid`, `NavCell`, `Navigation` | Cases praticables et leur coût pour les unités de mêmes `crossings`, construites depuis l'arène | `Map`, `Mesh` |
+| Terrain | `Terrain`, `TerrainZone` | Ce dont une case est faite : sol, mur, eau, échelle, tour (trop haute pour être survolée) | `Block`, `Biome` |
 | Traversée | `traversal` | Terrains qu'un type d'unité sait franchir, et le temps qu'y prend un bloc | `Skill`, `MovementType` |
+| Vol, altitude | `flies`, `altitude`, `crossings` | Une unité volante survole tout sauf les tours ; `crossings` réunit ce qu'une unité franchit, au sol ou en vol | `Hover`, `Layer` |
 | Région | `regions`, `RegionCells` | Cases qu'un chemin relie, pour un type d'unité | `Zone`, `Area` |
 | Distance d'arrivée | `arrivalDistance` | Distance, entre centres, à laquelle une unité est arrivée à son but | `Reach` |
 | Chemin, route | `UnitPaths`, `Route` | Cases qu'une unité suit pour contourner ou franchir un terrain | `Waypoints` |

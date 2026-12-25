@@ -1,0 +1,38 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "stronghold",
+        "sha256": "3346eed7f1601686ce1f0fa0e724a792686a75fda6fae30e8ca67642fb23b5d7"
+    },
+    "scenario": {
+        "id": "assault",
+        "sha256": "ff363d8eeea7d7791bdfba11ddbe6a292bf958f759792fe179ac24e6296b0ae5"
+    },
+    "content": {
+        "sha256": "3d0b974e13de6183d897ddd747ccb90cd9f7c0737de4220a4c46e60d2a6acf28"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 607,
+        "winner": "red",
+        "reason": "elimination",
+        "finalHash": "766c6815a5bbf30e",
+        "hashes": {
+            "0": "d32bf01dd48cf6ba",
+            "100": "04851a749f222a23",
+            "200": "e45211f541d992f0",
+            "300": "d8fdde70187adf78",
+            "400": "f7ceaa3bcca86fe6",
+            "500": "10d2da9af20bb3a1",
+            "600": "5129cafa2e6dda46"
+        }
+    }
+}

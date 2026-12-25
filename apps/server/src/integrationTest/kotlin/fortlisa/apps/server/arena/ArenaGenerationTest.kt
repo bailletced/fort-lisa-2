@@ -29,9 +29,9 @@ internal class ArenaGenerationTest {
     }
 
     @Test
-    fun `walls and ladders rise on the floor and water replaces it`(env: Env) {
+    fun `walls, ladders and towers rise on the floor and water replaces it`(env: Env) {
         fun column(x: Int) = CellRect(minX = x, maxX = x, minZ = 3, maxZ = 3)
-        val terrain = listOf(Terrain.WALL, Terrain.LADDER, Terrain.WATER).mapIndexed { index, terrain ->
+        val terrain = listOf(Terrain.WALL, Terrain.LADDER, Terrain.WATER, Terrain.TOWER).mapIndexed { index, terrain ->
             TerrainZone(terrain, column(3 + index))
         }
         val instance = env.createEmptyInstance()
@@ -43,12 +43,16 @@ internal class ArenaGenerationTest {
         assertEquals(listOf(floor, wall, wall, "minecraft:air"), blocks(3))
         assertEquals(listOf(floor, ladder, ladder, "minecraft:air"), blocks(4))
         assertEquals(listOf("minecraft:water", "minecraft:air", "minecraft:air", "minecraft:air"), blocks(5))
+        // 8 blocks higher than the walls: no unit flies as high.
+        val tower = (65..75).map { instance.getBlock(6, it, 3).name() }
+        assertEquals(List(10) { wall } + "minecraft:air", tower)
     }
 
     @Test
     fun `clear puts air back over the whole arena`(env: Env) {
         val wall = TerrainZone(Terrain.WALL, CellRect(minX = 5, maxX = 5, minZ = 3, maxZ = 6))
-        val large = arena(sizeX = 24, sizeZ = 20, floorY = 10, borderHeight = 3).copy(terrain = listOf(wall))
+        val tower = TerrainZone(Terrain.TOWER, CellRect(minX = 7, maxX = 7, minZ = 3, maxZ = 6))
+        val large = arena(sizeX = 24, sizeZ = 20, floorY = 10, borderHeight = 3).copy(terrain = listOf(wall, tower))
         val small = arena(sizeX = 12, sizeZ = 10, floorY = 12, borderHeight = 1)
         val instance = env.createEmptyInstance()
         ArenaGenerator.generate(instance, large)
@@ -93,7 +97,7 @@ internal class ArenaGenerationTest {
         val maxX = maxOf(arena.sizeX, scanned.sizeX)
         val maxZ = maxOf(arena.sizeZ, scanned.sizeZ)
         val minY = minOf(arena.floorY, scanned.floorY)
-        val maxY = maxOf(arena.floorY + arena.borderHeight, scanned.floorY + scanned.borderHeight) + 1
+        val maxY = maxOf(arena.floorY + arena.borderHeight, scanned.floorY + scanned.towerHeight) + 1
         for (chunkX in Math.floorDiv(-1, CHUNK_SIZE)..maxX / CHUNK_SIZE) {
             for (chunkZ in Math.floorDiv(-1, CHUNK_SIZE)..maxZ / CHUNK_SIZE) {
                 instance.loadChunk(chunkX, chunkZ).join() // reading an unloaded chunk fails

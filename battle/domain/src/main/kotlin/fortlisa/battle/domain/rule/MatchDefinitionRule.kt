@@ -17,6 +17,7 @@ object MatchDefinitionRules {
         AbilitiesMatchAKnownKindRule(),
         UnitsAdvanceToOnePlaceRule(),
         BehaviorsLeadToAPlaceRule(),
+        UnitsFlyAboveTheWallsRule(),
     )
 
     fun checkAll(definition: MatchDefinition, nav: Navigation) {

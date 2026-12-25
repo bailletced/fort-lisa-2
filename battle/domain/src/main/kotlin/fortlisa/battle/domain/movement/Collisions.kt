@@ -37,13 +37,14 @@ class Collisions(private val photo: Photo = Photo()) {
         }
     }
 
-    /** Pairs (i, j > i) in ascending j. */
+    /** Pairs (i, j > i) in ascending j, both on the ground or both in the air. */
     private fun accumulatePairsOf(world: World, i: Int) {
         val ri = world.units[i].def.radius
         val n = photo.neighbours(i, ri + photo.maxRadius)
         for (k in 0 until n) {
             val j = photo.neighbour(k)
-            if (j > i) accumulatePair(i, ri, j, world.units[j].def.radius)
+            val other = world.units[j].def
+            if (j > i && other.flies == world.units[i].def.flies) accumulatePair(i, ri, j, other.radius)
         }
     }
 

@@ -168,7 +168,8 @@
                       "ground",
                       "wall",
                       "water",
-                      "ladder"
+                      "ladder",
+                      "tower"
                     ]
                   },
                   "minX": {
