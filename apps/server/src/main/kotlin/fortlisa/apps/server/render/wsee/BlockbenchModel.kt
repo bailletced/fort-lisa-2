@@ -1,25 +1,28 @@
 package fortlisa.apps.server.render.wsee
 
+import fortlisa.apps.server.render.CLIENT_DELAY_TICKS
 import net.minestom.server.coordinate.Pos
-import net.minestom.server.entity.EquipmentSlot
+import net.minestom.server.entity.EntityType
 import net.minestom.server.entity.Player
 import net.minestom.server.entity.metadata.display.ItemDisplayMeta
-import net.minestom.server.item.ItemStack
+import net.minestom.server.instance.Instance
 import net.minestom.server.network.packet.server.ServerPacket
-import net.minestom.server.network.packet.server.play.EntityEquipmentPacket
 import net.minestom.server.network.packet.server.play.EntityMetaDataPacket
 import net.minestom.server.network.packet.server.play.EntityRotationPacket
+import net.minestom.server.network.packet.server.play.SetPassengersPacket
 import net.minestom.server.utils.PacketSendingUtils
 import net.worldseed.multipart.GenericModel
 import net.worldseed.multipart.GenericModelImpl
+import net.worldseed.multipart.animations.AnimationHandler.AnimationDirection
 import net.worldseed.multipart.model_bones.BoneEntity
-import net.worldseed.multipart.model_bones.display_entity.RootBoneEntity
 
 /**
  * One WSEE multipart model: a display entity per bone, read from the data [WseeModelPack] produced. It shows the
  * poses it is given.
  */
-internal class BlockbenchModel(private val modelId: String) : GenericModelImpl() {
+internal class BlockbenchModel(private val modelId: String) :
+    GenericModelImpl(),
+    UnitModel {
     /** Read once the model is initialised, which creates the bones. */
     private val bones: List<BoneEntity> by lazy(LazyThreadSafetyMode.NONE) { viewableBones.mapNotNull { it.entity } }
 
@@ -29,43 +32,60 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
     /** The yaw the viewers see, once [turn] has changed the one the model was spawned with. */
     private var turnedYaw: Float? = null
 
-    /** The pose the viewers see, one entry per bone; null before the first [show], while the model rests. */
-    var pose: List<BonePose>? = null
+    override var pose: BonesPose? = null
         private set
 
+    /** The names of the bones, in the order of the poses. */
+    val boneNames: List<String> get() = bones.map { it.name }
+
     override fun getId(): String = modelId
+
+    override fun init(instance: Instance?, position: Pos) {
+        super.init(instance, position)
+        for (bone in bones) (bone.entityMeta as ItemDisplayMeta).boundUnit()
+    }
+
+    override fun moveTo(position: Pos) {
+        this.position = position
+    }
+
+    override fun clipCompleted(name: String) = triggerAnimationEnd(name, AnimationDirection.FORWARD)
 
     /**
      * Sends the bones that move to [next]. The packets are written here and not through the metadata of the entities,
      * too slow for thousands of bones (ADR 0015); [addViewer] brings the entities up to date.
      */
-    fun show(next: List<BonePose>) {
+    override fun show(next: Pose) {
+        check(next is BonesPose) { "$modelId is shown bone by bone, not by $next" }
         val previous = pose
         pose = next
         if (audience.isEmpty()) return
-        for (i in next.indices) {
-            val shown = previous?.get(i)
-            if (shown != null && shown.looksLike(next[i])) continue
-            send(EntityMetaDataPacket(bones[i].entityId, next[i].metadataAfter(shown)))
+        for (i in next.bones.indices) {
+            val shown = previous?.bones?.get(i)
+            if (shown != null && shown.looksLike(next.bones[i])) continue
+            send(EntityMetaDataPacket(bones[i].entityId, next.bones[i].metadataAfter(shown)))
         }
     }
 
     /** The pose WSEE computes for the clips it is playing on this model. */
-    fun computePose(): List<BonePose> {
+    fun computePose(): BonesPose {
         draw()
-        return bones.map { bone ->
-            val meta = bone.entityMeta as ItemDisplayMeta
-            BonePose(meta.translation, meta.scale, meta.rightRotation)
-        }
+        return BonesPose(
+            bones.map { bone ->
+                val meta = bone.entityMeta as ItemDisplayMeta
+                BonePose(meta.translation, meta.scale, meta.rightRotation)
+            },
+        )
     }
 
     /**
      * Turns every bone to [yaw]. As in [show], the packets are written here: WSEE would also send each bone a head
      * rotation, which a client ignores on a display (checked in Minecraft 26.4.1).
      */
-    fun turn(yaw: Float) {
+    override fun turn(yaw: Float) {
+        if (looksTheSame(yaw, turnedYaw ?: globalRotation.toFloat())) return
         turnedYaw = yaw
-        val boneYaw = Pos.fixYaw(yaw + HALF_TURN)
+        val boneYaw = modelYaw(yaw)
         for (bone in bones) send(EntityRotationPacket(bone.entityId, boneYaw, 0f, false))
     }
 
@@ -74,7 +94,7 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
     /** A new viewer is sent the bones as their entities hold them: with the current yaw and pose. */
     override fun addViewer(player: Player): Boolean {
         turnedYaw?.let { globalRotation = it.toDouble() }
-        pose?.forEachIndexed { i, bonePose ->
+        pose?.bones?.forEachIndexed { i, bonePose ->
             val meta = bones[i].entityMeta as ItemDisplayMeta
             meta.setNotifyAboutChanges(false)
             meta.translation = bonePose.translation
@@ -87,20 +107,24 @@ internal class BlockbenchModel(private val modelId: String) : GenericModelImpl()
 
     override fun removeViewer(player: Player): Boolean = super.removeViewer(player).also { audience = viewers.toList() }
 
-    override fun generateRoot(): BoneEntity = EmptyEquipmentRootBone(this)
-
-    private companion object {
-        /** WSEE models look along −Z, Minecraft yaws turn from +Z. */
-        const val HALF_TURN = 180f
-    }
+    override fun generateRoot(): BoneEntity = DisplayRootBone(this) { bones }
 }
 
 /**
- * WSEE 13.0.4 sends the root armor stand's equipment packet to every new viewer without a null check. Since
- * Minestom 2026.12 that packet is null for an entity without equipment, and the player connection throws
- * (ADR 0015). Sending one empty slot restores what Minestom 2026.07.22-26.2 sent: every slot empty.
+ * The entity without a picture that carries the [bones] of [model]. WSEE's own is an armor stand: at every tick, a
+ * client searches the entities around each armor stand for some to push, here the thousands of bones of the units
+ * nearby, and spent nearly half its time there in 500 vs 500 (ADR 0015). A display searches nothing.
  */
-private class EmptyEquipmentRootBone(model: GenericModel) : RootBoneEntity(model) {
-    override fun getEquipmentsPacket(): EntityEquipmentPacket =
-        EntityEquipmentPacket(entityId, mapOf(EquipmentSlot.HELMET to ItemStack.AIR))
+private class DisplayRootBone(model: GenericModel, private val bones: () -> List<BoneEntity>) :
+    BoneEntity(EntityType.ITEM_DISPLAY, model, "root") {
+    init {
+        val meta = entityMeta as ItemDisplayMeta
+        meta.posRotInterpolationDuration = CLIENT_DELAY_TICKS
+        meta.boundUnit()
+    }
+
+    override fun updateNewViewer(player: Player) {
+        super.updateNewViewer(player)
+        player.sendPacket(SetPassengersPacket(entityId, bones().map { it.entityId }))
+    }
 }

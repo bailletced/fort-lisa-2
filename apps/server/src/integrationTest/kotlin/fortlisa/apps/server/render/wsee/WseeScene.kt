@@ -22,6 +22,7 @@ import net.worldseed.multipart.model_bones.BoneEntity
 internal class WseeScene(
     private val env: Env,
     val unitTypes: Map<String, UnitDef> = mapOf(SpikeUnits.TYPE to SpikeUnits.spikeSoldier),
+    detailedUnits: Int = 100,
 ) {
     val instance: Instance
     val renderer: WseeRenderer
@@ -32,7 +33,7 @@ internal class WseeScene(
     init {
         ConvertedModels.ensureLoaded()
         instance = env.createFlatInstance()
-        renderer = WseeRenderer(instance, PROJECTILE_MODEL)
+        renderer = WseeRenderer(instance, PROJECTILE_MODEL, detailedUnits)
         driver = RenderDriver(renderer, renderer.projectiles)
         env.process().eventHandler().addListener(AnimationCompleteEvent::class.java) { event ->
             completedClips += event.animation()
@@ -72,6 +73,9 @@ internal class WseeScene(
         }
         return tick
     }
+
+    fun displayedBones(): List<BoneEntity> =
+        instance.entities.filterIsInstance<BoneEntity>().filter { bone -> bone.name != "root" }
 
     fun bones(name: String): List<BoneEntity> =
         instance.entities.filterIsInstance<BoneEntity>().filter { bone -> bone.name == name }

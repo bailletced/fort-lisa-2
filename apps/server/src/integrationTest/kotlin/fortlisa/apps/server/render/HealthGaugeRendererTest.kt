@@ -15,6 +15,7 @@ import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** architecture.md §Serveur: a gauge over each wounded unit, and over no other. Test units have 100 hp. */
 @EnvTest
@@ -34,6 +35,8 @@ internal class HealthGaugeRendererTest {
         assertEquals(Block.BLACK_CONCRETE to 0.8, strip.blockStateId to strip.scale.x)
         assertEquals(Block.BLUE_CONCRETE to 0.2, filling.blockStateId to filling.scale.x) // a quarter
         assertEquals(strip.translation.x(), filling.translation.x()) // both start at the left end
+        // Without a box, a client draws a display even behind the camera (ADR 0026).
+        assertTrue(listOf(strip, filling).all { it.width > 0 && it.height > 0 })
     }
 
     @Test

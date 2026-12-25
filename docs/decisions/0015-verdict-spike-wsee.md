@@ -2,7 +2,7 @@
 
 **Statut :** Acceptée (2026-12-24 ; proposée le 2026-12-23 par le stream G).
 
-**En bref :** verdict positif sous conditions. 200 modèles à 8 os coûtent 1,3 à 1,7 ms par tick en moyenne et 3,0 à 4,2 ms au p99 (encodage à part, ~0,9 à 1,4 ms) contre un budget de 50 ms au p99 ; sur `stress-100v100` avec les 4 modèles du stream H, le serveur entier tient 1,2 ms en moyenne et 4,7 ms au p99. Une rupture avec Minestom 26.4.1 est contournée (`EmptyEquipmentRootBone`) ; restent un seul canal de clip unique, pas de positionnement dans un clip, un état global et un dépôt Maven auto-hébergé.
+**En bref :** verdict positif sous conditions. 200 modèles à 8 os coûtent 1,3 à 1,7 ms par tick en moyenne et 3,0 à 4,2 ms au p99 (encodage à part, ~0,9 à 1,4 ms) contre un budget de 50 ms au p99 ; sur `stress-100v100` avec les 4 modèles du stream H, le serveur entier tient 1,2 ms en moyenne et 4,7 ms au p99. Une rupture avec Minestom 26.4.1 a été contournée, puis évitée (voir *Mise à jour*) ; restent un seul canal de clip unique, pas de positionnement dans un clip, un état global et un dépôt Maven auto-hébergé.
 
 ## Contexte
 L'[ADR 0006](0006-rendu-unitrenderer-wsee.md) met le rendu derrière `UnitRenderer` et demande un spike sur WorldSeedEntityEngine (WSEE) : compatibilité avec la version épinglée (Minestom `2026.12.17a-26.4.1`, Minecraft 26.4.1, [ADR 0014](0014-versions-retenues.md)), coût par tick pour 200 modèles à 8 os, qualité de l'API. Le spike vit dans `apps/server/src/**/render/wsee/**` : `WseeRenderer`, `WseeModelPack`, et un pilote de test (`SpikeRenderDriver`, l'ordre de C4) en attendant le `RenderDriver` du stream F.
@@ -42,7 +42,7 @@ Limites : charge synthétique (voir plus haut) ; `TestConnection` garde les paqu
 **Modèles réels :** les 4 modèles du stream H (`assets/models/*.bbmodel`) passent par `WseeModelPack`, apparaissent avec une entité par os qui porte des cubes plus la racine (9 pour `footman`, 8 pour les autres) et jouent leur clip d'attaque jusqu'au bout (test `the four models of stream H convert, spawn one entity per displayed bone and play their clips`). Leur groupe `root`, sans cube, ne gêne pas l'armor stand racine de WSEE, qui porte le même nom : le groupe ne crée pas d'entité. `WseeRendererPerfTest` mesure avec le modèle du spike ; `ServerPerfTest` avec les 4 modèles.
 
 ### Compatibilité avec la version épinglée
-- **Une rupture à l'exécution, contournée localement.** Depuis Minestom 2026.12, `EquipmentHandler.getEquipmentsPacket()` renvoie `null` pour une entité sans équipement ; `BoneEntity.updateNewViewer` (WSEE) l'envoie sans test au nouveau spectateur, et la connexion lève une `NullPointerException` : aucun modèle ne peut être montré à un joueur. `BlockbenchModel.generateRoot()` fournit une racine (`EmptyEquipmentRootBone`) qui renvoie un emplacement vide, ce que Minestom `2026.07.22-26.2` envoyait. Test dédié : `the root reaches a viewer with one empty equipment slot, not a null packet (EmptyEquipmentRootBone)`. À signaler en amont.
+- **Une rupture à l'exécution, contournée localement.** Depuis Minestom 2026.12, `EquipmentHandler.getEquipmentsPacket()` renvoie `null` pour une entité sans équipement ; `BoneEntity.updateNewViewer` (WSEE) l'envoie sans test au nouveau spectateur, et la connexion lève une `NullPointerException` : aucun modèle ne peut être montré à un joueur. `BlockbenchModel.generateRoot()` fournit une racine (`EmptyEquipmentRootBone`) qui renvoie un emplacement vide, ce que Minestom `2026.07.22-26.2` envoyait. À signaler en amont. *(Depuis, la racine n'est plus un armor stand : voir* Mise à jour*.)*
 - **Sources de WSEE recompilées contre Minestom 26.4.1** : seule `EmotePlayer` (paquet `gestures`) ne compile plus (`swingMainHand(boolean)` a disparu, 4 erreurs) : `NoSuchMethodError` si on l'appelle ; nous ne l'utilisons pas. `Pos.fromPoint`, utilisé par les os `hitbox` et `vfx`, est marqué pour suppression. Pour reproduire, dans le conteneur `dev` : `git clone https://github.com/AtlasEngineCa/WorldSeedEntityEngine wsee && git -C wsee checkout 3fc0a64 && javac -proc:none -d /tmp/wsee-out -cp "$CP" $(find wsee/src/main/java -name '*.java')`, où `$CP` liste les jars de `net.minestom:minestom:2026.12.17a-26.4.1` et de ses dépendances, de commons-io, zt-zip et javax.json, pris dans le cache Gradle.
 - Les 20 tests de comportement de `WseeRendererTest` exercent le chemin que nous utilisons : chargement du pack (modèle du spike et 4 modèles du stream H), `init`, position et `yaw` (au spawn et en mouvement, sans paquet superflu), clips en boucle et uniques (redémarrage, `hit` pendant une attaque, fin de `death`), spectateurs ajoutés et retirés, `destroy` et `clear`, erreurs sur un id inconnu ou en double. Ils ne couvrent ni le contenu du pack de ressources ni son affichage.
 - L'option JVM `--add-opens java.base/java.lang=ALL-UNNAMED` du README n'est plus nécessaire (aucune réflexion dans la 13.0.4 ; le README a aussi une version de retard).
@@ -71,8 +71,8 @@ Limites : charge synthétique (voir plus haut) ; `TestConnection` garde les paqu
 ## Décision
 **Verdict positif, sous conditions :** `WseeRenderer` s'appuie sur WSEE 13.0.4.
 - Version figée (`apps/server/wsee.gradle.kts`), dépôt limité au groupe `net.worldseed.multipart` (`settings.gradle.kts`, `exclusiveContent`), somme de contrôle dans `gradle/verification-metadata.xml`.
-- Le serveur n'utilise de WSEE que `PackBuilder`, `ModelEngine.loadMappings`, `GenericModelImpl` et `GenericModel` (via `BlockbenchModel`), `RootBoneEntity` (étendue par le contournement), `BoneEntity`, `AnimationHandler` et `AnimationHandlerImpl`, confinés à `render/wsee/**` : une règle Konsist (`only the WSEE renderer package names WSEE`) l'impose, import ou nom complet. Jamais `EmotePlayer` ni les os `hitbox` ou `vfx`.
-- Toute montée de Minestom relance `:apps:server:integrationTest` ; le contournement `EmptyEquipmentRootBone` disparaît quand WSEE teste ce `null`.
+- Le serveur n'utilise de WSEE que `PackBuilder`, `ModelEngine.loadMappings`, `GenericModelImpl` et `GenericModel` (via `BlockbenchModel`), `BoneEntity`, `AnimationHandler` et `AnimationHandlerImpl`, confinés à `render/wsee/**` : une règle Konsist (`only the WSEE renderer package names WSEE`) l'impose, import ou nom complet. Jamais `EmotePlayer` ni les os `hitbox` ou `vfx`.
+- Toute montée de Minestom relance `:apps:server:integrationTest`.
 - `PlaceholderRenderer` reste le renderer de référence pour la parité et `ServerPerfTest` (ADR 0013).
 
 ## Conséquences
@@ -97,9 +97,10 @@ Les mesures et constats ci-dessus sont ceux du spike. Depuis, `WseeRenderer` a c
 - **`hit` n'interrompt pas tout :** ni une course, ni une fuite, ni les attaques d'une grande unité (`ShownUnit.steadyClips`).
 - **Le `yaw` n'est envoyé que s'il se voit :** un client le reçoit en 256 pas par tour ; en deçà d'un pas, rien ne part.
 - **Un modèle sans spectateur à moins de 32 blocs est dessiné un tick sur deux** (`ShownUnit.animate`), les os étant de toute façon interpolés sur 2 ticks par le client.
+- **La racine d'un modèle est un `item_display` sans objet (`DisplayRootBone`), plus l'armor stand de WSEE :** à chaque tick, le client cherche autour de chaque armor stand, même `marker`, des entités à pousser, donc parcourt les milliers d'os des unités voisines. En 500 contre 500, 31 instantanés du fil de rendu sur 40 étaient dans la mise à jour des entités, dont 18 dans cette recherche ; le dessin n'en prenait que 7. L'afficheur glisse vers sa position en 3 ticks, comme l'armor stand. `EmptyEquipmentRootBone`, le contournement du paquet d'équipement `null`, disparaît avec lui.
 - **Combien d'unités :** `make stress` ([tooling.md §Stress test](../tooling.md#stress-test)) remplace l'extrapolation depuis 200 modèles.
 
-**Pour afficher plus d'unités encore :** le serveur n'est plus la limite, ce que le client reçoit et dessine l'est (un `item_display` par os, soit 20 000 pour 1 000 unités). Pistes mesurées à 1 000 unités vues de loin (339 Ko par tick), non retenues à ce stade car elles se voient peut-être, ce que seul un essai en client dira :
+**Pour afficher plus d'unités encore :** le serveur n'est plus la limite, le client l'est : il met à jour, reçoit et dessine un `item_display` par os, soit 20 000 pour 1 000 unités. Pistes mesurées à 1 000 unités vues de loin (339 Ko par tick), non retenues à ce stade car elles se voient peut-être, ce que seul un essai en client dira :
 
 | Piste | Données par tick |
 |---|---|
@@ -107,7 +108,7 @@ Les mesures et constats ci-dessus sont ceux du spike. Depuis, `WseeRenderer` a c
 | dessiner un tick sur quatre au-delà de 64 blocs, avec une interpolation de 4 ticks | 192 Ko (−43 %) |
 | les deux | 161 Ko (−53 %) |
 
-Piste non mesurée, la seule qui allège aussi le dessin : un second modèle de 5 ou 6 os par unité, montré de loin.
+La piste qui allège aussi le dessin, une seule entité par unité éloignée, est retenue : [ADR 0026](0026-modeles-de-loin.md).
 
 ## Alternatives écartées
 - **Renderer maison tout de suite :** WSEE fonctionne et tient le budget ; le plan B reste prêt.

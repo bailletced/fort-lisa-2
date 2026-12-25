@@ -80,7 +80,7 @@ Toute dépendance hors de cette liste demande un ADR. Le graphe Gradle **est** l
 | `:battle:infra-content` | `:battle:application`, `:battle:domain`, kotlinx-serialization-core et json, kaml | JUnit 6, kotlin-test, testFixtures de `:battle:domain` |
 | `:battle:infra-trace` | `:battle:application`, `:battle:domain`, kotlinx-serialization-json, kotlinx-serialization-core | JUnit 6, kotlin-test, json-schema-validator (networknt), testFixtures de `:battle:domain` |
 | `:apps:cli` | les quatre modules `battle`, clikt, Koin ([ADR 0022](decisions/0022-injection-de-dependances-koin.md)) | JUnit 6, kotlin-test, Koin (`CliTest`, `CliModuleTest`), testFixtures de `:battle:application` |
-| `:apps:server` | les quatre modules `battle`, Minestom, slf4j + logback, Koin ([ADR 0022](decisions/0022-injection-de-dependances-koin.md)) ; WSEE via `apps/server/wsee.gradle.kts` (stream G) | JUnit 6, kotlin-test, `net.minestom:testing`, Koin (`ServerHarness`, `ServerModulesTest`), testFixtures de `:battle:application` |
+| `:apps:server` | les quatre modules `battle`, Minestom, slf4j + logback, Koin ([ADR 0022](decisions/0022-injection-de-dependances-koin.md)), kotlinx-serialization-json ([ADR 0026](decisions/0026-modeles-de-loin.md)) ; WSEE via `apps/server/wsee.gradle.kts` (stream G) | JUnit 6, kotlin-test, `net.minestom:testing`, Koin (`ServerHarness`, `ServerModulesTest`), testFixtures de `:battle:application` |
 | `:architecture-tests` | — | Konsist, JUnit 6, `gradleTestKit()` |
 | outillage (`build-logic`) | detekt 2 + wrapper ktlint (`detekt-rules-ktlint-wrapper`), Kover, `info.solidsoft.pitest`, `com.autonomousapps.dependency-analysis` | — |
 | `visualizer/` | three, Vite, TypeScript strict | Vitest, ajv ; lint : ESLint, typescript-eslint, Prettier, knip, dependency-cruiser |
@@ -106,7 +106,7 @@ Node 22 LTS (`visualizer/.nvmrc`). Pas de bibliothèque de mocks (mockk, Mockito
 - **Se connecter :** client Minecraft 26.4.1, multijoueur, serveur `localhost:${FORTLISA_MC_PORT:-25565}` (hors ligne : aucun compte vérifié). Les commandes sont celles d'[architecture.md §Serveur](architecture.md#serveur-minestom-appsserver) ; `/scenario load <id>` change de scénario en jeu, et `/trace record on` écrit dans `<dépôt>/run/traces/`.
 - **Pack de ressources, étape manuelle jusqu'à J2** ([ADR 0015 §Conséquences](decisions/0015-verdict-spike-wsee.md#conséquences)) : le serveur ne sert pas encore le pack. Copier `<dépôt>/run/wsee/resourcepack/` dans `resourcepacks/fortlisa/` du client, puis activer le pack. `WseeModelPack` y écrit le `pack.mcmeta` (format de pack 104.0, celui de `MinecraftConstants.RESOURCE_PACK_VERSION` dans Minestom 26.4.1 ; WSEE n'en écrit pas). Vérifié avec un client 26.4.1 réel le 2026-12-24 : les modèles s'affichent.
 
-  Sans le pack, chaque os s'affiche avec l'item de base de WSEE (de la crème de magma). Le journal du serveur rappelle le chemin au démarrage.
+  Sans le pack, chaque os s'affiche avec l'item de base de WSEE (de la crème de magma) et chaque unité éloignée comme un item sans modèle. Recopier le pack chaque fois que les modèles ou leur conversion changent : les pages des modèles de loin en font partie ([ADR 0026](decisions/0026-modeles-de-loin.md)). Le journal du serveur rappelle le chemin au démarrage.
 
 **Sortie du chat** (`ChatLines`, aux formats du CLI quand il en a un) :
 

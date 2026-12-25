@@ -120,6 +120,9 @@ class HealthGaugeRenderer(private val instance: Instance) : UnitRenderer {
                 meta.billboardRenderConstraints = BillboardConstraints.CENTER
                 meta.posRotInterpolationDuration = CLIENT_DELAY_TICKS
                 meta.setBrightness(FULL_LIGHT, FULL_LIGHT)
+                // The box a client tests against its field of view: without one, it draws every gauge, seen or not.
+                meta.width = WIDTH.toFloat()
+                meta.height = WIDTH.toFloat()
             }
             return entity
         }

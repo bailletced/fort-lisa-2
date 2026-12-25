@@ -3,6 +3,8 @@
 //
 //   node assets/models/build-models.mjs [footman|archer|pikeman|troll|dread_rider|arrow …]     (default: all)
 //
+// A unit seen in large armies also gets a lighter `<unit>_far.bbmodel` (generator/far.mjs).
+//
 // Every model is described in generator/ as data (bones, cubes) and pose functions (clips), then built with
 // Blockbench's own API and saved by Blockbench, so the .bbmodel is exactly what Blockbench (and WSEE) read. UUIDs are
 // replaced by stable ones derived from the model name, so regenerating an unchanged model is a no-op diff.
@@ -27,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { archer } from './generator/archer.mjs';
 import { arrow } from './generator/arrow.mjs';
 import { dreadRider } from './generator/dread_rider.mjs';
+import { farVersion } from './generator/far.mjs';
 import { footman } from './generator/footman.mjs';
 import { paintAtlas } from './generator/painter.mjs';
 import { pikeman } from './generator/pikeman.mjs';
@@ -104,11 +107,8 @@ function checkForWsee(name, bones) {
   }
 }
 
-const wanted = process.argv.slice(2);
-for (const name of wanted.length > 0 ? wanted : Object.keys(MODELS)) {
-  const make = MODELS[name];
-  if (!make) throw new Error(`unknown model ${name}; known: ${Object.keys(MODELS)}`);
-  const { bones, animations, texture } = make();
+/** Builds one .bbmodel in Blockbench and saves it next to this script. */
+function build(name, { bones, animations, texture }) {
   checkForWsee(name, bones);
   const { dataUrl, used } = paintAtlas(bones.flatMap((bone) => bone.cubes), texture);
   const spec = { name, bones, animations, textureSize: texture.size, textureUrl: dataUrl, ticksPerSecond: TICKS_PER_SECOND };
@@ -118,4 +118,14 @@ for (const name of wanted.length > 0 ? wanted : Object.keys(MODELS)) {
   const model = JSON.parse(stableUuids(readFileSync(out, 'utf8'), name));
   writeFileSync(out, `${JSON.stringify(model)}\n`);
   console.log(`${name}: ${summary.replace(/\s+/g, ' ').trim()} texture ${Math.round(used * 100)} % used`);
+}
+
+const wanted = process.argv.slice(2);
+for (const name of wanted.length > 0 ? wanted : Object.keys(MODELS)) {
+  const make = MODELS[name];
+  if (!make) throw new Error(`unknown model ${name}; known: ${Object.keys(MODELS)}`);
+  const model = make();
+  build(name, model);
+  const far = farVersion(name, model);
+  if (far) build(`${name}_far`, far);
 }
