@@ -19,7 +19,7 @@ fort-lisa/
     server/          :apps:server            fortlisa.apps.server, .arena, .chat, .command, .debug, .render, .render.wsee, .runner
   architecture-tests/ :architecture-tests    fortlisa.architecture
   visualizer/        app Vite (hors Gradle)
-  scripts/           dc, ci-run, preflight, qodana, refresh-verification, down-idle, bbview.mjs, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, lib/, hooks/
+  scripts/           dc, ci-run, preflight, qodana, refresh-verification, down-idle, prune-worktrees, bbview.mjs, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, lib/, hooks/
   data/  assets/  docs/  .claude/  .github/workflows/
 ```
 
@@ -43,6 +43,7 @@ Toutes les commandes de ce document (`./gradlew …`, `npm …`) s'exécutent **
 | `make viz` | service `viz` : `npm run dev -- --host 0.0.0.0` dans `visualizer/`, port `${FORTLISA_VIZ_PORT:-5173}` |
 | `make shell` · `make down` · `make image` | shell dans `dev` ; arrêt des services ; reconstruction de l'image |
 | `make down-idle [MINUTES=30]` | arrête le conteneur `dev` de chaque worktree qu'aucune commande `scripts/dc` n'a utilisé depuis `MINUTES` minutes (jamais pendant une commande en cours : build, `make shell`) ; le prochain `scripts/dc` le redémarre |
+| `make prune-worktrees [DRY_RUN=1]` | supprime les conteneurs et les volumes de cache (`gradle-cache`, `server-gradle-cache`, `viz-node-modules`, environ 2 Go par worktree) des worktrees qui n'existent plus, que `git worktree remove` laisse dans Docker ; jamais les caches partagés ni un worktree existant ; `DRY_RUN=1` les liste seulement |
 | `make preflight` · `make hooks` | [§Préflight](#préflight) |
 
 - `docker/dev/Dockerfile` : base `eclipse-temurin:25-jdk-noble` et Node 22 (copié depuis `node:22-bookworm-slim`), toutes deux épinglées par digest ; shellcheck, hadolint, actionlint, gitleaks en versions épinglées ; `ENV FORTLISA_CONTAINER=1`, `GRADLE_USER_HOME=/cache/gradle`, `npm_config_cache=/cache/npm`. Pas d'utilisateur figé dans l'image : `compose.yaml` lance les services avec l'UID et le GID de l'hôte (`HOST_UID`, `HOST_GID`, posés par `scripts/dc`), pour que les fichiers créés appartiennent à l'utilisateur.
