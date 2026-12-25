@@ -7,6 +7,8 @@ import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.api.UnitView
+import fortlisa.battle.domain.core.ChargeMotion
+import fortlisa.battle.domain.core.KnockbackMotion
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.BehaviorDef
@@ -27,9 +29,10 @@ import kotlin.test.assertTrue
 
 /** engine.md §8, "Hauteur": ladders lead to the top of the walls, where units stand and fight; swimmers sink. */
 class ClimbingTest {
+    private val blind = PerceptionDef(radius = 0.5, leash = 0.5)
     private val climber = TestDefinitions.footman.copy(
         id = "climber",
-        perception = PerceptionDef(radius = 0.5, leash = 0.5),
+        perception = blind,
         behaviors = listOf(BehaviorDef.Advance("refuge")),
         traversal = mapOf(Terrain.LADDER to 2.0),
     )
@@ -349,5 +352,69 @@ class ClimbingTest {
         val harpy = TestDefinitions.footman.copy(id = "harpy", altitude = 6.0)
 
         assertTrue(play(harpy, sentinel, 5.5 to 3.5, ticks = 100).attacks(1))
+    }
+
+    @Test
+    fun `two climbers that hunt each other from two ladders side by side end up fighting`() {
+        val scout = hunter.copy(id = "scout", traversal = mapOf(Terrain.LADDER to 1.0))
+        val ladders = arena(
+            """
+            # # # # # # # # #
+            # . . . # # # # #
+            # . . . H # # # #
+            # . . . # # # # #
+            # . . . H # # # #
+            # . . . # # # # #
+            # # # # # # # # #
+            """,
+            PlaceDef(1.5, 1.5),
+        )
+        for ((left, right) in listOf(2.4 to 1.6, 1.6 to 2.4, 2.0 to 2.0, 1.0 to 1.0, 3.0 to 3.0)) {
+            // Ids 1 and 6 decide at the same ticks: each would follow the other to the end it leaves.
+            val hunters = listOf(
+                onTheLadder(1, left, scout),
+                onTheLadder(6, right, scout, Team.BLUE).apply { z = 4.5 },
+            )
+            for (unit in hunters) unit.state = UnitStateKind.MOVING
+            val world = AsciiArena(ladders).world(hunters)
+
+            val fights = (0 until 200).any {
+                DecisionSystem().run(world)
+                MovementSystem().run(world)
+                world.nextTick()
+                hunters.any { unit -> unit.state == UnitStateKind.WINDUP }
+            }
+
+            assertTrue(fights, "from $left and $right")
+        }
+    }
+
+    @Test
+    fun `a charge on a wall ends at its edge`() {
+        val unit = UnitState(1, Team.RED, climber).apply {
+            x = 6.5
+            z = 2.0
+            footing = Footing.TOP
+            elevation = 4.0
+            charge = ChargeMotion(dirX = 1.0, dirZ = 0.0, perTick = 0.5, totalTicks = 20)
+        }
+        val world = AsciiArena(rampart).world(listOf(unit))
+
+        repeat(5) { MovementSystem().run(world) }
+
+        assertEquals(20, unit.charge?.elapsed)
+        assertEquals(69.0, unit.y)
+        assertTrue(unit.x < 8.0, "at ${unit.x}")
+    }
+
+    @Test
+    fun `a unit knocked back on a ladder keeps its height`() {
+        val unit = onTheLadder(1, elevation = 2.0).apply {
+            knockback = KnockbackMotion(1.0, 0.0, perTick = 0.1, height = 1.0, totalTicks = 8, elapsed = 0)
+        }
+
+        MovementSystem().run(AsciiArena(rampart).world(listOf(unit)))
+
+        assertEquals(2.0, unit.elevation)
     }
 }

@@ -65,9 +65,29 @@ class ClimbingRoutesTest {
             val leads = paths.leads(start.x, start.z, goal, paths.grid.restingFootingAt(start.x, start.z))
             if (leads) ways += 1
 
+            assertEquals(isJoined(arena, start, refuge), leads, "case $case\n$text")
             assertEquals(leads, arrives(arena, start), "case $case\n$text")
         }
         assertTrue(ways > ARENAS / 4, "only $ways arenas with a way")
+    }
+
+    /** From cell to cell, by the sides: the ground and the top of a wall meet only through a ladder. */
+    private fun isJoined(arena: ArenaDef, start: PlaceDef, refuge: PlaceDef): Boolean {
+        fun at(cell: Pair<Int, Int>) = arena.terrainAt(cell.first, cell.second)
+        val seen = mutableSetOf(start.x.toInt() to start.z.toInt())
+        val left = ArrayDeque(seen)
+        while (left.isNotEmpty()) {
+            val cell = left.removeFirst()
+            val (i, j) = cell
+            for (next in listOf(i - 1 to j, i + 1 to j, i to j - 1, i to j + 1)) {
+                val isInside = next.first in 1..SIZE && next.second in 1..SIZE
+                val meets = at(cell) == at(next) || Terrain.LADDER in listOf(at(cell), at(next))
+                if (isInside && meets && seen.add(next)) left += next
+            }
+        }
+        val isHigh = arena.terrainAt(refuge.x.toInt(), refuge.z.toInt()) == Terrain.WALL
+        val stop = if (isHigh) Terrain.WALL else Terrain.GROUND
+        return seen.any { at(it) == stop && hypot(it.first + 0.5 - refuge.x, it.second + 0.5 - refuge.z) <= ARRIVED }
     }
 
     private fun ArenaDef.withRefuge(x: Double, z: Double) =

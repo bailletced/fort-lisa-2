@@ -28,12 +28,17 @@ private fun World.canReach(unit: UnitState, enemy: UnitState, range: Double, foo
 internal fun World.footingFor(unit: UnitState, enemy: UnitState, ability: AbilityDef): Footing? =
     if (ability.params.isAtArmsLength) footingToStrike(unit, enemy) else null
 
-/** Where a blow reaches the height of [enemy], who may be on a ladder: from both ends of it if the wall is low. */
+/**
+ * Where a blow reaches the height of [enemy], who may be on a ladder: from both ends of it if the wall is low. Two
+ * units on ladders both go to the top: each following the other's height, they would turn round forever.
+ */
 private fun World.footingToStrike(unit: UnitState, enemy: UnitState): Footing? {
     val fromGround = enemy.elevation < Tuning.BODY_HEIGHT
     val fromTop = definition.arena.borderHeight - enemy.elevation < Tuning.BODY_HEIGHT
+    val bothClimb = unit.footing == Footing.LADDER && enemy.footing == Footing.LADDER
     return when {
         unit.def.flies || enemy.def.flies || (fromGround && fromTop) -> null
+        bothClimb -> Footing.TOP
         fromGround -> Footing.GROUND
         else -> Footing.TOP
     }

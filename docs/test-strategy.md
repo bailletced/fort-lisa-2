@@ -49,7 +49,7 @@ La Definition of Done est dans [CLAUDE.md](../CLAUDE.md#definition-of-done), et 
 | `apps:server` · `RenderDriverTest` | F | Avec des renderers espions (des fakes qui enregistrent), l'ordre des appels suit C4, unités puis projectiles, un id n'est despawné qu'une fois, et `reset()` permet de spawner à nouveau |
 | `visualizer` · Vitest | E | Parse `minimal.jsonl` et sa version `.gz` (générée par le test) ; une erreur de schéma donne son numéro de ligne ; l'index par tick et par unité restitue les tuples ; sans ligne `debug`, les calques de debug sont désactivés |
 | `apps:server` · `ServerPerfTest` | F | `stress-100v100` dans l'`Env` avec `PlaceholderRenderer` ; seuils de l'ADR 0013. Marqué `@Tag("perf")`, comme `WseeRendererPerfTest` : hors de `integrationTest`, il tourne par `:apps:server:perfTest`, en CI sur chaque PR (job `server`) et en local sur demande |
-| `apps:server` · `ServerStressTest` | — | Batailles de taille croissante dans l'`Env` : mesure le nombre d'unités tenues, sans seuil. `@Tag("stress")`, sur demande par `make stress` ([tooling.md](tooling.md#stress-test)) |
+| `apps:server` · `ServerStressTest` | — | Batailles de taille croissante dans l'`Env` : mesure le nombre d'unités tenues ; ou un scénario de `data/`, comme `stress-highlands`. Sans seuil. `@Tag("stress")`, sur demande par `make stress` ([tooling.md](tooling.md#stress-test)) |
 | `apps:server` · `ServerModulesTest` | [ADR 0022](decisions/0022-injection-de-dependances-koin.md) | Dans l'`Env`, `serverModule()` et `localServerModule(…)` résolvent `FortLisaServer` et les adaptateurs locaux ; `hasModel` est vrai pour le modèle du troll et pour `arrow`, faux pour un modèle inventé |
 
 ## Arènes ASCII (Unit/Domain)

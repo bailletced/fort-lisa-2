@@ -8,7 +8,6 @@ import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.math.EngineMath
-import fortlisa.battle.domain.nav.UnitPaths
 import fortlisa.battle.domain.spatial.Photo
 import fortlisa.battle.domain.tuning.Tuning
 
@@ -48,7 +47,8 @@ class MovementSystem : TickSystem {
 
                 else -> {
                     val paths = world.nav.pathsOf(u.def)
-                    steer(world, p, u, stride(p, u, paths))
+                    val cost = paths.grid.costAt(photo.x[p], photo.z[p])
+                    steer(world, p, u, u.def.speed / Tuning.TICKS_PER_SECOND / cost)
                     moveWithFallback(paths, u, u.vx, u.vz)
                 }
             }
@@ -58,17 +58,13 @@ class MovementSystem : TickSystem {
         Climbing.settle(world)
     }
 
-    /** In blocks per tick, on the terrain under the unit in the photo. */
-    private fun stride(p: Int, u: UnitState, paths: UnitPaths): Double =
-        u.def.speed / Tuning.TICKS_PER_SECOND / paths.grid.costAt(photo.x[p], photo.z[p])
-
     /** Once every unit is steered: separation reads the heights of the start of the phase, like the photo. */
     private fun climb(world: World) {
         for (p in 0 until world.units.size) {
             val u = world.units[p]
             if (!photo.alive[p] || u.knockback != null || u.charge != null) continue
             val paths = world.nav.pathsOf(u.def)
-            if (!paths.isOpen) Climbing.climb(world, u, paths, stride(p, u, paths))
+            if (!paths.isOpen) Climbing.climb(world, u, paths)
         }
     }
 

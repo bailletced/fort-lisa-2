@@ -7,13 +7,15 @@ import fortlisa.battle.domain.core.standingY
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.nav.Footing
 import fortlisa.battle.domain.nav.UnitPaths
+import fortlisa.battle.domain.tuning.Tuning
 
 /** engine.md §8, "Hauteur": moves units up and down their ladder, then gives every unit its y. */
 internal object Climbing {
-    /** By at most [stride], without leaving the ladder. */
-    fun climb(world: World, unit: UnitState, paths: UnitPaths, stride: Double) {
+    /** At the speed that the ladder allows, without leaving it. */
+    fun climb(world: World, unit: UnitState, paths: UnitPaths) {
         val towards = endOfTheClimb(unit) ?: return
         if (towards == unit.footing || !paths.isValid(unit.x, unit.z, Footing.LADDER)) return
+        val stride = unit.def.speed / Tuning.TICKS_PER_SECOND / paths.grid.costAt(unit.x, unit.z)
         val height = if (towards == Footing.TOP) world.definition.arena.borderHeight.toDouble() else 0.0
         unit.elevation += EngineMath.clamp(height - unit.elevation, -stride, stride)
         unit.footing = if (unit.elevation == height) towards else Footing.LADDER

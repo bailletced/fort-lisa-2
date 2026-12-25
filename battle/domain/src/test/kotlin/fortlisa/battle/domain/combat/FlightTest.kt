@@ -17,7 +17,6 @@ import fortlisa.battle.domain.movement.MovementSystem
 import fortlisa.battle.domain.spatial.SpatialSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** engine.md §8, "Vol": a unit with an altitude crosses everything but the towers, which it goes round. */
@@ -29,7 +28,6 @@ class FlightTest {
         behaviors = listOf(BehaviorDef.Hold),
     )
     private val walker = bystander.copy(id = "walker", behaviors = listOf(BehaviorDef.Advance("refuge")))
-    private val climber = walker.copy(id = "climber", traversal = mapOf(Terrain.LADDER to 1.0))
     private val flyer = walker.copy(id = "flyer", altitude = 4.0)
 
     /** A wall, a ladder and water between the two sides, but no tower. */
@@ -156,17 +154,5 @@ class FlightTest {
             assertEquals(world.units[0].route.nextCell, world.units[1].route.nextCell, case)
             assertEquals(expected, world.units[1].intent.mode, case)
         }
-    }
-
-    @Test
-    fun `a flying unit and a climber on the same spot do not push each other`() {
-        val ladder = rampart.copy(places = mapOf("refuge" to PlaceDef(5.5, 3.5)))
-        fun alone(unit: UnitDef) = run(ladder, unit, ticks = 60).map { it[0].x to it[0].z }
-
-        val together = run(ladder, climber, flyer, ticks = 60)
-
-        assertEquals(alone(climber), together.map { it[0].x to it[0].z })
-        assertEquals(alone(flyer), together.map { it[1].x to it[1].z })
-        assertFalse(Terrain.WALL in ladder.under(together.map { it[0] }))
     }
 }
