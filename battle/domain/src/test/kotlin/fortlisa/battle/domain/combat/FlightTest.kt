@@ -171,13 +171,18 @@ class FlightTest {
     }
 
     @Test
-    fun `only shots reach a flying unit, that strikes the ground if its blow goes down that far`() {
+    fun `a blow reaches a flying unit, and a flying unit the ground, as far as its height range`() {
         val claws = TestDefinitions.footman.abilities[0].copy(heightRange = HeightRange(up = 0.0, down = 4.0))
         val harpy = TestDefinitions.footman.copy(id = "harpy", altitude = 4.0, abilities = listOf(claws))
         val tooHigh = harpy.copy(altitude = 4.1)
+        fun swordsman(up: Double) = TestDefinitions.footman.copy(
+            abilities = listOf(claws.copy(heightRange = HeightRange(up = up, down = 0.0))),
+        )
 
-        assertFalse(attacks(TestDefinitions.footman, harpy))
-        assertFalse(attacks(harpy, harpy))
+        assertTrue(attacks(harpy, harpy), "both in the air")
+        assertFalse(attacks(TestDefinitions.footman, harpy), "a sword goes 1.8 up by default")
+        assertTrue(attacks(swordsman(up = 4.0), harpy))
+        assertFalse(attacks(swordsman(up = 3.9), harpy))
         assertTrue(attacks(TestDefinitions.archer, harpy))
         assertTrue(attacks(harpy, TestDefinitions.footman))
         assertFalse(attacks(tooHigh, TestDefinitions.footman))

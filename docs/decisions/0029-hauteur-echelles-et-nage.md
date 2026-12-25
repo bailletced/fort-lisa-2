@@ -1,6 +1,6 @@
 # 0029 — Hauteur : on monte sur les murs par des échelles, et l'eau est profonde
 
-**Statut :** Proposée (2026-12-25). Complète l'[ADR 0025](0025-terrain-et-chemins.md) et l'[ADR 0028](0028-unites-volantes.md).
+**Statut :** Acceptée (2026-12-25). Complète l'[ADR 0025](0025-terrain-et-chemins.md) et l'[ADR 0028](0028-unites-volantes.md).
 
 ## Contexte
 Avec l'ADR 0025, une échelle est une case du mur franchie à hauteur de sol, et un nageur marche sur l'eau. En jeu, les échelles paraissent mal placées, et rien ne monte ni ne nage. On veut des unités qui grimpent et se battent en hauteur.

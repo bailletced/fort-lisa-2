@@ -33,5 +33,5 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | [0025](0025-terrain-et-chemins.md) | Terrain et recherche de chemin : une grille par façon de se déplacer, un nombre par terrain | Acceptée |
 | [0026](0026-modeles-de-loin.md) | Une seule entité pour chaque unité éloignée | Acceptée |
 | [0028](0028-unites-volantes.md) | Unités volantes : une altitude, et des tours que rien ne survole | Acceptée |
-| [0029](0029-hauteur-echelles-et-nage.md) | Hauteur : on monte sur les murs par des échelles, et l'eau est profonde | Proposée |
-| [0030](0030-portee-en-hauteur.md) | Portée en hauteur, et des unités volantes que seuls les tirs atteignent | Proposée |
+| [0029](0029-hauteur-echelles-et-nage.md) | Hauteur : on monte sur les murs par des échelles, et l'eau est profonde | Acceptée |
+| [0030](0030-portee-en-hauteur.md) | Portée en hauteur : jusqu'où une capacité monte et descend | Acceptée |

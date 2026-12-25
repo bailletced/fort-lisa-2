@@ -64,7 +64,7 @@ class MeleeStrikeKindTest {
     }
 
     @Test
-    fun `a strike goes up and down as far as its height range, and never reaches a flying unit`() {
+    fun `a strike goes up and down as far as its height range, on the ground, on a wall or in the air`() {
         val claws = duelist.abilities[0].copy(heightRange = HeightRange(up = 1.0, down = 6.0))
         val walker = duelist.copy(abilities = listOf(claws))
         val flyer = walker.copy(id = "flyer", altitude = 6.0)
@@ -74,8 +74,9 @@ class MeleeStrikeKindTest {
             Triple(walker to 6.5, walker to 0.0, 0), // 6.5 below
             Triple(walker to 0.0, walker to 1.0, 1), // 1 above
             Triple(walker to 0.0, walker to 1.1, 0),
-            Triple(walker to 6.0, flyer to 0.0, 0), // as high, but in the air
-            Triple(flyer to 0.0, flyer to 0.0, 0),
+            Triple(walker to 6.0, flyer to 0.0, 1), // from a wall, as high
+            Triple(walker to 0.0, flyer to 0.0, 0), // 6 above
+            Triple(flyer to 0.0, flyer to 0.0, 1),
         )) {
             val world = CombatWorlds.world(
                 red(striker.first.id, 10.0, 10.0),

@@ -11,7 +11,7 @@ flèche voler ; un tir déjà parti touche même si l'archer meurt entre-temps.
 
 - À l'impact, si la cible est vivante : un projectile part de `y + SHOT_HEIGHT`, pour `max(1, ceil(edge / vitesse × TICKS_PER_SECOND))`
   ticks de vol (`RangedShotKind`, engine.md §6.2). Pas de contrôle de portée à l'impact, ni à plat ni en hauteur.
-- Seul un tir atteint une unité volante (`KindParams.hitsFlyingUnits`) ; sa portée en hauteur est sans limite par défaut
+- La portée en hauteur d'un tir est sans limite par défaut : du sol, lui seul atteint une unité volante haute
   (`reachesInHeight`, §5.3).
 - Phase 5, par id : cible morte ou retirée ⇒ le projectile disparaît ; sinon il parcourt `1 / ticksRemaining` du chemin
   vers la poitrine de la cible (`HIT_HEIGHT`) ; à 0, dégâts au nom du tireur (`ProjectileSystem`, §6.2).

@@ -47,7 +47,7 @@ internal fun Goal.inReach(unit: UnitState, enemy: UnitState, ability: AbilityDef
     return between(height - heightRange.up, height + heightRange.down)
 }
 
-/** engine.md §5.3: [target] is neither too high nor too low for [ability], nor in the air if only shots reach there. */
+/** engine.md §5.3: [target] is neither too high nor too low for [ability], nor flying if it spares those that fly. */
 internal fun reachesInHeight(unit: UnitState, target: UnitState, ability: AbilityDef): Boolean {
     val above = target.height - unit.height
     return ability.canHit(target) && above <= ability.heightRange.up && -above <= ability.heightRange.down
