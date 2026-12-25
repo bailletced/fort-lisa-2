@@ -314,8 +314,11 @@ internal class WseeDetailTest {
 
     private fun WseeScene.bonesOf(unit: UnitView): Int = displaysOf(unit).size
 
-    private fun WseeScene.displaysOf(unit: UnitView): Set<Entity> =
-        (displayedBones() + farModels()).filter { it.position.x == unit.x }.toSet()
+    private fun WseeScene.displaysOf(unit: UnitView): Set<Entity> = buildSet {
+        addAll(displayedBones())
+        addAll(farModels())
+        removeIf { it.position.x != unit.x }
+    }
 
     private fun WseeScene.farModels(): Set<PageModel> = instance.entities.filterIsInstance<PageModel>().toSet()
 
