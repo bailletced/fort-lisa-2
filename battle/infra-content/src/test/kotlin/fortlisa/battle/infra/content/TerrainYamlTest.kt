@@ -2,6 +2,7 @@ package fortlisa.battle.infra.content
 
 import fortlisa.battle.application.reader.ContentException
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.HeightRange
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.TerrainZone
@@ -71,12 +72,30 @@ class TerrainYamlTest {
     }
 
     @Test
+    fun `an ability says how far it goes up and down, else its kind does`() {
+        fun rangeOf(yaml: String) = resolve(
+            "units/footman.yaml" to ContentFiles.FOOTMAN.replace("animation: slash", "animation: slash$yaml"),
+        ).unitTypes.first { it.id == "footman" }.abilities[0].heightRange
+
+        assertEquals(HeightRange.ARMS_LENGTH, rangeOf(""))
+        assertEquals(HeightRange(up = 0.0, down = 6.0), rangeOf(", heightRange: { up: 0, down: 6 }"))
+        val wrong = mapOf(
+            ", heightRange: { up: 1 }" to "abilities[0].heightRange.down",
+            ", heightRange: { up: -1, down: 6 }" to "abilities[0].heightRange.up",
+        )
+        for ((yaml, key) in wrong) {
+            assertEquals(key, assertFailsWith<ContentException>(yaml) { rangeOf(yaml) }.key, yaml)
+        }
+    }
+
+    @Test
     fun `an arena lists its terrains in the order of the file`() {
         val yaml = """
             terrain:
               - { type: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 38 }
               - { type: ladder, minX: 30, maxX: 30, minZ: 20, maxZ: 20 }
               - { type: tower, minX: 31, maxX: 32, minZ: 5, maxZ: 6 }
+              - { type: wall, minX: 34, maxX: 34, minZ: 1, maxZ: 2, height: 3 }
         """.trimIndent()
 
         assertEquals(emptyList(), terrainOf(""))
@@ -85,6 +104,7 @@ class TerrainYamlTest {
                 TerrainZone(Terrain.WALL, CellRect(minX = 30, maxX = 30, minZ = 1, maxZ = 38)),
                 TerrainZone(Terrain.LADDER, CellRect(minX = 30, maxX = 30, minZ = 20, maxZ = 20)),
                 TerrainZone(Terrain.TOWER, CellRect(minX = 31, maxX = 32, minZ = 5, maxZ = 6)),
+                TerrainZone(Terrain.WALL, CellRect(minX = 34, maxX = 34, minZ = 1, maxZ = 2), height = 3),
             ),
             terrainOf(yaml),
         )
@@ -97,7 +117,8 @@ class TerrainYamlTest {
             "terrain: [{ minX: 30, maxX: 30, minZ: 1, maxZ: 2 }]" to "terrain[0].type",
             "terrain: [{ type: wall, minX: 0, maxX: 30, minZ: 1, maxZ: 2 }]" to "terrain[0].minX",
             "terrain: [{ type: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 39 }]" to "terrain[0].maxZ",
-            "terrain: [{ type: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 2, height: 3 }]" to "terrain[0].height",
+            "terrain: [{ type: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 2, height: 11 }]" to "terrain[0].height",
+            "terrain: [{ type: tower, minX: 30, maxX: 30, minZ: 1, maxZ: 2, height: 3 }]" to "terrain[0].height",
         )
         for ((yaml, key) in wrong) {
             assertEquals(key, assertFailsWith<ContentException>(yaml) { terrainOf(yaml) }.key, yaml)

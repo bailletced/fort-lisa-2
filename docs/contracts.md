@@ -110,11 +110,14 @@ data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: 
                     val places: Map<String, PlaceDef> = emptyMap(),
                     val terrain: List<TerrainZone> = emptyList()) {   // la dernière zone l'emporte
     fun terrainAt(i: Int, j: Int): Terrain                             // GROUND hors de toute zone
-    val towerHeight: Int                                               // blocs affichés : borderHeight + Tuning.TOWER_RISE
+    fun wallHeightAt(i: Int, j: Int): Int                              // du mur, ou de celui de l'échelle ; 0 sinon
+    val highestWall: Int                                               // bordure comprise
+    val towerHeight: Int                                               // blocs affichés : highestWall + Tuning.TOWER_RISE
     fun wallBeside(i: Int, j: Int): CellRect?                          // case de mur à l'ouest, l'est, le nord, puis le sud
 }
 enum class Terrain { GROUND, WALL, WATER, LADDER, TOWER }
-data class TerrainZone(val terrain: Terrain, val cells: CellRect)
+data class TerrainZone(val terrain: Terrain, val cells: CellRect,
+                       val height: Int? = null)                        // d'un mur ; null : borderHeight
 data class PlaceDef(val x: Double, val z: Double)
 /** own_base, enemy_base, ou un nom de ArenaDef.places ; null si l'arène ne le connaît pas (engine.md §5.1). */
 object Place { fun find(arena: ArenaDef, name: String, team: Team): PlaceDef? }
@@ -150,10 +153,15 @@ data class AbilityDef(
     val windupTicks: Int, val recoverTicks: Int, val cooldownTicks: Int,
     val damage: DamageDef?, val bonus: Map<UnitTag, Double>, val animation: String,
     val utility: UtilityDef, val params: KindParams,
+    val heightRange: HeightRange = params.defaultHeightRange,
 )
+data class HeightRange(val up: Double, val down: Double)          // blocs, bornes incluses ; ARMS_LENGTH, UNLIMITED
 data class DamageDef(val type: DamageType, val base: Double)
 data class UtilityDef(val base: Double, val perExtraTarget: Double)
-sealed interface KindParams { val isAtArmsLength: Boolean }     // faux pour RangedParams et TerrorParams (engine.md §5.3)
+sealed interface KindParams {                                     // engine.md §5.3
+    val defaultHeightRange: HeightRange                           // UNLIMITED pour RangedParams et TerrorParams
+    val hitsFlyingUnits: Boolean                                  // RangedParams seulement
+}
 data object MeleeParams : KindParams
 data class RangedParams(val projectileSpeed: Double) : KindParams
 data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
@@ -195,8 +203,10 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: 
     var animation: String; var animationStartTick: Int
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
     val alive: Boolean get() = hp > 0.0
-    fun isLevelWith(other: UnitState): Boolean            // leurs corps se poussent
-    fun isAtArmsLengthInHeight(other: UnitState): Boolean // un coup porte de l'une à l'autre
+    var isAtALadder: Boolean                              // son centre est dans la case d'une échelle
+    val height: Double                                    // elevation + altitude
+    fun isLevelWith(other: UnitState): Boolean            // à la même hauteur
+    fun pushes(other: UnitState): Boolean                 // séparation et collisions
 }
 data class KnockbackMotion(val dirX: Double, val dirZ: Double, val perTick: Double,
                            val height: Double, val totalTicks: Int, var elapsed: Int)
@@ -274,7 +284,12 @@ object WorldFactory {
 ```kotlin
 package fortlisa.battle.domain.nav      // signatures : J0 ; corps : B
 
-enum class Footing { GROUND, LADDER, TOP; fun fits(cell: Footing): Boolean }     // engine.md §8, « Hauteur »
+data class Footing(val kind: Kind, val height: Double) {                        // engine.md §8, « Hauteur »
+    enum class Kind { GROUND, LADDER, TOP }
+    val isLadder: Boolean; val isTop: Boolean
+    fun fits(cell: Footing): Boolean
+    companion object { val GROUND: Footing; fun ladder(height: Double): Footing; fun top(height: Double): Footing }
+}
 data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int,     // cost : 10 au sol
                    val footing: Footing = Footing.GROUND)
 class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // index = j * sizeX + i
@@ -286,11 +301,12 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // inde
     fun isOpenGround(): Boolean                                          // rectangle de sol, sans obstacle
     companion object {
         fun of(arena: ArenaDef, crossings: Map<Terrain, Double> = emptyMap()): NavGrid                   // engine.md §8
-        fun cellOf(terrain: Terrain, arena: ArenaDef, crossings: Map<Terrain, Double>): NavCell
+        fun cellOf(arena: ArenaDef, i: Int, j: Int, crossings: Map<Terrain, Double>): NavCell
     }
 }
 class Goal {                                                                     // où un chemin doit mener
-    fun set(x: Double, z: Double, arrivalDistance: Double, footing: Footing?): Goal
+    fun set(x: Double, z: Double, arrivalDistance: Double): Goal                 // à toute hauteur
+    fun between(lowest: Double, highest: Double): Goal                           // au sol ou sur un mur, bornes incluses
 }
 /** La grille et les chemins de chaque type d'unité (engine.md §8, « Chemin »). */
 class Navigation(gridFor: (Map<Terrain, Double>) -> NavGrid) {

@@ -8,7 +8,7 @@ import fortlisa.battle.domain.nav.Navigation
 class UnitsFlyAboveTheWallsRule : MatchDefinitionRule {
     override fun check(definition: MatchDefinition, nav: Navigation) {
         val deployed = definition.scenario.armies.values.flatten().map { it.unit }
-        val wallHeight = definition.arena.borderHeight
+        val wallHeight = definition.arena.highestWall
         val tooLow = definition.unitTypes.firstOrNull { it.id in deployed && it.flies && it.altitude < wallHeight }
             ?: return
         throw InvalidMatchDefinition(

@@ -26,6 +26,7 @@ class SiegeTest {
         assertTrue(of("scout", moat).isNotEmpty(), "no scout swam")
         assertEquals(emptyList<UnitView>(), of("raider", topOfTheWall) + of("raider", moat))
         assertTrue(views.getValue("raider").any { it.x > 35.0 }, "no raider past the wall")
-        assertTrue(views.getValue("sentinel").all { it.y >= 69.0 }, "a sentinel left the wall")
+        // The wall is 4 blocks high, the terrace 2.
+        assertEquals(setOf(67.0, 69.0), views.getValue("sentinel").map { it.y }.toSet(), "a sentinel left its wall")
     }
 }

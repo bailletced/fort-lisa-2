@@ -86,6 +86,20 @@ class TerrorWaveKindTest {
     }
 
     @Test
+    fun `a wave does not reach a flying enemy`() {
+        val flyer = TestDefinitions.footman.copy(id = "flyer", altitude = 4.0)
+        val world = CombatWorlds.world(
+            red("rider", 10.0, 10.0),
+            blue("flyer", 15.0, 10.0),
+            unitTypes = listOf(TestDefinitions.rider, flyer),
+        )
+
+        wave(world)
+
+        assertEquals(BehaviorKind.HOLD, world.units[1].behavior)
+    }
+
+    @Test
     fun `a frightened unit runs away at full speed, looking where it runs`() {
         val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
         wave(world)

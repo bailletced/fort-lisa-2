@@ -208,6 +208,18 @@ describe("arena", () => {
         expect(heightAt(arena, { i: 3, j: 1 })).toBe(arena.border.height + 8);
     });
 
+    it("draws each wall at its height, and the towers above the highest", () => {
+        const cell = (i: number) => ({ minX: i, maxX: i, minZ: 1, maxZ: 1 });
+        const terrain = [
+            { type: "wall", ...cell(1), height: 7 },
+            { type: "wall", ...cell(2), height: 1 },
+            { type: "tower", ...cell(3) },
+        ] as const;
+        const arena = { ...index.header.arena, size: { x: 6, z: 3 }, terrain };
+
+        expect([1, 2, 3].map((i) => heightAt(arena, { i, j: 1 }))).toEqual([7, 1, 7 + 8]);
+    });
+
     it("has the outer ring of cells unwalkable (engine.md §8, Grille)", () => {
         const arena = { ...index.header.arena, size: { x: 4, z: 3 } };
         const cells = unwalkableCells(arena).map(({ i, j }) => `${String(i)},${String(j)}`);

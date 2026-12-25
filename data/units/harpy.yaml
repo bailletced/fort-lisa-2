@@ -1,4 +1,5 @@
-# Hostile like the raider, but flies: it crosses all but the towers, which it goes round.
+# Hostile like the raider, but flies: it crosses all but the towers, which it goes round. It strikes
+# the ground from the air, where only shots reach it.
 id: harpy
 model: footman
 tags: [infantry]
@@ -10,7 +11,8 @@ armor: { hack: 0.2, pierce: 0.2, crush: 0.1 }
 animations: { idle: idle, move: walk, death: death, flee: flee }
 abilities:
   - { id: sword_slash, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,
-      cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: slash }
+      cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: slash,
+      heightRange: { up: 0.0, down: 6.0 } }
 perception: { radius: 12.0, leash: 16.0 }
 behaviors:
   - { do: engage, when: enemy_perceived }

@@ -29,8 +29,7 @@ internal class TargetChoice {
      */
     fun choose(world: World, unit: UnitState, keepsTarget: Boolean, approaches: Boolean): UnitState? {
         topCount = 0
-        // On open ground, there is always a way.
-        val needsWay = approaches && !world.nav.pathsOf(unit.def).isOpen
+        val needsWay = approaches && !world.reachesEveryone(unit)
         val recordTop = world.debug != null
         best = null
         bestScore = Double.MAX_VALUE

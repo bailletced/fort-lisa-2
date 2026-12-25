@@ -150,7 +150,7 @@ class MatchDefinitionRulesTest {
     }
 
     @Test
-    fun `a ladder leans on a wall beside it, on any side but not at a corner`() {
+    fun `a ladder leans on walls beside it, of one height, on any side but not at a corner`() {
         fun zone(terrain: Terrain, i: Int, j: Int) = TerrainZone(terrain, CellRect(i, i, j, j))
         val base = redFootmanAt(10.0, 10.0)
         fun ruleFor(vararg terrain: TerrainZone) =
@@ -162,6 +162,9 @@ class MatchDefinitionRulesTest {
         for ((i, j) in listOf(29 to 20, 31 to 20, 30 to 19, 30 to 21)) {
             assertEquals(null, ruleFor(ladder, zone(Terrain.WALL, i, j)), "wall at ($i, $j)")
         }
+        val low = zone(Terrain.WALL, 31, 20).copy(height = 1)
+        assertEquals("LaddersLeanOnAWallRule", ruleFor(ladder, zone(Terrain.WALL, 29, 20), low))
+        assertEquals(null, ruleFor(ladder, zone(Terrain.WALL, 29, 20).copy(height = 1), low))
         assertEquals(null, ruleFor(ladder, zone(Terrain.GROUND, 30, 20)), "a later zone removes the ladder")
     }
 }

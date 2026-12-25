@@ -23,7 +23,7 @@ internal object ArenaYaml {
     private const val MIN_FLOOR_Y = -64.0
     private const val MAX_FLOOR_Y = 300.0
     private const val DEFAULT_BORDER_HEIGHT = 2
-    private const val MAX_BORDER_HEIGHT = 10.0
+    private val WALL_HEIGHT = Bound.between(1.0, 10.0)
 
     fun read(fields: YamlFields): ArenaDef {
         fields.allowOnly(listOf("id", "size", "floorY", "floorBlock", "border", "deployZones", "places", "terrain"))
@@ -38,7 +38,7 @@ internal object ArenaYaml {
         border.allowOnly(listOf("block", "height"))
         val borderBlock = border.required("block").string(BLOCK, BLOCK_TEXT)
         val borderHeight =
-            border.optional("height")?.int(Bound.between(1.0, MAX_BORDER_HEIGHT)) ?: DEFAULT_BORDER_HEIGHT
+            border.optional("height")?.int(WALL_HEIGHT) ?: DEFAULT_BORDER_HEIGHT
         val zones = fields.required("deployZones").fields()
         zones.allowOnly(Team.entries.map { it.name.lowercase() })
         val red = readDeployZone(zones.required("red").fields(), sizeX, sizeZ)
@@ -75,8 +75,12 @@ internal object ArenaYaml {
     private fun readTerrain(fields: YamlFields, sizeX: Int, sizeZ: Int): List<TerrainZone> =
         fields.optional("terrain")?.items().orEmpty().map { item ->
             val zone = item.fields()
-            zone.allowOnly(CELL_KEYS + "type")
-            TerrainZone(zone.required("type").enumValue(Terrain.entries, "terrain"), readCells(zone, sizeX, sizeZ))
+            zone.allowOnly(CELL_KEYS + listOf("type", "height"))
+            val terrain = zone.required("type").enumValue(Terrain.entries, "terrain")
+            if (terrain != Terrain.WALL && zone.contains("height")) {
+                zone.fail(zone.keyPath("height"), "only allowed for a wall")
+            }
+            TerrainZone(terrain, readCells(zone, sizeX, sizeZ), zone.optional("height")?.int(WALL_HEIGHT))
         }
 
     private fun readDeployZone(zone: YamlFields, sizeX: Int, sizeZ: Int): CellRect {

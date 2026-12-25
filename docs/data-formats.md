@@ -60,6 +60,7 @@ assets/
 | `id` | string | requis, unique dans l'unité | tous |
 | `kind` | `melee_strike` \| `ranged_shot` \| `cleave_knockback` \| `charge` \| `terror_wave` | requis | — |
 | `range` | double, en blocs bord à bord | requis, > 0 | tous |
+| `heightRange.up`, `heightRange.down` | double ≥ 0, en blocs, des pieds de l'unité à ceux de la cible | `1.8` pour `melee_strike`, `cleave_knockback` et `charge` ; sans limite pour les autres | tous ; les deux clés ensemble |
 | `windupTicks`, `recoverTicks` | int | requis, ≥ 1 | tous |
 | `cooldownTicks` | int | requis, ≥ `windupTicks` | tous |
 | `damage.type`, `damage.base` | type, double > 0 | requis, interdit pour `terror_wave` | tous sauf `terror_wave` |
@@ -210,7 +211,7 @@ deployZones:                    # bornes incluses, en cases
 | `border.height` | int | `2` | 1..10 |
 | `deployZones.red`, `.blue` | `{minX, maxX, minZ, maxZ}` int | requis | `1 ≤ min ≤ max ≤ size−2`, les deux zones disjointes |
 | `places.<nom>` | `[x, z]` double | `{}` | nom `[a-z_]+`, autre que `own_base` et `enemy_base` ; l'unité qui y va doit pouvoir s'y tenir |
-| `terrain[]` | `{type, minX, maxX, minZ, maxZ}` | `[]` | `type` : `ground`, `wall`, `water`, `ladder`, `tower` ; bornes incluses, en cases, comme `deployZones` ; la dernière zone qui couvre une case l'emporte |
+| `terrain[]` | `{type, minX, maxX, minZ, maxZ, height?}` | `[]` | `type` : `ground`, `wall`, `water`, `ladder`, `tower` ; bornes incluses, en cases, comme `deployZones` ; la dernière zone qui couvre une case l'emporte ; `height` : int, 1..10, pour `wall` seulement, sinon `border.height` |
 
 ```yaml
 terrain:                        # un mur de 3 cases d'épaisseur, une échelle posée devant chaque face
@@ -219,7 +220,7 @@ terrain:                        # un mur de 3 cases d'épaisseur, une échelle p
   - { type: ladder, minX: 26, maxX: 26, minZ: 20, maxZ: 20 }
 ```
 
-Une échelle touche un mur, et mène à son sommet, à `border.height` blocs ; une seule face équipée, et l'unité qui monte ne peut redescendre que par là. Zones de déploiement et lieux peuvent être sur un mur, pour des unités qui grimpent. Côté unité, `traversal: { ladder: 2.0, water: 20.0 }` : elle grimpe volontiers et ne nage que pour éviter un long détour. `altitude: 4.0` : elle vole au-dessus de tout, sauf d'une `tower`.
+Une échelle touche un mur, et mène à son sommet ; si elle en touche plusieurs, ils ont la même hauteur ; une seule face équipée, et l'unité qui monte ne peut redescendre que par là. Zones de déploiement et lieux peuvent être sur un mur, pour des unités qui grimpent. Côté unité, `traversal: { ladder: 2.0, water: 20.0 }` : elle grimpe volontiers et ne nage que pour éviter un long détour. `altitude: 4.0` : elle vole au-dessus de tout, sauf d'une `tower`.
 
 La sémantique (repère, cases, validité) est définie dans [engine.md §1](engine.md#1-repère).
 

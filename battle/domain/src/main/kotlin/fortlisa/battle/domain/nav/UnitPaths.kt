@@ -22,9 +22,11 @@ class UnitPaths(val grid: NavGrid, private val radius: Double) {
         isOpen || lines.cost(fromX, fromZ, toX, toZ, footing) < Double.POSITIVE_INFINITY
 
     /** A unit at (x, z) on [footing] is at [goal], or a path leads there. */
-    fun leads(x: Double, z: Double, goal: Goal, footing: Footing): Boolean = isOpen ||
-        (distance(x, z, goal.x, goal.z) <= goal.arrivalDistance && goal.accepts(footing)) ||
-        cells.goalFor(cells.startAt(x, z, footing), goal) != UnitCells.NONE
+    fun leads(x: Double, z: Double, goal: Goal, footing: Footing): Boolean = when {
+        isOpen -> goal.accepts(Footing.GROUND)
+        distance(x, z, goal.x, goal.z) <= goal.arrivalDistance && goal.accepts(footing) -> true
+        else -> cells.goalFor(cells.startAt(x, z, footing), goal) != UnitCells.NONE
+    }
 
     /** Updates the cells of [route] for a unit at (x, z) on [footing], and drops those it no longer needs. */
     fun plan(route: Route, x: Double, z: Double, footing: Footing) {
@@ -92,7 +94,7 @@ class UnitPaths(val grid: NavGrid, private val radius: Double) {
 
     /** What [route] wants the unit to stand on once on its next cell, a ladder; null if it does not climb there. */
     fun climbOf(route: Route): Footing? {
-        val climbs = route.hasFollowing && cells.footings[route.nextCell] == Footing.LADDER
-        return if (climbs) cells.footings[route.followingCell].takeIf { it != Footing.LADDER } else null
+        val climbs = route.hasFollowing && cells.footings[route.nextCell].isLadder
+        return if (climbs) cells.footings[route.followingCell].takeIf { !it.isLadder } else null
     }
 }

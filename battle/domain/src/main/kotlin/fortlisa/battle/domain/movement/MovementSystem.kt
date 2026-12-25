@@ -64,7 +64,7 @@ class MovementSystem : TickSystem {
             val u = world.units[p]
             if (!photo.alive[p] || u.knockback != null || u.charge != null) continue
             val paths = world.nav.pathsOf(u.def)
-            if (!paths.isOpen) Climbing.climb(world, u, paths)
+            if (!paths.isOpen) Climbing.climb(u, paths)
         }
     }
 
@@ -126,13 +126,13 @@ class MovementSystem : TickSystem {
     private fun arrival(edge: Double, intent: MovementIntent): Double =
         EngineMath.clamp((edge - intent.stopDistance) / Tuning.ARRIVE_ZONE, 0.0, 1.0)
 
-    /** Step 2: living allies at the same height by ascending id, read from the photo; the sum is then weighted. */
+    /** Step 2: living allies that push it, by ascending id, read from the photo; the sum is then weighted. */
     private fun separate(world: World, p: Int, u: UnitState, weight: Double) {
         val n = photo.neighbours(p, u.def.radius + photo.maxRadius + Tuning.SEP_MARGIN)
         for (k in 0 until n) {
             val a = photo.neighbour(k)
             val ally = world.units[a]
-            if (a != p && ally.team == u.team && ally.isLevelWith(u)) addPushAway(p, u, a, ally)
+            if (a != p && ally.team == u.team && ally.pushes(u)) addPushAway(p, u, a, ally)
         }
         separationX *= weight
         separationZ *= weight

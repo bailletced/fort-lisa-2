@@ -7,18 +7,22 @@ import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.nav.Footing
+import fortlisa.battle.domain.nav.Goal
 import fortlisa.battle.domain.nav.restingFootingAt
 import fortlisa.battle.domain.tuning.Tuning
 
 private fun World.footingAt(unit: UnitState, place: PlaceDef): Footing =
     nav.pathsOf(unit.def).grid.restingFootingAt(place.x, place.z)
 
+private fun Goal.setTo(place: PlaceDef, footing: Footing): Goal =
+    set(place.x, place.z, Tuning.ADVANCE_ARRIVED).between(footing.height, footing.height)
+
 /** [unit] has nothing left to climb or to go down to be at [place]. */
 internal fun World.hasFootingOf(unit: UnitState, place: PlaceDef): Boolean = footingAt(unit, place) == unit.footing
 
 /** engine.md §5.1: a path leads [unit] to [place]. */
 internal fun World.canGoTo(unit: UnitState, place: PlaceDef): Boolean {
-    val goal = nav.goal.set(place.x, place.z, Tuning.ADVANCE_ARRIVED, footingAt(unit, place))
+    val goal = nav.goal.setTo(place, footingAt(unit, place))
     return nav.pathsOf(unit.def).leads(unit.x, unit.z, goal, unit.footing)
 }
 
@@ -26,7 +30,10 @@ internal fun World.canGoTo(unit: UnitState, place: PlaceDef): Boolean {
  * [unit] perceives every enemy and can reach them all. When its behavior is HOLD, no enemy is left: it decides at every
  * tick, since that does not last.
  */
-internal fun World.seesEveryWay(unit: UnitState): Boolean = unit.def.perception == null && nav.pathsOf(unit.def).isOpen
+internal fun World.seesEveryWay(unit: UnitState): Boolean = unit.def.perception == null && reachesEveryone(unit)
+
+/** Nothing on the ground nor in height keeps [unit] from any enemy. */
+internal fun World.reachesEveryone(unit: UnitState): Boolean = !hasFlyingUnits && nav.pathsOf(unit.def).isOpen
 
 /** engine.md §8, "Chemin": after each decision, the way to where the unit goes. AVOID runs straight away. */
 internal fun World.planRoute(unit: UnitState) {
@@ -39,10 +46,10 @@ internal fun World.planRoute(unit: UnitState) {
             // A charge needs a clear way: the route leads to the target itself.
             val range = if (ability.params is ChargeParams) 0.0 else ability.range
             val distance = arrivalDistance(unit, target, range)
-            route.goal.set(target.x, target.z, distance, footingFor(unit, target, ability))
+            route.goal.set(target.x, target.z, distance).inReach(unit, target, ability)
         }
 
-        place != null -> route.goal.set(place.x, place.z, Tuning.ADVANCE_ARRIVED, footingAt(unit, place))
+        place != null -> route.goal.setTo(place, footingAt(unit, place))
 
         else -> return route.clear()
     }

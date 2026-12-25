@@ -183,6 +183,9 @@
                   },
                   "maxZ": {
                     "type": "integer"
+                  },
+                  "height": {
+                    "type": "integer"
                   }
                 },
                 "required": [

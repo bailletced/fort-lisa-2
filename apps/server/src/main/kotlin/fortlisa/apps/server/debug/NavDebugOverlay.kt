@@ -51,8 +51,12 @@ class NavDebugOverlay(private val instance: Instance) {
     }
 
     /** The highest block shown in the cell; no tower stands on the ring, since a terrain zone stays off it. */
-    private fun topOf(arena: ArenaDef, i: Int, j: Int): Int =
-        arena.floorY + if (arena.terrainAt(i, j) == Terrain.TOWER) arena.towerHeight else arena.borderHeight
+    private fun topOf(arena: ArenaDef, i: Int, j: Int): Int = arena.floorY +
+        when (arena.terrainAt(i, j)) {
+            Terrain.TOWER -> arena.towerHeight
+            Terrain.WALL, Terrain.LADDER -> arena.wallHeightAt(i, j)
+            Terrain.GROUND, Terrain.WATER -> arena.borderHeight
+        }
 
     /** [unitTypes] maps a unit's `type` to its definition. */
     fun draw(output: TickOutput, unitTypes: Map<String, UnitDef>) {

@@ -12,13 +12,12 @@ import fortlisa.battle.domain.tuning.Tuning
 /** engine.md §8, "Hauteur": moves units up and down their ladder, then gives every unit its y. */
 internal object Climbing {
     /** At the speed that the ladder allows, without leaving it. */
-    fun climb(world: World, unit: UnitState, paths: UnitPaths) {
+    fun climb(unit: UnitState, paths: UnitPaths) {
         val towards = endOfTheClimb(unit) ?: return
-        if (towards == unit.footing || !paths.isValid(unit.x, unit.z, Footing.LADDER)) return
+        if (towards == unit.footing || !unit.fitsOnItsLadder(paths)) return
         val stride = unit.def.speed / Tuning.TICKS_PER_SECOND / paths.grid.costAt(unit.x, unit.z)
-        val height = if (towards == Footing.TOP) world.definition.arena.borderHeight.toDouble() else 0.0
-        unit.elevation += EngineMath.clamp(height - unit.elevation, -stride, stride)
-        unit.footing = if (unit.elevation == height) towards else Footing.LADDER
+        unit.elevation += EngineMath.clamp(towards.height - unit.elevation, -stride, stride)
+        unit.footing = if (unit.elevation == towards.height) towards else paths.grid.footingAt(unit.x, unit.z)
     }
 
     /**
@@ -29,10 +28,15 @@ internal object Climbing {
         val intent = unit.intent
         val asked = intent.climb.takeIf { intent.mode == MovementIntent.Mode.APPROACH }
         return when {
-            asked == null -> Footing.GROUND.takeIf { unit.footing == Footing.LADDER }
+            asked == null -> Footing.GROUND.takeIf { unit.footing.isLadder }
             isSameCell(unit.x, intent.targetX) && isSameCell(unit.z, intent.targetZ) -> asked
             else -> null
         }
+    }
+
+    private fun UnitState.fitsOnItsLadder(paths: UnitPaths): Boolean {
+        val offered = paths.grid.footingAt(x, z)
+        return offered.isLadder && paths.isValid(x, z, offered)
     }
 
     private fun isSameCell(a: Double, b: Double): Boolean = EngineMath.floor(a) == EngineMath.floor(b)
@@ -41,7 +45,10 @@ internal object Climbing {
     fun settle(world: World) {
         for (i in 0 until world.units.size) {
             val unit = world.units[i]
-            if (unit.alive) unit.y = unit.standingY(world.nav.pathsOf(unit.def).grid) + arc(unit)
+            if (!unit.alive) continue
+            val grid = world.nav.pathsOf(unit.def).grid
+            unit.isAtALadder = grid.footingAt(unit.x, unit.z).isLadder
+            unit.y = unit.standingY(grid) + arc(unit)
         }
     }
 

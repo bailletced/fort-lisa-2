@@ -9,17 +9,28 @@ class Goal {
     var arrivalDistance = 0.0
         private set
 
-    /** What to stand on there; null if it does not matter. */
-    var footing: Footing? = null
-        private set
+    /** Of what to stand on there, bounds included; everything by default, even the middle of a ladder. */
+    private var lowest = Double.NEGATIVE_INFINITY
+    private var highest = Double.POSITIVE_INFINITY
 
-    fun set(x: Double, z: Double, arrivalDistance: Double, footing: Footing?): Goal {
+    /** At any height, until [between] says otherwise. */
+    fun set(x: Double, z: Double, arrivalDistance: Double): Goal {
         this.x = x
         this.z = z
         this.arrivalDistance = arrivalDistance
-        this.footing = footing
+        return between(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY)
+    }
+
+    /** On the ground or on top of a wall, from [lowest] to [highest] blocks above the ground. */
+    fun between(lowest: Double, highest: Double): Goal {
+        this.lowest = lowest
+        this.highest = highest
         return this
     }
 
-    fun accepts(footing: Footing): Boolean = this.footing == null || this.footing == footing
+    fun accepts(footing: Footing): Boolean = when {
+        lowest == Double.NEGATIVE_INFINITY && highest == Double.POSITIVE_INFINITY -> true
+        footing.isLadder -> false
+        else -> footing.height in lowest..highest
+    }
 }

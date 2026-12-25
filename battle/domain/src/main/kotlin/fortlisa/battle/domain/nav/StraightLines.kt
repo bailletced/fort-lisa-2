@@ -9,7 +9,7 @@ internal class StraightLines(private val cells: UnitCells, private val radius: D
 
     /** Between the centres of two cells. A line stays at one height: from a ladder, that of the cell it leads to. */
     fun costBetween(from: Int, to: Int): Double {
-        val footing = cells.footings[if (cells.footings[from] == Footing.LADDER) to else from]
+        val footing = cells.footings[if (cells.footings[from].isLadder) to else from]
         return cost(cells.centreX(from), cells.centreZ(from), cells.centreX(to), cells.centreZ(to), footing)
     }
 

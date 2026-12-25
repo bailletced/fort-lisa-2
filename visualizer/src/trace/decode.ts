@@ -164,8 +164,13 @@ function zone(value: unknown, path: string): Zone {
 }
 
 function terrainZone(value: unknown, path: string): TerrainZone {
-    const f = record(value, path, ["type", ...ZONE_KEYS]);
-    return { type: oneOf(f["type"], at(path, "type"), TERRAINS), ...cells(f, path) };
+    const hasHeight = typeof value === "object" && value !== null && "height" in value;
+    const f = record(value, path, ["type", ...ZONE_KEYS, ...(hasHeight ? ["height"] : [])]);
+    return {
+        type: oneOf(f["type"], at(path, "type"), TERRAINS),
+        ...cells(f, path),
+        ...(hasHeight ? { height: int(f["height"], at(path, "height")) } : {}),
+    };
 }
 
 function cells(f: Fields, path: string): Zone {

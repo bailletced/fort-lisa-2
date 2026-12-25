@@ -33,6 +33,9 @@ class World(
 ) {
     private var lastProjectileId = 0
 
+    /** Some enemies may then be out of reach, even on open ground. */
+    val hasFlyingUnits: Boolean = definition.unitTypes.any { it.flies }
+
     /** Binary search: units stay sorted by id. */
     fun unit(id: Int): UnitState? {
         var lo = 0
