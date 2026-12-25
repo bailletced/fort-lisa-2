@@ -180,7 +180,7 @@ data class DamageDef(val type: DamageType, val base: Double)
 data class UtilityDef(val base: Double, val perExtraTarget: Double)
 
 sealed interface KindParams {
-    /** Of an ability that says nothing of it. */
+    /** The height range of an ability whose YAML gives none (engine.md §5.3). */
     val defaultHeightRange: HeightRange get() = HeightRange.ARMS_LENGTH
 
     /** Only shots do (ADR 0030). */

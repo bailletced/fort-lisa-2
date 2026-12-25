@@ -175,7 +175,7 @@ Unité lourde ajoutée après le J1 : elle charge, sème la terreur et frappe à
 
 ### Les tempéraments (`raider`, `villager`, `hermit`)
 
-Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit. Trois autres s'en déduisent par leur seule `traversal` : `scout`, un `raider` qui grimpe et nage, `outrider`, à qui nager coûte si cher qu'il fait le détour, et `fisher`, un `villager` qui nage. Deux volent : `harpy`, un `raider`, et `crow`, un `villager`. Elles ont leur propre modèle. `sentinel` a les valeurs d'`archer`, tient sa place, et peut être postée sur un mur.
+Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit. Trois autres s'en déduisent par leur seule `traversal` : `scout`, un `raider` qui grimpe et nage, `outrider`, à qui nager coûte si cher qu'il fait le détour, et `fisher`, un `villager` qui nage. Deux volent : `harpy`, un `raider` dont le coup descend assez bas pour frapper le sol (`heightRange`), et `crow`, un `villager`. Elles ont leur propre modèle. `sentinel` a les valeurs d'`archer`, tient sa place, et peut être postée sur un mur.
 
 | Unité | Tempérament | Comportements |
 |---|---|---|

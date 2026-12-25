@@ -37,12 +37,14 @@ internal fun World.canReach(
  * turn round forever.
  */
 internal fun Goal.inReach(unit: UnitState, enemy: UnitState, ability: AbilityDef): Goal {
-    val reach = ability.heightRange
-    if (reach == HeightRange.UNLIMITED) return this
+    val heightRange = ability.heightRange
+    if (heightRange == HeightRange.UNLIMITED) return this
     val inTheAir = enemy.def.altitude - unit.def.altitude
-    val waitsOnTop = enemy.footing.isLadder && (unit.footing.isLadder || enemy.elevation + inTheAir > reach.up)
+    val fromTheGround = enemy.elevation + inTheAir
+    val isOutOfReach = fromTheGround > heightRange.up || -fromTheGround > heightRange.down
+    val waitsOnTop = enemy.footing.isLadder && (unit.footing.isLadder || isOutOfReach)
     val height = inTheAir + if (waitsOnTop) enemy.footing.height else enemy.elevation
-    return between(height - reach.up, height + reach.down)
+    return between(height - heightRange.up, height + heightRange.down)
 }
 
 /** engine.md §5.3: [target] is neither too high nor too low for [ability], nor in the air if only shots reach there. */

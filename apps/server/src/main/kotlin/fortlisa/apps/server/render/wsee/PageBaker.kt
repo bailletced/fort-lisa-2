@@ -112,7 +112,7 @@ private class Cube(val centre: Vec, val half: Vec, val turn: Turn, val faces: Js
     }
 
     private companion object {
-        /** A client refuses an item model whose elements leave these bounds. */
+        /** Pixels. A client refuses an item model beyond them: once enlarged, 6 blocks around the feet. */
         val ELEMENT_BOUNDS = -16.0..32.0
 
         fun fits(corner: Vec): Boolean = listOf(corner.x(), corner.y(), corner.z()).all { it in ELEMENT_BOUNDS }

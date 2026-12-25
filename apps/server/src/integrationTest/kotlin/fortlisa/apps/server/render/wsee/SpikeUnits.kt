@@ -47,7 +47,7 @@ internal object SpikeUnits {
         id = model,
         model = model,
         abilities = spikeSoldier.abilities.map { it.copy(animation = attackClip) },
-        animations = spikeSoldier.animations.let { if (flies) it.copy(idle = "hover", move = "fly") else it },
+        animations = spikeSoldier.animations.let { if (flies) it.copy(move = "fly") else it },
     )
 
     /** A unit walking since tick 0; tests derive the other states with `copy(...)`. */

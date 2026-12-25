@@ -159,7 +159,7 @@ class FlightTest {
         }
     }
 
-    /** What the red unit does to the blue one, near enough for both, on open ground. */
+    /** Whether the red unit starts an attack on the blue one, 4 blocks away on open ground. */
     private fun attacks(attacker: UnitDef, target: UnitDef): Boolean {
         val patient = target.copy(id = "patient", hp = 10_000.0, behaviors = listOf(BehaviorDef.Hold))
         val match = CombatWorlds.match(

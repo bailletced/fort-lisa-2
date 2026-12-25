@@ -8,7 +8,7 @@ hp: 160
 radius: 0.4
 speed: 4.0
 armor: { hack: 0.2, pierce: 0.2, crush: 0.1 }
-animations: { idle: hover, move: fly, death: death, flee: flee }
+animations: { idle: idle, move: fly, death: death, flee: flee }
 abilities:
   - { id: talon_strike, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,
       cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: swoop,

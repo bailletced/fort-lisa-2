@@ -26,7 +26,10 @@ function flyer({ middle, right, lean }) {
   return { bones, byName: Object.fromEntries(bones.map((bone) => [bone.name, bone])), lean };
 }
 
-/** Wings raised by `up` degrees, their tips by `tip` more, swept back by `sweep` and turned flat by `pitch`: about the lean of the body, undone. */
+/**
+ * Wings raised by `up` degrees, their tips by `tip` more, swept back by `sweep`. `pitch` undoes most of the lean of the
+ * body, so that they stay flat.
+ */
 const wings = ({ up, tip, sweep = 0, pitch = 0 }) => Object.fromEntries(SIDES.flatMap(([side, s]) => [
   [`wing_${side}`, { rot: [pitch, -s * sweep, s * up] }],
   [`wing_tip_${side}`, { rot: [0, -s * sweep * 0.8, s * tip] }],
@@ -123,7 +126,7 @@ function flyingUnit(id, rig, rest) {
   const upright = lean * 0.35;
   const overTheShoulder = (p) => [0, 50 * wave(p, 1), 0];
   const clips = (from) => [
-    beat(rig, { name: 'hover', ticks: 16, lean: upright, reach: 40, leg: [-6, -10] }),
+    beat(rig, { name: 'idle', ticks: 16, lean: upright, reach: 40, leg: [-6, -10] }),
     beat(rig, { name: 'fly', ticks: 12, lean, reach: 34 }),
     beat(rig, { name: 'flee', ticks: 8, lean: lean * 1.1, reach: 46, look: overTheShoulder, leg: [-38, -30] }),
     hit(rig, { lean: upright }),
@@ -236,7 +239,7 @@ const crowEye = ({ face, set, w }) => {
   set(face === 'east' ? x + 1 : x, 3, 'dark', 0.1);
 };
 
-/** A crow as big as a man is wide: its body lies along Z, so it hardly leans to fly. */
+/** Its body lies along Z, so it hardly leans to fly. */
 export function crow() {
   const plume = 'crowPlume';
   const rig = flyer({

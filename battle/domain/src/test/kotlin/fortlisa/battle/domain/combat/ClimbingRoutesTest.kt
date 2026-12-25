@@ -105,7 +105,7 @@ class ClimbingRoutesTest {
         },
     )
 
-    /** Those without a wall, or between walls of two heights: `LaddersLeanOnAWallRule`. */
+    /** Without a wall (`LaddersLeanOnAWallRule`), or between two heights (`LaddersLeadToOneHeightRule`). */
     private fun ArenaDef.withoutRefusedLadders() = copy(
         terrain = terrain.filter { (type, cell) ->
             val i = cell.minX

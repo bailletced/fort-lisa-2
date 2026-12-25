@@ -50,6 +50,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Appui | `Footing` | Ce qui porte une unité : sol, dessus d'un mur, ou échelle entre les deux | `Layer`, `Floor` |
 | Élévation | `elevation` | Blocs montés par une unité depuis le pied des murs ; l'`altitude`, elle, est fixe et propre au vol | — |
 | Hauteur d'une unité | `UnitState.height` | Élévation + altitude : ce que compare la portée en hauteur | — |
+| Nage | `swim`, `isInWater`, `isDeep`, `SWIM_DEPTH` | Traversée de l'eau, où l'unité s'enfonce ; `isDeep` le dit d'une case, `isInWater` d'une unité | — |
 | Se pousser | `pushes` | Deux unités à la même hauteur qui s'écartent l'une de l'autre, sauf deux alliés à une échelle tant que l'un est en route | — |
 | Atteindre une unité volante | `hitsFlyingUnits` | Ce que seul un tir sait faire | — |
 | Montée | `Climbing`, `climb` | Monter ou descendre une échelle, à la verticale, sans quitter sa case | — |

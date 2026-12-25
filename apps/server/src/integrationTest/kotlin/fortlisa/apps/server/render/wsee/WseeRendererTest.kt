@@ -464,15 +464,17 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `a unit keeps climbing until told otherwise, even wounded`(env: Env) {
+    fun `a unit keeps climbing or swimming until told otherwise, even wounded`(env: Env) {
         val footman = SpikeUnits.unitDef("footman", attackClip = "slash")
-        val climber = footman.copy(animations = footman.animations.copy(climb = "climb"))
-        val scene = WseeScene(env, mapOf("footman" to climber))
-        val climbing = walker.copy(type = "footman", animation = "climb")
+        val climber = footman.copy(animations = footman.animations.copy(climb = "climb", swim = "swim"))
+        for (clip in listOf("climb", "swim")) {
+            val scene = WseeScene(env, mapOf("footman" to climber))
+            val moving = walker.copy(type = "footman", animation = clip)
 
-        for (tick in 0..3 * CLIMB_TICKS) scene.play(tick, listOf(climbing), listOf(damaged(targetId = 1)))
+            for (tick in 0..TWO_SWIMS_TICKS) scene.play(tick, listOf(moving), listOf(damaged(targetId = 1)))
 
-        assertEquals(emptyList(), scene.completedClips) // neither `climb` nor `hit` was played once
+            assertEquals(emptyList(), scene.completedClips) // neither the clip nor `hit` was played once
+        }
     }
 
     @Test
@@ -709,7 +711,7 @@ internal class WseeRendererTest {
         Damaged(sourceId = 9, targetId = targetId, amount = 16.0, type = DamageType.HACK, hpAfter = 104.0)
 
     private companion object {
-        const val CLIMB_TICKS = 12
+        const val TWO_SWIMS_TICKS = 48
         const val WALK_CYCLE_TICKS = 20
         const val WALK_CYCLES_TICKS = 45 // more than two walk cycles: the end of one must not pause
         const val LATE_TICKS = 20

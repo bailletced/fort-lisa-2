@@ -208,6 +208,7 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: 
     var isAtALadder: Boolean                              // son centre est dans la case d'une échelle
     var isInWater: Boolean                                // elle nage
     val height: Double                                    // elevation + altitude
+    val waitsInRange: Boolean                             // ENGAGE, à portée de sa cible, entre deux coups
     fun isLevelWith(other: UnitState): Boolean            // à la même hauteur
     fun pushes(other: UnitState): Boolean                 // séparation et collisions
 }

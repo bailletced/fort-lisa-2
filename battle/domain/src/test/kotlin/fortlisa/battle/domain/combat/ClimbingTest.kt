@@ -565,6 +565,7 @@ class ClimbingTest {
     fun `a unit on a ladder faces its wall, on whatever side it is`() {
         val eastThenWest = play(climber, sentinel, 11.5 to 4.5, ticks = 300).unit(1)
             .filter { it.y > 65.0 && it.y < 69.0 }
+        assertEquals(setOf(0.0, PI), eastThenWest.map { it.yaw }.toSet())
         assertTrue(eastThenWest.all { it.yaw == if (it.x < 6.0) 0.0 else PI })
 
         val wide = arena(
@@ -592,6 +593,25 @@ class ClimbingTest {
         // Yaw: π/2 looks towards +Z. The wall is south of the first ladder, north of the second.
         assertEquals(setOf(PI / 2, -PI / 2), onLadders.map { it.yaw }.toSet())
         assertTrue(onLadders.all { (it.z < 4.0) == (it.yaw > 0.0) })
+    }
+
+    @Test
+    fun `a flying unit approaches an enemy halfway up a ladder if it reaches it once on top`() {
+        fun harpy(down: Double): UnitDef {
+            val reach = HeightRange(up = 0.0, down = down)
+            val strike = TestDefinitions.footman.abilities.single().copy(heightRange = reach)
+            return TestDefinitions.footman.copy(id = "harpy", altitude = 6.0, abilities = listOf(strike))
+        }
+        fun inTheAir(down: Double) = UnitState(1, Team.RED, harpy(down)).apply {
+            x = 2.5
+            z = 2.5
+        }
+        val climbing = onTheLadder(2, elevation = 2.0, team = Team.BLUE)
+        fun approaches(unit: UnitState) = AsciiArena(rampart).world(listOf(unit, climbing)).canApproach(unit, climbing)
+
+        // The wall is 4 high, the harpy 6: it strikes the enemy once on top, 2 blocks below it.
+        assertTrue(approaches(inTheAir(down = 2.0)))
+        assertFalse(approaches(inTheAir(down = 1.9)))
     }
 
     @Test

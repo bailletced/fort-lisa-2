@@ -13,7 +13,7 @@ internal fun World.updateIntent(unit: UnitState) {
     when (unit.state) {
         UnitStateKind.MOVING -> {
             move(unit)
-            // The ground under it may have changed: it now climbs, swims, or walks again.
+            // After the intent, which waitsInRange reads. The ground may have changed: it now climbs, swims or walks.
             switchClip(unit, if (unit.waitsInRange) unit.waitingClip() else unit.movingClip())
         }
 

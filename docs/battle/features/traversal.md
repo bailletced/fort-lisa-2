@@ -22,7 +22,7 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 - Une unité trop large pour un passage ne le prend pas ; il doit être un peu plus large qu'elle (`UnitCells`).
 - Deux alliés voisins, en route vers la même case, passent l'un après l'autre, le plus proche d'abord ; qui se bat ne retient personne (§8 « Priorité »).
 - Une charge exige une ligne droite libre (`ChargeKind`, §5.3).
-- Limites : une unité large peut refuser un passage où elle tiendrait de peu, car une case ne compte que si l'unité tient en son centre (§8 « Graphe ») ; déployée là, elle ne bouge plus. Personne ne tombe d'un mur.
+- Limites : une unité large peut refuser un passage où elle tiendrait de peu, car une case ne compte que si l'unité tient en son centre (§8 « Graphe ») ; déployée là, elle ne bouge plus. Personne ne tombe d'un mur. En haut d'une échelle dont le seul mur est au nord ou au sud, deux alliés qui se battent sur place peuvent rester superposés.
 - Non traité : étages superposés, ligne de vue des tirs, contournement en fuyant (`AVOID`, `FLEE`).
 
 ## Contrat observable
@@ -40,8 +40,9 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 | Recherche | `PathFinder`, `UnitCells`, `RegionCells`, `StraightLines` |
 | Route d'une unité | `Route` |
 | Montée, `y` | `Climbing` |
+| Portée en hauteur | `HeightRange`, `KindParams`, `reachesInHeight` |
 | Règles | `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule` |
-| Lecture | `ArenaYaml`, `TraversalYaml` |
+| Lecture | `ArenaYaml`, `TraversalYaml`, `HeightRangeYaml` |
 | Blocs | `ArenaGenerator` |
 
 ## Tests de référence

@@ -86,7 +86,12 @@ class CollisionsTest {
         }
 
         assertEquals(4.0, zAfterMeeting(UnitStateKind.MOVING, Team.RED, BehaviorKind.ENGAGE))
-        // Pushed: overlap 0.3, half each.
+        val passing = unit(1, 5.0, 4.0).apply { state = UnitStateKind.MOVING }
+        collide(passing, unit(2, 5.0, 4.5).apply { isAtALadder = true })
+        assertEquals(4.0, passing.z, "the other one is at the ladder")
+        val farFromLadders = unit(1, 5.0, 4.0).apply { state = UnitStateKind.MOVING }
+        collide(farFromLadders, unit(2, 5.0, 4.5))
+        assertEquals(3.85, farFromLadders.z, 1e-12) // overlap 0.3, half each
         assertEquals(3.85, zAfterMeeting(UnitStateKind.MOVING, Team.BLUE, BehaviorKind.ENGAGE), 1e-12)
         assertEquals(3.85, zAfterMeeting(UnitStateKind.IDLE, Team.RED, BehaviorKind.HOLD), 1e-12)
         assertEquals(3.85, zAfterMeeting(UnitStateKind.MOVING, Team.RED, BehaviorKind.ENGAGE, inRange = true), 1e-12)

@@ -173,5 +173,14 @@ class MatchDefinitionRulesTest {
         assertEquals("LaddersLeadToOneHeightRule", ruleFor(ladder, zone(Terrain.WALL, 29, 20), low))
         assertEquals(null, ruleFor(ladder, zone(Terrain.WALL, 29, 20).copy(height = 1), low))
         assertEquals(null, ruleFor(ladder, zone(Terrain.GROUND, 30, 20)), "a later zone removes the ladder")
+        // Every cell of a ladder counts: only the last one, along x then along z, is at fault.
+        val alongX = TerrainZone(Terrain.LADDER, CellRect(minX = 30, maxX = 32, minZ = 20, maxZ = 20))
+        val alongZ = TerrainZone(Terrain.LADDER, CellRect(minX = 30, maxX = 30, minZ = 20, maxZ = 22))
+        val wallAlongX = TerrainZone(Terrain.WALL, CellRect(minX = 30, maxX = 31, minZ = 19, maxZ = 19))
+        val wallAlongZ = TerrainZone(Terrain.WALL, CellRect(minX = 29, maxX = 29, minZ = 20, maxZ = 21))
+        assertEquals("LaddersLeanOnAWallRule", ruleFor(alongX, wallAlongX))
+        assertEquals("LaddersLeanOnAWallRule", ruleFor(alongZ, wallAlongZ))
+        assertEquals(null, ruleFor(alongX, wallAlongX, zone(Terrain.WALL, 32, 19)))
+        assertEquals(null, ruleFor(alongZ, wallAlongZ, zone(Terrain.WALL, 29, 22)))
     }
 }

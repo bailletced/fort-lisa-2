@@ -9,6 +9,9 @@ import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.application.session.MatchSession
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.StartBattle
+import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -28,8 +31,11 @@ class TraceSchemaTest {
     @TempDir
     lateinit var dir: Path
 
+    /** Out of the way of the armies. */
+    private val highWall = TerrainZone(Terrain.WALL, CellRect(minX = 30, maxX = 30, minZ = 1, maxZ = 1), height = 5)
+
     private val scenario = ResolvedScenario(
-        TestDefinitions.mixed(),
+        TestDefinitions.mixed().let { it.copy(arena = it.arena.copy(terrain = listOf(highWall))) },
         Fingerprints("a".repeat(SHA_DIGITS), "b".repeat(SHA_DIGITS), "c".repeat(SHA_DIGITS)),
     )
 
