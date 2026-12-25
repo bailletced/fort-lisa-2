@@ -182,9 +182,6 @@ data class UtilityDef(val base: Double, val perExtraTarget: Double)
 sealed interface KindParams {
     /** The height range of an ability whose YAML gives none (engine.md §5.3). */
     val defaultHeightRange: HeightRange get() = HeightRange.ARMS_LENGTH
-
-    /** Within the height range, like any other unit (ADR 0030). */
-    val hitsFlyingUnits: Boolean get() = true
 }
 
 data object MeleeParams : KindParams
@@ -213,9 +210,6 @@ data class ChargeParams(
 
 data class TerrorParams(val fearTicks: Int) : KindParams {
     override val defaultHeightRange: HeightRange get() = HeightRange.UNLIMITED
-
-    /** The wave runs along the ground and the walls. */
-    override val hitsFlyingUnits: Boolean get() = false
 }
 
 data class KnockbackDef(val distance: Double, val height: Double, val ticks: Int)

@@ -26,7 +26,6 @@ internal fun World.canReach(
     ability: AbilityDef,
     range: Double = ability.range,
 ): Boolean {
-    if (!ability.canHit(enemy)) return false
     val goal = nav.goal.set(enemy.x, enemy.z, arrivalDistance(unit, enemy, range)).inReach(unit, enemy, ability)
     return nav.pathsOf(unit.def).leads(unit.x, unit.z, goal, unit.footing)
 }
@@ -47,13 +46,11 @@ internal fun Goal.inReach(unit: UnitState, enemy: UnitState, ability: AbilityDef
     return between(height - heightRange.up, height + heightRange.down)
 }
 
-/** engine.md §5.3: [target] is neither too high nor too low for [ability], nor flying if it spares those that fly. */
+/** engine.md §5.3: [target] is neither too high nor too low for [ability]. */
 internal fun reachesInHeight(unit: UnitState, target: UnitState, ability: AbilityDef): Boolean {
     val above = target.height - unit.height
-    return ability.canHit(target) && above <= ability.heightRange.up && -above <= ability.heightRange.down
+    return above <= ability.heightRange.up && -above <= ability.heightRange.down
 }
-
-private fun AbilityDef.canHit(target: UnitState): Boolean = params.hitsFlyingUnits || !target.def.flies
 
 /** The unit attacks a living target, within the range of its pending ability and, for a charge, in a clear line. */
 internal fun World.isInRange(unit: UnitState): Boolean {

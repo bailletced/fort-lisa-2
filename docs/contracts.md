@@ -162,7 +162,6 @@ data class DamageDef(val type: DamageType, val base: Double)
 data class UtilityDef(val base: Double, val perExtraTarget: Double)
 sealed interface KindParams {                                     // engine.md §5.3
     val defaultHeightRange: HeightRange                           // UNLIMITED pour RangedParams et TerrorParams
-    val hitsFlyingUnits: Boolean                                  // true sauf TerrorParams
 }
 data object MeleeParams : KindParams
 data class RangedParams(val projectileSpeed: Double) : KindParams

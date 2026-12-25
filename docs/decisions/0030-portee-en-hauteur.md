@@ -8,7 +8,7 @@ La portée d'une capacité se mesure à plat. À bout de bras, il faut en plus �
 ## Décision
 - **Chaque capacité a une portée en hauteur**, `heightRange: { up, down }`, en blocs, des pieds de l'unité à ceux de sa cible. Elle s'ajoute à `range`, toujours mesurée à plat.
 - **Sans cette clé, le kind décide :** 1,8 bloc vers le haut et le bas pour `melee_strike`, `cleave_knockback` et `charge` ; aucune limite pour `ranged_shot` et `terror_wave`.
-- **La même portée vaut contre une unité volante.** Du sol, avec les portées par défaut, seul un tir monte jusqu'à une harpie ; deux harpies, à la même altitude, se battent au corps à corps ; du haut d'un mur assez haut, une épée l'atteint. Seule l'onde de terreur, qui court au sol et sur les murs, n'atteint jamais une unité volante.
+- **La même portée vaut contre une unité volante.** Du sol, avec les portées par défaut, seul un tir monte jusqu'à une harpie ; deux harpies, à la même altitude, se battent au corps à corps ; du haut d'un mur assez haut, une épée l'atteint. L'onde de terreur, sans limite de hauteur par défaut, effraie aussi celles qui volent.
 - **La décision suit la portée :** une unité ne prend pour cible qu'un ennemi que l'une de ses capacités peut atteindre, et sa route la mène à une hauteur d'où elle porte.
 - L'altitude entre donc dans cette portée. Elle n'entre toujours pas dans les distances à plat ni dans la perception.
 

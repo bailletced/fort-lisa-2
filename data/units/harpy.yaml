@@ -1,5 +1,5 @@
 # Hostile like the raider, but flies: it crosses all but the towers, which it goes round. Its blow goes down to the
-# ground, and reaches other flying units; from the ground, only shots go up to it.
+# ground, and reaches other flying units; from the ground, only shots and terror go up to it.
 id: harpy
 model: harpy
 tags: [infantry]
