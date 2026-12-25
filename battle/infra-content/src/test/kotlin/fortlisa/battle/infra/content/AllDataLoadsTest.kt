@@ -46,7 +46,9 @@ class AllDataLoadsTest {
                     "mirror-10v10",
                     "mixed-20v20",
                     "pikemen-vs-troll",
+                    "siege",
                     "stress-100v100",
+                    "stress-highlands",
                     "temperaments",
                 ),
             ),
@@ -55,7 +57,7 @@ class AllDataLoadsTest {
         assertEquals(
             listOf(
                 "archer", "crow", "dread_rider", "fisher", "footman", "harpy", "hermit", "outrider", "pikeman",
-                "raider", "scout", "troll", "villager",
+                "raider", "scout", "sentinel", "troll", "villager",
             ),
             unitIds,
         )

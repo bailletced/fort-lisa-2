@@ -30,13 +30,18 @@ data class ArenaDef(
 ) {
     fun terrainAt(i: Int, j: Int): Terrain = terrain.lastOrNull { it.cells.contains(i, j) }?.terrain ?: Terrain.GROUND
 
-    /** Of the blocks shown, above the floor: higher than any unit flies. The engine itself has no height. */
+    /** The first cell of wall that touches (i, j), to the west, the east, the north then the south. */
+    fun wallBeside(i: Int, j: Int): CellRect? = listOf(i - 1 to j, i + 1 to j, i to j - 1, i to j + 1)
+        .firstOrNull { (besideI, besideJ) -> terrainAt(besideI, besideJ) == Terrain.WALL }
+        ?.let { (besideI, besideJ) -> CellRect(minX = besideI, maxX = besideI, minZ = besideJ, maxZ = besideJ) }
+
+    /** Of the blocks shown, above the floor: higher than any unit flies. */
     val towerHeight: Int get() = borderHeight + Tuning.TOWER_RISE
 }
 
 /**
- * What a cell is made of. Every unit crosses the ground, none a tower; only a flying unit crosses a wall
- * ([UnitDef.crossings]).
+ * What a cell is made of. Every unit crosses the ground, none a tower. A flying unit crosses a wall; one that climbs
+ * walks on its top, which it reaches by a ladder leaning on it ([UnitDef.crossings]).
  */
 enum class Terrain { GROUND, WALL, WATER, LADDER, TOWER }
 
@@ -78,9 +83,6 @@ data class UnitDef(
     val altitude: Double = 0.0,
 ) {
     val flies: Boolean get() = altitude > 0.0
-
-    /** Both on the ground or both in the air: only then do their bodies meet (engine.md §8, "Vol"). */
-    fun isOnLevelOf(other: UnitDef): Boolean = flies == other.flies
 
     /** The terrains it crosses besides the ground, and their cost: [traversal], or all but the towers in the air. */
     val crossings: Map<Terrain, Double> get() = if (flies) IN_THE_AIR else traversal
@@ -135,11 +137,16 @@ data class DamageDef(val type: DamageType, val base: Double)
 
 data class UtilityDef(val base: Double, val perExtraTarget: Double)
 
-sealed interface KindParams
+sealed interface KindParams {
+    /** The body of the unit strikes, so that a wall keeps its target out of reach; otherwise height does not matter. */
+    val isAtArmsLength: Boolean get() = true
+}
 
 data object MeleeParams : KindParams
 
-data class RangedParams(val projectileSpeed: Double) : KindParams
+data class RangedParams(val projectileSpeed: Double) : KindParams {
+    override val isAtArmsLength: Boolean get() = false
+}
 
 data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
 
@@ -159,7 +166,9 @@ data class ChargeParams(
     val knockback: KnockbackDef,
 ) : KindParams
 
-data class TerrorParams(val fearTicks: Int) : KindParams
+data class TerrorParams(val fearTicks: Int) : KindParams {
+    override val isAtArmsLength: Boolean get() = false
+}
 
 data class KnockbackDef(val distance: Double, val height: Double, val ticks: Int)
 

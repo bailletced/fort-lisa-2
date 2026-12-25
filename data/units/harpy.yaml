@@ -15,4 +15,4 @@ perception: { radius: 12.0, leash: 16.0 }
 behaviors:
   - { do: engage, when: enemy_perceived }
   - { do: advance, to: enemy_base }
-altitude: 4.0
+altitude: 6.0

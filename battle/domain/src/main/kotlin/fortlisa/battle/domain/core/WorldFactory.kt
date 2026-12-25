@@ -7,6 +7,7 @@ import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.Place
 import fortlisa.battle.domain.math.EngineMath
+import fortlisa.battle.domain.nav.Footing
 import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.random.Rng
 import fortlisa.battle.domain.rule.MatchDefinitionRules
@@ -23,7 +24,6 @@ object WorldFactory {
     ): World {
         MatchDefinitionRules.checkAll(definition, nav)
         val unitDefs = definition.unitTypes.associateBy { it.id }
-        val feetY = definition.arena.floorY + 1.0
         val units = ArrayList<UnitState>()
         var nextId = 1
         for (team in Team.entries) { // red first, then blue (engine.md §4)
@@ -36,7 +36,10 @@ object WorldFactory {
                     units += UnitState(nextId++, team, def, destination).apply {
                         x = posX
                         z = posZ
-                        y = feetY + def.altitude
+                        val paths = nav.pathsOf(def)
+                        footing = paths.grid.footingAt(posX, posZ).takeIf { it != Footing.LADDER } ?: Footing.GROUND
+                        elevation = if (footing == Footing.TOP) definition.arena.borderHeight.toDouble() else 0.0
+                        y = standingY(paths.grid)
                         this.yaw = yaw
                     }
                 }

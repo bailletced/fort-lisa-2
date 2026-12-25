@@ -78,6 +78,7 @@ internal class BehaviorChoice {
         val dx = place.x - unit.x
         val dz = place.z - unit.z
         val near = if (unit.chosenBehavior == BehaviorKind.ADVANCE) Tuning.ADVANCE_ARRIVED else Tuning.ADVANCE_AGAIN
-        return EngineMath.sqrt(dx * dx + dz * dz) > near && world.canGoTo(unit, place)
+        val isThere = EngineMath.sqrt(dx * dx + dz * dz) <= near && world.isAsHighAs(unit, place)
+        return !isThere && world.canGoTo(unit, place)
     }
 }

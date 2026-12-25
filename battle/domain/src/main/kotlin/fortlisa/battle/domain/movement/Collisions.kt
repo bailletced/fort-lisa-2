@@ -37,14 +37,14 @@ class Collisions(private val photo: Photo = Photo()) {
         }
     }
 
-    /** Pairs (i, j > i) in ascending j, on the same level. */
+    /** Pairs (i, j > i) in ascending j, at the same height. */
     private fun accumulatePairsOf(world: World, i: Int) {
         val ri = world.units[i].def.radius
         val n = photo.neighbours(i, ri + photo.maxRadius)
         for (k in 0 until n) {
             val j = photo.neighbour(k)
-            val otherDef = world.units[j].def
-            if (j > i && otherDef.isOnLevelOf(world.units[i].def)) accumulatePair(i, ri, j, otherDef.radius)
+            val other = world.units[j]
+            if (j > i && other.isLevelWith(world.units[i])) accumulatePair(i, ri, j, other.def.radius)
         }
     }
 

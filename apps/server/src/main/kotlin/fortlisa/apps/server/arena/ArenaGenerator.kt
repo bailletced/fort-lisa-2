@@ -8,10 +8,13 @@ import net.minestom.server.instance.block.Block
 /**
  * Places the blocks of an [ArenaDef] in an instance (ADR 0009: the ArenaDef is the only source of both the engine's
  * grid and the blocks shown). architecture.md §Serveur: the floor at `floorY` on `[0, sizeX) × [0, sizeZ)`, and the
- * border on the outer ring, from `floorY + 1` to `floorY + borderHeight`. Walls and ladders are as high, towers higher;
- * water replaces the floor: units swim at its surface.
+ * border on the outer ring, from `floorY + 1` to `floorY + borderHeight`. Walls and ladders are as high, towers higher.
+ * Water replaces the floor and is two blocks deep, so that swimmers sink into it: the arena then has a bed.
  */
 object ArenaGenerator {
+    /** Two blocks of water, then the bed. */
+    private const val BED_DEPTH = 2
+
     /**
      * Throws IllegalArgumentException, naming it, for a block id Minecraft does not know (CLAUDE.md rule 7). Run on the
      * command thread before a session is asked for, so that the tick task never meets an unknown block.
@@ -25,30 +28,46 @@ object ArenaGenerator {
     fun generate(instance: Instance, arena: ArenaDef) {
         val floor = blockOf(arena.floorBlock, arena)
         val wall = blockOf(arena.borderBlock, arena)
-        fill(instance, arena) { terrain, isFloor ->
-            when (terrain) {
-                Terrain.GROUND -> if (isFloor) floor else Block.AIR
-                Terrain.WALL, Terrain.TOWER -> if (isFloor) floor else wall
-                Terrain.WATER -> if (isFloor) Block.WATER else Block.AIR
-                Terrain.LADDER -> if (isFloor) floor else Block.LADDER
+        fill(instance, arena) { x, y, z ->
+            val terrain = terrainAt(arena, x, z)
+            when {
+                y < arena.floorY - 1 -> floor
+                y <= arena.floorY -> if (terrain == Terrain.WATER) Block.WATER else floor
+                terrain == Terrain.WALL || terrain == Terrain.TOWER -> wall
+                terrain == Terrain.LADDER -> ladderAt(arena, x, z)
+                else -> Block.AIR
             }
         }
     }
 
-    /** Puts air back wherever [generate] placed a block of this arena. */
-    fun clear(instance: Instance, arena: ArenaDef) = fill(instance, arena) { _, _ -> Block.AIR }
+    /** Against its wall, which it faces away from. */
+    private fun ladderAt(arena: ArenaDef, x: Int, z: Int): Block {
+        val wall = arena.wallBeside(x, z) ?: return Block.LADDER
+        val facing = when {
+            wall.minX < x -> "east"
+            wall.minX > x -> "west"
+            wall.minZ < z -> "south"
+            else -> "north"
+        }
+        return Block.LADDER.withProperty("facing", facing)
+    }
 
-    private fun fill(instance: Instance, arena: ArenaDef, blockFor: (terrain: Terrain, isFloor: Boolean) -> Block) {
+    /** Puts air back wherever [generate] placed a block of this arena. */
+    fun clear(instance: Instance, arena: ArenaDef) = fill(instance, arena) { _, _, _ -> Block.AIR }
+
+    private fun fill(instance: Instance, arena: ArenaDef, blockFor: (x: Int, y: Int, z: Int) -> Block) {
+        val lowest = if (arena.terrain.any { it.terrain == Terrain.WATER }) arena.floorY - BED_DEPTH else arena.floorY
         for (x in 0 until arena.sizeX) {
             for (z in 0 until arena.sizeZ) {
-                val onRing = x == 0 || z == 0 || x == arena.sizeX - 1 || z == arena.sizeZ - 1
-                val terrain = if (onRing) Terrain.WALL else arena.terrainAt(x, z)
-                val height = if (terrain == Terrain.TOWER) arena.towerHeight else arena.borderHeight
-                for (y in arena.floorY..arena.floorY + height) {
-                    instance.setBlock(x, y, z, blockFor(terrain, y == arena.floorY))
-                }
+                val height = if (terrainAt(arena, x, z) == Terrain.TOWER) arena.towerHeight else arena.borderHeight
+                for (y in lowest..arena.floorY + height) instance.setBlock(x, y, z, blockFor(x, y, z))
             }
         }
+    }
+
+    private fun terrainAt(arena: ArenaDef, x: Int, z: Int): Terrain {
+        val onRing = x == 0 || z == 0 || x == arena.sizeX - 1 || z == arena.sizeZ - 1
+        return if (onRing) Terrain.WALL else arena.terrainAt(x, z)
     }
 
     private fun blockOf(blockId: String, arena: ArenaDef): Block =

@@ -111,6 +111,7 @@ data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: 
                     val terrain: List<TerrainZone> = emptyList()) {   // la dernière zone l'emporte
     fun terrainAt(i: Int, j: Int): Terrain                             // GROUND hors de toute zone
     val towerHeight: Int                                               // blocs affichés : borderHeight + Tuning.TOWER_RISE
+    fun wallBeside(i: Int, j: Int): CellRect?                          // case de mur à l'ouest, l'est, le nord, puis le sud
 }
 enum class Terrain { GROUND, WALL, WATER, LADDER, TOWER }
 data class TerrainZone(val terrain: Terrain, val cells: CellRect)
@@ -133,7 +134,6 @@ data class UnitDef(
 ) {
     val flies: Boolean
     val crossings: Map<Terrain, Double>                   // traversal ; en vol, tout à 1 sauf TOWER
-    fun isOnLevelOf(other: UnitDef): Boolean              // tous deux au sol, ou tous deux en l'air
 }
 data class PerceptionDef(val radius: Double, val leash: Double)   // blocs, bord à bord
 sealed interface BehaviorDef {
@@ -178,6 +178,7 @@ package fortlisa.battle.domain.core
 class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: PlaceDef? = null) {
     // initialisées à la création du match (engine.md §4)
     var x: Double; var z: Double; var y: Double; var yaw: Double
+    var footing: Footing; var elevation: Double           // engine.md §8, « Hauteur » ; hors du hash, `y` en découle
     var vx: Double; var vz: Double
     var hp: Double
     var state: UnitStateKind; var stateTicks: Int
@@ -194,6 +195,8 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: 
     var animation: String; var animationStartTick: Int
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
     val alive: Boolean get() = hp > 0.0
+    fun isLevelWith(other: UnitState): Boolean            // leurs corps se poussent
+    fun isAtArmsLengthInHeight(other: UnitState): Boolean // un coup porte de l'une à l'autre
 }
 data class KnockbackMotion(val dirX: Double, val dirZ: Double, val perTick: Double,
                            val height: Double, val totalTicks: Int, var elapsed: Int)
@@ -270,32 +273,40 @@ object WorldFactory {
 ```kotlin
 package fortlisa.battle.domain.nav      // signatures : J0 ; corps : B
 
-data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int)   // cost : 10 au sol
+enum class Footing { GROUND, LADDER, TOP; fun fits(cell: Footing): Boolean }     // engine.md §8, « Hauteur »
+data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int,     // cost : 10 au sol
+                   val footing: Footing = Footing.GROUND)
 class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // index = j * sizeX + i
     fun cell(i: Int, j: Int): NavCell
-    fun isValid(x: Double, z: Double, radius: Double): Boolean           // engine.md §1, « Position valide »
+    fun cellAt(x: Double, z: Double): NavCell
+    fun footingAt(x: Double, z: Double): Footing                         // GROUND hors de la grille
+    fun isValid(x: Double, z: Double, radius: Double, footing: Footing = footingAt(x, z)): Boolean   // engine.md §1, « Position valide »
     fun costAt(x: Double, z: Double): Double                             // 1 au sol
     fun isOpenGround(): Boolean                                          // rectangle de sol, sans obstacle
     companion object {
         fun of(arena: ArenaDef, crossings: Map<Terrain, Double> = emptyMap()): NavGrid                   // engine.md §8
-        fun cellOf(terrain: Terrain, floorY: Double, crossings: Map<Terrain, Double>): NavCell
+        fun cellOf(terrain: Terrain, arena: ArenaDef, crossings: Map<Terrain, Double>): NavCell
     }
 }
 /** La grille et les chemins de chaque type d'unité (engine.md §8, « Chemin »). */
-class Navigation(gridFor: (Map<Terrain, Double>) -> NavGrid) {
+class Goal {                                                                     // où un chemin doit mener ; réutilisé
+    fun set(x: Double, z: Double, arrivalDistance: Double, footing: Footing? = null): Goal
+}
+class Navigation(wallHeight: Int, gridFor: (Map<Terrain, Double>) -> NavGrid) {
     fun pathsOf(unitDef: UnitDef): UnitPaths
+    val goal: Goal                                                       // pour les questions posées à leads
     companion object { fun of(arena: ArenaDef): Navigation }
 }
 /** Où tient un type d'unité, et par où il passe. */
-class UnitPaths(grid: NavGrid, radius: Double) {
+class UnitPaths(val grid: NavGrid, radius: Double, wallHeight: Int) {           // footing : celui de l'unité
     val isOpen: Boolean                                                  // aucun obstacle : toujours tout droit
-    fun isValid(x: Double, z: Double): Boolean
-    fun costAt(x: Double, z: Double): Double
-    fun isWayClear(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Boolean
-    fun isGroundOnly(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Boolean
-    fun leads(fromX: Double, fromZ: Double, toX: Double, toZ: Double, arrivalDistance: Double): Boolean
-    fun plan(route: Route, x: Double, z: Double)
-    fun follow(route: Route, x: Double, z: Double, stride: Double)
+    fun isValid(x: Double, z: Double, footing: Footing): Boolean
+    fun isWayClear(fromX: Double, fromZ: Double, toX: Double, toZ: Double, footing: Footing): Boolean
+    fun isGroundOnly(fromX: Double, fromZ: Double, toX: Double, toZ: Double, footing: Footing): Boolean
+    fun leads(x: Double, z: Double, goal: Goal, footing: Footing): Boolean
+    fun plan(route: Route, x: Double, z: Double, footing: Footing)
+    fun follow(route: Route, x: Double, z: Double, stride: Double, footing: Footing)
+    fun climbOf(route: Route): Footing?                                  // où monter ou descendre sur la prochaine case
     fun nextX(route: Route): Double
     fun nextZ(route: Route): Double
 }

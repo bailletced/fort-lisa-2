@@ -132,6 +132,7 @@ STRESS renderer=wsee viewer=far max_units_within_budget=1600
 ```
 
 - `UNITS=200,1000,2000` choisit les paliers (total des deux armées, pair, de 200 à 2 000) ; par défaut `400,600,800,1000,1200`, en 2 minutes environ.
+- `SCENARIO=stress-highlands` joue ce scénario de `data/`, deux fois, au lieu des armées de `stress-100v100` : 500 contre 500 sur une arène accidentée, avec des unités aux comportements variés. `UNITS` est alors ignoré.
 - `RENDERER=placeholder` remplace les modèles animés par des blocs de laine : le coût du moteur, à peu près seul.
 - Les chiffres sont ceux de la machine : arrêter les autres charges avant, et ne comparer que des mesures d'une même machine. Le p99 tient à 7 ticks par palier, souvent des pauses du ramasse-miettes : relancer avant de conclure sur un palier limite. Aucun seuil ne fait échouer la commande.
 - `VIEWER=melee` place le spectateur au-dessus du point de rencontre des armées. Par défaut (`far`), il est à plus de 32 blocs des unités, que le serveur anime alors un tick sur deux (`ShownUnit`) ; de près, il reçoit presque deux fois plus de paquets.

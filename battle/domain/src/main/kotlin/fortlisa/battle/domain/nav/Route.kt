@@ -4,19 +4,12 @@ package fortlisa.battle.domain.nav
  * Where a unit goes, and the cells whose centres it goes through to get there. One per unit, mutated in place.
  */
 class Route {
-    var toX = 0.0
-        private set
-    var toZ = 0.0
-        private set
-
-    /** Being this near (toX, toZ) is enough: between centres, in blocks. */
-    var arrivalDistance = 0.0
-        private set
+    val goal = Goal()
     private var cells = IntArray(0)
     private var size = 0
     private var next = 0
 
-    /** False: no cell left to go through, the unit heads straight for (toX, toZ). */
+    /** False: no cell left to go through, the unit heads straight for its goal. */
     val isActive: Boolean get() = next < size
 
     val nextCell: Int get() = cells[next]
@@ -26,12 +19,6 @@ class Route {
     val followingCell: Int get() = cells[next + 1]
 
     val lastCell: Int get() = cells[size - 1]
-
-    fun headTo(x: Double, z: Double, arrivalDistance: Double) {
-        toX = x
-        toZ = z
-        this.arrivalDistance = arrivalDistance
-    }
 
     fun clear() {
         size = 0

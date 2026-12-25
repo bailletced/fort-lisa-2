@@ -18,6 +18,7 @@ object MatchDefinitionRules {
         UnitsAdvanceToOnePlaceRule(),
         BehaviorsLeadToAPlaceRule(),
         UnitsFlyAboveTheWallsRule(),
+        LaddersLeanOnAWallRule(),
     )
 
     fun checkAll(definition: MatchDefinition, nav: Navigation) {

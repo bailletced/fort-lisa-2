@@ -16,14 +16,14 @@ class StrongholdTest {
     private val catalog = YamlContentCatalog(Path.of("data"))
 
     private val passages = mapOf(
-        "north ladder" to column(18, 8..8),
-        "south ladder" to column(18, 28..28),
-        "above the wall" to column(18, 9..27),
+        "north ladder" to column(16, 8..8),
+        "south ladder" to column(16, 24..24),
+        "above the wall" to column(18, 1..34),
         "round the wall" to column(18, 35..38),
         "open door" to column(28, 2..4),
         "water door" to column(28, 12..13),
         "low wall door" to column(28, 20..21),
-        "ladder door" to column(28, 28..29),
+        "ladder door" to column(27, 28..29),
         "river, north of its tower" to column(39, 1..16),
         "river, south of its tower" to column(39, 24..34),
         "ford" to column(39, 35..38),
@@ -50,8 +50,8 @@ class StrongholdTest {
     fun `each hostile type takes its own way to the same base`() {
         val expected = mapOf(
             "raider" to setOf(listOf("round the wall", "open door", "ford")),
-            "scout" to setOf(listOf("south ladder", "ladder door", "river, south of its tower")),
-            "outrider" to setOf(listOf("south ladder", "ladder door", "ford")),
+            "scout" to setOf(listOf("south ladder", "above the wall", "water door", "river, north of its tower")),
+            "outrider" to setOf(listOf("south ladder", "above the wall", "ladder door", "ford")),
             "harpy" to setOf(listOf("above the wall", "low wall door", "river, south of its tower")),
             "hermit" to setOf(emptyList()),
         )

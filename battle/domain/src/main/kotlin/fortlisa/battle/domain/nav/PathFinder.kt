@@ -6,7 +6,7 @@ import fortlisa.battle.domain.math.EngineMath
  * A* over the cells where a unit type fits (engine.md §8, "Chemin"). Its buffers are reused, a search only resets the
  * cells it reads: `visit` tells in which search a cell was last reached.
  */
-internal class PathFinder(private val cells: UnitCells, private val lines: StraightLines) {
+internal class PathFinder(private val cells: UnitCells, private val lines: StraightLines, private val wallHeight: Int) {
     private val sizeX = cells.grid.sizeX
     private val costSoFar = DoubleArray(cells.count)
     private val cameFrom = IntArray(cells.count)
@@ -32,21 +32,21 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
         this.route = route
         record(start, from = start, cost = 0.0)
         var cell = nextCell(start)
-        while (cell != goal && distanceTo(cell) > route.arrivalDistance) {
+        while (cell != goal && !isArrival(cell)) {
             done[cell] = true
             visitNeighbours(cell)
             cell = nextCell(start)
         }
         straighten(start, cell)
         // Another unit may stand on that cell: going on to the goal, this one finds its place beside it.
-        if (cell != goal && cost(cell, goal) < Double.POSITIVE_INFINITY) route.add(goal)
+        if (cell != goal && lines.costBetween(cell, goal) < Double.POSITIVE_INFINITY) route.add(goal)
     }
 
-    /** Of the straight line between two centres. */
-    private fun cost(from: Int, to: Int): Double =
-        lines.cost(cells.centreX(from), cells.centreZ(from), cells.centreX(to), cells.centreZ(to))
+    private fun isArrival(cell: Int): Boolean =
+        distanceTo(cell) <= route.goal.arrivalDistance && route.goal.accepts(cells.footing(cell))
 
-    private fun distanceTo(cell: Int): Double = distance(cells.centreX(cell), cells.centreZ(cell), route.toX, route.toZ)
+    private fun distanceTo(cell: Int): Double =
+        distance(cells.centreX(cell), cells.centreZ(cell), route.goal.x, route.goal.z)
 
     /** The cheapest cell not yet done: a cell reached again at a lower cost is still queued at the higher one. */
     private fun nextCell(start: Int): Int {
@@ -71,12 +71,29 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
         val neighbour = (j + dj) * sizeX + i + di
         val cost = (cells.cost(cell) + cells.cost(neighbour)) / 2.0
         val diagonal = di != 0 && dj != 0
-        if (diagonal && !(isFree(i + di, j, cost) && isFree(i, j + dj, cost))) return
-        record(neighbour, from = cell, costSoFar[cell] + if (diagonal) DIAGONAL * cost else cost)
+        val isOpen = cells.areJoined(cell, neighbour) &&
+            (!diagonal || (isFree(cell, neighbour, j * sizeX + i + di, cost) && isFree(cell, neighbour, (j + dj) * sizeX + i, cost)))
+        if (!isOpen) return
+        val length = if (diagonal) DIAGONAL else 1.0
+        record(neighbour, from = cell, costSoFar[cell] + length * cost + climb(cell, neighbour))
     }
 
     /** A diagonal step also grazes the two cells beside it: they must not block it, nor cost more than it does. */
-    private fun isFree(i: Int, j: Int, cost: Double): Boolean = cells.fits(i, j) && cells.cost(j * sizeX + i) <= cost
+    private fun isFree(from: Int, to: Int, beside: Int, cost: Double): Boolean {
+        val isJoined = cells.areJoined(from, beside) && cells.areJoined(beside, to)
+        return cells.fits(beside % sizeX, beside / sizeX) && isJoined && cells.cost(beside) <= cost
+    }
+
+    /** What the height of a wall costs, counted between its top and the ladder. */
+    private fun climb(cell: Int, neighbour: Int): Double {
+        val from = cells.footing(cell)
+        val to = cells.footing(neighbour)
+        return when {
+            from == Footing.LADDER && to == Footing.TOP -> wallHeight * cells.cost(cell)
+            from == Footing.TOP && to == Footing.LADDER -> wallHeight * cells.cost(neighbour)
+            else -> 0.0
+        }
+    }
 
     private fun record(cell: Int, from: Int, cost: Double) {
         if (visit[cell] == search && cost >= costSoFar[cell]) return
@@ -92,10 +109,10 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
      * centre by the arrival distance: the path found is the cheapest.
      */
     private fun distanceLeft(cell: Int): Double {
-        val dx = EngineMath.abs(cells.centreX(cell) - route.toX)
-        val dz = EngineMath.abs(cells.centreZ(cell) - route.toZ)
+        val dx = EngineMath.abs(cells.centreX(cell) - route.goal.x)
+        val dz = EngineMath.abs(cells.centreZ(cell) - route.goal.z)
         val steps = EngineMath.max(dx, dz) + (DIAGONAL - 1.0) * EngineMath.min(dx, dz)
-        val short = EngineMath.max(route.arrivalDistance, distanceTo(goal)) * LONGEST_IN_STEPS
+        val short = EngineMath.max(route.goal.arrivalDistance, distanceTo(goal)) * LONGEST_IN_STEPS
         return EngineMath.max(steps - short, 0.0)
     }
 
@@ -110,7 +127,7 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
         var anchor = start
         for (k in 1 until length) {
             val cell = path[k]
-            if (cost(anchor, cell) > costSoFar[cell] - costSoFar[anchor] + StraightLines.ROUNDING) {
+            if (lines.costBetween(anchor, cell) > costSoFar[cell] - costSoFar[anchor] + StraightLines.ROUNDING) {
                 anchor = path[k - 1]
                 if (anchor != start) route.add(anchor)
             }

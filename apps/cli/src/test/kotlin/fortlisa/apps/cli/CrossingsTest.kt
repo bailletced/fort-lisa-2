@@ -2,6 +2,7 @@ package fortlisa.apps.cli
 
 import fortlisa.battle.application.fixtures.RecordingTraceSink
 import fortlisa.battle.application.usecase.RunBattle
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.infra.content.YamlContentCatalog
 import java.nio.file.Path
@@ -19,13 +20,16 @@ class CrossingsTest {
 
         RunBattle(catalog, "test")("crossings", seedOverride = null, trace = sink, debug = false)
 
-        val views = sink.outputs.flatMap { it.units }
+        // An outrider that chases a fisher may follow it into the water: only its way to a place tells what it prefers.
+        val views = sink.outputs.flatMap { it.units }.filter {
+            it.behavior == BehaviorKind.ADVANCE || arena.terrainAt(it.x.toInt(), it.z.toInt()) != Terrain.WATER
+        }
         val crossed = views.groupBy({ it.type }) { arena.terrainAt(it.x.toInt(), it.z.toInt()) }
             .mapValues { (_, terrains) -> terrains.toSet() - Terrain.GROUND }
         val expected = mapOf(
             "raider" to emptySet(),
-            "scout" to setOf(Terrain.LADDER, Terrain.WATER),
-            "outrider" to setOf(Terrain.LADDER), // it could swim, but that costs it ten times more than a scout
+            "scout" to setOf(Terrain.LADDER, Terrain.WALL, Terrain.WATER),
+            "outrider" to setOf(Terrain.LADDER, Terrain.WALL), // it could swim, but that costs it ten times more than a scout
             "villager" to emptySet(),
             "fisher" to setOf(Terrain.WATER),
         )

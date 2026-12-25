@@ -66,7 +66,7 @@ class ChargeKind : AbilityKind {
     }
 
     private fun touches(attacker: UnitState, other: UnitState, charge: ChargeMotion): Boolean {
-        if (!other.alive || other.team == attacker.team) return false
+        if (!other.alive || other.team == attacker.team || !attacker.isAtArmsLengthInHeight(other)) return false
         val ahead = (other.x - attacker.x) * charge.dirX + (other.z - attacker.z) * charge.dirZ >= 0.0
         // hitIds last: it boxes the id, so only enemies in contact are looked up
         return ahead && edge(attacker, other) <= Tuning.CHARGE_REACH && other.id !in charge.hitIds

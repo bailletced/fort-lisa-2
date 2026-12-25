@@ -47,7 +47,10 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Terrain | `Terrain`, `TerrainZone` | Ce dont une case est faite : sol, mur, eau, échelle, tour (trop haute pour être survolée) | `Block`, `Biome` |
 | Traversée | `traversal` | Terrains qu'un type d'unité sait franchir, et le temps qu'y prend un bloc | `Skill`, `MovementType` |
 | Vol, altitude | `flies`, `altitude`, `crossings` | Une unité volante survole tout sauf les tours ; `crossings` réunit ce qu'une unité franchit, au sol ou en vol | `Hover` |
-| Niveau | `isOnLevelOf` | Sol ou air ; seules des unités du même niveau se poussent ou s'attendent | `Layer` |
+| Appui | `Footing` | Ce qui porte une unité : sol, dessus d'un mur, ou échelle entre les deux | `Layer`, `Floor` |
+| Élévation | `elevation` | Hauteur d'une unité au-dessus du pied des murs ; l'`altitude`, elle, est fixe et propre au vol | `Height` |
+| À la même hauteur | `isLevelWith` | Deux unités dont les corps se touchent, se poussent et s'attendent | — |
+| À bout de bras | `isAtArmsLength` | Capacité dont la cible doit être à la même hauteur : épée, coup circulaire, charge | — |
 | Région | `regions`, `RegionCells` | Cases qu'un chemin relie, pour un type d'unité | `Zone`, `Area` |
 | Distance d'arrivée | `arrivalDistance` | Distance, entre centres, à laquelle une unité est arrivée à son but | `Reach` |
 | Chemin, route | `UnitPaths`, `Route` | Cases qu'une unité suit pour contourner ou franchir un terrain | `Waypoints` |

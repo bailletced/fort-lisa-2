@@ -22,7 +22,7 @@ import kotlin.test.assertEquals
 
 /**
  * `make stress` (docs/tooling.md §Stress test): how many units the server holds at 20 TPS. The battle of
- * stress-100v100 grows step by step; each step prints a `STRESS` line, with the ADR 0013 budget as its verdict. It
+ * stress-100v100 grows step by step, or the scenario asked for is played; each step prints a `STRESS` line, with the ADR 0013 budget as its verdict. It
  * reports and asserts no threshold: the figures are those of the machine. As in ServerPerfTest, one viewer. The test
  * connection keeps the packets as objects: their number, their size and the time to encode them are measured apart, on
  * [PACKET_SAMPLES] ticks spread over the battle, whose own duration is not counted. No network, no compression.
@@ -39,23 +39,23 @@ internal class ServerStressTest {
         require(viewer in VIEWERS) { "viewer is one of $VIEWERS: $viewer" }
         require(renderer in RENDERERS) { "renderer is one of $RENDERERS: $renderer" }
         if (renderer == WSEE) ConvertedModels.ensureLoaded()
-        val template = YamlContentCatalog(Path.of("data")).resolve("stress-100v100")
+        val battles = battles(System.getProperty("fortlisa.stress.scenario"), unitCounts)
         val harness = ServerHarness(
             env,
             hasModel = { renderer == WSEE },
-            contentCatalog = InMemoryContentCatalog(unitCounts.distinct().map { template.withUnits(it) }),
+            contentCatalog = InMemoryContentCatalog(battles.distinct()),
         )
 
-        val arena = template.definition.arena
+        val arena = battles.first().definition.arena
         // The harness player stays 35 blocks above the units, too far to see them closely; or over the point where the
         // armies meet.
         if (viewer == MELEE) {
             harness.player.teleport(Pos(arena.sizeX / 2.0, arena.floorY + MELEE_HEIGHT, arena.sizeZ / 2.0)).join()
         }
 
-        measure(harness, unitCounts.first()) // warms the JIT up
-        val steps = unitCounts.map { unitCount ->
-            measure(harness, unitCount).also { println(it.line(renderer, viewer)) }
+        measure(harness, battles.first()) // warms the JIT up
+        val steps = battles.map { battle ->
+            measure(harness, battle).also { println(it.line(renderer, viewer)) }
         }
 
         val maxUnits = steps.filter(Step::holds).maxOfOrNull(Step::units) ?: "none"
@@ -63,10 +63,19 @@ internal class ServerStressTest {
         assertEquals(emptyList(), harness.chatLines().filter { it.startsWith("ERROR") })
     }
 
+    /** The scenario [id] of `data/` as it is, twice; without one, stress-100v100 grown to each of [unitCounts]. */
+    private fun battles(id: String?, unitCounts: List<Int>): List<ResolvedScenario> {
+        val catalog = YamlContentCatalog(Path.of("data"))
+        if (id != null) return catalog.resolve(id).let { listOf(it, it) }
+        val template = catalog.resolve("stress-100v100")
+        return unitCounts.map { template.withUnits(it) }
+    }
+
     /** Plays the first [MEASURED_TICKS] ticks of a battle: the march, the first contact and the thick of the melee. */
-    private fun measure(harness: ServerHarness, unitCount: Int): Step {
+    private fun measure(harness: ServerHarness, battle: ResolvedScenario): Step {
+        val scenario = battle.definition.scenario
         val loaded = harness.chatLines().count { it.startsWith("SCENARIO") }
-        harness.type("scenario load ${scenarioId(unitCount)}")
+        harness.type("scenario load ${scenario.id}")
         harness.tickUntil { harness.chatLines().count { it.startsWith("SCENARIO") } > loaded }
         harness.tick(SETTLING_TICKS)
         harness.type("battle start")
@@ -77,7 +86,7 @@ internal class ServerStressTest {
             harness.tick()
             System.nanoTime() - start
         }
-        return Step(unitCount, tickNanos.sortedArray(), PacketLoad.of(packets))
+        return Step(scenario.armies.values.flatten().sumOf { it.count }, tickNanos.sortedArray(), PacketLoad.of(packets))
     }
 
     private fun packetsOfATick(harness: ServerHarness): List<ServerPacket> {

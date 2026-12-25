@@ -59,6 +59,12 @@ object Tuning {
     /** engine.md §8: how much the blocks of a tower exceed the walls, and the highest altitude, in blocks. */
     const val TOWER_RISE: Int = 8
 
+    /** engine.md §8: how deep the feet of a swimmer are below the ground, in blocks. */
+    const val SWIM_DEPTH: Double = 1.2
+
+    /** engine.md §8: two units touch, or strike hand to hand, if their feet are less than this apart in height. */
+    const val BODY_HEIGHT: Double = 1.8
+
     /** engine.md §8: below this speed the yaw is kept. */
     const val YAW_EPSILON: Double = 1e-6
 }

@@ -1,0 +1,37 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "castle",
+        "sha256": "6812513212597c1587b7e118dba2868c29370e589964cc2669c9f2cc2b759577"
+    },
+    "scenario": {
+        "id": "siege",
+        "sha256": "62df8beb2b8f4ca252e1fdf5e78fb07296f6407c487695d1a037d97da562a39a"
+    },
+    "content": {
+        "sha256": "0c4dd08bc29a373b4e87233447674d7c1946902f9c9bc72d303680c11f489d3c"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 516,
+        "winner": "red",
+        "reason": "elimination",
+        "finalHash": "a473fa6c3e10c3de",
+        "hashes": {
+            "0": "5d1497feba1cbff0",
+            "100": "65567f2d9cbc5496",
+            "200": "a867499e9b24d358",
+            "300": "c7f5f823a75279d4",
+            "400": "30019d6e0648073a",
+            "500": "12f06725da8fc851"
+        }
+    }
+}

@@ -30,7 +30,7 @@ class UnitPathsTest {
         to: Pair<Double, Double>,
         arrivalDistance: Double = 0.0,
     ) {
-        route.headTo(to.first, to.second, arrivalDistance)
+        route.goal.set(to.first, to.second, arrivalDistance)
         plan(route, from.first, from.second)
     }
 
@@ -83,8 +83,8 @@ class UnitPathsTest {
     fun `a goal that a unit cannot stand on is replaced by the nearest cell within reach`() {
         val paths = paths(". . ~ ~ .")
 
-        assertFalse(paths.leads(0.5, 0.5, 3.5, 0.5, arrivalDistance = 1.9)) // from (1.5, 0.5), 2 blocks
-        assertTrue(paths.leads(0.5, 0.5, 3.5, 0.5, arrivalDistance = 2.0))
+        assertFalse(paths.leads(0.5, 0.5, Goal().set(3.5, 0.5, 1.9))) // from (1.5, 0.5), 2 blocks
+        assertTrue(paths.leads(0.5, 0.5, Goal().set(3.5, 0.5, 2.0)))
         val route = Route()
         paths.plan(route, 0.5 to 0.5, 3.5 to 0.5, arrivalDistance = 2.0)
         assertEquals(listOf(1.5 to 0.5), route.cells(paths))
@@ -198,15 +198,15 @@ class UnitPathsTest {
             . . .
             # . #
         """
-        assertFalse(paths(text, radius = 0.5).leads(0.5, 1.5, 2.5, 1.5, arrivalDistance = 0.0))
-        assertTrue(paths(text, radius = 0.49).leads(0.5, 1.5, 2.5, 1.5, arrivalDistance = 0.0))
+        assertFalse(paths(text, radius = 0.5).leads(0.5, 1.5, Goal().set(2.5, 1.5, 0.0)))
+        assertTrue(paths(text, radius = 0.49).leads(0.5, 1.5, Goal().set(2.5, 1.5, 0.0)))
     }
 
     @Test
     fun `types that cross the same terrains share their grid, others do not`() {
         val built = mutableListOf<Map<Terrain, Double>>()
         val arena = asciiArena(". H .")
-        val navigation = Navigation { traversal ->
+        val navigation = Navigation(wallHeight = 2) { traversal ->
             built += traversal
             NavGrid.of(arena.arena, traversal)
         }
@@ -238,7 +238,7 @@ class UnitPathsTest {
             val goal = open.last()
             val expected = cheapest(grid, start, goal)
 
-            val leads = paths.leads(start.x, start.z, goal.x, goal.z, arrivalDistance = 0.0)
+            val leads = paths.leads(start.x, start.z, Goal().set(goal.x, goal.z, 0.0))
 
             assertEquals(expected != null, leads, "case $case\n$text")
             if (expected == null) return@repeat

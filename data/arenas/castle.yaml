@@ -1,0 +1,20 @@
+# A castle on the east side, behind a moat with a ford in the south, and a wall with a gate in the south. Ladders lead to
+# the top of the wall, from both sides.
+id: castle
+size: { x: 64, z: 40 }          # cells; the border ring is included
+floorY: 64                      # floor block at y=64, unit feet at y=65
+floorBlock: grass_block
+border: { block: stone_bricks, height: 4 }   # blocks y=65..68 on the ring
+deployZones:                    # inclusive cell bounds; the blue one includes the top of the wall
+  red:  { minX: 2,  maxX: 14, minZ: 2, maxZ: 37 }
+  blue: { minX: 32, maxX: 61, minZ: 2, maxZ: 37 }
+terrain:                        # inclusive cell bounds; where two zones overlap, the last one counts
+  - { type: water,  minX: 22, maxX: 25, minZ: 1,  maxZ: 38 }
+  - { type: ground, minX: 22, maxX: 25, minZ: 33, maxZ: 36 }
+  - { type: wall,   minX: 32, maxX: 34, minZ: 1,  maxZ: 38 }
+  - { type: ground, minX: 32, maxX: 34, minZ: 33, maxZ: 36 }
+  - { type: ladder, minX: 31, maxX: 31, minZ: 8,  maxZ: 8 }
+  - { type: ladder, minX: 31, maxX: 31, minZ: 14, maxZ: 14 }
+  - { type: ladder, minX: 31, maxX: 31, minZ: 20, maxZ: 20 }
+  - { type: ladder, minX: 35, maxX: 35, minZ: 11, maxZ: 11 }
+  - { type: ladder, minX: 35, maxX: 35, minZ: 17, maxZ: 17 }

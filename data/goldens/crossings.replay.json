@@ -4,14 +4,14 @@
     "seed": 1,
     "arena": {
         "id": "crossing",
-        "sha256": "b388ae5381bb93da065afe14a2bdd66b84082164812e7810b6d52043ff6fe9c5"
+        "sha256": "ffc308d409e978cbc10d3f10fa7d29d3b01e8febc7200595a0b48911dcab5ad7"
     },
     "scenario": {
         "id": "crossings",
         "sha256": "96718846b091e96d4e8a4c51b15c1e3211b4f23ef595cb0263ecc88b3c067335"
     },
     "content": {
-        "sha256": "3d0b974e13de6183d897ddd747ccb90cd9f7c0737de4220a4c46e60d2a6acf28"
+        "sha256": "0c4dd08bc29a373b4e87233447674d7c1946902f9c9bc72d303680c11f489d3c"
     },
     "commands": [
         {
@@ -21,23 +21,23 @@
         }
     ],
     "expected": {
-        "endTick": 1199,
-        "winner": null,
-        "reason": "timeout",
-        "finalHash": "23556c451b47a085",
+        "endTick": 1170,
+        "winner": "red",
+        "reason": "elimination",
+        "finalHash": "8a015a850c5a60e5",
         "hashes": {
-            "0": "b3af2bb95b6f4402",
-            "100": "25f4b175d8dec38a",
-            "200": "539b0f7ced8bb6ce",
-            "300": "39c6f0534b7ec8ac",
-            "400": "22f1a88e02d5a764",
-            "500": "456f58b0d0a93275",
-            "600": "d86e8e756030cf77",
-            "700": "4dfce679947a0a3d",
-            "800": "0d9f898d135b3fab",
-            "900": "531679526b55936e",
-            "1000": "1a6bee9dec5559a5",
-            "1100": "946e92e0f8c61929"
+            "0": "1aea869dd32d5268",
+            "100": "be8ee8b6765f37a7",
+            "200": "1e2d8e785b0af0ad",
+            "300": "4e6ad96682033b21",
+            "400": "3a6ad564036158d1",
+            "500": "ef460767c4f877a2",
+            "600": "3244a092232310f1",
+            "700": "6f544cac7d62ed3b",
+            "800": "64ce87b06ea52f7b",
+            "900": "4ff51c2ea1e73777",
+            "1000": "88cc70715dad3eae",
+            "1100": "e287a2ea93da7331"
         }
     }
 }

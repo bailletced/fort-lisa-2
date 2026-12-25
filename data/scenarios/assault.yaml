@@ -7,7 +7,7 @@ maxTicks: 2400
 armies:
   red:
     - { unit: raider, at: [8.0, 34.0], count: 3, rows: 1, spacing: 1.0 }
-    - { unit: scout, at: [8.0, 28.0], count: 3, rows: 1, spacing: 1.0 }
+    - { unit: scout, at: [8.0, 22.0], count: 3, rows: 1, spacing: 1.0 }
     - { unit: outrider, at: [8.0, 18.0], count: 2, rows: 1, spacing: 1.0 }
     - { unit: harpy, at: [8.0, 22.0], count: 3, rows: 1, spacing: 1.0 }
   blue:

@@ -100,7 +100,7 @@ class WorldFactoryTest {
                 definition,
                 seed = 1,
                 debug = false,
-                nav = Navigation { walled },
+                nav = Navigation(wallHeight = 2) { walled },
             )
         }
         assertEquals("UnitsStartOnValidPositionsRule", error.rule)

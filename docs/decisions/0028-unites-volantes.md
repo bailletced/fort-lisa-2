@@ -9,7 +9,7 @@ On veut des unités en l'air qui cherchent leur chemin, comme celles qui grimpen
 - **`altitude` dans le YAML fait voler l'unité.** Elle franchit sol, eau, échelles et murs au coût du sol. Elle n'a pas de `traversal` : les deux ensemble sont refusés au chargement.
 - **Un cinquième terrain, `tower`,** que personne ne franchit. C'est le seul obstacle d'une unité volante, avec le bord de l'arène.
 - **La même recherche de chemin sert à tous.** Voler ouvre d'autres terrains dans la grille, rien de plus.
-- **Le sol et l'air sont deux niveaux** pour les corps : pas de poussée, de séparation ni d'attente entre eux. Un vol au-dessus d'une échelle ne bloque pas ceux qui grimpent.
+- **Le sol et l'air sont deux hauteurs** pour les corps : pas de poussée, de séparation ni d'attente entre eux. Un vol au-dessus d'une échelle ne bloque pas ceux qui grimpent.
 - **L'altitude ne sert qu'à l'affichage** et à la règle qui la veut au moins égale à la hauteur des murs. Elle n'entre dans aucune distance.
 
 ## Conséquences

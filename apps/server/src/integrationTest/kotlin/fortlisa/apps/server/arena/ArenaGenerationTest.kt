@@ -38,11 +38,13 @@ internal class ArenaGenerationTest {
 
         ArenaGenerator.generate(instance, arena(sizeX = 12, sizeZ = 10).copy(terrain = terrain))
 
-        fun blocks(x: Int) = (64..67).map { instance.getBlock(x, it, 3).name() }
+        fun blocks(x: Int) = (62..67).map { instance.getBlock(x, it, 3).name() }
         val (floor, wall, ladder) = listOf("minecraft:grass_block", "minecraft:stone_bricks", "minecraft:ladder")
-        assertEquals(listOf(floor, wall, wall, "minecraft:air"), blocks(3))
-        assertEquals(listOf(floor, ladder, ladder, "minecraft:air"), blocks(4))
-        assertEquals(listOf("minecraft:water", "minecraft:air", "minecraft:air", "minecraft:air"), blocks(5))
+        assertEquals(listOf(floor, floor, floor, wall, wall, "minecraft:air"), blocks(3))
+        assertEquals(listOf(floor, floor, floor, ladder, ladder, "minecraft:air"), blocks(4))
+        val water = "minecraft:water"
+        assertEquals(listOf(floor, water, water, "minecraft:air", "minecraft:air", "minecraft:air"), blocks(5))
+        assertEquals("east", instance.getBlock(4, 65, 3).getProperty("facing")) // it leans on the wall to its west
         // 8 blocks higher than the walls: no unit flies as high.
         val tower = (65..75).map { instance.getBlock(6, it, 3).name() }
         assertEquals(List(10) { wall } + "minecraft:air", tower)
@@ -52,7 +54,8 @@ internal class ArenaGenerationTest {
     fun `clear puts air back over the whole arena`(env: Env) {
         val wall = TerrainZone(Terrain.WALL, CellRect(minX = 5, maxX = 5, minZ = 3, maxZ = 6))
         val tower = TerrainZone(Terrain.TOWER, CellRect(minX = 7, maxX = 7, minZ = 3, maxZ = 6))
-        val large = arena(sizeX = 24, sizeZ = 20, floorY = 10, borderHeight = 3).copy(terrain = listOf(wall, tower))
+        val pond = TerrainZone(Terrain.WATER, CellRect(minX = 9, maxX = 9, minZ = 3, maxZ = 6))
+        val large = arena(sizeX = 24, sizeZ = 20, floorY = 10, borderHeight = 3).copy(terrain = listOf(wall, tower, pond))
         val small = arena(sizeX = 12, sizeZ = 10, floorY = 12, borderHeight = 1)
         val instance = env.createEmptyInstance()
         ArenaGenerator.generate(instance, large)
@@ -96,7 +99,7 @@ internal class ArenaGenerationTest {
     private fun mismatches(instance: Instance, arena: ArenaDef, scanned: ArenaDef = arena): List<String> {
         val maxX = maxOf(arena.sizeX, scanned.sizeX)
         val maxZ = maxOf(arena.sizeZ, scanned.sizeZ)
-        val minY = minOf(arena.floorY, scanned.floorY)
+        val minY = minOf(arena.floorY, scanned.floorY) - 2 // the bed of the water
         val maxY = maxOf(arena.floorY + arena.borderHeight, scanned.floorY + scanned.towerHeight) + 1
         for (chunkX in Math.floorDiv(-1, CHUNK_SIZE)..maxX / CHUNK_SIZE) {
             for (chunkZ in Math.floorDiv(-1, CHUNK_SIZE)..maxZ / CHUNK_SIZE) {

@@ -1,0 +1,55 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "highlands",
+        "sha256": "1218a0924dc130a5ab648e57ff3e3792a4c75975a05b80333afbe4c8ed6ebdc6"
+    },
+    "scenario": {
+        "id": "stress-highlands",
+        "sha256": "c57078116f813eadc3b3a7cd3903df92508c17d987087a7d8ebc252371a5d996"
+    },
+    "content": {
+        "sha256": "0c4dd08bc29a373b4e87233447674d7c1946902f9c9bc72d303680c11f489d3c"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 2399,
+        "winner": null,
+        "reason": "timeout",
+        "finalHash": "e8752aea9adfdd55",
+        "hashes": {
+            "0": "eda20faeae77b5d3",
+            "100": "5c0e373c39008caa",
+            "200": "e51847547c2fba0e",
+            "300": "4e080ae8f1cd2411",
+            "400": "7682b3a0cf87a4b3",
+            "500": "dc5ee134090442b7",
+            "600": "019800abb903197b",
+            "700": "f5731696e88ac85a",
+            "800": "eaa8c88ea7248c29",
+            "900": "435be5751294e887",
+            "1000": "bdfe98aa74cc299f",
+            "1100": "c8475a137468c924",
+            "1200": "d063ff69c5dd0b8e",
+            "1300": "e03b6392fd7edf7d",
+            "1400": "a035a16f3a5ad391",
+            "1500": "c86dac3036ac124c",
+            "1600": "4b3b6cb1ec201d94",
+            "1700": "c52ab4a990f1f0d5",
+            "1800": "8f5338e8fa8cf38c",
+            "1900": "5cfc25cc32c45749",
+            "2000": "9cd6a8b261b93b6e",
+            "2100": "ce56f53e32cdcb95",
+            "2200": "3ca1ddae767701aa",
+            "2300": "e8bf7b12d05c8780"
+        }
+    }
+}

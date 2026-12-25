@@ -7,8 +7,17 @@ import fortlisa.battle.domain.tuning.Tuning
 internal class StraightLines(private val cells: UnitCells, private val radius: Double) {
     private val grid = cells.grid
 
-    /** Read every [Tuning.LINE_STEP]; infinite if the unit does not fit on the way, or could not leave it. */
-    fun cost(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Double {
+    /** Between the centres of two cells. A line does not climb: at the ladder where it starts, the unit has climbed. */
+    fun costBetween(from: Int, to: Int): Double {
+        val footing = if (cells.footing(from) == Footing.LADDER) cells.footing(to) else cells.footing(from)
+        return cost(cells.centreX(from), cells.centreZ(from), cells.centreX(to), cells.centreZ(to), footing)
+    }
+
+    /**
+     * For a unit on [footing], read every [Tuning.LINE_STEP]; infinite if it does not fit on the way, or could not leave
+     * it.
+     */
+    fun cost(fromX: Double, fromZ: Double, toX: Double, toZ: Double, footing: Footing): Double {
         val length = distance(fromX, fromZ, toX, toZ)
         val steps = EngineMath.ceil(length / Tuning.LINE_STEP).toInt()
         var cost = 0.0
@@ -16,7 +25,7 @@ internal class StraightLines(private val cells: UnitCells, private val radius: D
             val t = (k + HALF) / steps
             val x = fromX + (toX - fromX) * t
             val z = fromZ + (toZ - fromZ) * t
-            if (!grid.isValid(x, z, radius) || !cells.canLeave(x, z)) return Double.POSITIVE_INFINITY
+            if (!grid.isValid(x, z, radius, footing) || !cells.canLeave(x, z)) return Double.POSITIVE_INFINITY
             cost += costUnder(x, z)
         }
         return if (steps == 0) 0.0 else cost * length / steps

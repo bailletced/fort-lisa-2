@@ -1,0 +1,20 @@
+# An archer that can stand on a wall. It holds its place, and shoots who comes within its range.
+id: sentinel
+model: archer
+tags: [infantry, ranged]
+cost: 12
+hp: 70
+radius: 0.35
+speed: 4.2
+armor: { pierce: 0.1 }
+preferredRange: 9.0
+animations: { idle: idle, move: walk, death: death, flee: flee }
+abilities:
+  - { id: bow_shot, kind: ranged_shot, range: 10.0, windupTicks: 12, recoverTicks: 8,
+      cooldownTicks: 40, damage: { type: pierce, base: 12 }, animation: shoot,
+      projectile: { speed: 20.0 } }
+perception: { radius: 10.0, leash: 10.0 }   # no further than its range: it never leaves its post
+behaviors:
+  - { do: engage, when: enemy_perceived }
+  - { do: hold }
+traversal: { ladder: 1.5 }

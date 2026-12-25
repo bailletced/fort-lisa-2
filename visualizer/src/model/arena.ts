@@ -1,6 +1,6 @@
 // Cells no walking unit can stand on (docs/engine.md §8, Grille): the outer ring, the walls and the
-// towers. Drawn by the "unwalkable cells" layer. Water and ladders depend on the unit, and flying units
-// cross the walls: the arena shows them, this layer does not.
+// towers. Drawn by the "unwalkable cells" layer. Water, ladders and the top of the walls depend on
+// the unit: the arena shows them, this layer does not.
 
 import type { ArenaDef, Terrain } from "../trace/types";
 
@@ -24,6 +24,25 @@ export function cellsOf(arena: ArenaDef, type: "wall" | "tower"): Cell[] {
     return unwalkableCells(arena).filter(
         ({ i, j }) => !isRing(arena, i, j) && terrainAt(arena, i, j) === type,
     );
+}
+
+/** Each ladder with a cell of wall that it leans on: to its west, its east, its north, then its south. */
+export function laddersOf(arena: ArenaDef): { cell: Cell; wall: Cell }[] {
+    const ladders: { cell: Cell; wall: Cell }[] = [];
+    for (let i = 1; i < arena.size.x - 1; i++) {
+        for (let j = 1; j < arena.size.z - 1; j++) {
+            if (terrainAt(arena, i, j) !== "ladder") continue;
+            const beside = [
+                { i: i - 1, j },
+                { i: i + 1, j },
+                { i, j: j - 1 },
+                { i, j: j + 1 },
+            ];
+            const wall = beside.find((cell) => terrainAt(arena, cell.i, cell.j) === "wall");
+            if (wall !== undefined) ladders.push({ cell: { i, j }, wall });
+        }
+    }
+    return ladders;
 }
 
 /** In blocks, above the floor. */

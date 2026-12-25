@@ -98,7 +98,7 @@ Livrables (les garde-fous du point 6 sont branchés dès que le squelette compil
 | Jalon | Contenu |
 |---|---|
 | **J2 — Placement et « juice »** | `PlaceUnit` et `RemoveUnit`, `MatchDefinition.players` ; hotbar et silhouette fantôme ; budget ; pack de ressources ; reculs, morts, particules, sons ; écran de réglages |
-| **J3 — Terrain** | Relief et étages, table des blocs, ligne de vue (murs, eau, échelles et A* sont faits, [ADR 0025](decisions/0025-terrain-et-chemins.md)), test de cohérence entre grille et monde |
+| **J3 — Terrain** | Relief et étages, table des blocs, ligne de vue (murs, eau, échelles, dessus des murs et A* sont faits, [ADR 0025](decisions/0025-terrain-et-chemins.md) et [ADR 0029](decisions/0029-hauteur-echelles-et-nage.md)), test de cohérence entre grille et monde |
 | **J4 — Équilibrage** | `cli balance`, graphiques, premier héros à capacités |
 | **J5 — Castle Fight** | Contexte `lobby` ; voies et flow fields (le parallélisme fera l'objet d'un ADR) ; château, économie, 2v2 ; une instance par partie ; IA adverse ; événements d'intégration |
 | **J6 — Univers** | Factions, noms, direction artistique |
