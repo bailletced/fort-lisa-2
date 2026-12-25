@@ -36,7 +36,7 @@ enum class UnitTrigger(val to: UnitStateKind, val from: List<UnitStateKind>) {
      * From KNOCKED_BACK, only on landing. Not from FLEEING: a renewed fear does not restart the flight (engine.md
      * §6.5).
      */
-    FLEE(to = FLEEING, from = UnitStateKind.entries - DEAD - FLEEING),
+    FLEE(to = FLEEING, from = UnitStateKind.entries - setOf(DEAD, FLEEING)),
     DIE(to = DEAD, from = UnitStateKind.entries - DEAD),
 }
 
