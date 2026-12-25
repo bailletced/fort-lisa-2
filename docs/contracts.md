@@ -208,9 +208,17 @@ class World(
 ) {
     fun unit(id: Int): UnitState?
     fun nextProjectileId(): Int
-    /** Seule façon de changer d'état : stateTicks = 0, animation (engine.md §5.6), StateChanged. Autorise from == to. */
-    fun enterState(u: UnitState, to: UnitStateKind)
+    /** Seule façon de changer d'état : celui où mène trigger (engine.md §5.5), stateTicks = 0, animation (§5.6),
+     *  StateChanged. Un déclencheur illégal lève IllegalStateException. */
+    fun fire(u: UnitState, trigger: UnitTrigger)
 }
+
+/** Déclencheurs d'engine.md §5.5 : chacun mène à un seul état, et n'est légal que depuis certains. */
+enum class UnitTrigger(val to: UnitStateKind, val from: List<UnitStateKind>) {
+    PURSUE, STAND_DOWN, START_ATTACK, STRIKE, START_CHARGE, END_CHARGE, KNOCK_BACK, FLEE, DIE
+}
+/** L'état où mène trigger ; null s'il est illégal dans cet état. */
+fun UnitStateKind.on(trigger: UnitTrigger): UnitStateKind?
 
 fun interface TickSystem { fun run(world: World) }
 

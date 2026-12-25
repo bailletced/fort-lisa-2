@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.DecisionTrace
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.UnitTrigger
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.math.EngineMath
@@ -48,12 +49,12 @@ class DecisionSystem : TickSystem {
         }
         if (over) {
             unit.knockback = null
-            val next = when {
-                unit.fear != null -> UnitStateKind.FLEEING
-                world.livingTargetOf(unit) != null -> UnitStateKind.APPROACH
-                else -> UnitStateKind.IDLE
+            val trigger = when {
+                unit.fear != null -> UnitTrigger.FLEE
+                world.livingTargetOf(unit) != null -> UnitTrigger.PURSUE
+                else -> UnitTrigger.STAND_DOWN
             }
-            world.enterState(unit, next)
+            world.fire(unit, trigger)
         }
         return over
     }
@@ -73,13 +74,13 @@ class DecisionSystem : TickSystem {
             abilityChoice.choose(world, unit, target)
         }
         world.debug?.decision(trace(unit))
-        val next = when (unit.state) {
-            UnitStateKind.IDLE if target != null -> UnitStateKind.APPROACH
-            UnitStateKind.APPROACH if target == null -> UnitStateKind.IDLE
+        val trigger = when (unit.state) {
+            UnitStateKind.IDLE if target != null -> UnitTrigger.PURSUE
+            UnitStateKind.APPROACH if target == null -> UnitTrigger.STAND_DOWN
             else -> null
         }
-        if (next != null) world.enterState(unit, next)
-        return next != null
+        if (trigger != null) world.fire(unit, trigger)
+        return trigger != null
     }
 
     /** Step 3: APPROACH → WINDUP when the target is in range and the pending ability ready (engine.md §5.5). */
@@ -100,7 +101,7 @@ class DecisionSystem : TickSystem {
         val dx = target.x - unit.x
         val dz = target.z - unit.z
         if (dx != 0.0 || dz != 0.0) unit.yaw = EngineMath.atan2(dz, dx) // coinciding centres: no direction, keep yaw
-        world.enterState(unit, UnitStateKind.WINDUP)
+        world.fire(unit, UnitTrigger.START_ATTACK)
         world.events += AttackStarted(unit.id, target.id, ability.id)
     }
 

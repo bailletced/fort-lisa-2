@@ -1,9 +1,9 @@
 package fortlisa.battle.domain.combat.kinds
 
 import fortlisa.battle.domain.api.KnockedBack
-import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.KnockbackMotion
 import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.UnitTrigger
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.math.EngineMath
@@ -34,6 +34,6 @@ internal fun World.knockBack(
     )
     target.charge = null
     events += KnockedBack(target.id, attacker.id, dirX, dirZ, knockback.distance, knockback.ticks)
-    enterState(target, UnitStateKind.KNOCKED_BACK) // cancels a windup, without refund (engine.md §5.5)
+    fire(target, UnitTrigger.KNOCK_BACK) // cancels a windup, without refund (engine.md §5.5)
     target.intent.hold()
 }

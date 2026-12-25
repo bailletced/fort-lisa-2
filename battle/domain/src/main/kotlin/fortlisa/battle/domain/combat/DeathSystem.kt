@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.Removed
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.UnitTrigger
 import fortlisa.battle.domain.core.World
 
 /** Phase 7: deaths, then removal after deathTicks (engine.md §5.5), in a single pass by id. */
@@ -25,7 +26,7 @@ class DeathSystem : TickSystem {
     }
 
     private fun die(world: World, unit: UnitState) {
-        world.enterState(unit, UnitStateKind.DEAD)
+        world.fire(unit, UnitTrigger.DIE)
         world.events += Died(unit.id, unit.killerId)
         unit.knockback = null
         unit.charge = null

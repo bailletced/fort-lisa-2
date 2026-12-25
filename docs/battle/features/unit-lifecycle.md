@@ -17,6 +17,8 @@ battent dans un ordre illisible, et le replay diverge.
   (`DecisionSystem`, §5.2). Perception : toute l'arène.
 - Capacité : la plus haute utilité parmi celles prêtes et utilisables contre la cible (la première à égalité) ; sinon
   l'utilisable prête la première, sinon la première de l'unité (`AbilityChoice`, §5.3). Sans cible, aucune capacité.
+- Un état ne change que par un déclencheur, légal depuis certains états seulement ; illégal, c'est une erreur, jamais ignorée
+  (`UnitTrigger`, `World`, §5.5).
 - Phase 3, une transition au plus par unité et par tick : fin de `RECOVER`/`KNOCKED_BACK`/`FLEEING`, sinon décision, sinon
   engagement ; l'intent suit toujours l'état final (`DecisionSystem`, §5.4–5.5). La peur baisse avant tout (voir [terror-wave](terror-wave.md)).
 - Engagement : en `APPROACH`, cible vivante à `edge ≤ range`, capacité utilisable et recharge à 0 ⇒ `WINDUP`, recharge armée, `yaw` vers la
@@ -45,6 +47,7 @@ battent dans un ordre illisible, et le replay diverge.
 
 | Rôle | Classe |
 |---|---|
+| Transitions | `UnitTrigger`, `World` |
 | Système (phase 3) | `DecisionSystem` |
 | Choix de capacité | `AbilityChoice` |
 | Système (phase 4) | `AbilitySystem` |
@@ -55,7 +58,7 @@ battent dans un ordre illisible, et le replay diverge.
 
 ## Tests de référence
 
-- Unit/Domain : `DecisionSystemTest` (`a pikeman prefers a large target`, `the current target keeps its HYSTERESIS
+- Unit/Domain : `UnitTriggerTest` (`the legal transitions…`), `DecisionSystemTest` (`a pikeman prefers a large target`, `the current target keeps its HYSTERESIS
   bonus…`, `an approaching unit waiting in range for its cooldown plays idle…`), `AbilityChoiceTest`, `AbilitySystemTest` (`impacts go by id…`), `DamageTest`, `DeathSystemTest`,
   `AbilitiesMatchAKnownKindRuleTest`.
 - Unit/Domain, partie entière : `CombatScenarioTest` (`two footmen in reach trade blows…`).
@@ -71,3 +74,5 @@ battent dans un ordre illisible, et le replay diverge.
   requête spatiale n'élaguerait rien.
 - `AbilitiesMatchAKnownKindRule` est la quatrième règle d'engine.md §4 : un kind inconnu, ou des paramètres d'un autre
   kind, doivent échouer au chargement, jamais au premier impact.
+- Les systèmes émettent un déclencheur au lieu de nommer l'état d'arrivée : les transitions légales tiennent en une table, sans
+  bibliothèque ([ADR 0024](../../decisions/0024-comportement-des-unites.md)).

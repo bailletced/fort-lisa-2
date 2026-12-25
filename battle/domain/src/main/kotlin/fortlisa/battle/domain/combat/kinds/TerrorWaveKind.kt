@@ -6,6 +6,7 @@ import fortlisa.battle.domain.combat.edge
 import fortlisa.battle.domain.combat.unitsNear
 import fortlisa.battle.domain.core.Fear
 import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.UnitTrigger
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.KindParams
@@ -48,7 +49,7 @@ class TerrorWaveKind : AbilityKind {
         world.events += Frightened(enemy.id, attacker.id, fearTicks)
         if (enemy.state == UnitStateKind.KNOCKED_BACK) return
         enemy.charge = null
-        if (enemy.state != UnitStateKind.FLEEING) world.enterState(enemy, UnitStateKind.FLEEING)
+        if (enemy.state != UnitStateKind.FLEEING) world.fire(enemy, UnitTrigger.FLEE)
         enemy.intent.flee(attacker.x, attacker.z) // phase 3 is over: without it, the run would start a tick late
     }
 }
