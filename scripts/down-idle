@@ -11,20 +11,10 @@ minutes="${1:-${FORTLISA_IDLE_MINUTES:-30}}"
 dir="$(fortlisa_lock_dir)"
 now="$(date +%s)"
 
-in_use() {
-  local marker pid used=1
-  for marker in "$dir/active/$1".*; do
-    [[ -e "$marker" ]] || continue
-    pid="${marker##*.}"
-    if kill -0 "$pid" 2>/dev/null; then used=0; else rm -f "$marker"; fi
-  done
-  return "$used"
-}
-
 stopped=0
 while read -r project name; do
   [[ -n "$name" ]] || continue
-  if in_use "$project"; then
+  if fortlisa_in_use "$project"; then
     echo "keep  $name (a scripts/dc command is running)"
     continue
   fi

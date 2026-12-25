@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sourced by scripts/dc and scripts/down-idle (host side, bash 3.2): machine-wide Gradle slots and container use
+# Sourced by scripts/dc, down-idle and prune-worktrees (host side, bash 3.2): machine-wide Gradle slots and container use
 # markers, under one directory shared by every worktree of this user.
 #
 # A slot is a directory <kind>-<n> created with mkdir, which is atomic: no flock on macOS. Its `owner` file holds
@@ -23,6 +23,18 @@ fortlisa_lock_dir() {
 fortlisa_project() {
   [[ -n "${COMPOSE_PROJECT_NAME:-}" ]] && { printf "%s\n" "$COMPOSE_PROJECT_NAME"; return; }
   basename "$(pwd)" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-'
+}
+
+# fortlisa_in_use <project>: true while a scripts/dc command of that project runs; clears the markers of dead ones.
+fortlisa_in_use() {
+  local dir marker pid used=1
+  dir="$(fortlisa_lock_dir)"
+  for marker in "$dir/active/$1".*; do
+    [[ -e "$marker" ]] || continue
+    pid="${marker##*.}"
+    if kill -0 "$pid" 2>/dev/null; then used=0; else rm -f "$marker"; fi
+  done
+  return "$used"
 }
 
 # fortlisa_acquire_slot <what> [<kind> <count>]: takes one of <count> slots of <kind> (default: the
