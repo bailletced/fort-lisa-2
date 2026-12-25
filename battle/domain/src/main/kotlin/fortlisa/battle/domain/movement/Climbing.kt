@@ -10,17 +10,30 @@ import fortlisa.battle.domain.nav.UnitPaths
 
 /** engine.md §8, "Hauteur": moves units up and down their ladder, then gives every unit its y. */
 internal object Climbing {
-    /** By at most [stride]. A unit that no longer follows a way up or down goes back to the ground. */
+    /** By at most [stride], without leaving the ladder. */
     fun climb(world: World, unit: UnitState, paths: UnitPaths, stride: Double) {
-        val asked = unit.intent.climb.takeIf { unit.intent.mode == MovementIntent.Mode.APPROACH }
-        val towards = asked ?: Footing.GROUND
-        val isAsked = asked != null || unit.footing == Footing.LADDER
-        if (!isAsked || towards == unit.footing || !paths.isValid(unit.x, unit.z, Footing.LADDER)) return
-        val wallHeight = world.definition.arena.borderHeight.toDouble()
-        val height = if (towards == Footing.TOP) wallHeight else 0.0
+        val towards = endOfTheClimb(unit) ?: return
+        if (towards == unit.footing || !paths.isValid(unit.x, unit.z, Footing.LADDER)) return
+        val height = if (towards == Footing.TOP) world.definition.arena.borderHeight.toDouble() else 0.0
         unit.elevation += EngineMath.clamp(height - unit.elevation, -stride, stride)
         unit.footing = if (unit.elevation == height) towards else Footing.LADDER
     }
+
+    /**
+     * Null if the unit stays at its height. It uses the ladder its route wants, not another one on the way: it could
+     * not go on from there. A unit left on a ladder without a way up or down goes back to the ground.
+     */
+    private fun endOfTheClimb(unit: UnitState): Footing? {
+        val intent = unit.intent
+        val asked = intent.climb.takeIf { intent.mode == MovementIntent.Mode.APPROACH }
+        return when {
+            asked == null -> Footing.GROUND.takeIf { unit.footing == Footing.LADDER }
+            isSameCell(unit.x, intent.targetX) && isSameCell(unit.z, intent.targetZ) -> asked
+            else -> null
+        }
+    }
+
+    private fun isSameCell(a: Double, b: Double): Boolean = EngineMath.floor(a) == EngineMath.floor(b)
 
     /** After every move of the tick. */
     fun settle(world: World) {

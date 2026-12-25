@@ -12,6 +12,17 @@ internal class Footings(private val grid: NavGrid) {
     fun areJoined(cell: Int, neighbour: Int): Boolean =
         offered[cell] == Footing.LADDER || offered[cell].fits(offered[neighbour])
 
+    /**
+     * A diagonal step also passes over the cell [beside] it. Between two ladders, a unit may be at either height: only
+     * another ladder is open to it at both.
+     */
+    fun canGraze(from: Int, to: Int, beside: Int): Boolean =
+        if (offered[from] == Footing.LADDER && offered[to] == Footing.LADDER) {
+            offered[beside] == Footing.LADDER
+        } else {
+            areJoined(from, beside) && areJoined(beside, to)
+        }
+
     /** What the height of a wall costs, counted between its top and the ladder. */
     fun climbCost(cell: Int, neighbour: Int): Double = when {
         offered[cell] == Footing.LADDER && offered[neighbour] == Footing.TOP -> climbCostOf(cell, neighbour)

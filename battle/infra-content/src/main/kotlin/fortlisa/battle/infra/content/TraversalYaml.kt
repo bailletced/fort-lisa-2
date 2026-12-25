@@ -7,7 +7,7 @@ import fortlisa.battle.domain.tuning.Tuning
 internal object TraversalYaml {
     private const val MAX_COST = 20.0
 
-    /** No unit flies over a tower, which adds as much to the walls. */
+    /** A tower exceeds the walls by TOWER_RISE blocks: up to this altitude, no unit passes over one. */
     private const val MAX_ALTITUDE = Tuning.TOWER_RISE.toDouble()
 
     /** The ground is for everyone, a wall for flying units, a tower for no one. */

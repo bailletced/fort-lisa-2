@@ -13,7 +13,7 @@ class Goal {
     var footing: Footing? = null
         private set
 
-    fun set(x: Double, z: Double, arrivalDistance: Double, footing: Footing? = null): Goal {
+    fun set(x: Double, z: Double, arrivalDistance: Double, footing: Footing?): Goal {
         this.x = x
         this.z = z
         this.arrivalDistance = arrivalDistance

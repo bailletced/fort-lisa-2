@@ -31,9 +31,11 @@ class UnitPathsTest {
         to: Pair<Double, Double>,
         arrivalDistance: Double = 0.0,
     ) {
-        route.goal.set(to.first, to.second, arrivalDistance)
+        route.goal.set(to.first, to.second, arrivalDistance, footing = null)
         plan(route, from.first, from.second, Footing.GROUND)
     }
+
+    private fun within(x: Double, z: Double, distance: Double) = Goal().set(x, z, distance, footing = null)
 
     private fun Route.cells(paths: UnitPaths): List<Pair<Double, Double>> = buildList {
         while (isActive) {
@@ -84,8 +86,8 @@ class UnitPathsTest {
     fun `a goal that a unit cannot stand on is replaced by the nearest cell within reach`() {
         val paths = paths(". . ~ ~ .")
 
-        assertFalse(paths.leads(0.5, 0.5, Goal().set(3.5, 0.5, 1.9), Footing.GROUND)) // from (1.5, 0.5), 2 blocks
-        assertTrue(paths.leads(0.5, 0.5, Goal().set(3.5, 0.5, 2.0), Footing.GROUND))
+        assertFalse(paths.leads(0.5, 0.5, within(3.5, 0.5, 1.9), Footing.GROUND)) // from (1.5, 0.5), 2 blocks
+        assertTrue(paths.leads(0.5, 0.5, within(3.5, 0.5, 2.0), Footing.GROUND))
         val route = Route()
         paths.plan(route, 0.5 to 0.5, 3.5 to 0.5, arrivalDistance = 2.0)
         assertEquals(listOf(1.5 to 0.5), route.cells(paths))
@@ -189,7 +191,8 @@ class UnitPathsTest {
             . . . . . . .
             """,
         )
-        // From one side to the other: 4 blocks along, then up and down. The way round costs 4 × √2 + 2 + … = 8.8.
+        // From one side to the other: 4 blocks along, then up and down.
+        // The way round: 2 diagonal steps and 6 straight ones, 2 × √2 + 6 = 8.8.
         for ((height, ladder, climbs) in listOf(
             Triple(2, 1.0, true), // 4 + 2 × 2 = 8
             Triple(3, 1.0, false), // 4 + 2 × 3 = 10
@@ -224,8 +227,8 @@ class UnitPathsTest {
             . . .
             # . #
         """
-        assertFalse(paths(text, radius = 0.5).leads(0.5, 1.5, Goal().set(2.5, 1.5, 0.0), Footing.GROUND))
-        assertTrue(paths(text, radius = 0.49).leads(0.5, 1.5, Goal().set(2.5, 1.5, 0.0), Footing.GROUND))
+        assertFalse(paths(text, radius = 0.5).leads(0.5, 1.5, within(2.5, 1.5, 0.0), Footing.GROUND))
+        assertTrue(paths(text, radius = 0.49).leads(0.5, 1.5, within(2.5, 1.5, 0.0), Footing.GROUND))
     }
 
     @Test
@@ -264,7 +267,7 @@ class UnitPathsTest {
             val goal = open.last()
             val expected = cheapest(grid, start, goal)
 
-            val leads = paths.leads(start.x, start.z, Goal().set(goal.x, goal.z, 0.0), Footing.GROUND)
+            val leads = paths.leads(start.x, start.z, within(goal.x, goal.z, 0.0), Footing.GROUND)
 
             assertEquals(expected != null, leads, "case $case\n$text")
             if (expected == null) return@repeat

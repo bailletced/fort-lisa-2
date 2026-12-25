@@ -65,7 +65,7 @@ object Tuning {
     /** engine.md §8: how deep the feet of a swimmer are below the ground, in blocks. */
     const val SWIM_DEPTH: Double = 1.2
 
-    /** engine.md §8: two units touch, or strike hand to hand, if their feet are less than this apart in height. */
+    /** engine.md §8: two units on the ground are at the same height if their elevations differ by less, in blocks. */
     const val BODY_HEIGHT: Double = 1.8
 
     /** engine.md §8: below this speed the yaw is kept. */

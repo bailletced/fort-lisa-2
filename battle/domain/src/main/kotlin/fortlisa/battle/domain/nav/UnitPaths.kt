@@ -92,7 +92,7 @@ class UnitPaths(val grid: NavGrid, private val radius: Double) {
 
     /** What [route] wants the unit to stand on once on its next cell, a ladder; null if it does not climb there. */
     fun climbOf(route: Route): Footing? {
-        val climbs = route.isActive && route.hasFollowing && cells.footings[route.nextCell] == Footing.LADDER
+        val climbs = route.hasFollowing && cells.footings[route.nextCell] == Footing.LADDER
         return if (climbs) cells.footings[route.followingCell].takeIf { it != Footing.LADDER } else null
     }
 }

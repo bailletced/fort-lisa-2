@@ -94,7 +94,8 @@ class ClimbingTest {
         val rises = climbing.zipWithNext { a, b -> b.y - a.y }.filter { it != 0.0 }
         // 4 blocks per second / 20 / 2
         for (rise in rises.dropLast(1)) assertEquals(0.1, rise, 1e-9)
-        assertTrue(rises.size in 38..40, "${rises.size} ticks for 4 blocks")
+        assertTrue(rises.size in 38..40, "${rises.size} ticks for 4 blocks") // 4 / 0.1, less the steps at both ends
+        assertTrue(climbing.filter { it.y < 69.0 }.all { it.x.toInt() == 4 }, "out of the ladder")
     }
 
     @Test
@@ -209,12 +210,13 @@ class ClimbingTest {
         assertTrue(views.last().x > 7.0)
     }
 
-    private fun onTheLadder(id: Int, elevation: Double, def: UnitDef = climber) = UnitState(id, Team.RED, def).apply {
-        x = 4.5
-        z = 2.5
-        footing = Footing.LADDER
-        this.elevation = elevation
-    }
+    private fun onTheLadder(id: Int, elevation: Double, def: UnitDef = climber, team: Team = Team.RED) =
+        UnitState(id, team, def).apply {
+            x = 4.5
+            z = 2.5
+            footing = Footing.LADDER
+            this.elevation = elevation
+        }
 
     @Test
     fun `a unit that stops climbing goes back down`() {
@@ -258,7 +260,7 @@ class ClimbingTest {
         for (climbingId in 1..2) {
             // Level at the start of the tick, but no longer once it has climbed by 0.1.
             val climbing = onTheLadder(climbingId, elevation = 1.75).apply {
-                intent.approach(5.5, 2.5, 0.0, 0.0)
+                intent.approach(4.5, 2.5, 0.0, 0.0)
                 intent.climb = Footing.TOP
             }
             val waiting = UnitState(3 - climbingId, Team.RED, climber).apply {
@@ -302,5 +304,50 @@ class ClimbingTest {
         )
 
         assertEquals(listOf(65.0, 69.0), match.step().units.map { it.y })
+    }
+
+    @Test
+    fun `an enemy on a wall that fills one side of the arena is out of reach of who does not climb`() {
+        val match = CombatWorlds.match(
+            red("hunter", 3.5, 2.0),
+            blue("sentinel", 4.5, 2.0),
+            unitTypes = listOf(hunter.copy(traversal = emptyMap()), sentinel),
+            arena = arena(
+                """
+                # # # # # # #
+                # . . . # # #
+                # . . . # # #
+                # # # # # # #
+                """,
+                PlaceDef(1.5, 1.5),
+            ),
+        )
+
+        val behaviors = List(60) { match.step().units[0].behavior }
+
+        assertEquals(setOf(BehaviorKind.HOLD), behaviors.toSet())
+    }
+
+    @Test
+    fun `an enemy halfway up a ladder is awaited on top of the wall`() {
+        val enemy = onTheLadder(2, elevation = 2.0, sentinel, Team.BLUE) // 2 blocks from both ends, more than a body
+        val unit = UnitState(1, Team.RED, hunter).apply {
+            x = 6.5
+            z = 2.5
+            footing = Footing.TOP
+            elevation = 4.0
+        }
+
+        DecisionSystem().run(AsciiArena(rampart).world(listOf(unit, enemy)))
+
+        assertEquals(2, unit.targetId)
+        assertEquals(Footing.TOP, unit.route.goal.footing)
+    }
+
+    @Test
+    fun `a flying unit attacks an enemy on a wall`() {
+        val harpy = TestDefinitions.footman.copy(id = "harpy", altitude = 6.0)
+
+        assertTrue(play(harpy, sentinel, 5.5 to 3.5, ticks = 100).attacks(1))
     }
 }

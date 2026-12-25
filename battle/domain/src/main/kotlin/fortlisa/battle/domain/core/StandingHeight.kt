@@ -1,7 +1,6 @@
 package fortlisa.battle.domain.core
 
 import fortlisa.battle.domain.def.ArenaDef
-import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.nav.Footing
 import fortlisa.battle.domain.nav.NavGrid
 import fortlisa.battle.domain.nav.restingFootingAt
@@ -23,6 +22,4 @@ internal fun UnitState.standAt(x: Double, z: Double, grid: NavGrid, wallHeight: 
 
 /** The y of a body that lies at (x, z), whether it walked, swam or flew: on the ground, on a wall, or in the water. */
 internal fun ArenaDef.lyingY(x: Double, z: Double): Double =
-    NavGrid.cellOf(terrainAt(x.toInt(), z.toInt()), this, OPEN_TO_A_BODY).floorY + 1.0
-
-private val OPEN_TO_A_BODY = mapOf(Terrain.WATER to 1.0, Terrain.LADDER to 1.0)
+    NavGrid.cellOf(terrainAt(x.toInt(), z.toInt()), this, crossings = emptyMap()).floorY + 1.0

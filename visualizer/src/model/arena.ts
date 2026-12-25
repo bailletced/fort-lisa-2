@@ -50,7 +50,7 @@ export function blockHeight(arena: ArenaDef, type: "wall" | "tower"): number {
     return arena.border.height + (type === "tower" ? TOWER_RISE : 0);
 }
 
-/** Of the blocks of an unwalkable cell. */
+/** How high an unwalkable cell is drawn, in blocks. */
 export function heightAt(arena: ArenaDef, { i, j }: Cell): number {
     const isTower = !isRing(arena, i, j) && terrainAt(arena, i, j) === "tower";
     return blockHeight(arena, isTower ? "tower" : "wall");

@@ -50,7 +50,7 @@ class NavDebugOverlay(private val instance: Instance) {
         }
     }
 
-    /** Of the blocks shown; no tower stands on the ring, since a terrain zone stays off it. */
+    /** The highest block shown in the cell; no tower stands on the ring, since a terrain zone stays off it. */
     private fun topOf(arena: ArenaDef, i: Int, j: Int): Int =
         arena.floorY + if (arena.terrainAt(i, j) == Terrain.TOWER) arena.towerHeight else arena.borderHeight
 

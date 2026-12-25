@@ -45,7 +45,8 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
      * centre to every square that is not is ≥ radius. Outside the grid, everything is closed.
      *
      * Fast path: a point of the cell is at most half a diagonal from its centre, so every blocked square is at
-     * least `clearance − HALF_DIAGONAL_BOUND` away (triangle inequality).
+     * least `clearance − HALF_DIAGONAL_BOUND` away (triangle inequality). On a ladder cell the clearance is that of
+     * LADDER, the footing that fits the fewest cells: it holds for the others too.
      */
     fun isValid(x: Double, z: Double, radius: Double, footing: Footing = footingAt(x, z)): Boolean {
         val i = EngineMath.floor(x).toInt()
@@ -71,14 +72,16 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
 
     /**
      * The walkable cells form a full rectangle, all on the ground and at its cost: every straight line between two
-     * valid positions is valid, and no other way is cheaper.
+     * valid positions is valid, and no other way is cheaper. The other cells are as high, so that nobody stands on a
+     * wall or in the water, out of reach.
      */
     fun isOpenGround(): Boolean {
         val walkable = cells.indices.filter { cells[it].walkable }
         if (walkable.isEmpty()) return true
+        val isFlat = cells.all { it.floorY == cells[0].floorY }
         val width = walkable.maxOf { it % sizeX } - walkable.minOf { it % sizeX } + 1
         val depth = walkable.last() / sizeX - walkable.first() / sizeX + 1
-        return walkable.size == width * depth && walkable.all { cells[it].isPlainGround() }
+        return walkable.size == width * depth && walkable.all { cells[it].isPlainGround() } && isFlat
     }
 
     /** Only squares that intersect the bounding box of the disc can be closer than radius. */
@@ -163,7 +166,7 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
             val footing = when {
                 flies -> Footing.GROUND
                 terrain == Terrain.LADDER -> Footing.LADDER
-                terrain == Terrain.WALL && Terrain.LADDER in crossings -> Footing.TOP
+                terrain == Terrain.WALL -> Footing.TOP
                 else -> Footing.GROUND
             }
             val height = when {
@@ -171,7 +174,8 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
                 terrain == Terrain.WATER && !flies -> -Tuning.SWIM_DEPTH
                 else -> 0.0
             }
-            val cost = if (terrain == Terrain.GROUND || footing == Footing.TOP) 1.0 else crossings[terrain]
+            val isFree = terrain == Terrain.GROUND || (footing == Footing.TOP && Terrain.LADDER in crossings)
+            val cost = if (isFree) 1.0 else crossings[terrain]
             return NavCell(
                 walkable = cost != null,
                 floorY = arena.floorY + height,

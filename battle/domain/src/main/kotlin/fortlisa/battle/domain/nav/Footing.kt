@@ -8,7 +8,7 @@ enum class Footing {
     GROUND,
     LADDER,
 
-    /** Of a wall. */
+    /** The top of a wall. */
     TOP,
     ;
 

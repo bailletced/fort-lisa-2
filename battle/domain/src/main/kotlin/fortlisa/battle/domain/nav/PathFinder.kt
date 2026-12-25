@@ -71,21 +71,17 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
         if (!cells.fits(i + di, j + dj) || !cells.footings.areJoined(cell, neighbour)) return
         val cost = (cells.cost(cell) + cells.cost(neighbour)) / 2.0
         val diagonal = di != 0 && dj != 0
-        if (diagonal && !isDiagonalFree(cell, neighbour, cost)) return
+        val besideI = j * sizeX + i + di
+        val besideJ = (j + dj) * sizeX + i
+        if (diagonal && !(isFree(cell, neighbour, besideI, cost) && isFree(cell, neighbour, besideJ, cost))) return
         val length = if (diagonal) DIAGONAL else 1.0
         record(neighbour, from = cell, costSoFar[cell] + length * cost + cells.footings.climbCost(cell, neighbour))
     }
 
-    /** A diagonal step also grazes the two cells beside it: they must not block it, nor cost more than it does. */
-    private fun isDiagonalFree(from: Int, to: Int, cost: Double): Boolean {
-        for (side in 0..1) {
-            val i = (if (side == 0) from else to) % sizeX
-            val j = (if (side == 0) to else from) / sizeX
-            val beside = j * sizeX + i
-            val isJoined = cells.footings.areJoined(from, beside) && cells.footings.areJoined(beside, to)
-            if (!cells.fits(i, j) || !isJoined || cells.cost(beside) > cost) return false
-        }
-        return true
+    /** A diagonal step also grazes each cell [beside] it: it must not block it, nor cost more than it does. */
+    private fun isFree(from: Int, to: Int, beside: Int, cost: Double): Boolean {
+        val isJoined = cells.footings.canGraze(from, to, beside)
+        return cells.fits(beside % sizeX, beside / sizeX) && isJoined && cells.cost(beside) <= cost
     }
 
     private fun record(cell: Int, from: Int, cost: Double) {

@@ -22,7 +22,9 @@ class CrossingsTest {
 
         // An outrider that chases a fisher may follow it into the water: only its way to a place tells what it prefers.
         val views = sink.outputs.flatMap { it.units }.filter {
-            it.behavior == BehaviorKind.ADVANCE || arena.terrainAt(it.x.toInt(), it.z.toInt()) != Terrain.WATER
+            it.type != "outrider" ||
+                it.behavior == BehaviorKind.ADVANCE ||
+                arena.terrainAt(it.x.toInt(), it.z.toInt()) != Terrain.WATER
         }
         val crossed = views.groupBy({ it.type }) { arena.terrainAt(it.x.toInt(), it.z.toInt()) }
             .mapValues { (_, terrains) -> terrains.toSet() - Terrain.GROUND }

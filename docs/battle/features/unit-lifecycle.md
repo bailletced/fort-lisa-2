@@ -22,7 +22,7 @@ battent dans un ordre illisible, et le replay diverge.
   (`UnitTrigger`, `World`, §5.5).
 - Phase 3, une transition au plus par unité et par tick : fin de `RECOVER`/`KNOCKED_BACK`/fuite, sinon décision, sinon
   engagement ; l'intent suit toujours l'état final (`DecisionSystem`, §5.4–5.5). La peur baisse avant tout (voir [terror-wave](terror-wave.md)).
-- Engagement : en `MOVING` au comportement `ENGAGE`, cible vivante à `edge ≤ range`, capacité utilisable et recharge à 0 ⇒ `WINDUP`, recharge armée, `yaw` vers la
+- Engagement : en `MOVING` au comportement `ENGAGE`, cible vivante à `edge ≤ range`, à la même hauteur pour une capacité à bout de bras, unité hors du milieu d'une échelle, capacité utilisable et recharge à 0 ⇒ `WINDUP`, recharge armée, `yaw` vers la
   cible (conservé si les centres sont confondus) (`DecisionSystem`, §5.5).
 - Clip : celui de l'état, posé à l'entrée (`World`, §5.6) ; `RECOVER` garde le clip d'attaque, sauf pour une capacité [`charge`](charge.md), lancée ou non ; un comportement adopté en `MOVING` pose aussitôt le sien (`flee` ou `move`) ; au comportement `ENGAGE`, une unité à portée de sa cible qui attend sa
   recharge joue `idle`, hors de portée `move` ; seul un changement de clip le redémarre (`DecisionSystem`, §5.4 étape 4).

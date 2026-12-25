@@ -16,7 +16,7 @@ le plus proche, où qu'il soit.
 - Un ennemi est remarqué à `radius` et abandonné au-delà de `leash` (`PerceptionDef`). L'écart évite l'hésitation au seuil ;
   il ne vaut que pour la cible du comportement évalué (§5.2).
 - `ENGAGE` seul choisit une capacité et attaque. `AVOID` s'éloigne en ligne droite, même acculé.
-- `ADVANCE` cesse à `ADVANCE_ARRIVED` du lieu et ne reprend qu'au-delà d'`ADVANCE_AGAIN` : une unité arrivée puis bousculée,
+- `ADVANCE` cesse à `ADVANCE_ARRIVED` du lieu, une fois sur le même appui que lui, et ne reprend qu'au-delà d'`ADVANCE_AGAIN` : une unité arrivée puis bousculée,
   ou qui s'éloigne pour combattre, n'hésite pas (`BehaviorChoice`, §5.1).
 - L'agresseur est le premier à avoir frappé (`Damage`, §7), oublié s'il meurt ou sort de `leash` (`BehaviorChoice`, §5.2).
 - La peur force `FLEE`, puis l'unité revient à son dernier choix (`DecisionSystem`, §5.4 étape 1).

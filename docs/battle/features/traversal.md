@@ -12,7 +12,8 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 - Au sol, une unité ne franchit que les terrains de sa `traversal` ; les autres lui sont des murs, même poussée ou projetée (`Navigation`, `NavGrid`).
 - Une unité qui a une `altitude` vole : elle franchit tout au coût du sol, sauf les tours, qu'elle contourne (`UnitDef.crossings`, §8 « Vol »). Elle passe au moins aussi haut que les murs (`UnitsFlyAboveTheWallsRule`).
 - Qui franchit `ladder` marche aussi sur les murs. Seule une échelle y mène (`Footing`, `Climbing`, §8 « Hauteur ») ; elle doit toucher un mur (`LaddersLeanOnAWallRule`).
-- Une unité ne pousse, n'attend et ne frappe à bout de bras que celles de sa hauteur. Une unité volante ne gêne qu'une autre, mais une épée l'atteint (`UnitState.isLevelWith`, §8 « Hauteur »).
+- Une unité ne pousse et n'attend que celles de sa hauteur, et une unité volante qu'une autre (`UnitState.isLevelWith`, §8 « Hauteur »). Elle ne frappe à bout de bras qu'à sa hauteur, sauf une unité volante, à portée de tous (`UnitState.isAtArmsLengthInHeight`) ; tirs et onde de terreur ignorent la hauteur.
+- Entre le pied et le sommet d'une échelle, une unité n'attaque pas ; si elle ne suit plus de route, elle redescend (`Climbing`, `DecisionSystem`).
 - Le nombre d'un terrain ralentit l'unité et pèse dans son choix : elle prend le chemin le plus rapide pour elle (`UnitPaths`, `PathFinder`, §8 « Chemin »).
 - Pour `ENGAGE`, un ennemi sans chemin laisse sa place au suivant (`TargetChoice`, §5.2). Si aucun n'est accessible, ou sans chemin vers le lieu d'un `ADVANCE`, la liste passe au comportement suivant (`BehaviorChoice`, §5.1). `AVOID` n'exige aucun chemin.
 - Une capacité n'est choisie que si un chemin mène à sa portée : un tireur tire d'une rive à l'autre, un cavalier y préfère son onde à son épée (`AbilityChoice`, §5.3).
@@ -47,6 +48,7 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 - `TraversalTest` (Unit/Domain) : deux unités qui ne diffèrent que par un coût, nageur, grimpeur, marcheur, renoncement, file à l'échelle, angle d'un mur épais.
 - `FlightTest` (Unit/Domain) : survol, tours, renoncement, altitude, échelle partagée avec un grimpeur.
 - `ClimbingTest` (Unit/Domain) : montée, descente, combat et tir en hauteur, projection sur un mur, nage.
+- `ClimbingRoutesTest` (Unit/Domain) : sur 200 arènes tirées au sort, un grimpeur arrive partout où un chemin mène.
 - `UnitPathsTest` (Unit/Domain) : routes ; sur 200 grilles tirées au sort, le chemin trouvé est le moins cher.
 - `CrossingsTest` (Acceptance) : quel type franchit quel terrain dans `crossings` ; golden du même nom.
 - `SiegeTest` (Acceptance) : nageurs et grimpeurs prennent un mur tenu par des tireurs ; golden `siege`.

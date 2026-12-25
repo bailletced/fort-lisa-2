@@ -290,7 +290,7 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // inde
     }
 }
 class Goal {                                                                     // où un chemin doit mener
-    fun set(x: Double, z: Double, arrivalDistance: Double, footing: Footing? = null): Goal
+    fun set(x: Double, z: Double, arrivalDistance: Double, footing: Footing?): Goal
 }
 /** La grille et les chemins de chaque type d'unité (engine.md §8, « Chemin »). */
 class Navigation(gridFor: (Map<Terrain, Double>) -> NavGrid) {
@@ -301,7 +301,7 @@ class Navigation(gridFor: (Map<Terrain, Double>) -> NavGrid) {
 /** Où tient un type d'unité, et par où il passe. */
 class UnitPaths(val grid: NavGrid, radius: Double) {                            // footing : celui de l'unité
     val isOpen: Boolean                                                  // aucun obstacle : toujours tout droit
-    fun isValid(x: Double, z: Double, footing: Footing): Boolean
+    fun isValid(x: Double, z: Double, footing: Footing = grid.restingFootingAt(x, z)): Boolean   // par défaut : ne grimpe pas
     fun isWayClear(fromX: Double, fromZ: Double, toX: Double, toZ: Double, footing: Footing): Boolean
     fun isGroundOnly(fromX: Double, fromZ: Double, toX: Double, toZ: Double, footing: Footing): Boolean
     fun leads(x: Double, z: Double, goal: Goal, footing: Footing): Boolean

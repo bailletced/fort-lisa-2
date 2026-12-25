@@ -13,7 +13,7 @@ abilities:
   - { id: bow_shot, kind: ranged_shot, range: 10.0, windupTicks: 12, recoverTicks: 8,
       cooldownTicks: 40, damage: { type: pierce, base: 12 }, animation: shoot,
       projectile: { speed: 20.0 } }
-perception: { radius: 10.0, leash: 10.0 }   # no further than its range: it never leaves its post
+perception: { radius: 10.0, leash: 10.0 }   # no further than its range: it does not chase
 behaviors:
   - { do: engage, when: enemy_perceived }
   - { do: hold }
