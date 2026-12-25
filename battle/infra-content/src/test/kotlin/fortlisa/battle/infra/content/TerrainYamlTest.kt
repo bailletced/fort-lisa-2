@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** data-formats.md §Unité and §Arène: the keys `traversal` of a unit and `terrain` of an arena. */
+/** data-formats.md §Unité and §Arène: the keys `traversal` and `altitude` of a unit, and `terrain` of an arena. */
 class TerrainYamlTest {
     @TempDir
     lateinit var root: Path

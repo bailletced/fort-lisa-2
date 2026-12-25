@@ -54,7 +54,7 @@ La Definition of Done est dans [CLAUDE.md](../CLAUDE.md#definition-of-done), et 
 
 ## Arènes ASCII (Unit/Domain)
 
-`.` = sol, `#` = mur, `~` = eau, `H` = échelle ; une ligne = un z (0 en haut), une colonne = un x, séparées par des espaces :
+`.` = sol, `#` = mur, `~` = eau, `H` = échelle, `T` = tour ; une ligne = un z (0 en haut), une colonne = un x, séparées par des espaces :
 
 ```
 . . . . . .

@@ -9,9 +9,9 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 ## Règles
 
 - Le terrain d'une case est celui de la dernière zone qui la couvre, sinon le sol (`ArenaDef`, engine.md §8 « Grille »).
-- Une unité ne franchit que les terrains de sa `traversal` ; les autres lui sont des murs, même poussée ou projetée (`Navigation`, `NavGrid`).
-- Une unité qui a une `altitude` vole : elle franchit tout au coût du sol, sauf les tours, qu'elle contourne (`UnitDef`, §8 « Vol »). Elle passe au moins aussi haut que les murs (`UnitsFlyAboveTheWallsRule`).
-- Au sol et en l'air, les unités ne se poussent pas et ne s'attendent pas (`MovementSystem`, `Collisions`, §8 « Vol »).
+- Au sol, une unité ne franchit que les terrains de sa `traversal` ; les autres lui sont des murs, même poussée ou projetée (`Navigation`, `NavGrid`).
+- Une unité qui a une `altitude` vole : elle franchit tout au coût du sol, sauf les tours, qu'elle contourne (`UnitDef.crossings`, §8 « Vol »). Elle passe au moins aussi haut que les murs (`UnitsFlyAboveTheWallsRule`).
+- Au sol et en l'air, les unités ne se poussent pas et ne s'attendent pas (`MovementSystem`, `Collisions`, `DecisionSystem`, §8 « Vol »).
 - Le nombre d'un terrain ralentit l'unité et pèse dans son choix : elle prend le chemin le plus rapide pour elle (`UnitPaths`, `PathFinder`, §8 « Chemin »).
 - Pour `ENGAGE`, un ennemi sans chemin laisse sa place au suivant (`TargetChoice`, §5.2). Si aucun n'est accessible, ou sans chemin vers le lieu d'un `ADVANCE`, la liste passe au comportement suivant (`BehaviorChoice`, §5.1). `AVOID` n'exige aucun chemin.
 - Une capacité n'est choisie que si un chemin mène à sa portée : un tireur tire d'une rive à l'autre, un cavalier y préfère son onde à son épée (`AbilityChoice`, §5.3).
@@ -36,7 +36,8 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 | Décision, suivi de la route, priorité | `DecisionSystem` |
 | Recherche | `PathFinder`, `UnitCells`, `RegionCells`, `StraightLines` |
 | Route d'une unité | `Route` |
-| Lecture | `ArenaYaml`, `UnitYaml` |
+| Règle | `UnitsFlyAboveTheWallsRule` |
+| Lecture | `ArenaYaml`, `TraversalYaml` |
 | Blocs | `ArenaGenerator` |
 
 ## Tests de référence

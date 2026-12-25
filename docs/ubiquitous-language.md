@@ -46,7 +46,8 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Grille de navigation | `NavGrid`, `NavCell`, `Navigation` | Cases praticables et leur coût pour les unités de mêmes `crossings`, construites depuis l'arène | `Map`, `Mesh` |
 | Terrain | `Terrain`, `TerrainZone` | Ce dont une case est faite : sol, mur, eau, échelle, tour (trop haute pour être survolée) | `Block`, `Biome` |
 | Traversée | `traversal` | Terrains qu'un type d'unité sait franchir, et le temps qu'y prend un bloc | `Skill`, `MovementType` |
-| Vol, altitude | `flies`, `altitude`, `crossings` | Une unité volante survole tout sauf les tours ; `crossings` réunit ce qu'une unité franchit, au sol ou en vol | `Hover`, `Layer` |
+| Vol, altitude | `flies`, `altitude`, `crossings` | Une unité volante survole tout sauf les tours ; `crossings` réunit ce qu'une unité franchit, au sol ou en vol | `Hover` |
+| Niveau | `isOnLevelOf` | Sol ou air ; seules des unités du même niveau se poussent ou s'attendent | `Layer` |
 | Région | `regions`, `RegionCells` | Cases qu'un chemin relie, pour un type d'unité | `Zone`, `Area` |
 | Distance d'arrivée | `arrivalDistance` | Distance, entre centres, à laquelle une unité est arrivée à son but | `Reach` |
 | Chemin, route | `UnitPaths`, `Route` | Cases qu'une unité suit pour contourner ou franchir un terrain | `Waypoints` |
@@ -67,7 +68,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Grille spatiale | `UniformGrid`, `GridSpatialQuery` | Unités rangées par cases carrées, reconstruite à chaque tick : accélère la requête spatiale sans en changer les résultats | `Quadtree` |
 | Photo | `Photo` | Positions copiées au début de la phase 6, puis avant chaque itération de collision ; les calculs la lisent pendant que les unités bougent | `Snapshot` |
 | Collisions | `Collisions` | Écartement des unités vivantes qui se chevauchent, après l'intégration | `Physics` |
-| Arène ASCII | `asciiArena`, `AsciiArena` | Arène dessinée en texte (`.` sol, `#` mur, `~` eau, `H` échelle), pour les tests | — |
+| Arène ASCII | `asciiArena`, `AsciiArena` | Arène dessinée en texte (`.` sol, `#` mur, `~` eau, `H` échelle, `T` tour), pour les tests | — |
 | Réglage | `Tuning` | Constantes nommées d'engine.md | `Config`, `Settings` |
 | Générateur aléatoire | `Rng` | xoshiro256** à graine, seule source d'aléa du moteur | `Random` |
 | Maths du moteur | `EngineMath` | Seule porte vers les fonctions mathématiques (StrictMath) | `MathUtils` |

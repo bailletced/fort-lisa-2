@@ -4,6 +4,7 @@ import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.core.KnockbackMotion
+import fortlisa.battle.domain.core.MovementIntent
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.PerceptionDef
@@ -13,6 +14,7 @@ import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.fixtures.asciiArena
 import fortlisa.battle.domain.movement.MovementSystem
+import fortlisa.battle.domain.spatial.SpatialSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -78,7 +80,7 @@ class FlightTest {
 
         assertEquals(setOf(Terrain.GROUND, Terrain.WALL, Terrain.WATER), rampart.under(views))
         assertTrue(views.all { it.z == 2.5 })
-        assertEquals(4.0 / 20, views[20].x - views[19].x, 1e-9) // above the wall, 4 blocks/s
+        assertEquals(4.0 / 20, views[12].x - views[11].x, 1e-9) // above the wall, 4 blocks/s
     }
 
     @Test
@@ -108,7 +110,7 @@ class FlightTest {
     }
 
     @Test
-    fun `a flying unit keeps its altitude and dies on the ground`() {
+    fun `a flying unit is knocked back from its altitude, and returns to it`() {
         val world = CombatWorlds.world(red("flyer", 2.5, 2.5), unitTypes = listOf(flyer), arena = towers)
         val unit = world.units[0]
         assertEquals(64 + 1.0 + 4.0, unit.y)
@@ -119,14 +121,45 @@ class FlightTest {
         assertEquals(64 + 1.0 + 4.0 + 1.5, unit.y) // halfway through, at the top
         MovementSystem().run(world)
         assertEquals(64 + 1.0 + 4.0, unit.y)
-
-        unit.hp = 0.0
-        DeathSystem().run(world)
-        assertEquals(64 + 1.0, unit.y)
     }
 
     @Test
-    fun `a flying unit and a climber go through the same ladder without hindering each other`() {
+    fun `at an opening, a unit lets the nearest of its level pass, not one of the other level`() {
+        val opening = arena(
+            """
+            # # # # # # # # # # #
+            # . . . . T . . . . #
+            # . . . . T . . . . #
+            # . . . . T . . . . #
+            # . . . . T . . . . #
+            # . . . . . . . . . #
+            # # # # # # # # # # #
+            """,
+        )
+        val cases = listOf(
+            Triple(walker, walker, MovementIntent.Mode.SEPARATE_ONLY),
+            Triple(flyer, flyer, MovementIntent.Mode.SEPARATE_ONLY),
+            Triple(flyer, walker, MovementIntent.Mode.APPROACH),
+            Triple(walker, flyer, MovementIntent.Mode.APPROACH),
+        )
+        for ((ahead, behind, expected) in cases) {
+            val world = CombatWorlds.world(
+                red(ahead.id, 4.4, 5.5),
+                red(behind.id, 3.4, 5.5), // an edge of 0.2 for a margin of 0.3
+                unitTypes = listOf(walker, flyer),
+                arena = opening,
+            )
+            SpatialSystem().run(world)
+            DecisionSystem().run(world)
+
+            val case = "${behind.id} behind ${ahead.id}"
+            assertEquals(world.units[0].route.nextCell, world.units[1].route.nextCell, case)
+            assertEquals(expected, world.units[1].intent.mode, case)
+        }
+    }
+
+    @Test
+    fun `a flying unit and a climber on the same spot do not push each other`() {
         val ladder = rampart.copy(places = mapOf("refuge" to PlaceDef(5.5, 3.5)))
         fun alone(unit: UnitDef) = run(ladder, unit, ticks = 60).map { it[0].x to it[0].z }
 

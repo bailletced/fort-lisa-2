@@ -40,7 +40,7 @@ private fun World.givesWay(unit: UnitState, x: Double, z: Double): Boolean {
 
 private fun isBeside(unit: UnitState, other: UnitState): Boolean {
     val isAlly = other.team == unit.team && other.id != unit.id && other.alive
-    return isAlly && other.def.flies == unit.def.flies && edge(unit, other) <= Tuning.SEP_MARGIN
+    return isAlly && other.def.isOnLevelOf(unit.def) && edge(unit, other) <= Tuning.SEP_MARGIN
 }
 
 /** An ally that attacks, waits in range or flees keeps its route but no longer follows it: it blocks nobody. */

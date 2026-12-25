@@ -4,8 +4,10 @@ import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.ArenaDef
+import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.nav.NavGrid
+import net.minestom.server.coordinate.Vec
 import net.minestom.server.instance.Instance
 import net.minestom.server.network.packet.server.play.ParticlePacket
 import net.minestom.server.particle.Particle
@@ -23,8 +25,8 @@ class NavDebugOverlay(private val instance: Instance) {
     @Volatile
     private var enabled = false
 
-    private var blockedCells: List<Pair<Double, Double>> = emptyList()
-    private var blockedCellsY = 0.0
+    /** Above the blocks of each cell. */
+    private var blockedCells: List<Vec> = emptyList()
 
     /** Returns the new state. Synchronized: two players may toggle at once. */
     @Synchronized
@@ -34,25 +36,28 @@ class NavDebugOverlay(private val instance: Instance) {
     }
 
     /**
-     * The grid the engine builds from the same ArenaDef (engine.md §8, « Grille ») for a unit that only walks: water
-     * and ladders show as blocked, although some units cross them.
+     * The grid the engine builds from the same ArenaDef (engine.md §8, « Grille ») for a unit that only walks: water,
+     * ladders and walls show as blocked, although some units cross them.
      */
     fun show(arena: ArenaDef) {
         val grid = NavGrid.of(arena)
         blockedCells = buildList {
             for (j in 0 until grid.sizeZ) {
                 for (i in 0 until grid.sizeX) {
-                    if (!grid.cell(i, j).walkable) add(i + HALF to j + HALF)
+                    if (!grid.cell(i, j).walkable) add(Vec(i + HALF, topOf(arena, i, j) + ABOVE_BLOCK, j + HALF))
                 }
             }
         }
-        blockedCellsY = arena.floorY + arena.borderHeight + ABOVE_BLOCK
     }
+
+    /** Of the blocks shown; no tower stands on the ring, since a terrain zone stays off it. */
+    private fun topOf(arena: ArenaDef, i: Int, j: Int): Int =
+        arena.floorY + if (arena.terrainAt(i, j) == Terrain.TOWER) arena.towerHeight else arena.borderHeight
 
     /** [unitTypes] maps a unit's `type` to its definition. */
     fun draw(output: TickOutput, unitTypes: Map<String, UnitDef>) {
         if (!enabled || output.tick % DRAW_PERIOD_TICKS != 0) return
-        for ((x, z) in blockedCells) particle(BLOCKED, x, blockedCellsY, z)
+        for (cell in blockedCells) particle(BLOCKED, cell.x(), cell.y(), cell.z())
         for (unit in output.units) {
             // engine.md §1: dead units no longer collide; a published unit with hp ≤ 0 is already DEAD (phase 7).
             if (unit.state == UnitStateKind.DEAD) continue

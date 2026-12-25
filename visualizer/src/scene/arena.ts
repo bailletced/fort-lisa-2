@@ -13,7 +13,7 @@ import {
     PlaneGeometry,
 } from "three";
 import type { ArenaDef, Terrain, TerrainZone, Zone } from "../trace/types";
-import { cellsOf, heightAt } from "../model/arena";
+import { blockHeight, cellsOf } from "../model/arena";
 import { TEAM_COLORS } from "../model/units";
 import { SegmentBatch } from "./segments";
 
@@ -71,7 +71,7 @@ function flatTerrain(zone: TerrainZone, index: number, top: number): Mesh {
 /** One box per cell: a wall is as high as the border, a tower higher. */
 function blocks(arena: ArenaDef, type: "wall" | "tower", top: number): InstancedMesh {
     const cells = cellsOf(arena, type);
-    const height = cells[0] === undefined ? 1 : heightAt(arena, cells[0]);
+    const height = blockHeight(arena, type);
     const mesh = new InstancedMesh(
         new BoxGeometry(1, height, 1),
         new MeshLambertMaterial({ color: TERRAIN_COLORS[type] }),

@@ -9,7 +9,7 @@ export interface Cell {
     readonly j: number;
 }
 
-/** How much a tower exceeds the border, in blocks: as in the game (ArenaDef.towerHeight). */
+/** How much a tower exceeds the border, in blocks (docs/engine.md §8, Vol). */
 const TOWER_RISE = 8;
 
 function terrainAt(arena: ArenaDef, i: number, j: number): Terrain {
@@ -27,9 +27,14 @@ export function cellsOf(arena: ArenaDef, type: "wall" | "tower"): Cell[] {
 }
 
 /** In blocks, above the floor. */
+export function blockHeight(arena: ArenaDef, type: "wall" | "tower"): number {
+    return arena.border.height + (type === "tower" ? TOWER_RISE : 0);
+}
+
+/** Of the blocks of an unwalkable cell. */
 export function heightAt(arena: ArenaDef, { i, j }: Cell): number {
     const isTower = !isRing(arena, i, j) && terrainAt(arena, i, j) === "tower";
-    return arena.border.height + (isTower ? TOWER_RISE : 0);
+    return blockHeight(arena, isTower ? "tower" : "wall");
 }
 
 function isRing(arena: ArenaDef, i: number, j: number): boolean {

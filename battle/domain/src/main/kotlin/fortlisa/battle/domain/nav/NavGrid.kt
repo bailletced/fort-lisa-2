@@ -115,8 +115,8 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
         private const val HALF_DIAGONAL_BOUND = 0.7072
 
         /**
-         * engine.md §8, "Grille": the outer ring, as high as a tower, and the terrains missing from [crossings] are
-         * not walkable; the others cost what [crossings] says.
+         * engine.md §8, "Grille": the outer ring, closed like a tower so that no unit flies out, and the terrains
+         * missing from [crossings] are not walkable; the others cost what [crossings] says.
          */
         fun of(arena: ArenaDef, crossings: Map<Terrain, Double> = emptyMap()): NavGrid {
             val sizeX = arena.sizeX

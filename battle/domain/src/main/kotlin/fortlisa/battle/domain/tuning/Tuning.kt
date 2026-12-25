@@ -56,6 +56,9 @@ object Tuning {
     /** engine.md §8: how near the centre of a cell of its route a unit passes, in blocks. */
     const val CELL_REACHED: Double = 0.3
 
+    /** engine.md §8: how much the blocks of a tower exceed the walls, and the highest altitude, in blocks. */
+    const val TOWER_RISE: Int = 8
+
     /** engine.md §8: below this speed the yaw is kept. */
     const val YAW_EPSILON: Double = 1e-6
 }

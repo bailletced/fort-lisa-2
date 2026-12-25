@@ -120,7 +120,8 @@ class JsonlTraceSinkTest {
 
     private fun duel(): MatchDefinition {
         val pond = TerrainZone(Terrain.WATER, CellRect(minX = 30, maxX = 31, minZ = 1, maxZ = 9))
-        return TestDefinitions.duel().let { it.copy(arena = it.arena.copy(terrain = listOf(pond))) }
+        val tower = TerrainZone(Terrain.TOWER, CellRect(minX = 30, maxX = 30, minZ = 4, maxZ = 5))
+        return TestDefinitions.duel().let { it.copy(arena = it.arena.copy(terrain = listOf(pond, tower))) }
     }
 
     @Test
@@ -136,7 +137,8 @@ class JsonlTraceSinkTest {
                 """"floorY":64,"floorBlock":"grass_block","border":{"block":"stone_bricks","height":2},""" +
                 """"deployZones":{"red":{"minX":2,"maxX":18,"minZ":2,"maxZ":37},""" +
                 """"blue":{"minX":45,"maxX":61,"minZ":2,"maxZ":37}},"terrain":[""" +
-                """{"type":"water","minX":30,"maxX":31,"minZ":1,"maxZ":9}]},"unitTypes":{""" +
+                """{"type":"water","minX":30,"maxX":31,"minZ":1,"maxZ":9},""" +
+                """{"type":"tower","minX":30,"maxX":30,"minZ":4,"maxZ":5}]},"unitTypes":{""" +
                 """"archer":{"radius":0.35,"maxHp":70.0,"tags":["infantry","ranged"],"preferredRange":9.0,""" +
                 """"abilities":[{"id":"bow_shot","kind":"ranged_shot","range":10.0}]},""" +
                 """"footman":{"radius":0.4,"maxHp":120.0,"tags":["infantry"],"preferredRange":null,""" +

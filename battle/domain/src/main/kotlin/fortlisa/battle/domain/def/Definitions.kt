@@ -3,6 +3,7 @@ package fortlisa.battle.domain.def
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitTag
+import fortlisa.battle.domain.tuning.Tuning
 
 // contracts.md C2. Maps are for lookup only: anything iterated goes through sorted lists.
 
@@ -30,11 +31,7 @@ data class ArenaDef(
     fun terrainAt(i: Int, j: Int): Terrain = terrain.lastOrNull { it.cells.contains(i, j) }?.terrain ?: Terrain.GROUND
 
     /** Of the blocks shown, above the floor: higher than any unit flies. The engine itself has no height. */
-    val towerHeight: Int get() = borderHeight + TOWER_RISE
-
-    private companion object {
-        const val TOWER_RISE = 8
-    }
+    val towerHeight: Int get() = borderHeight + Tuning.TOWER_RISE
 }
 
 /**
@@ -81,6 +78,9 @@ data class UnitDef(
     val altitude: Double = 0.0,
 ) {
     val flies: Boolean get() = altitude > 0.0
+
+    /** Both on the ground or both in the air: only then do their bodies meet (engine.md §8, "Vol"). */
+    fun isOnLevelOf(other: UnitDef): Boolean = flies == other.flies
 
     /** The terrains it crosses besides the ground, and their cost: [traversal], or all but the towers in the air. */
     val crossings: Map<Terrain, Double> get() = if (flies) IN_THE_AIR else traversal

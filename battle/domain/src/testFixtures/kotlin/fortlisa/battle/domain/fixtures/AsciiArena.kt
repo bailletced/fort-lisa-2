@@ -76,9 +76,9 @@ private val TERRAINS = mapOf(
 )
 
 /**
- * Builds an [ArenaDef] from [text]: `.` ground, `#` wall, `~` water, `H` ladder, `T` tower; one line per z (0 at the top), one
- * token per x, separated by spaces. Blank lines and surrounding indentation are ignored. Both deploy zones cover the
- * whole arena, so units may start anywhere valid.
+ * Builds an [ArenaDef] from [text]: `.` ground, `#` wall, `~` water, `H` ladder, `T` tower; one line per z (0 at the
+ * top), one token per x, separated by spaces. Blank lines and surrounding indentation are ignored. Both deploy zones
+ * cover the whole arena, so units may start anywhere valid.
  */
 fun asciiArena(text: String, floorY: Int = 64): AsciiArena {
     val rows = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { it.split(Regex("\\s+")) }

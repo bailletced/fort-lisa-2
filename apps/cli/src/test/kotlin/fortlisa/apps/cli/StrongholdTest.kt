@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The arena `stronghold` offers several ways: each unit of `assault` and `exodus` takes the one its YAML makes best. */
+/** `stronghold` offers several ways: each unit of `assault` and `exodus` takes the one its YAML makes best. */
 class StrongholdTest {
     private val catalog = YamlContentCatalog(Path.of("data"))
 
@@ -56,7 +56,12 @@ class StrongholdTest {
             "hermit" to setOf(emptyList()),
         )
 
-        assertEquals(expected, waysOf(play("assault")))
+        val units = play("assault")
+
+        assertEquals(expected, waysOf(units))
+        for ((type, views) in units.values.groupBy { it.first().type }) {
+            assertTrue(views.flatten().any { it.x > 51.0 }, "no $type reached the blue zone")
+        }
     }
 
     @Test

@@ -110,7 +110,7 @@ data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: 
                     val places: Map<String, PlaceDef> = emptyMap(),
                     val terrain: List<TerrainZone> = emptyList()) {   // la dernière zone l'emporte
     fun terrainAt(i: Int, j: Int): Terrain                             // GROUND hors de toute zone
-    val towerHeight: Int                                               // blocs affichés, au-dessus du sol
+    val towerHeight: Int                                               // blocs affichés : borderHeight + Tuning.TOWER_RISE
 }
 enum class Terrain { GROUND, WALL, WATER, LADDER, TOWER }
 data class TerrainZone(val terrain: Terrain, val cells: CellRect)
@@ -133,6 +133,7 @@ data class UnitDef(
 ) {
     val flies: Boolean
     val crossings: Map<Terrain, Double>                   // traversal ; en vol, tout à 1 sauf TOWER
+    fun isOnLevelOf(other: UnitDef): Boolean              // tous deux au sol, ou tous deux en l'air
 }
 data class PerceptionDef(val radius: Double, val leash: Double)   // blocs, bord à bord
 sealed interface BehaviorDef {

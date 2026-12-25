@@ -249,7 +249,7 @@ armies:
 
 `at` vaut `[x, z]`. Le placement en formation et l'attribution des ids sont définis dans [engine.md §4](engine.md#4-création-du-match-constructeur-de-match).
 
-**Arènes du jalon 1** (stream C) : `flat-small` (ci-dessus), et `flat-large` (`size` 128 × 80, `floorY` 64, zones rouge `{2, 30, 2, 77}` et bleue `{97, 125, 2, 77}`, mêmes blocs). **Ensuite :** `village`, soit `flat-small` avec un lieu `refuge` ; `crossing`, un mur à échelle puis une rivière, chacun contournable.
+**Arènes du jalon 1** (stream C) : `flat-small` (ci-dessus), et `flat-large` (`size` 128 × 80, `floorY` 64, zones rouge `{2, 30, 2, 77}` et bleue `{97, 125, 2, 77}`, mêmes blocs). **Ensuite :** `village`, soit `flat-small` avec un lieu `refuge` ; `crossing`, un mur à échelle puis une rivière, chacun contournable ; `stronghold`, un mur à deux échelles, une ligne de tours à quatre portes (sol, eau, muret, échelle) et une rivière à gué avec une tour en son milieu.
 
 **Scénarios du jalon 1** (stream C), sur l'arène `flat-small` sauf mention contraire :
 

@@ -113,13 +113,13 @@ class MovementSystem : TickSystem {
     private fun arrival(edge: Double, intent: MovementIntent): Double =
         EngineMath.clamp((edge - intent.stopDistance) / Tuning.ARRIVE_ZONE, 0.0, 1.0)
 
-    /** Step 2: living allies on the same level, ground or air, by ascending id, read from the photo; the sum is then weighted. */
+    /** Step 2: living allies on the same level by ascending id, read from the photo; the sum is then weighted. */
     private fun separate(world: World, p: Int, u: UnitState, weight: Double) {
         val n = photo.neighbours(p, u.def.radius + photo.maxRadius + Tuning.SEP_MARGIN)
         for (k in 0 until n) {
             val a = photo.neighbour(k)
             val ally = world.units[a]
-            if (a != p && ally.team == u.team && ally.def.flies == u.def.flies) addPushAway(p, u, a, ally)
+            if (a != p && ally.team == u.team && ally.def.isOnLevelOf(u.def)) addPushAway(p, u, a, ally)
         }
         separationX *= weight
         separationZ *= weight
