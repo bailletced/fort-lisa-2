@@ -44,6 +44,9 @@ object Tuning {
     /** engine.md §8. */
     const val COLLISION_ITERATIONS: Int = 2
 
+    /** engine.md §8: a straight line is read this often, in blocks. */
+    const val LINE_STEP: Double = 0.25
+
     /** engine.md §8: a route is kept while its goal moved by less than this share of the distance left. */
     const val ROUTE_DRIFT: Double = 0.125
 

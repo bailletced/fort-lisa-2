@@ -4,13 +4,16 @@
 import {
     BoxGeometry,
     Group,
+    InstancedMesh,
     LineBasicMaterial,
+    Matrix4,
     Mesh,
     MeshBasicMaterial,
     MeshLambertMaterial,
     PlaneGeometry,
 } from "three";
 import type { ArenaDef, Terrain, TerrainZone, Zone } from "../trace/types";
+import { wallCells } from "../model/arena";
 import { TEAM_COLORS } from "../model/units";
 import { SegmentBatch } from "./segments";
 
@@ -55,13 +58,29 @@ function zonePlane(zone: Zone, top: number, color: number): Mesh {
 }
 
 /**
- * Walls stand as high as the border; the others lie on the floor, each a hair above the previous zone, which it covers.
- * A ladder is flat too: a unit crosses it at floor level (docs/engine.md §8).
+ * Lies on the floor, a hair above the previous zone, which it covers. A ladder is flat too: a unit crosses it at floor
+ * level (docs/engine.md §8).
  */
-function terrainMesh(zone: TerrainZone, index: number, top: number, wallHeight: number): Mesh {
-    const height = zone.kind === "wall" ? wallHeight : 0.02 + index * 0.001;
-    const color = TERRAIN_COLORS[zone.kind];
+function flatTerrain(zone: TerrainZone, index: number, top: number): Mesh {
+    const height = 0.02 + index * 0.001;
+    const color = TERRAIN_COLORS[zone.type];
     return box(zone.minX, zone.maxX + 1, top, top + height, zone.minZ, zone.maxZ + 1, color);
+}
+
+/** One box per wall cell, as high as the border. */
+function walls(arena: ArenaDef, top: number): InstancedMesh {
+    const cells = wallCells(arena);
+    const height = arena.border.height;
+    const mesh = new InstancedMesh(
+        new BoxGeometry(1, height, 1),
+        new MeshLambertMaterial({ color: BORDER_COLOR }),
+        cells.length,
+    );
+    const at = new Matrix4();
+    cells.forEach(({ i, j }, index) => {
+        mesh.setMatrixAt(index, at.makeTranslation(i + 0.5, top + height / 2, j + 0.5));
+    });
+    return mesh;
 }
 
 /** Top of the floor blocks, where the feet of the units are. */
@@ -85,8 +104,9 @@ export function buildArena(arena: ArenaDef): Group {
     group.add(zonePlane(arena.deployZones.blue, top, TEAM_COLORS.blue));
 
     arena.terrain.forEach((zone, index) => {
-        group.add(terrainMesh(zone, index, top, arena.border.height));
+        if (zone.type !== "wall") group.add(flatTerrain(zone, index, top));
     });
+    group.add(walls(arena, top));
 
     const grid = new SegmentBatch(new LineBasicMaterial({ color: GRID_COLOR }));
     const lines: number[] = [];

@@ -64,7 +64,7 @@ data class UnitDef(
     val behaviors: List<BehaviorDef> = BehaviorDef.DEFAULT,
     /**
      * The terrains it can cross besides the ground, and how many times longer a block of each takes. It chooses its way
-     * by the same number: it crosses only if the way round is longer (engine.md §8).
+     * by the same number: it crosses only if the way round would take more time (engine.md §8).
      */
     val traversal: Map<Terrain, Double> = emptyMap(),
 )

@@ -4,6 +4,7 @@ import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitView
+import fortlisa.battle.domain.core.MovementIntent
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.EnemyCondition
@@ -13,6 +14,7 @@ import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.fixtures.asciiArena
+import fortlisa.battle.domain.spatial.SpatialSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -35,7 +37,10 @@ class TraversalTest {
         behaviors = listOf(BehaviorDef.Hold),
     )
 
-    /** Through the ladder, 5 blocks of ground and 1 of ladder; round the wall, 12 blocks. */
+    /**
+     * Through the ladder, 5 blocks of ground and 1 of ladder; round the wall, about 11 blocks: the ladder is worth it
+     * below a cost of about 6.
+     */
     private val wall = arena(
         """
         # # # # # # # # # # #
@@ -74,6 +79,30 @@ class TraversalTest {
         """,
     )
 
+    /** Water everywhere but on the first two columns. */
+    private val lake = arena(
+        """
+        # # # # # # # # # # #
+        # . . ~ ~ ~ ~ ~ ~ ~ #
+        # . . ~ ~ ~ ~ ~ ~ ~ #
+        # . . ~ ~ ~ ~ ~ ~ ~ #
+        # # # # # # # # # # #
+        """,
+    )
+
+    private val thickWall = arena(
+        """
+        # # # # # # # # # # #
+        # . . # # # # # . . #
+        # . . # # # # # . . #
+        # . . # # # # # . . #
+        # . . # # # # # . . #
+        # . . . . . . . . . #
+        # # # # # # # # # # #
+        """,
+    )
+
+    /** With a refuge on the right, at (8.5, 2.5). */
     private fun arena(text: String): ArenaDef =
         asciiArena(text).arena.copy(places = mapOf("refuge" to PlaceDef(8.5, 2.5)))
 
@@ -204,6 +233,7 @@ class TraversalTest {
 
             val views = List(60) { match.step() }.unit()
 
+            assertEquals(BehaviorKind.AVOID, views.first().behavior, "${unit.traversal}") // it needs no way to run
             assertEquals(swims, river.crossed(Terrain.WATER, views), "${unit.traversal}")
         }
     }
@@ -228,26 +258,25 @@ class TraversalTest {
 
     @Test
     fun `a unit too wide for the ladder goes round`() {
+        // As the wall, with a way round three cells wide.
+        val wideWall = arena(
+            """
+            # # # # # # # # # # #
+            # . . . . # . . . . #
+            # . . . . H . . . . #
+            # . . . . # . . . . #
+            # . . . . # . . . . #
+            # . . . . . . . . . #
+            # . . . . . . . . . #
+            # . . . . . . . . . #
+            # # # # # # # # # # #
+            """,
+        )
         val views = run(walker.crossing(Terrain.LADDER, 1.0).copy(radius = 0.6), wideWall, ticks = 300).unit()
 
         assertFalse(wideWall.crossed(Terrain.LADDER, views))
         assertArrived(views, "wide unit")
     }
-
-    /** As [wall], with a way round two cells wide. */
-    private val wideWall = arena(
-        """
-        # # # # # # # # # # #
-        # . . . . # . . . . #
-        # . . . . H . . . . #
-        # . . . . # . . . . #
-        # . . . . # . . . . #
-        # . . . . . . . . . #
-        # . . . . . . . . . #
-        # . . . . . . . . . #
-        # # # # # # # # # # #
-        """,
-    )
 
     @Test
     fun `a terrain slows the unit by its cost`() {
@@ -275,6 +304,98 @@ class TraversalTest {
             val usable = AbilityChoice().usable(world, world.units[0], world.units[1], rider.abilities[1])
 
             assertEquals(ready, usable, "${arena.terrain.size} zones")
+        }
+    }
+
+    @Test
+    fun `a unit attacked across the river answers only if it can cross`() {
+        val target = hunter.copy(behaviors = listOf(BehaviorDef.Engage(EnemyCondition.ATTACKED)))
+        for ((unit, answers) in listOf(target.crossing(Terrain.WATER, 2.0) to true, target to false)) {
+            val match = CombatWorlds.match(
+                red(unit.id, 2.5, 2.5),
+                blue("archer", 8.5, 2.5),
+                unitTypes = listOf(TestDefinitions.archer, unit),
+                arena = river,
+            )
+
+            val outputs = List(80) { match.step() }
+
+            assertTrue(outputs.last().units[0].hp < unit.hp, "never hit")
+            assertEquals(answers, outputs.unit().any { it.behavior == BehaviorKind.ENGAGE }, "${unit.traversal}")
+        }
+    }
+
+    @Test
+    fun `from its bank a unit uses the ability that reaches, not the one it would prefer`() {
+        val outputs = run(TestDefinitions.rider, river)
+
+        val used = outputs.flatMap { it.events }.filterIsInstance<AttackStarted>().map { it.abilityId }
+
+        assertEquals(setOf("terror"), used.toSet())
+    }
+
+    @Test
+    fun `an enemy within the range of a charge only is not worth waiting for`() {
+        val rider = TestDefinitions.rider.copy(abilities = TestDefinitions.rider.abilities.take(2))
+
+        val views = run(rider, river).unit()
+
+        assertEquals(setOf(BehaviorKind.HOLD), views.map { it.behavior }.toSet())
+    }
+
+    @Test
+    fun `an archer in range stays there between two shots instead of going round`() {
+        val archer = TestDefinitions.archer.copy(preferredRange = 1.0)
+
+        val views = run(archer, wall).unit()
+
+        assertTrue(views.all { it.x < 5.0 && it.z < 4.0 }, "up to ${views.maxBy { it.z }}")
+    }
+
+    @Test
+    fun `two swimmers attack an enemy in the water together`() {
+        val swimmer = hunter.crossing(Terrain.WATER, 3.0)
+        val target = bystander.crossing(Terrain.WATER, 3.0).copy(id = "bather", hp = 10_000.0)
+        val match = CombatWorlds.match(
+            red("hunter", 2.5, 2.4),
+            red("hunter", 1.6, 2.4),
+            blue("bather", 6.5, 2.4),
+            unitTypes = listOf(target, swimmer),
+            arena = lake,
+        )
+
+        val attackers = List(200) { match.step() }.flatMap { it.events }.filterIsInstance<AttackStarted>()
+
+        assertEquals(setOf(1, 2), attackers.map { it.unitId }.toSet())
+    }
+
+    @Test
+    fun `the nearest to a ladder goes first and only its neighbour waits`() {
+        val climber = walker.crossing(Terrain.LADDER, 2.0)
+        for ((behind, waits) in listOf(3.4 to true, 3.0 to false)) { // edges of 0.2 and 0.6 for a margin of 0.3
+            val world = CombatWorlds.world(
+                red("walker", 4.4, 2.5),
+                red("walker", behind, 2.5),
+                blue("troll", 8.5, 3.5), // a large type, which widens the search for neighbours
+                unitTypes = listOf(TestDefinitions.troll, climber),
+                arena = wall,
+            )
+            SpatialSystem().run(world)
+            DecisionSystem().run(world)
+
+            assertEquals(MovementIntent.Mode.APPROACH, world.units[0].intent.mode)
+            assertEquals(waits, world.units[1].intent.mode == MovementIntent.Mode.SEPARATE_ONLY, "from $behind")
+        }
+    }
+
+    @Test
+    fun `a unit turns round the corner of a thick wall without slowing down`() {
+        for (radius in listOf(0.3, 0.4, 0.49)) {
+            val views = run(walker.copy(radius = radius), thickWall, ticks = 400).unit()
+
+            // From (2.5, 2.5), 4 + 6 + 4 blocks at most, up to 2 from the refuge: at 4 blocks per second, 70 ticks.
+            val arrival = views.indexOfFirst { it.behavior == BehaviorKind.HOLD }
+            assertTrue(arrival in 40..90, "radius $radius arrives at $arrival, at ${views.last().x}, ${views.last().z}")
         }
     }
 }

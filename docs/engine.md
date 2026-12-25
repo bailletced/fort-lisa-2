@@ -114,7 +114,7 @@ L'**état** (`UnitStateKind`) dit où en est l'action ; le **comportement** (`Be
 | Comportement en cours | Décide aussi hors cadence |
 |---|---|
 | `ENGAGE`, `AVOID` | si sa cible est nulle ou morte |
-| `HOLD` | sans `perception`, toujours ; avec, seulement au premier tick de la bataille |
+| `HOLD` | au premier tick de la bataille ; et toujours, sans `perception` et sur un sol sans obstacle pour elle : il n'y a alors plus d'ennemi, ce qui ne dure pas |
 | `ADVANCE` | jamais |
 
 **Une décision** parcourt `def.behaviors` dans l'ordre et garde le **premier valide** (`BehaviorChoice`) :
@@ -141,7 +141,7 @@ Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans 
   `HYSTERESIS` vaut 2.0.
 
 ### 5.3 Choix de capacité (après la cible)
-- Une capacité est **utilisable** contre une cible si son kind l'accepte : `charge` exige `edge ≥ minRange` et une ligne droite où l'unité tient (§6.4), les autres kinds rien.
+- Une capacité est **utilisable** contre une cible si son kind l'accepte : `charge` exige `edge ≥ minRange` et une ligne droite où l'unité tient (§6.4), les autres kinds rien. Il faut aussi qu'un chemin mène à portée de cette capacité (§8, « Chemin ») : depuis sa rive, une unité n'attend pas avec son épée.
 - Pour chaque capacité utilisable dont la recharge est à 0 : `utility = base + perExtraTarget × N`. N est le nombre d'ennemis, autres que la cible, que l'impact toucherait s'il avait lieu maintenant. N vaut 0 pour les kinds sans zone.
 - La plus haute utilité l'emporte ; à égalité, la première dans `def.abilities`. S'il n'y en a aucune, on prend, parmi les utilisables, celle dont la recharge restante est la plus courte (à égalité, la première) ; si aucune n'est utilisable, la première de `def.abilities`.
 - Pour tout autre comportement que `ENGAGE` : `pendingAbility = null`, et aucune capacité n'est choisie. Pour un kind à zone, N est plafonné à `maxTargets − 1`.
@@ -181,11 +181,11 @@ Un système ne choisit pas l'état d'arrivée : il émet un **déclencheur** (`W
 
 | État | Intent |
 |---|---|
-| `MOVING` (`ENGAGE`) | `APPROACH` vers la position **courante** de la cible, avec `targetRadius = cible.radius` et `stopDistance = preferredRange ?: (range × STOP_FACTOR)` (constante, 0.9) de `pendingAbility` |
+| `MOVING` (`ENGAGE`) | `APPROACH` vers la position **courante** de la cible, avec `targetRadius = cible.radius` et `stopDistance = preferredRange ?: (range × STOP_FACTOR)` (constante, 0.9) de `pendingAbility` ; hors de portée, selon la route si elle en suit une (§8, « Chemin ») |
 | `IDLE` | `SEPARATE_ONLY` |
 | `MOVING` (`FLEE`) | `FLEE` à l'opposé de `fear` : la position courante de la source, ou la dernière connue si elle est morte |
 | `MOVING` (`AVOID`) | `FLEE` à l'opposé de la position courante de la cible |
-| `MOVING` (`ADVANCE`) | `APPROACH` vers le lieu, avec `targetRadius = 0` et `stopDistance = −radius` : c'est le centre de l'unité qui doit y arriver |
+| `MOVING` (`ADVANCE`) | `APPROACH` vers le lieu, avec `targetRadius = 0` et `stopDistance = −radius` : c'est le centre de l'unité qui doit y arriver ; ou selon la route |
 | `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `DEAD` | `HOLD` |
 
 Au J1, une unité à distance ne recule jamais : pas de *kiting*.
@@ -262,7 +262,7 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
    - `HOLD` : 0, sans séparation ;
    - `SEPARATE_ONLY` : 0, plus la séparation ;
    - `FLEE` : `normalize(centre − source) × speed/20`, plus la séparation ;
-   - `APPROACH` : `d = dist − r − targetRadius` ; `v = (speed/20) × clamp((d − stopDistance) / ARRIVE_ZONE, 0, 1)` ; vitesse = `normalize(cible − centre) × v`, plus la séparation.
+   - `APPROACH` : `d = dist − r − targetRadius` ; `v = min((speed/20) × clamp((d − stopDistance) / ARRIVE_ZONE, 0, 1), dist)`, pour ne jamais dépasser le centre visé ; vitesse = `normalize(cible − centre) × v`, plus la séparation.
 2. **Séparation :** en sommant les alliés par id croissant, pour chaque allié vivant tel que `dist < r + rA + SEP_MARGIN`, on ajoute `normalize(p − pA) × (1 − dist / (r + rA + SEP_MARGIN))`. Si les centres sont confondus : `(+1, 0)` pour l'id le plus grand, `(−1, 0)` pour l'autre. La somme est multipliée par `SEP_WEIGHT × speed/20`.
 3. **Plafond :** `|vel| ≤ speed/20`. On stocke `vx`, `vz`. Le `yaw` : une unité d'intent `APPROACH` **à portée** de sa cible (`edge ≤ range(pendingAbility)`) regarde cette cible, où que la séparation la pousse (centres confondus : `yaw` inchangé) ; pour les autres, si `|vel| > YAW_EPSILON` (constante, 1e-6) : `yaw = atan2(vz, vx)`. Si `world.debug` existe, on enregistre une `SteeringTrace` (`desired` = vitesse de l'étape 1 avant séparation et plafond ; `separation` = somme pondérée de l'étape 2).
 4. **Intégration :** on tente `p + vel`. Si la position n'est pas valide, on essaie `(x + vx, z)`, puis `(x, z + vz)`, puis on reste sur place.
@@ -278,14 +278,15 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
 
 **Grille** (`NavGrid`, une par `traversal`, fournie par `Navigation`) : sont non praticables la couronne `i ∈ {0, sizeX−1}` ou `j ∈ {0, sizeZ−1}`, les murs, et les terrains absents de `UnitDef.traversal`. Le terrain d'une case est celui de la dernière zone d'`ArenaDef.terrain` qui la contient, sinon `GROUND`. `NavCell(walkable, floorY: Double, cost: Int)` : `cost` vaut 10 au sol, sinon dix fois la valeur de `traversal`, arrondie.
 
-**Chemin** (`UnitPaths`, [ADR 0025](decisions/0025-terrain-et-chemins.md)). Constantes : `CELL_REACHED = 0.3`, `ROUTE_DRIFT = 0.125`, `ROUTE_DRIFT_MIN = 1.5`.
-- **Graphe :** les cases dont le centre est une position valide. On passe d'une case à ses 8 voisines, pour un coût de `longueur × (coût a + coût b) / 2`. Un pas en diagonale exige que les deux cases qu'il frôle soient dans le graphe et ne coûtent pas plus que cette moyenne.
-- **But :** être à `reach` de (x, z), entre centres : `ADVANCE_ARRIVED` pour un lieu ; pour un ennemi, la plus grande portée de l'unité, charge exceptée, plus les deux rayons. C'est la case de (x, z), sinon la plus proche dont le centre est à `reach`, parmi celles reliées à la case de départ. Sans une telle case, aucun chemin ne mène au but.
-- **Calcul**, à chaque décision `ENGAGE` ou `ADVANCE` : si la ligne droite ne coûte que du sol, l'unité va tout droit. Sinon elle garde sa route si la suivante de ses cases est encore en ligne droite et si le but a bougé d'au plus `max(ROUTE_DRIFT_MIN, ROUTE_DRIFT × distance restante)`. Sinon, A\* ; à coût égal, la case de plus petit index d'abord. On ne garde que les cases où la route tourne.
-- **Ligne droite :** lue tous les 0,25 bloc. Son coût est celui du terrain le plus cher sous le corps, et pas seulement sous le centre : une route ne frôle pas l'eau qu'elle évite.
-- **Suivi**, à chaque tick, sauf pour une unité déjà à `stopDistance` de sa cible : `APPROACH` vers le centre de la prochaine case, sans ralentir. Une case est passée à `max(CELL_REACHED, speed/20)` de son centre, ou si aller droit à la suivante ne coûte pas plus.
-- **Priorité :** si un allié de même comportement, à `SEP_MARGIN` au plus, est plus près de la même case (à égalité, d'id plus petit), l'unité attend en `SEPARATE_ONLY`. Sans cela, deux unités se bloquent au pied d'une échelle.
-- La route n'est pas dans le hash : elle découle de l'état passé, et un écart se voit aux positions dès le tick suivant.
+**Chemin** (`UnitPaths`, [ADR 0025](decisions/0025-terrain-et-chemins.md)). Constantes : `LINE_STEP = 0.25`, `CELL_REACHED = 0.3`, `ROUTE_DRIFT = 0.125`, `ROUTE_DRIFT_MIN = 1.5`.
+- **Graphe :** les cases dont le centre est une position valide, avec 0,01 bloc de marge. On passe d'une case à ses 8 voisines, pour un coût de `longueur × (coût a + coût b) / 2`. Un pas en diagonale exige que les deux cases qu'il frôle soient dans le graphe et ne coûtent pas plus que cette moyenne. Les cases reliées forment une **région**.
+- **Case de départ :** celle de l'unité ; si elle n'est pas dans le graphe, la plus proche de ses 8 voisines. S'il n'y en a pas, aucun chemin.
+- **But :** être à la **distance d'arrivée** de (x, z), entre centres : `ADVANCE_ARRIVED` pour un lieu ; pour un ennemi, la plus grande portée de l'unité, charge exceptée, plus les deux rayons. C'est la case de (x, z), sinon la plus proche dont le centre est à cette distance, dans la région de la case de départ. Un chemin mène au but si cette case existe, ou si l'unité est déjà à la distance d'arrivée.
+- **Calcul**, à chaque décision `ENGAGE` ou `ADVANCE` : si la ligne droite ne coûte que du sol, l'unité va tout droit. Sinon elle garde sa route si la prochaine case est encore en ligne droite et si le but a bougé d'au plus `max(ROUTE_DRIFT_MIN, ROUTE_DRIFT × distance restante)`. Sinon, A\* ; à coût égal, la case de plus petit index d'abord. On ne garde que la case de départ et celles où la route tourne. Enfin, une case est sautée tant qu'aller droit à la suivante ne coûte pas plus.
+- **Ligne droite :** lue tous les `LINE_STEP`. Son coût est celui du terrain le plus cher sous le corps, et pas seulement sous le centre : une route ne frôle pas l'eau qu'elle évite.
+- **Suivi**, à chaque tick, sauf pour une unité à portée de sa cible : `APPROACH` vers le centre de la prochaine case, sans ralentir. Une case est passée à `max(CELL_REACHED, speed/20)` de son centre, si la suivante est en ligne droite : tourner plus tôt plaquerait l'unité contre l'angle du mur.
+- **Priorité :** si un allié à `SEP_MARGIN` au plus, bord à bord, de même comportement et qui suit sa route (`MOVING`, hors de portée de sa cible), est plus près de la même case (à égalité, d'id plus petit), l'unité attend en `SEPARATE_ONLY`. Sans cela, deux unités se bloquent au pied d'une échelle.
+- La route n'est pas dans le hash : elle découle des états passés. Un écart de route ne se voit donc qu'aux positions, parfois plusieurs ticks plus tard.
 
 ## 9. Fin de partie (`EndSystem`, phase 8, écrit par J0)
 

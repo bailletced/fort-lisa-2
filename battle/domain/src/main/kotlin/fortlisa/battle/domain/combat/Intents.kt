@@ -41,8 +41,8 @@ private fun World.approach(unit: UnitState) {
     val abilityIndex = checkNotNull(unit.pendingAbility) { "unit ${unit.id} approaches without ability" }
     val ability = unit.def.abilities[abilityIndex]
     val stop = unit.def.preferredRange ?: (ability.range * Tuning.STOP_FACTOR)
-    val inRange = edge(unit, target) <= ability.range
+    val inRange = isInRange(unit)
     unit.intent.approach(target.x, target.z, target.def.radius, stop, facesTarget = inRange)
     switchClip(unit, if (inRange) unit.def.animations.idle else unit.def.animations.move)
-    if (edge(unit, target) > stop) followRoute(unit)
+    if (!inRange) followRoute(unit)
 }

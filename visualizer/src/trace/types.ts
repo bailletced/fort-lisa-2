@@ -142,7 +142,7 @@ export const TERRAINS = ["ground", "wall", "water", "ladder"] as const;
 export type Terrain = (typeof TERRAINS)[number];
 
 export interface TerrainZone extends Zone {
-    readonly kind: Terrain;
+    readonly type: Terrain;
 }
 
 export interface ArenaDef {

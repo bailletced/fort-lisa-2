@@ -43,10 +43,9 @@ internal class BehaviorChoice {
     private fun keepIfEnemy(world: World, unit: UnitState, kind: BehaviorKind, condition: EnemyCondition): Boolean {
         val enemy = when (condition) {
             EnemyCondition.ENEMY_PERCEIVED -> perceivedEnemy(world, unit, kind)
-            EnemyCondition.ATTACKED -> unit.attackerId?.let { world.unit(it) }
+            EnemyCondition.ATTACKED -> attacker(world, unit, kind)
         }
-        if (enemy == null || (kind == BehaviorKind.ENGAGE && !world.canApproach(unit, enemy))) return false
-        return keep(kind, enemy)
+        return enemy != null && keep(kind, enemy)
     }
 
     /** Always true: the choice is made. */
@@ -63,6 +62,10 @@ internal class BehaviorChoice {
         keepsTarget = unit.chosenBehavior == kind,
         approaches = kind == BehaviorKind.ENGAGE,
     )
+
+    private fun attacker(world: World, unit: UnitState, kind: BehaviorKind): UnitState? = unit.attackerId
+        ?.let { world.unit(it) }
+        ?.takeIf { kind != BehaviorKind.ENGAGE || world.canApproach(unit, it) }
 
     /** At every decision, even if no condition reads it: otherwise an attacker that comes back would still count. */
     private fun forgetLostAttacker(world: World, unit: UnitState) {

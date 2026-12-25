@@ -51,7 +51,10 @@ class UnitState(
     /** Mutated in place: no allocation per tick. */
     val intent: MovementIntent = MovementIntent()
 
-    /** The way round what stands between the unit and where it goes; follows from the hashed state. */
+    /**
+     * The cells to go through (engine.md §8). Not hashed: it follows from past states, and a difference shows later, in
+     * the positions.
+     */
     val route: Route = Route()
 
     var animation: String = def.animations.idle

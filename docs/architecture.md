@@ -89,7 +89,7 @@ Le jeu est une application autonome, pas un plugin ([ADR 0002](decisions/0002-mi
 | `/battle reset` | Nouvelle session, avec la même définition et la même graine |
 | `/replay play <fichier>` | Nouvelle session depuis le replay. Les commandes sont soumises à leur tick, chaque hash attendu est comparé, et `DIVERGED tick=…` s'affiche dans le chat en cas d'écart |
 | `/trace record <on\|off>` | `session.startTrace(...)` vers `run/traces/<scenario>-<horodatage>.jsonl.gz`, ou fermeture du fichier |
-| `/debug nav` | Particules aux positions et sur les cercles de collision du moteur, et sur les cases non praticables |
+| `/debug nav` | Particules aux positions et sur les cercles de collision du moteur, et sur les cases non praticables pour une unité qui ne fait que marcher |
 
 Tapée sans les arguments qu'il lui faut (`/battle`, `/scenario`…), une commande répond par sa ligne d'usage (`usage: /battle start|reset`).
 

@@ -52,7 +52,8 @@ class AllDataLoadsTest {
         )
         assertEquals(
             listOf(
-                "archer", "dread_rider", "fisher", "footman", "hermit", "pikeman", "raider", "scout", "troll",
+                "archer", "dread_rider", "fisher", "footman", "hermit", "outrider", "pikeman",
+                "raider", "scout", "troll",
                 "villager",
             ),
             unitIds,

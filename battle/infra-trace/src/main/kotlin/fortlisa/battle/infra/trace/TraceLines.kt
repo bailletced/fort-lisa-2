@@ -140,11 +140,11 @@ internal object TraceLines {
             for (team in Team.entries) put(team.name.lowercase(), cellRect(arena.deployZones.getValue(team)))
         }
         putJsonArray("terrain") {
-            for (zone in arena.terrain) add(JsonObject(mapOf("kind" to kindOf(zone)) + cellRect(zone.cells)))
+            for (zone in arena.terrain) add(JsonObject(mapOf("type" to typeOf(zone)) + cellRect(zone.cells)))
         }
     }
 
-    private fun kindOf(zone: TerrainZone) = JsonPrimitive(zone.terrain.name.lowercase())
+    private fun typeOf(zone: TerrainZone) = JsonPrimitive(zone.terrain.name.lowercase())
 
     private fun cellRect(rect: CellRect): JsonObject = buildJsonObject {
         put("minX", rect.minX)

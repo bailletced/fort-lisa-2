@@ -75,8 +75,8 @@ internal object ArenaYaml {
     private fun readTerrain(fields: YamlFields, sizeX: Int, sizeZ: Int): List<TerrainZone> =
         fields.optional("terrain")?.items().orEmpty().map { item ->
             val zone = item.fields()
-            zone.allowOnly(CELL_KEYS + "kind")
-            TerrainZone(zone.required("kind").enumValue(Terrain.entries, "terrain"), readCells(zone, sizeX, sizeZ))
+            zone.allowOnly(CELL_KEYS + "type")
+            TerrainZone(zone.required("type").enumValue(Terrain.entries, "terrain"), readCells(zone, sizeX, sizeZ))
         }
 
     private fun readDeployZone(zone: YamlFields, sizeX: Int, sizeZ: Int): CellRect {

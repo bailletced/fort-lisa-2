@@ -28,9 +28,9 @@ class UnitPathsTest {
         route: Route,
         from: Pair<Double, Double>,
         to: Pair<Double, Double>,
-        reach: Double = 0.0,
+        arrivalDistance: Double = 0.0,
     ) {
-        route.headTo(to.first, to.second, reach)
+        route.headTo(to.first, to.second, arrivalDistance)
         plan(route, from.first, from.second)
     }
 
@@ -83,10 +83,10 @@ class UnitPathsTest {
     fun `a goal that a unit cannot stand on is replaced by the nearest cell within reach`() {
         val paths = paths(". . ~ ~ .")
 
-        assertFalse(paths.leads(0.5, 0.5, 3.5, 0.5, reach = 1.9)) // from (1.5, 0.5), 2 blocks
-        assertTrue(paths.leads(0.5, 0.5, 3.5, 0.5, reach = 2.0))
+        assertFalse(paths.leads(0.5, 0.5, 3.5, 0.5, arrivalDistance = 1.9)) // from (1.5, 0.5), 2 blocks
+        assertTrue(paths.leads(0.5, 0.5, 3.5, 0.5, arrivalDistance = 2.0))
         val route = Route()
-        paths.plan(route, 0.5 to 0.5, 3.5 to 0.5, reach = 3.0)
+        paths.plan(route, 0.5 to 0.5, 3.5 to 0.5, arrivalDistance = 3.0)
         assertEquals(listOf(1.5 to 0.5), route.cells(paths))
     }
 
@@ -151,6 +151,58 @@ class UnitPathsTest {
     }
 
     @Test
+    fun `a goal far away may move further before a new search`() {
+        val paths = paths(FAR)
+        val route = Route()
+        // 30 blocks away: up to 0.125 × 30 = 3.75.
+        paths.plan(route, 0.5 to 0.5, 29.5 to 2.5)
+        val far = route.lastCell
+        paths.plan(route, 0.5 to 0.5, 26.5 to 2.5) // 26 blocks: 3 ≤ 3.25
+        assertEquals(far, route.lastCell)
+
+        paths.plan(route, 0.5 to 0.5, 25.5 to 2.5) // 25 blocks: 4 > 3.1
+        assertEquals(2 * 30 + 25, route.lastCell)
+    }
+
+    @Test
+    fun `a fast unit leaves a cell behind within one stride`() {
+        val paths = paths(". # .\n. . .")
+        val route = Route()
+        paths.plan(route, 0.5 to 0.5, 2.5 to 1.5)
+        while (route.hasFollowing) route.pass()
+        paths.follow(route, 2.0, 1.5, stride = 0.4)
+        assertTrue(route.isActive)
+
+        paths.follow(route, 2.0, 1.5, stride = 0.5)
+
+        assertFalse(route.isActive)
+    }
+
+    @Test
+    fun `of two ways that cost the same the one of lowest index is taken`() {
+        val paths = paths(
+            """
+            . . . . .
+            . . # . .
+            . . . . .
+            """,
+        )
+
+        assertEquals(listOf(1.5 to 0.5, 3.5 to 0.5, 4.5 to 1.5), paths.route(0.5, 1.5, 4.5, 1.5))
+    }
+
+    @Test
+    fun `a unit as wide as a passage does not take it`() {
+        val text = """
+            # . #
+            . . .
+            # . #
+        """
+        assertFalse(paths(text, radius = 0.5).leads(0.5, 1.5, 2.5, 1.5, arrivalDistance = 0.0))
+        assertTrue(paths(text, radius = 0.49).leads(0.5, 1.5, 2.5, 1.5, arrivalDistance = 0.0))
+    }
+
+    @Test
     fun `types that cross the same terrains share their grid, others do not`() {
         val built = mutableListOf<Map<Terrain, Double>>()
         val arena = asciiArena(". H .")
@@ -186,7 +238,7 @@ class UnitPathsTest {
             val goal = open.last()
             val expected = cheapest(grid, start, goal)
 
-            val leads = paths.leads(start.x, start.z, goal.x, goal.z, reach = 0.0)
+            val leads = paths.leads(start.x, start.z, goal.x, goal.z, arrivalDistance = 0.0)
 
             assertEquals(expected != null, leads, "case $case\n$text")
             if (expected == null) return@repeat
@@ -242,5 +294,8 @@ class UnitPathsTest {
 
     private companion object {
         const val SIZE = 9
+
+        /** A long wall, open at its west end only. */
+        val FAR = listOf(". " + ". ".repeat(29), ". " + "# ".repeat(29), ". " + ". ".repeat(29)).joinToString("\n")
     }
 }

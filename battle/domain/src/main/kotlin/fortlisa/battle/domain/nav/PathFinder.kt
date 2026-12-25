@@ -20,7 +20,7 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
     fun find(start: Int, goal: Int, route: Route) {
         search += 1
         queue.clear()
-        reach(start, from = start, cost = 0.0, goal)
+        record(start, from = start, cost = 0.0, goal)
         var cell = nextCell(start, goal)
         while (cell != goal) {
             done[cell] = true
@@ -54,13 +54,13 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
         val cost = (cells.cost(cell) + cells.cost(neighbour)) / 2.0
         val diagonal = di != 0 && dj != 0
         if (diagonal && !(isFree(i + di, j, cost) && isFree(i, j + dj, cost))) return
-        reach(neighbour, from = cell, costSoFar[cell] + if (diagonal) DIAGONAL * cost else cost, goal)
+        record(neighbour, from = cell, costSoFar[cell] + if (diagonal) DIAGONAL * cost else cost, goal)
     }
 
     /** A diagonal step also grazes the two cells beside it: they must not block it, nor cost more than it does. */
     private fun isFree(i: Int, j: Int, cost: Double): Boolean = cells.fits(i, j) && cells.cost(j * sizeX + i) <= cost
 
-    private fun reach(cell: Int, from: Int, cost: Double, goal: Int) {
+    private fun record(cell: Int, from: Int, cost: Double, goal: Int) {
         if (visit[cell] == search && cost >= costSoFar[cell]) return
         visit[cell] = search
         done[cell] = false
@@ -76,21 +76,25 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
         return EngineMath.max(di, dj) + (DIAGONAL - 1.0) * EngineMath.min(di, dj)
     }
 
-    /** Keeps only the cells where the path turns: those a straight line cannot skip without costing more. */
+    /**
+     * Keeps [start], which the unit may have to join first, and the cells where the path turns: those a straight line
+     * cannot skip without costing more.
+     */
     private fun straighten(start: Int, goal: Int, route: Route) {
         val length = readPath(start, goal)
         route.clear()
+        route.add(start)
         var anchor = start
         for (k in 1 until length) {
             val cell = path[k]
             val straight =
                 lines.cost(cells.centreX(anchor), cells.centreZ(anchor), cells.centreX(cell), cells.centreZ(cell))
-            if (straight > costSoFar[cell] - costSoFar[anchor] + COST_MARGIN) {
+            if (straight > costSoFar[cell] - costSoFar[anchor] + StraightLines.ROUNDING) {
                 anchor = path[k - 1]
-                route.add(anchor)
+                if (anchor != start) route.add(anchor)
             }
         }
-        route.add(goal)
+        if (goal != start) route.add(goal)
     }
 
     /** Fills [path] from [start] to [goal], both included; returns its length. */
@@ -115,8 +119,5 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
 
         /** √2. */
         const val DIAGONAL = 1.4142135623730951
-
-        /** Rounding only. */
-        const val COST_MARGIN = 1e-6
     }
 }

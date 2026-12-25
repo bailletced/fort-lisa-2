@@ -163,7 +163,7 @@
               "items": {
                 "type": "object",
                 "properties": {
-                  "kind": {
+                  "type": {
                     "enum": [
                       "ground",
                       "wall",
@@ -185,7 +185,7 @@
                   }
                 },
                 "required": [
-                  "kind",
+                  "type",
                   "minX",
                   "maxX",
                   "minZ",

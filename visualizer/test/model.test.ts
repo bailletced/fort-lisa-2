@@ -155,9 +155,9 @@ describe("arena", () => {
     it("adds the walls to the unwalkable cells, unless a later zone covers them", () => {
         const cell = (i: number) => ({ minX: i, maxX: i, minZ: 1, maxZ: 1 });
         const terrain = [
-            { kind: "wall", minX: 1, maxX: 3, minZ: 1, maxZ: 1 },
-            { kind: "ladder", ...cell(2) },
-            { kind: "water", ...cell(4) },
+            { type: "wall", minX: 1, maxX: 3, minZ: 1, maxZ: 1 },
+            { type: "ladder", ...cell(2) },
+            { type: "water", ...cell(4) },
         ] as const;
         const arena = { ...index.header.arena, size: { x: 6, z: 3 }, terrain };
 

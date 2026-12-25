@@ -25,7 +25,7 @@ class NavGridTest {
     }
 
     @Test
-    fun `cells carry the floor, the cost of the ground`() {
+    fun `cells carry the floor height and the cost of the ground`() {
         assertEquals(NavCell(walkable = true, floorY = 64.0, cost = 10), grid.cell(1, 4))
     }
 

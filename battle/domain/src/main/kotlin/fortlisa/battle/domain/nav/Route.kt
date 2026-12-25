@@ -10,13 +10,13 @@ class Route {
         private set
 
     /** Being this near (toX, toZ) is enough: between centres, in blocks. */
-    var reach = 0.0
+    var arrivalDistance = 0.0
         private set
     private var cells = IntArray(0)
     private var size = 0
     private var next = 0
 
-    /** False: nothing stands on the way, the unit goes straight to where it wants. */
+    /** False: no cell left to go through, the unit heads straight for (toX, toZ). */
     val isActive: Boolean get() = next < size
 
     val nextCell: Int get() = cells[next]
@@ -27,13 +27,12 @@ class Route {
 
     val lastCell: Int get() = cells[size - 1]
 
-    fun headTo(x: Double, z: Double, reach: Double) {
+    fun headTo(x: Double, z: Double, arrivalDistance: Double) {
         toX = x
         toZ = z
-        this.reach = reach
+        this.arrivalDistance = arrivalDistance
     }
 
-    /** Straight on. */
     fun clear() {
         size = 0
         next = 0

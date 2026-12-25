@@ -190,8 +190,8 @@ describe("a schema error gives its line number", () => {
         [
             "an unknown terrain",
             0,
-            (l) => void (o(a(o(l["arena"])["terrain"])[0])["kind"] = "lava"),
-            "arena.terrain[0].kind must be one of",
+            (l) => void (o(a(o(l["arena"])["terrain"])[0])["type"] = "lava"),
+            "arena.terrain[0].type must be one of",
         ],
         [
             "a repeated tag",

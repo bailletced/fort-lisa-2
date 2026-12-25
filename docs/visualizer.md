@@ -27,7 +27,7 @@ visualizer/
 | Ligne de temps | Lecture et pause, vitesse ×0,25 à ×8, ±1 tick (flèches du clavier), saut à un tick, marqueurs `Died` sur la barre |
 | Caméra | OrbitControls, bouton « vue du dessus », suivi de l'unité sélectionnée |
 | Inspecteur | Un clic affiche le tuple complet de l'unité au tick courant et la liste de ses `StateChanged` |
-| Calques | Ciblage (pointillés vers la cible que l'unité rejoint, trait plein en `windup`), portée (`range` de chaque capacité), rayons de collision, cases non praticables, steering et scores (si des lignes `debug` existent ; sinon, le calque est grisé) |
+| Calques | Ciblage (pointillés vers la cible que l'unité rejoint, trait plein en `windup`), portée (`range` de chaque capacité), rayons de collision, cases non praticables pour toute unité (couronne et murs), steering et scores (si des lignes `debug` existent ; sinon, le calque est grisé) |
 | Journal | Événements du tick courant et des précédents, filtrables par unité et par type ; un clic sur un événement saute à son tick |
 | Hash | `h` du tick courant affiché en permanence |
 

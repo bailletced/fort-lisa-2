@@ -164,8 +164,8 @@ function zone(value: unknown, path: string): Zone {
 }
 
 function terrainZone(value: unknown, path: string): TerrainZone {
-    const f = record(value, path, ["kind", ...ZONE_KEYS]);
-    return { kind: oneOf(f["kind"], at(path, "kind"), TERRAINS), ...cells(f, path) };
+    const f = record(value, path, ["type", ...ZONE_KEYS]);
+    return { type: oneOf(f["type"], at(path, "type"), TERRAINS), ...cells(f, path) };
 }
 
 function cells(f: Fields, path: string): Zone {

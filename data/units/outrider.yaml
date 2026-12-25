@@ -1,0 +1,18 @@
+# A scout that dislikes water: it swims only if the way round is much longer.
+id: outrider
+model: footman
+tags: [infantry]
+cost: 10
+hp: 160
+radius: 0.4
+speed: 4.0
+armor: { hack: 0.2, pierce: 0.2, crush: 0.1 }
+animations: { idle: idle, move: walk, death: death, flee: flee }
+abilities:
+  - { id: sword_slash, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,
+      cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: slash }
+perception: { radius: 12.0, leash: 16.0 }
+behaviors:
+  - { do: engage, when: enemy_perceived }
+  - { do: advance, to: enemy_base }
+traversal: { ladder: 2.0, water: 8.0 }

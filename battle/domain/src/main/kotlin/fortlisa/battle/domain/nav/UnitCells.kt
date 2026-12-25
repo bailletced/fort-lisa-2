@@ -9,7 +9,7 @@ import fortlisa.battle.domain.math.EngineMath
 internal class UnitCells(val grid: NavGrid, radius: Double) {
     val count: Int = grid.sizeX * grid.sizeZ
     private val fits = BooleanArray(count) {
-        grid.isValid(it % grid.sizeX + CENTRE, it / grid.sizeX + CENTRE, radius)
+        grid.isValid(it % grid.sizeX + CENTRE, it / grid.sizeX + CENTRE, radius + MARGIN)
     }
 
     /** Cells of the same region are joined by a path. */
@@ -19,6 +19,8 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
         val stack = IntArray(count)
         for (cell in 0 until count) if (fits[cell] && regions[cell] == NONE) fillRegion(cell, stack)
     }
+
+    private val regionCells = RegionCells(regions, grid.sizeX, grid.sizeZ)
 
     /** Diagonal steps need both cells beside them, so that they join nothing more: four neighbours are enough. */
     private fun fillRegion(first: Int, stack: IntArray) {
@@ -47,31 +49,35 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
     fun centreZ(cell: Int): Double = cell / grid.sizeX + CENTRE
 
     /** The cell a unit at (x, z) leaves from: its own, or the nearest around it if it stands too near an obstacle. */
-    fun startAt(x: Double, z: Double): Int = nearest(x, z, reach = 0.0, region = NONE, around = 1)
+    fun startAt(x: Double, z: Double): Int = nearest(x, z, ANY_REGION, maxDistance = Double.MAX_VALUE, around = 1)
 
     /**
-     * Where to go from [start] to be at (x, z): its cell, else the nearest one whose centre is within [reach] of it.
-     * [NONE] if no path leads there.
+     * Where to go from [start] to be at (x, z): its cell, else the nearest one whose centre is within
+     * [arrivalDistance] of it. [NONE] if no path leads there.
      */
-    fun goalFor(start: Int, x: Double, z: Double, reach: Double): Int {
+    fun goalFor(start: Int, x: Double, z: Double, arrivalDistance: Double): Int {
         if (start == NONE) return NONE
-        val around = EngineMath.ceil(reach).toInt()
-        return nearest(x, z, reach, regions[start], around)
+        val around = EngineMath.ceil(arrivalDistance).toInt()
+        val near = regionCells.isAnyAround(regions[start], cellIndex(x), cellIndex(z), around)
+        return if (near) nearest(x, z, regions[start], arrivalDistance, around) else NONE
     }
 
-    private fun nearest(x: Double, z: Double, reach: Double, region: Int, around: Int): Int {
-        val i = EngineMath.floor(x).toInt()
-        val j = EngineMath.floor(z).toInt()
-        if (fits(i, j) && isIn(region, j * grid.sizeX + i)) return j * grid.sizeX + i
+    /**
+     * The cell of (x, z), else the nearest one at most [maxDistance] away, among those up to [around] cells aside. On
+     * a tie, the lowest index.
+     */
+    private fun nearest(x: Double, z: Double, region: Int, maxDistance: Double, around: Int): Int {
+        val i = cellIndex(x)
+        val j = cellIndex(z)
+        if (isIn(region, i, j)) return j * grid.sizeX + i
         var best = NONE
-        var bestDistance = if (reach > 0.0) reach else Double.MAX_VALUE
+        var bestDistance = Double.MAX_VALUE
         for (cellJ in j - around..j + around) {
             for (cellI in i - around..i + around) {
-                val cell = cellJ * grid.sizeX + cellI
-                if (!fits(cellI, cellJ) || !isIn(region, cell)) continue
-                val distance = distance(x, z, centreX(cell), centreZ(cell))
-                if (distance < bestDistance || (distance == bestDistance && best == NONE)) {
-                    best = cell
+                if (!isIn(region, cellI, cellJ)) continue
+                val distance = distance(x, z, cellI + CENTRE, cellJ + CENTRE)
+                if (distance <= maxDistance && distance < bestDistance) {
+                    best = cellJ * grid.sizeX + cellI
                     bestDistance = distance
                 }
             }
@@ -79,11 +85,18 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
         return best
     }
 
-    private fun isIn(region: Int, cell: Int): Boolean = region == NONE || regions[cell] == region
+    private fun cellIndex(position: Double): Int = EngineMath.floor(position).toInt()
+
+    private fun isIn(region: Int, i: Int, j: Int): Boolean =
+        fits(i, j) && (region == ANY_REGION || regions[j * grid.sizeX + i] == region)
 
     companion object {
         /** No cell, no region. */
         const val NONE = -1
+        private const val ANY_REGION = -2
+
+        /** Blocks: exactly as wide as a passage, a unit would need an exact position, which rounding forbids. */
+        private const val MARGIN = 0.01
         private const val CENTRE = 0.5
         private const val SIDES = 4
         private val SIDE_I = intArrayOf(1, -1, 0, 0)

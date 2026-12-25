@@ -10,6 +10,6 @@ deployZones:                    # inclusive cell bounds
 places:
   refuge: [30.5, 14.5]          # between the wall and the river
 terrain:                        # inclusive cell bounds; where two zones overlap, the last one counts
-  - { kind: wall,   minX: 24, maxX: 24, minZ: 1,  maxZ: 32 }
-  - { kind: ladder, minX: 24, maxX: 24, minZ: 20, maxZ: 20 }
-  - { kind: water,  minX: 36, maxX: 38, minZ: 7,  maxZ: 38 }
+  - { type: wall,   minX: 24, maxX: 24, minZ: 1,  maxZ: 32 }
+  - { type: ladder, minX: 24, maxX: 24, minZ: 20, maxZ: 20 }
+  - { type: water,  minX: 36, maxX: 38, minZ: 7,  maxZ: 38 }

@@ -13,7 +13,16 @@ function terrainAt(arena: ArenaDef, i: number, j: number): Terrain {
     const zone = arena.terrain.findLast(
         ({ minX, maxX, minZ, maxZ }) => i >= minX && i <= maxX && j >= minZ && j <= maxZ,
     );
-    return zone?.kind ?? "ground";
+    return zone?.type ?? "ground";
+}
+
+/** The cells inside the ring that are a wall: a later zone may cover a part of it, such as a ladder. */
+export function wallCells(arena: ArenaDef): Cell[] {
+    return unwalkableCells(arena).filter(({ i, j }) => !isRing(arena, i, j));
+}
+
+function isRing(arena: ArenaDef, i: number, j: number): boolean {
+    return i === 0 || j === 0 || i === arena.size.x - 1 || j === arena.size.z - 1;
 }
 
 /** Each cell once. */
@@ -22,8 +31,7 @@ export function unwalkableCells(arena: ArenaDef): Cell[] {
     const cells: Cell[] = [];
     for (let i = 0; i < sizeX; i++) {
         for (let j = 0; j < sizeZ; j++) {
-            const ring = i === 0 || j === 0 || i === sizeX - 1 || j === sizeZ - 1;
-            if (ring || terrainAt(arena, i, j) === "wall") cells.push({ i, j });
+            if (isRing(arena, i, j) || terrainAt(arena, i, j) === "wall") cells.push({ i, j });
         }
     }
     return cells;

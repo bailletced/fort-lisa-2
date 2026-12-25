@@ -21,26 +21,28 @@ class UnitPaths(private val grid: NavGrid, private val radius: Double) {
 
     /** The unit can go straight from one position to the other, whatever the cost. */
     fun isWayClear(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Boolean =
-        finder == null || lines.cost(fromX, fromZ, toX, toZ) < Double.POSITIVE_INFINITY
+        isOpen || lines.cost(fromX, fromZ, toX, toZ) < Double.POSITIVE_INFINITY
 
-    /** A path leads from one position to the other, or within [reach] of it. */
-    fun leads(fromX: Double, fromZ: Double, toX: Double, toZ: Double, reach: Double): Boolean =
-        finder == null || cells.goalFor(cells.startAt(fromX, fromZ), toX, toZ, reach) != UnitCells.NONE
+    /** The first position is within [arrivalDistance] of the other, or a path leads there. */
+    fun leads(fromX: Double, fromZ: Double, toX: Double, toZ: Double, arrivalDistance: Double): Boolean = isOpen ||
+        distance(fromX, fromZ, toX, toZ) <= arrivalDistance ||
+        cells.goalFor(cells.startAt(fromX, fromZ), toX, toZ, arrivalDistance) != UnitCells.NONE
 
-    /** Updates the cells of [route] for a unit at (x, z). */
+    /** Updates the cells of [route] for a unit at (x, z), and drops those it no longer needs. */
     fun plan(route: Route, x: Double, z: Double) {
         if (finder == null) return
         val start = cells.startAt(x, z)
-        val goal = cells.goalFor(start, route.toX, route.toZ, route.reach)
+        val goal = cells.goalFor(start, route.toX, route.toZ, route.arrivalDistance)
         when {
             isStraightCheapest(route, x, z) || goal == UnitCells.NONE -> route.clear()
             !isStillGood(route, x, z, goal) -> finder.find(start, goal, route)
         }
+        while (canSkip(route, x, z)) route.pass()
     }
 
     /** No terrain costs less than the ground: a straight line on the ground cannot be beaten. */
     private fun isStraightCheapest(route: Route, x: Double, z: Double): Boolean =
-        lines.cost(x, z, route.toX, route.toZ) <= distance(x, z, route.toX, route.toZ) + COST_MARGIN
+        lines.cost(x, z, route.toX, route.toZ) <= distance(x, z, route.toX, route.toZ) + StraightLines.ROUNDING
 
     /**
      * It still leads near [goal], the nearer as the unit approaches, and the unit was not pushed out of sight of its
@@ -59,19 +61,7 @@ class UnitPaths(private val grid: NavGrid, private val radius: Double) {
             isWayClear(x, z, nextX(route), nextZ(route))
     }
 
-    /**
-     * Drops the cells of [route] that a unit at (x, z) has reached, being at most [stride] away, or no longer needs:
-     * going straight to the following one costs no more than through the next.
-     */
-    fun follow(route: Route, x: Double, z: Double, stride: Double) {
-        val near = EngineMath.max(stride, Tuning.CELL_REACHED)
-        while (route.isActive) {
-            val reached = distance(x, z, nextX(route), nextZ(route)) <= near
-            if (!reached && !canSkip(route, x, z)) return
-            route.pass()
-        }
-    }
-
+    /** Going straight to the following cell costs no more than through the next one. */
     private fun canSkip(route: Route, x: Double, z: Double): Boolean {
         if (!route.hasFollowing) return false
         val nextX = nextX(route)
@@ -79,16 +69,25 @@ class UnitPaths(private val grid: NavGrid, private val radius: Double) {
         val followingX = cells.centreX(route.followingCell)
         val followingZ = cells.centreZ(route.followingCell)
         val straight = lines.cost(x, z, followingX, followingZ)
-        return straight < Double.POSITIVE_INFINITY &&
-            straight <= lines.cost(x, z, nextX, nextZ) + lines.cost(nextX, nextZ, followingX, followingZ)
+        val throughNext = lines.cost(x, z, nextX, nextZ) + lines.cost(nextX, nextZ, followingX, followingZ)
+        return straight < Double.POSITIVE_INFINITY && straight <= throughNext + StraightLines.ROUNDING
+    }
+
+    /**
+     * Drops the cells of [route] that a unit at (x, z) has reached, being at most [stride] away. At a corner it must
+     * also see the following one: turning too early, it would press against the wall.
+     */
+    fun follow(route: Route, x: Double, z: Double, stride: Double) {
+        val near = EngineMath.max(stride, Tuning.CELL_REACHED)
+        while (route.isActive && distance(x, z, nextX(route), nextZ(route)) <= near) {
+            val turns = route.hasFollowing &&
+                !isWayClear(x, z, cells.centreX(route.followingCell), cells.centreZ(route.followingCell))
+            if (turns) return
+            route.pass()
+        }
     }
 
     fun nextX(route: Route): Double = cells.centreX(route.nextCell)
 
     fun nextZ(route: Route): Double = cells.centreZ(route.nextCell)
-
-    private companion object {
-        /** Rounding only. */
-        const val COST_MARGIN = 1e-6
-    }
 }

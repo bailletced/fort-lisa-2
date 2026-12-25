@@ -95,8 +95,12 @@ class MovementSystem : TickSystem {
         val dz = intent.targetZ - photo.z[p]
         val dist = EngineMath.sqrt(dx * dx + dz * dz)
         val v = when (intent.mode) {
-            MovementIntent.Mode.APPROACH -> speed * arrival(dist - u.def.radius - intent.targetRadius, intent)
+            // Never beyond the target, so that a unit stops on the very centre of a cell where it turns.
+            MovementIntent.Mode.APPROACH ->
+                EngineMath.min(speed * arrival(dist - u.def.radius - intent.targetRadius, intent), dist)
+
             MovementIntent.Mode.FLEE -> -speed
+
             MovementIntent.Mode.HOLD, MovementIntent.Mode.SEPARATE_ONLY -> return
         }
         if (dist > 0.0) { // normalize((0, 0)) = (0, 0)

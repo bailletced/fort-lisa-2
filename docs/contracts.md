@@ -4,7 +4,7 @@ Source de vérité des types partagés entre modules. J0 les transcrit en Kotlin
 
 **Fichiers contrats :**
 - `battle/domain/src/main/kotlin/fortlisa/battle/domain/{api,def,core}/**` (C1, C1b, C2)
-- `battle/domain/src/main/kotlin/fortlisa/battle/domain/nav/NavGrid.kt` : **signatures** seulement (C1b). J0 implémente `of`, `cell` et `isValid` ; B en est ensuite propriétaire (optimisation, relief à J3)
+- `battle/domain/src/main/kotlin/fortlisa/battle/domain/nav/{NavGrid,Navigation,UnitPaths,Route}.kt` : **signatures** seulement (C1b). J0 implémente `of`, `cell` et `isValid` ; B en est ensuite propriétaire (optimisation, relief à J3)
 - `battle/application/src/main/kotlin/fortlisa/battle/application/{reader,port,replay,session,usecase}/**` (C5 : signatures seulement, les corps appartiennent à D)
 - `apps/server/src/main/kotlin/fortlisa/apps/server/render/{UnitRenderer,ProjectileRenderer}.kt` (C4)
 - `battle/infra-trace/src/main/resources/trace-v1.schema.json` (C3)
@@ -116,7 +116,9 @@ data class TerrainZone(val terrain: Terrain, val cells: CellRect)
 data class PlaceDef(val x: Double, val z: Double)
 /** own_base, enemy_base, ou un nom de ArenaDef.places ; null si l'arène ne le connaît pas (engine.md §5.1). */
 object Place { fun find(arena: ArenaDef, name: String, team: Team): PlaceDef? }
-data class CellRect(val minX: Int, val maxX: Int, val minZ: Int, val maxZ: Int)   // bornes incluses
+data class CellRect(val minX: Int, val maxX: Int, val minZ: Int, val maxZ: Int) {   // bornes incluses
+    fun contains(i: Int, j: Int): Boolean
+}
 data class UnitDef(
     val id: String, val model: String, val tags: Set<UnitTag>, val cost: Int,
     val hp: Double, val radius: Double, val speed: Double,         // speed en blocs/s
@@ -266,12 +268,34 @@ data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int)   /
 class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // index = j * sizeX + i
     fun cell(i: Int, j: Int): NavCell
     fun isValid(x: Double, z: Double, radius: Double): Boolean           // engine.md §1, « Position valide »
+    fun costAt(x: Double, z: Double): Double                             // 1 au sol
+    fun isOpenGround(): Boolean                                          // rectangle de sol, sans obstacle
     companion object { fun of(arena: ArenaDef, traversal: Map<Terrain, Double> = emptyMap()): NavGrid }  // engine.md §8
 }
 /** La grille et les chemins de chaque type d'unité (engine.md §8, « Chemin »). */
 class Navigation(gridFor: (Map<Terrain, Double>) -> NavGrid) {
     fun pathsOf(unitDef: UnitDef): UnitPaths
     companion object { fun of(arena: ArenaDef): Navigation }
+}
+/** Où tient un type d'unité, et par où il passe. */
+class UnitPaths(grid: NavGrid, radius: Double) {
+    val isOpen: Boolean                                                  // aucun obstacle : toujours tout droit
+    fun isValid(x: Double, z: Double): Boolean
+    fun costAt(x: Double, z: Double): Double
+    fun isWayClear(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Boolean
+    fun leads(fromX: Double, fromZ: Double, toX: Double, toZ: Double, arrivalDistance: Double): Boolean
+    fun plan(route: Route, x: Double, z: Double)
+    fun follow(route: Route, x: Double, z: Double, stride: Double)
+    fun nextX(route: Route): Double
+    fun nextZ(route: Route): Double
+}
+/** Où va une unité, et les cases qui y mènent ; modifiée sur place. */
+class Route {
+    val toX: Double; val toZ: Double; val arrivalDistance: Double
+    val isActive: Boolean                                                // il reste une case à rejoindre
+    val nextCell: Int; val hasFollowing: Boolean; val followingCell: Int; val lastCell: Int
+    fun headTo(x: Double, z: Double, arrivalDistance: Double)
+    fun clear(); fun add(cell: Int); fun pass()
 }
 ```
 

@@ -100,6 +100,7 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
     companion object {
         private const val DEFAULT_COST = 10
         private const val CENTRE = 0.5
+        private const val ROUND_HALF = 0.5
 
         /** Cells read on each side of a cell: enough for the fast path to serve the largest radius, 3 blocks. */
         private const val CLEARANCE_CELLS = 4
@@ -131,10 +132,12 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
 
         fun cellOf(terrain: Terrain, floorY: Double, traversal: Map<Terrain, Double>): NavCell {
             val cost = if (terrain == Terrain.GROUND) 1.0 else traversal[terrain]
+            // Never read on a cell that is not walkable.
+            val tenths = if (cost == null) DEFAULT_COST else EngineMath.floor(cost * DEFAULT_COST + ROUND_HALF).toInt()
             return NavCell(
                 walkable = cost != null,
                 floorY = floorY,
-                cost = EngineMath.floor((cost ?: 1.0) * DEFAULT_COST + CENTRE).toInt(), // to the nearest tenth
+                cost = tenths,
             )
         }
     }

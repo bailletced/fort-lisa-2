@@ -136,7 +136,7 @@ class JsonlTraceSinkTest {
                 """"floorY":64,"floorBlock":"grass_block","border":{"block":"stone_bricks","height":2},""" +
                 """"deployZones":{"red":{"minX":2,"maxX":18,"minZ":2,"maxZ":37},""" +
                 """"blue":{"minX":45,"maxX":61,"minZ":2,"maxZ":37}},"terrain":[""" +
-                """{"kind":"water","minX":30,"maxX":31,"minZ":1,"maxZ":9}]},"unitTypes":{""" +
+                """{"type":"water","minX":30,"maxX":31,"minZ":1,"maxZ":9}]},"unitTypes":{""" +
                 """"archer":{"radius":0.35,"maxHp":70.0,"tags":["infantry","ranged"],"preferredRange":9.0,""" +
                 """"abilities":[{"id":"bow_shot","kind":"ranged_shot","range":10.0}]},""" +
                 """"footman":{"radius":0.4,"maxHp":120.0,"tags":["infantry"],"preferredRange":null,""" +

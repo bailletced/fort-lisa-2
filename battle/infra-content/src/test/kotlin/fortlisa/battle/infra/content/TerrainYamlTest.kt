@@ -56,8 +56,8 @@ class TerrainYamlTest {
     fun `an arena lists its terrains in the order of the file`() {
         val yaml = """
             terrain:
-              - { kind: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 38 }
-              - { kind: ladder, minX: 30, maxX: 30, minZ: 20, maxZ: 20 }
+              - { type: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 38 }
+              - { type: ladder, minX: 30, maxX: 30, minZ: 20, maxZ: 20 }
         """.trimIndent()
 
         assertEquals(emptyList(), terrainOf(""))
@@ -73,11 +73,11 @@ class TerrainYamlTest {
     @Test
     fun `a wrong terrain names its key`() {
         val wrong = mapOf(
-            "terrain: [{ kind: lava, minX: 30, maxX: 30, minZ: 1, maxZ: 2 }]" to "terrain[0].kind",
-            "terrain: [{ minX: 30, maxX: 30, minZ: 1, maxZ: 2 }]" to "terrain[0].kind",
-            "terrain: [{ kind: wall, minX: 0, maxX: 30, minZ: 1, maxZ: 2 }]" to "terrain[0].minX",
-            "terrain: [{ kind: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 39 }]" to "terrain[0].maxZ",
-            "terrain: [{ kind: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 2, height: 3 }]" to "terrain[0].height",
+            "terrain: [{ type: lava, minX: 30, maxX: 30, minZ: 1, maxZ: 2 }]" to "terrain[0].type",
+            "terrain: [{ minX: 30, maxX: 30, minZ: 1, maxZ: 2 }]" to "terrain[0].type",
+            "terrain: [{ type: wall, minX: 0, maxX: 30, minZ: 1, maxZ: 2 }]" to "terrain[0].minX",
+            "terrain: [{ type: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 39 }]" to "terrain[0].maxZ",
+            "terrain: [{ type: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 2, height: 3 }]" to "terrain[0].height",
         )
         for ((yaml, key) in wrong) {
             assertEquals(key, assertFailsWith<ContentException>(yaml) { terrainOf(yaml) }.key, yaml)
