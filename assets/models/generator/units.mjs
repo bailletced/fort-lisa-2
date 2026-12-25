@@ -36,5 +36,7 @@ export function unitNumbers(id, ability) {
     /** Blocks. */
     range: number('range'),
     radius: number('radius', { prefix: OF_UNIT }),
+    /** Blocks; 0 for a unit that walks. */
+    altitude: number('altitude', { prefix: OF_UNIT, fallback: 0 }),
   };
 }

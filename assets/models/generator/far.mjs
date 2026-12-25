@@ -3,6 +3,7 @@
 // skeleton and the clips are those of the full model: a kept bone moves exactly as there, and a limb no longer bends.
 
 const LIMBS = ['hips', 'upper_arm_right', 'upper_arm_left', 'thigh_right', 'thigh_left'];
+const FLYING = ['body', 'head', 'wing_right', 'wing_left', 'wing_tip_right', 'wing_tip_left'];
 
 /**
  * By unit, the bones `kept`: the others hand their cubes over to the nearest kept bone above them, but the `dropped`
@@ -14,6 +15,8 @@ const FAR = {
   archer: { kept: [...LIMBS, 'bow'], dropped: ['arrow_nocked', 'bowstring', 'bowstring_lower'] },
   pikeman: { kept: [...LIMBS, 'pike'], dropped: [] },
   troll: { kept: [...LIMBS, 'club'], dropped: [] },
+  harpy: { kept: FLYING, dropped: ['talon_right', 'talon_left'] },
+  crow: { kept: FLYING, dropped: ['talon_right', 'talon_left'] },
 };
 
 /** Px²: a cube whose largest face is smaller is left out, unless it is one of the LARGEST of its bone. */
@@ -25,8 +28,8 @@ const largestFace = ({ from, to }) => {
   return a * b;
 };
 
-/** `null` for a model without a far version. */
-export function farVersion(name, { bones, animations, texture }) {
+/** `null` for a model without a far version. `farAnimations`: for a unit whose clips would go too far from its feet. */
+export function farVersion(name, { bones, animations, farAnimations = animations, texture }) {
   if (!FAR[name]) return null;
   const { kept, dropped } = FAR[name];
   const byName = Object.fromEntries(bones.map((bone) => [bone.name, bone]));
@@ -43,7 +46,7 @@ export function farVersion(name, { bones, animations, texture }) {
   for (let bone of kept) for (; bone; bone = byName[bone].parent) skeleton.add(bone);
   return {
     bones: bones.filter((bone) => skeleton.has(bone.name)).map((bone) => ({ ...bone, cubes: large(cubesOf[bone.name] ?? []) })),
-    animations: animations.map((clip) => ({
+    animations: farAnimations.map((clip) => ({
       ...clip,
       bones: Object.fromEntries(Object.entries(clip.bones).filter(([bone]) => skeleton.has(bone))),
     })),

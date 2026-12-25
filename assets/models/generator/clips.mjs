@@ -14,20 +14,23 @@ const TOLERANCE = { rotation: 0.25, position: 0.02, scale: 0.005 };
  * @param ticks length in ticks; a looping clip must give the same pose at 0 and at its end
  * @param keep ticks whose keyframe is never dropped: the impact or the release
  * @param falling whether the body, not the feet, must stay in contact with the ground
+ * @param lift (time in seconds) → px that a falling body still is above the ground
+ * @param flying whether there is no ground under it
  */
-export function bake(rig, { name, ticks, loop = 'once', keep = [], falling = false, pose }) {
+export function bake(rig, { name, ticks, loop = 'once', keep = [], falling = false, lift = () => 0, flying = false, pose }) {
   const frames = [];
   const misses = new Set();
   let deepest = { y: 0 };
   for (let tick = 0; tick <= ticks; tick += 1) {
-    const solved = (falling ? solveGrounded : solve)(rig, pose(seconds(tick)), frames[tick - 1]);
+    const time = seconds(tick);
+    const solved = falling ? solveGrounded(rig, pose(time), frames[tick - 1], lift(time)) : solve(rig, pose(time), frames[tick - 1]);
     solved.misses.forEach((miss) => misses.add(miss));
     frames.push(solved.locals);
     const lowest = lowestPoint(rig.bones.filter((bone) => !bone.buried), solved);
     if (lowest.y < deepest.y) deepest = { ...lowest, tick };
   }
   if (misses.size > 0) console.warn(`  ${name}: ${[...misses].slice(0, 3).join(', ')}`);
-  if (deepest.y < -GROUND_TOLERANCE) console.warn(`  ${name}: ${deepest.cube} ${(-deepest.y).toFixed(1)} px underground at tick ${deepest.tick}`);
+  if (!flying && deepest.y < -GROUND_TOLERANCE) console.warn(`  ${name}: ${deepest.cube} ${(-deepest.y).toFixed(1)} px underground at tick ${deepest.tick}`);
   const bones = {};
   for (const bone of rig.bones) {
     for (const channel of Object.keys(REST)) {

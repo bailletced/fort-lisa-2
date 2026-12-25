@@ -3,6 +3,7 @@ import { track } from './math.mjs';
 import { bake } from './clips.mjs';
 import { cube, inRootSpace } from './rig.mjs';
 import { flee, hit, idle, walk } from './gaits.mjs';
+import { climb, slung, swim } from './off_ground.mjs';
 import { GRIP, human, humanDeath } from './human.mjs';
 import { rivets } from './painter.mjs';
 import { seconds, unitNumbers } from './units.mjs';
@@ -130,6 +131,10 @@ export function footman() {
       shield: { space: 'chest', dir: [-0.22, 0.04, -1], up: [0.05, 1, 0] },
     },
   };
+  const onItsBack = {
+    sword: slung([4.4, 26, 5.4], [-0.5, -0.86, 0], [0.86, -0.5, 0]),
+    shield: slung([0, 20, 3.4], [0, 0, 1], [0, 1, 0]),
+  };
   const gait = { ticks: 12, speed, contact: 0.3, lift: 3.6, crouch: 1.7, bob: 0.55, lean: -14, twist: 9, armSwing: [0, 0.5, 1.6], footX: 2 };
   return {
     bones: r.bones, texture: { size: 128, density: 2 },
@@ -156,6 +161,8 @@ export function footman() {
         },
       }),
       slash(r, stance, windupTicks, attackTicks),
+      climb(r, { ticks: 12, held: onItsBack }),
+      swim(r, { ticks: 24, held: onItsBack }),
     ],
   };
 }
