@@ -10,7 +10,7 @@ tête, en regardant derrière eux. Elle le dégage quand il est encerclé ; sans
 ## Règles
 
 - Effraie tous les ennemis vivants à `edge ≤ range`, tout autour, sans dégâts (`TerrorWaveKind`, engine.md §6.5).
-- Une unité effrayée passe en `FLEEING` : windup ou charge annulés sans remboursement (`TerrorWaveKind`, §6.5). Ni
+- Une unité effrayée prend le comportement `FLEE`, en `MOVING` : windup ou charge annulés sans remboursement (`TerrorWaveKind`, §6.5). Ni
   décision ni attaque ; elle court à l'opposé de la source, ou de l'endroit où celle-ci est morte (`DecisionSystem`,
   §5.4 et §5.5).
 - Une unité en l'air atterrit d'abord, puis fuit s'il lui reste de la peur (`DecisionSystem`, §5.5). Une nouvelle onde
@@ -22,7 +22,9 @@ tête, en regardant derrière eux. Elle le dégage quand il est encerclé ; sans
 
 ## Contrat observable
 
-- Phase 4, par ennemi : `Frightened(unitId, sourceId, ticks)`, puis `StateChanged(→FLEEING)` si l'état change.
+- Phase 4, par ennemi : `Frightened(unitId, sourceId, ticks)`, puis `StateChanged(→MOVING)` si l'état change. Une unité déjà en
+  `MOVING` n'en émet pas : dans la trace, une unité fuit quand `state` vaut `moving` et `behavior` vaut `flee`. Ce champ
+  reste figé en `KNOCKED_BACK` et en `DEAD`.
 - `animations.flee`, requis pour chaque unité, joué en boucle ; le renderer joue d'abord `hit`, un sursaut.
 - Clés YAML : `kind: terror_wave`, `range` (le rayon), `fearTicks`, `utility.perExtraTarget` ; `damage` et `bonus` interdits.
 

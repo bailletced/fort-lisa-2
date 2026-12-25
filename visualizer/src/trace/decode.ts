@@ -6,6 +6,7 @@
 
 import {
     ABILITY_KINDS,
+    BEHAVIORS,
     DAMAGE_TYPES,
     END_REASONS,
     EVENT_NAMES,
@@ -267,7 +268,7 @@ const isOneOf = (value: unknown, allowed: readonly string[]): boolean =>
 function isUnit(v: unknown): v is UnitTuple {
     return (
         Array.isArray(v) &&
-        v.length === 12 &&
+        v.length === 13 &&
         isId(v[0]) &&
         isOneOf(v[1], TEAMS) &&
         typeof v[2] === "string" &&
@@ -279,12 +280,13 @@ function isUnit(v: unknown): v is UnitTuple {
         isNumber(v[8]) &&
         (v[9] === null || Number.isInteger(v[9])) &&
         typeof v[10] === "string" &&
-        Number.isInteger(v[11])
+        Number.isInteger(v[11]) &&
+        isOneOf(v[12], BEHAVIORS)
     );
 }
 
 function unit(value: unknown, path: string): UnitTuple {
-    const v = tuple(value, path, 12);
+    const v = tuple(value, path, 13);
     return [
         id(v[0], item(path, 0)),
         oneOf(v[1], item(path, 1), TEAMS),
@@ -298,6 +300,7 @@ function unit(value: unknown, path: string): UnitTuple {
         nullable(v[9], (target) => int(target, item(path, 9))),
         str(v[10], item(path, 10)),
         int(v[11], item(path, 11)),
+        oneOf(v[12], item(path, 12), BEHAVIORS),
     ];
 }
 

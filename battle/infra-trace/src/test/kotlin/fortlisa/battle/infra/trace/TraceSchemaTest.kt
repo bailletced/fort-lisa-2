@@ -125,8 +125,8 @@ class TraceSchemaTest {
     @Test
     fun `a header with another tuple schema is refused`() {
         val header = resource("/fixtures/minimal.jsonl").lines().first().replace(
-            "\"animationStartTick\"]",
-            "\"animStart\"]",
+            "\"behavior\"]",
+            "\"wish\"]",
         )
 
         assertTrue(errors(header).isNotEmpty())

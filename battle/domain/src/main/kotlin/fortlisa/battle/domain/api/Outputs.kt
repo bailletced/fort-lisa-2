@@ -34,6 +34,7 @@ data class UnitView(
     val targetId: Int?,
     val animation: String,
     val animationStartTick: Int,
+    val behavior: BehaviorKind,
 )
 
 data class ProjectileView(val id: Int, val ownerId: Int, val targetId: Int, val x: Double, val y: Double, val z: Double)

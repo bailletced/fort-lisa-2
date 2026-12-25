@@ -1,6 +1,7 @@
 package fortlisa.battle.domain.core
 
 import fortlisa.battle.domain.api.BattleEvent
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.StateChanged
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.fixtures.TestDefinitions
@@ -33,13 +34,13 @@ class WorldTest {
     fun `a trigger enters its state, resets its ticks, sets the clip of engine md 5_6 and emits StateChanged`() {
         val u = world.units[0].apply { stateTicks = 9 }
 
-        world.fire(u, UnitTrigger.PURSUE)
+        world.fire(u, UnitTrigger.MOVE)
 
-        assertEquals(UnitStateKind.APPROACH, u.state)
+        assertEquals(UnitStateKind.MOVING, u.state)
         assertEquals(0, u.stateTicks)
         assertEquals("walk" to 12, u.animation to u.animationStartTick)
         assertEquals<List<BattleEvent>>(
-            listOf(StateChanged(1, UnitStateKind.IDLE, UnitStateKind.APPROACH)),
+            listOf(StateChanged(1, UnitStateKind.IDLE, UnitStateKind.MOVING)),
             world.events,
         )
     }
@@ -49,12 +50,12 @@ class WorldTest {
         val u = world.units[0]
         u.pendingAbility = 0
         val clips = listOf(
-            UnitTrigger.PURSUE to "walk",
+            UnitTrigger.MOVE to "walk",
             UnitTrigger.START_ATTACK to "slash",
             UnitTrigger.KNOCK_BACK to "idle",
-            UnitTrigger.PURSUE to "walk",
+            UnitTrigger.MOVE to "walk",
             UnitTrigger.STAND_DOWN to "idle",
-            UnitTrigger.PURSUE to "walk",
+            UnitTrigger.MOVE to "walk",
             UnitTrigger.START_ATTACK to "slash",
         )
         for ((trigger, clip) in clips) {
@@ -82,11 +83,33 @@ class WorldTest {
 
     @Test
     fun `WINDUP needs a pending ability`() {
-        val u = world.units[0].apply { state = UnitStateKind.APPROACH }
+        val u = world.units[0].apply { state = UnitStateKind.MOVING }
 
         val failure = assertFailsWith<IllegalStateException> { world.fire(u, UnitTrigger.START_ATTACK) }
 
         assertEquals("WINDUP without pendingAbility", failure.message)
+    }
+
+    @Test
+    fun `the behavior of a unit that is not moving sets its clip when it moves`() {
+        val u = world.units[0]
+
+        world.adopt(u, BehaviorKind.FLEE)
+        assertEquals("idle" to 0, u.animation to u.animationStartTick)
+
+        world.fire(u, UnitTrigger.MOVE)
+        assertEquals("flee" to 12, u.animation to u.animationStartTick)
+    }
+
+    @Test
+    fun `adopting the same behavior twice does not restart the clip`() {
+        val u = world.units[0].apply { state = UnitStateKind.MOVING }
+        world.adopt(u, BehaviorKind.FLEE)
+        world.tick = 20
+
+        world.adopt(u, BehaviorKind.FLEE)
+
+        assertEquals("flee" to 12, u.animation to u.animationStartTick)
     }
 
     @Test

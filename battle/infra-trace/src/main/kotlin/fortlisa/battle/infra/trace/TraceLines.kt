@@ -41,6 +41,7 @@ internal object TraceLines {
     private const val FORMAT = 1
     private val UNIT_TUPLE = listOf(
         "id", "team", "type", "x", "y", "z", "yaw", "state", "hp", "targetId", "animation", "animationStartTick",
+        "behavior",
     )
     private val PROJECTILE_TUPLE = listOf("id", "ownerId", "targetId", "x", "y", "z")
 
@@ -177,6 +178,7 @@ internal object TraceLines {
         unit.targetId,
         unit.animation,
         unit.animationStartTick,
+        unit.behavior.name.lowercase(),
     )
 
     private fun projectile(projectile: ProjectileView): JsonArray = tuple(

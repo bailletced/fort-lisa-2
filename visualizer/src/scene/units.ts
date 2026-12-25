@@ -22,8 +22,7 @@ import {
     type Raycaster,
 } from "three";
 import { rotationY } from "../model/coords";
-import { bodyColor, hpFraction, STATE_LABELS, type DisplayUnit } from "../model/units";
-import { UNIT_STATES, type UnitStateKind } from "../trace/types";
+import { bodyColor, hpFraction, UNIT_LABELS, unitLabel, type DisplayUnit } from "../model/units";
 import { textTexture } from "./text";
 
 const ARROW_LENGTH = 0.45;
@@ -64,7 +63,7 @@ export class UnitsRenderer {
     private readonly arrows: InstancedMesh;
     private readonly barBacks: InstancedMesh;
     private readonly barFills: InstancedMesh;
-    private readonly labels: ReadonlyMap<UnitStateKind, InstancedMesh>;
+    private readonly labels: ReadonlyMap<string, InstancedMesh>;
     private readonly selection: Mesh;
     /** Instance index of `bodies` → unit id, for picking. */
     private ids: number[] = [];
@@ -77,7 +76,7 @@ export class UnitsRenderer {
     private readonly scale = new Vector3();
     private readonly unitScale = new Vector3(1, 1, 1);
     private readonly facing = new Quaternion();
-    private readonly labelCounts = new Map<UnitStateKind, number>();
+    private readonly labelCounts = new Map<string, number>();
     private readonly position = new Vector3();
 
     constructor(capacity: number) {
@@ -97,16 +96,16 @@ export class UnitsRenderer {
             new MeshBasicMaterial({ color: HP_COLOR }),
             capacity,
         );
-        const labels = new Map<UnitStateKind, InstancedMesh>();
-        for (const state of UNIT_STATES) {
-            const { texture, aspect } = textTexture(STATE_LABELS[state]);
+        const labels = new Map<string, InstancedMesh>();
+        for (const text of UNIT_LABELS) {
+            const { texture, aspect } = textTexture(text);
             const material = new MeshBasicMaterial({ map: texture, transparent: true });
             const mesh = instanced(
                 new PlaneGeometry(LABEL_HEIGHT * aspect, LABEL_HEIGHT),
                 material,
                 capacity,
             );
-            labels.set(state, mesh);
+            labels.set(text, mesh);
         }
         this.labels = labels;
         this.selection = new Mesh(
@@ -146,8 +145,8 @@ export class UnitsRenderer {
             mesh.instanceMatrix.needsUpdate = true;
         }
         if (this.bodies.instanceColor !== null) this.bodies.instanceColor.needsUpdate = true;
-        for (const [state, mesh] of this.labels) {
-            mesh.count = this.labelCounts.get(state) ?? 0;
+        for (const [text, mesh] of this.labels) {
+            mesh.count = this.labelCounts.get(text) ?? 0;
             mesh.instanceMatrix.needsUpdate = true;
         }
     }
@@ -206,14 +205,15 @@ export class UnitsRenderer {
     }
 
     private placeLabel(unit: DisplayUnit): void {
-        const label = this.labels.get(unit.state);
+        const text = unitLabel(unit);
+        const label = this.labels.get(text);
         if (label === undefined) return;
-        const slot = this.labelCounts.get(unit.state) ?? 0;
+        const slot = this.labelCounts.get(text) ?? 0;
         const { x, y, z } = unit.pose;
         this.position.set(x, y + unit.height + BAR_LIFT + LABEL_LIFT, z);
         this.unitScale.set(1, 1, 1);
         label.setMatrixAt(slot, this.matrix.compose(this.position, this.facing, this.unitScale));
-        this.labelCounts.set(unit.state, slot + 1);
+        this.labelCounts.set(text, slot + 1);
     }
 
     private placeSelection(unit: DisplayUnit): void {

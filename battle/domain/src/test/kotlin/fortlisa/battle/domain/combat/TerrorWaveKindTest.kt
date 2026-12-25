@@ -1,6 +1,7 @@
 package fortlisa.battle.domain.combat
 
 import fortlisa.battle.domain.api.BattleEvent
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.StateChanged
 import fortlisa.battle.domain.api.UnitStateKind
@@ -28,7 +29,8 @@ class TerrorWaveKindTest {
     private fun wave(world: World) = TerrorWaveKind().impact(world, world.units[0], abilityIndex = 2)
 
     private fun frightened(unit: UnitState, ticksRemaining: Int, sourceId: Int = 1) = unit.apply {
-        state = UnitStateKind.FLEEING
+        state = UnitStateKind.MOVING
+        behavior = BehaviorKind.FLEE
         fear = Fear(sourceId, x = 10.0, z = 10.0, ticksRemaining = ticksRemaining)
     }
 
@@ -49,9 +51,9 @@ class TerrorWaveKindTest {
         assertEquals<List<BattleEvent>>(
             listOf(
                 Frightened(3, 1, 60),
-                StateChanged(3, UnitStateKind.IDLE, UnitStateKind.FLEEING),
+                StateChanged(3, UnitStateKind.IDLE, UnitStateKind.MOVING),
                 Frightened(6, 1, 60),
-                StateChanged(6, UnitStateKind.IDLE, UnitStateKind.FLEEING),
+                StateChanged(6, UnitStateKind.IDLE, UnitStateKind.MOVING),
             ),
             world.events,
         )
@@ -70,7 +72,7 @@ class TerrorWaveKindTest {
 
         wave(world)
 
-        assertEquals(UnitStateKind.FLEEING, world.units[1].state)
+        assertEquals(BehaviorKind.FLEE, world.units[1].behavior)
     }
 
     @Test
@@ -119,12 +121,73 @@ class TerrorWaveKindTest {
             world.nextTick()
             decisions.run(world)
         }
-        assertEquals(UnitStateKind.FLEEING, world.units[1].state)
+        assertEquals(BehaviorKind.FLEE, world.units[1].behavior)
 
         world.nextTick()
         decisions.run(world)
-        assertEquals(UnitStateKind.APPROACH, world.units[1].state)
-        assertNull(world.units[1].fear)
+        val calm = world.units[1]
+        assertEquals(UnitStateKind.MOVING to BehaviorKind.ENGAGE, calm.state to calm.behavior)
+        assertNull(calm.fear)
+        assertEquals("walk" to 60, calm.animation to calm.animationStartTick)
+        assertEquals(MovementIntent.Mode.APPROACH, calm.intent.mode)
+        // Only what it wants has changed: it never stopped moving.
+        assertEquals(emptyList(), world.events.filter { it is StateChanged && it.unitId == 2 })
+    }
+
+    @Test
+    fun `a unit that was moving flees without changing state`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
+        val victim = world.units[1].apply {
+            state = UnitStateKind.MOVING
+            targetId = 1
+            pendingAbility = 0
+        }
+        world.tick = 7
+
+        wave(world)
+
+        assertEquals(BehaviorKind.FLEE, victim.behavior)
+        assertEquals("flee" to 7, victim.animation to victim.animationStartTick)
+        assertEquals<List<BattleEvent>>(listOf(Frightened(2, 1, 60)), world.events)
+    }
+
+    @Test
+    fun `a fleeing unit does not attack an enemy within reach`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 11.5, 10.0)) // edge 0.1, sword range 0.6
+        val fleeing = frightened(world.units[1], ticksRemaining = 50).apply {
+            targetId = 1
+            pendingAbility = 0
+        }
+
+        decisions.run(world)
+
+        assertEquals(UnitStateKind.MOVING to BehaviorKind.FLEE, fleeing.state to fleeing.behavior)
+        assertEquals(0, fleeing.cooldowns[0])
+    }
+
+    @Test
+    fun `a fleeing unit does not choose another target`() {
+        val world = world(red("rider", 30.0, 10.0), red("rider", 12.0, 10.0), blue("footman", 10.0, 10.0))
+        val fleeing = frightened(world.units[2], ticksRemaining = 50).apply {
+            targetId = 1 // the furthest
+            pendingAbility = 0
+        }
+        world.tick = 2 // (2 + 3) % 5 = 0: a decision tick
+
+        decisions.run(world)
+
+        assertEquals(1, fleeing.targetId)
+    }
+
+    @Test
+    fun `a unit that calms down without a living target stands down`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
+        val fleeing = frightened(world.units[1], ticksRemaining = 1)
+
+        decisions.run(world)
+
+        assertEquals(UnitStateKind.IDLE to BehaviorKind.ENGAGE, fleeing.state to fleeing.behavior)
+        assertEquals(MovementIntent.Mode.SEPARATE_ONLY, fleeing.intent.mode)
     }
 
     @Test
@@ -142,7 +205,7 @@ class TerrorWaveKindTest {
         world.nextTick()
         AbilitySystem().run(world)
 
-        assertEquals(UnitStateKind.FLEEING, victim.state)
+        assertEquals(UnitStateKind.MOVING to BehaviorKind.FLEE, victim.state to victim.behavior)
         assertEquals(900.0, world.units[0].hp)
         assertEquals(12, victim.cooldowns[0])
     }
@@ -158,7 +221,7 @@ class TerrorWaveKindTest {
 
         wave(world)
 
-        assertEquals(UnitStateKind.FLEEING, victim.state)
+        assertEquals(UnitStateKind.MOVING to BehaviorKind.FLEE, victim.state to victim.behavior)
         assertNull(victim.charge)
     }
 
@@ -198,7 +261,8 @@ class TerrorWaveKindTest {
         flying.knockback?.elapsed = 8
         world.nextTick()
         decisions.run(world)
-        assertEquals(UnitStateKind.FLEEING, flying.state)
+        assertEquals(UnitStateKind.MOVING to BehaviorKind.FLEE, flying.state to flying.behavior)
+        assertEquals("flee", flying.animation)
     }
 
     @Test
@@ -214,11 +278,11 @@ class TerrorWaveKindTest {
         decisions.run(world)
 
         assertNull(flying.fear)
-        assertEquals(UnitStateKind.APPROACH, flying.state)
+        assertEquals(UnitStateKind.MOVING to BehaviorKind.ENGAGE, flying.state to flying.behavior)
     }
 
     @Test
-    fun `a new wave renews the fear without restarting the clip`() {
+    fun `a new wave renews the fear without a new transition`() {
         val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
         val fleeing = frightened(world.units[1], ticksRemaining = 3)
 

@@ -12,6 +12,7 @@ import {
     displayUnits,
     hpFraction,
     TEAM_COLORS,
+    unitLabel,
 } from "../src/model/units";
 import { TraceIndex } from "../src/trace/index";
 import { parseTrace } from "../src/trace/parse";
@@ -84,10 +85,16 @@ describe("units", () => {
         expect(hpFraction(1, 0)).toBe(0);
     });
 
+    it("are labelled by their state, or by their flight", () => {
+        expect(unitLabel({ state: "knocked_back", behavior: "flee" })).toBe("KNOCKED BACK");
+        expect(unitLabel({ state: "moving", behavior: "engage" })).toBe("MOVING");
+        expect(unitLabel({ state: "moving", behavior: "flee" })).toBe("FLEEING");
+    });
+
     it("carry the fields of their tuple and their type", () => {
         const [red] = displayUnits(index, 1, 0);
 
-        expect(red).toMatchObject({ id: 1, team: "red", state: "approach", hp: 120, targetId: 2 });
+        expect(red).toMatchObject({ id: 1, team: "red", state: "moving", hp: 120, targetId: 2 });
         expect(red?.info.radius).toBe(FOOTMAN_RADIUS);
     });
 
@@ -201,7 +208,7 @@ describe("inspector", () => {
         const fields = unitFields(defined(index.unitAt(1, 1)));
 
         expect(fields.map((f) => f.name)).toEqual(index.header.schema.unit);
-        expect(fields.find((f) => f.name === "state")?.value).toBe("approach");
+        expect(fields.find((f) => f.name === "state")?.value).toBe("moving");
     });
 
     it("shows a missing target as null", () => {

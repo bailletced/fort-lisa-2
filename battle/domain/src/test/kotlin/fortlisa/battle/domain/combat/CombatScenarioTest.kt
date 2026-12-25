@@ -80,7 +80,7 @@ class CombatScenarioTest {
         val knocked = outputs.first { o -> o.events.any { it is KnockedBack } }.tick
         // knocked in phase 4 of tick t, the motion advances in phase 6 from tick t: elapsed = 8 at t + 7
         assertTrue(
-            StateChanged(2, UnitStateKind.KNOCKED_BACK, UnitStateKind.APPROACH) in outputs[knocked + 8].events,
+            StateChanged(2, UnitStateKind.KNOCKED_BACK, UnitStateKind.MOVING) in outputs[knocked + 8].events,
             "expected the end of the knockback at tick ${knocked + 8}",
         )
     }

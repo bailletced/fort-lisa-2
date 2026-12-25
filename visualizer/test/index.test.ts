@@ -43,7 +43,7 @@ describe("TraceIndex", () => {
     });
 
     it("lists the StateChanged of a unit in order", () => {
-        expect(index.stateChanges(1)).toEqual([{ t: 1, from: "idle", to: "approach" }]);
+        expect(index.stateChanges(1)).toEqual([{ t: 1, from: "idle", to: "moving" }]);
         expect(index.stateChanges(99)).toEqual([]);
     });
 

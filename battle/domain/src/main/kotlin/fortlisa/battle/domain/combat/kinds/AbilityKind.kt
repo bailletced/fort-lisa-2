@@ -6,7 +6,7 @@ import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.KindParams
 
 /**
- * The coded behaviour of a kind (engine.md §6). Each system owns its own instances (see AbilityKinds): a kind may
+ * The code of a kind (engine.md §6). Each system owns its own instances (see AbilityKinds): a kind may
  * keep reusable buffers, so instances are never shared between matches.
  */
 interface AbilityKind {

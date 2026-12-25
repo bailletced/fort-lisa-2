@@ -7,15 +7,17 @@ export type Team = (typeof TEAMS)[number];
 
 export const UNIT_STATES = [
     "idle",
-    "approach",
+    "moving",
     "windup",
     "recover",
     "knocked_back",
     "dead",
     "charging",
-    "fleeing",
 ] as const;
 export type UnitStateKind = (typeof UNIT_STATES)[number];
+
+export const BEHAVIORS = ["engage", "flee"] as const;
+export type BehaviorKind = (typeof BEHAVIORS)[number];
 
 export const PHASES = ["deploy", "battle", "ended"] as const;
 type MatchPhase = (typeof PHASES)[number];
@@ -53,6 +55,7 @@ export const TUPLE_SCHEMA = {
         "targetId",
         "animation",
         "animationStartTick",
+        "behavior",
     ],
     projectile: ["id", "ownerId", "targetId", "x", "y", "z"],
 } as const;
@@ -70,6 +73,7 @@ export type UnitTuple = readonly [
     targetId: number | null,
     animation: string,
     animationStartTick: number,
+    behavior: BehaviorKind,
 ];
 
 export type ProjectileTuple = readonly [

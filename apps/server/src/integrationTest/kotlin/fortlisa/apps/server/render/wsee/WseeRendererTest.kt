@@ -1,6 +1,7 @@
 package fortlisa.apps.server.render.wsee
 
 import fortlisa.battle.domain.api.BattleEvent
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.Frightened
@@ -398,7 +399,12 @@ internal class WseeRendererTest {
         val viewer = scene.connect()
         val windup = walker.copy(type = "footman", state = UnitStateKind.WINDUP, animation = "slash")
         scene.play(0, listOf(windup))
-        val fleeing = windup.copy(state = UnitStateKind.FLEEING, animation = "flee", animationStartTick = 1)
+        val fleeing = windup.copy(
+            state = UnitStateKind.MOVING,
+            behavior = BehaviorKind.FLEE,
+            animation = "flee",
+            animationStartTick = 1,
+        )
         scene.play(1, listOf(fleeing), listOf(Frightened(unitId = 1, sourceId = 9, ticks = 80)))
         val next = scene.playUntilCompleted("hit", firstTick = 2, listOf(fleeing))
 
@@ -476,7 +482,12 @@ internal class WseeRendererTest {
     @Test
     fun `a wound does not interrupt the flight of a unit`(env: Env) {
         val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
-        val fleeing = walker.copy(type = "dread_rider", state = UnitStateKind.FLEEING, animation = "flee")
+        val fleeing = walker.copy(
+            type = "dread_rider",
+            state = UnitStateKind.MOVING,
+            behavior = BehaviorKind.FLEE,
+            animation = "flee",
+        )
         for (tick in 0..SETTLING_TICKS) scene.play(tick, listOf(fleeing))
 
         scene.play(SETTLING_TICKS + 1, listOf(fleeing), listOf(damaged(targetId = 1)))

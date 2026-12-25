@@ -2,6 +2,7 @@ package fortlisa.battle.application.session
 
 import fortlisa.battle.application.port.TeamStats
 import fortlisa.battle.domain.api.BattleEvent
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.Died
@@ -23,7 +24,7 @@ class TeamStatsTallyTest {
     private fun unit(id: Int, team: Team, hp: Double) = UnitView(
         id = id, team = team, type = "footman", x = 0.0, y = 65.0, z = 0.0, yaw = 0.0,
         state = if (hp > 0.0) UnitStateKind.IDLE else UnitStateKind.DEAD, hp = hp, maxHp = 100.0,
-        targetId = null, animation = "idle", animationStartTick = 0,
+        targetId = null, animation = "idle", animationStartTick = 0, behavior = BehaviorKind.ENGAGE,
     )
 
     private fun output(tick: Int, units: List<UnitView>, events: List<BattleEvent>) =
