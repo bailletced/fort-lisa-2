@@ -26,7 +26,7 @@ internal fun World.canReach(
     ability: AbilityDef,
     range: Double = ability.range,
 ): Boolean {
-    if (!ability.reachesAir(enemy)) return false
+    if (!ability.canHit(enemy)) return false
     val goal = nav.goal.set(enemy.x, enemy.z, arrivalDistance(unit, enemy, range)).inReach(unit, enemy, ability)
     return nav.pathsOf(unit.def).leads(unit.x, unit.z, goal, unit.footing)
 }
@@ -46,12 +46,12 @@ internal fun Goal.inReach(unit: UnitState, enemy: UnitState, ability: AbilityDef
 }
 
 /** engine.md §5.3: [target] is neither too high nor too low for [ability], nor in the air if only shots reach there. */
-internal fun isWithinHeight(unit: UnitState, target: UnitState, ability: AbilityDef): Boolean {
+internal fun reachesInHeight(unit: UnitState, target: UnitState, ability: AbilityDef): Boolean {
     val above = target.height - unit.height
-    return ability.reachesAir(target) && above <= ability.heightRange.up && -above <= ability.heightRange.down
+    return ability.canHit(target) && above <= ability.heightRange.up && -above <= ability.heightRange.down
 }
 
-private fun AbilityDef.reachesAir(target: UnitState): Boolean = params.hitsFlyingUnits || !target.def.flies
+private fun AbilityDef.canHit(target: UnitState): Boolean = params.hitsFlyingUnits || !target.def.flies
 
 /** The unit attacks a living target, within the range of its pending ability and, for a charge, in a clear line. */
 internal fun World.isInRange(unit: UnitState): Boolean {
@@ -64,7 +64,7 @@ internal fun World.isInRange(unit: UnitState): Boolean {
 
 /** [target] is within the range of [ability], and in height too. Nobody attacks from the middle of a ladder. */
 internal fun reaches(unit: UnitState, target: UnitState, ability: AbilityDef): Boolean =
-    !unit.footing.isLadder && isWithinHeight(unit, target, ability) && edge(unit, target) <= ability.range
+    !unit.footing.isLadder && reachesInHeight(unit, target, ability) && edge(unit, target) <= ability.range
 
 /** Nothing stops [unit] on the straight line to [target]. */
 internal fun World.hasClearWay(unit: UnitState, target: UnitState): Boolean =

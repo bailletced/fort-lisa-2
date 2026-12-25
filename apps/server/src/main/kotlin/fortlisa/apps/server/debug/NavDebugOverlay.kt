@@ -25,7 +25,7 @@ class NavDebugOverlay(private val instance: Instance) {
     @Volatile
     private var enabled = false
 
-    /** One mark per blocked cell: above its tower, else at the height of the walls, water included. */
+    /** One mark per blocked cell: above its tower or its wall, and at the height of the border over water. */
     private var blockedCells: List<Vec> = emptyList()
 
     /** Returns the new state. Synchronized: two players may toggle at once. */
@@ -50,7 +50,7 @@ class NavDebugOverlay(private val instance: Instance) {
         }
     }
 
-    /** The highest block shown in the cell; no tower stands on the ring, since a terrain zone stays off it. */
+    /** Where the mark of the cell goes. The only blocked cells of GROUND are the ring, which no terrain zone covers. */
     private fun topOf(arena: ArenaDef, i: Int, j: Int): Int = arena.floorY +
         when (arena.terrainAt(i, j)) {
             Terrain.TOWER -> arena.towerHeight

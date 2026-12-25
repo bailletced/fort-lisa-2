@@ -4,14 +4,14 @@
     "seed": 1,
     "arena": {
         "id": "castle",
-        "sha256": "4bba1522f6a639086f41a8055689ae7dcd182c85d1c8dd51291d8e6b5f08aece"
+        "sha256": "cc1a233b9c27d4844d39f78e1010326fadfd9de0736bd63ead0acb5e1d8c9520"
     },
     "scenario": {
         "id": "siege",
         "sha256": "37a69df9776ebf5a0b461b1ee0f2230b26af5f79a592d0b6523cf46fa7e1b4a3"
     },
     "content": {
-        "sha256": "4782ed5a2756e9f21070990b71aed34ab570659883d42e27dd6720fea60b7cc5"
+        "sha256": "2aabc87ed213aff4975484bdd1d4bef8692ffa2cef392a5fab2b1d5674a7d8d2"
     },
     "commands": [
         {

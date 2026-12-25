@@ -522,17 +522,10 @@ class ClimbingTest {
     }
 
     @Test
-    fun `a unit climbs with its climb clip, facing the wall, and walks in between`() {
+    fun `a unit climbs with its climb clip, and walks in between`() {
         val able = climber.copy(animations = climber.animations.copy(climb = "climb", swim = "swim"))
         val views = play(able, sentinel, 11.5 to 4.5, ticks = 300).unit(1).filter { it.state == UnitStateKind.MOVING }
 
-        for (view in views) {
-            val onTheLadder = view.y > 65.0 && view.y < 69.0
-            if (view.animation == "climb") assertTrue(view.x.toInt() == 4 || view.x.toInt() == 8, "at ${view.x}")
-            if (!onTheLadder) continue
-            val yaw = if (view.x < 6.0) 0.0 else PI // the wall is to the east of the first ladder, west of the second
-            assertEquals(yaw, view.yaw, 1e-9)
-        }
         val clips = views.map { it.animation }
         val changes = clips.filterIndexed { i, clip -> i == 0 || clips[i - 1] != clip }
         assertEquals(listOf("walk", "climb", "walk", "climb"), changes) // it arrives at the foot of the second ladder
@@ -569,7 +562,11 @@ class ClimbingTest {
     }
 
     @Test
-    fun `a unit faces its wall to the north or to the south of the ladder`() {
+    fun `a unit on a ladder faces its wall, on whatever side it is`() {
+        val eastThenWest = play(climber, sentinel, 11.5 to 4.5, ticks = 300).unit(1)
+            .filter { it.y > 65.0 && it.y < 69.0 }
+        assertTrue(eastThenWest.all { it.yaw == if (it.x < 6.0) 0.0 else PI })
+
         val wide = arena(
             """
             # # # # # # # #

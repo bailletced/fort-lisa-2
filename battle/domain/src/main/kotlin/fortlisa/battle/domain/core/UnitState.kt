@@ -84,14 +84,19 @@ class UnitState(
     fun isLevelWith(other: UnitState): Boolean =
         def.flies == other.def.flies && EngineMath.abs(elevation - other.elevation) < Tuning.BODY_HEIGHT
 
+    /** In range of the enemy it attacks, between two blows: MOVING, but it stays there. */
+    val waitsInRange: Boolean get() = behavior == BehaviorKind.ENGAGE && intent.facesTarget
+
     /**
-     * They push each other. At a ladder, allies let by who is on the move: one could not go up while the other comes
-     * down.
+     * They push each other, except two allies at a ladder while one is on its way: in a single cell, one going up and
+     * one coming down would block each other forever (engine.md §8, "Hauteur").
      */
     fun pushes(other: UnitState): Boolean = isLevelWith(other) && !(team == other.team && isCrossing(other))
 
     private fun isCrossing(other: UnitState): Boolean =
-        (isAtALadder || other.isAtALadder) && (state == UnitStateKind.MOVING || other.state == UnitStateKind.MOVING)
+        (isAtALadder || other.isAtALadder) && (isOnItsWay || other.isOnItsWay)
+
+    private val isOnItsWay: Boolean get() = state == UnitStateKind.MOVING && !waitsInRange
 }
 
 /** A straight run (engine.md §6.4): [hitIds] are the enemies already struck, each only once per charge. */

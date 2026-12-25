@@ -11,9 +11,9 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 - Le terrain d'une case est celui de la dernière zone qui la couvre, sinon le sol (`ArenaDef`, engine.md §8 « Grille »).
 - Au sol, une unité ne franchit que les terrains de sa `traversal` ; les autres lui sont des murs, même poussée ou projetée (`Navigation`, `NavGrid`).
 - Une unité qui a une `altitude` vole : elle franchit tout au coût du sol, sauf les tours, qu'elle contourne (`UnitDef.crossings`, §8 « Vol »). Elle passe au moins aussi haut que les murs (`UnitsFlyAboveTheWallsRule`).
-- Qui franchit `ladder` marche aussi sur les murs. Seule une échelle y mène (`Footing`, `Climbing`, §8 « Hauteur ») ; elle touche un mur, ou plusieurs de même hauteur (`LaddersLeanOnAWallRule`). Chaque mur a sa hauteur (`ArenaDef.wallHeightAt`) ; on ne passe pas d'un mur à un autre plus haut ou plus bas.
-- Une unité ne pousse et n'attend que celles de sa hauteur, et une unité volante qu'une autre (`UnitState.isLevelWith`, §8 « Hauteur »). À une échelle, deux alliés se laissent passer (`UnitState.pushes`).
-- Une capacité porte à une certaine hauteur, vers le haut et vers le bas (`HeightRange`, `isWithinHeight`, §5.3) ; seuls les tirs atteignent une unité volante (`KindParams.hitsFlyingUnits`).
+- Qui franchit `ladder` marche aussi sur les murs. Seule une échelle y mène (`Footing`, `Climbing`, §8 « Hauteur ») ; elle touche un mur (`LaddersLeanOnAWallRule`), ou plusieurs de même hauteur (`LaddersLeadToOneHeightRule`). Chaque mur a sa hauteur (`ArenaDef.wallHeightAt`) ; on ne passe pas d'un mur à un autre plus haut ou plus bas.
+- Une unité ne pousse et n'attend que celles de sa hauteur, et une unité volante qu'une autre (`UnitState.isLevelWith`, §8 « Hauteur »). À une échelle, deux alliés se laissent passer tant que l'un est en route (`UnitState.pushes`).
+- Une capacité porte à une certaine hauteur, vers le haut et vers le bas (`HeightRange`, `reachesInHeight`, §5.3) ; seuls les tirs atteignent une unité volante (`KindParams.hitsFlyingUnits`).
 - Entre le pied et le sommet d'une échelle, une unité n'attaque pas ; si elle ne suit plus de route, elle redescend (`Climbing`, `DecisionSystem`).
 - Le nombre d'un terrain ralentit l'unité et pèse dans son choix : elle prend le chemin le plus rapide pour elle (`UnitPaths`, `PathFinder`, §8 « Chemin »).
 - Pour `ENGAGE`, un ennemi sans chemin laisse sa place au suivant (`TargetChoice`, §5.2). Si aucun n'est accessible, ou sans chemin vers le lieu d'un `ADVANCE`, la liste passe au comportement suivant (`BehaviorChoice`, §5.1). `AVOID` n'exige aucun chemin.
@@ -40,7 +40,7 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 | Recherche | `PathFinder`, `UnitCells`, `RegionCells`, `StraightLines` |
 | Route d'une unité | `Route` |
 | Montée, `y` | `Climbing` |
-| Règles | `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule` |
+| Règles | `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule` |
 | Lecture | `ArenaYaml`, `TraversalYaml` |
 | Blocs | `ArenaGenerator` |
 

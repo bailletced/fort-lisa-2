@@ -113,7 +113,8 @@ data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: 
     fun wallHeightAt(i: Int, j: Int): Int                              // du mur, ou de celui de l'échelle ; 0 sinon
     val highestWall: Int                                               // bordure comprise
     val towerHeight: Int                                               // blocs affichés : highestWall + Tuning.TOWER_RISE
-    fun wallBeside(i: Int, j: Int): CellRect?                          // case de mur à l'ouest, l'est, le nord, puis le sud
+    fun wallsBeside(i: Int, j: Int): List<CellRect>                    // cases de mur à l'ouest, l'est, le nord, puis le sud
+    fun wallBeside(i: Int, j: Int): CellRect?                          // la première
 }
 enum class Terrain { GROUND, WALL, WATER, LADDER, TOWER }
 data class TerrainZone(val terrain: Terrain, val cells: CellRect,
@@ -256,6 +257,7 @@ class World(
     var tick: Int, var phase: MatchPhase, var battleStartTick: Int?,
     var result: MatchResult?,                   // posé par EndSystem (engine.md §9)
 ) {
+    val hasFlyingUnits: Boolean                 // parmi les unités déployées
     fun unit(id: Int): UnitState?
     fun nextProjectileId(): Int
     /** Seule façon de changer d'état : celui où mène trigger (engine.md §5.5), stateTicks = 0, animation (§5.6),
@@ -293,7 +295,8 @@ data class Footing(val kind: Kind, val height: Double) {                        
     companion object { val GROUND: Footing; fun ladder(height: Double): Footing; fun top(height: Double): Footing }
 }
 data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int,     // cost : 10 au sol
-                   val footing: Footing = Footing.GROUND)
+                   val footing: Footing = Footing.GROUND,
+                   val isDeep: Boolean = false)                          // qui s'y trouve nage
 class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // index = j * sizeX + i
     fun cell(i: Int, j: Int): NavCell
     fun cellAt(x: Double, z: Double): NavCell

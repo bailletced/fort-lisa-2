@@ -111,6 +111,13 @@ class MatchDefinitionRulesTest {
 
             assertEquals(rule, violation(base.copy(unitTypes = listOf(flyer))), "altitude $altitude")
         }
+        val highWall = TerrainZone(Terrain.WALL, CellRect(minX = 30, maxX = 30, minZ = 5, maxZ = 5), height = 5)
+        val higher = base.copy(arena = base.arena.copy(terrain = listOf(highWall)))
+        for ((altitude, rule) in listOf(4.9 to "UnitsFlyAboveTheWallsRule", 5.0 to null)) {
+            val flyer = TestDefinitions.footman.copy(altitude = altitude)
+
+            assertEquals(rule, violation(higher.copy(unitTypes = listOf(flyer))), "altitude $altitude, high wall")
+        }
         val grounded = TestDefinitions.troll.copy(altitude = 1.0)
         assertEquals(null, violation(base.copy(unitTypes = listOf(TestDefinitions.footman, grounded))), "not deployed")
     }
@@ -163,7 +170,7 @@ class MatchDefinitionRulesTest {
             assertEquals(null, ruleFor(ladder, zone(Terrain.WALL, i, j)), "wall at ($i, $j)")
         }
         val low = zone(Terrain.WALL, 31, 20).copy(height = 1)
-        assertEquals("LaddersLeanOnAWallRule", ruleFor(ladder, zone(Terrain.WALL, 29, 20), low))
+        assertEquals("LaddersLeadToOneHeightRule", ruleFor(ladder, zone(Terrain.WALL, 29, 20), low))
         assertEquals(null, ruleFor(ladder, zone(Terrain.WALL, 29, 20).copy(height = 1), low))
         assertEquals(null, ruleFor(ladder, zone(Terrain.GROUND, 30, 20)), "a later zone removes the ladder")
     }

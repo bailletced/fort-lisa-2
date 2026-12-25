@@ -30,10 +30,13 @@ data class ArenaDef(
 ) {
     fun terrainAt(i: Int, j: Int): Terrain = terrain.lastOrNull { it.cells.contains(i, j) }?.terrain ?: Terrain.GROUND
 
-    /** The first cell of wall that touches (i, j), to the west, the east, the north then the south. */
-    fun wallBeside(i: Int, j: Int): CellRect? = listOf(i - 1 to j, i + 1 to j, i to j - 1, i to j + 1)
-        .firstOrNull { (besideI, besideJ) -> terrainAt(besideI, besideJ) == Terrain.WALL }
-        ?.let { (besideI, besideJ) -> CellRect(minX = besideI, maxX = besideI, minZ = besideJ, maxZ = besideJ) }
+    /** The cells of wall that touch (i, j): to the west, the east, the north then the south. */
+    fun wallsBeside(i: Int, j: Int): List<CellRect> = listOf(i - 1 to j, i + 1 to j, i to j - 1, i to j + 1)
+        .filter { (besideI, besideJ) -> terrainAt(besideI, besideJ) == Terrain.WALL }
+        .map { (besideI, besideJ) -> CellRect(minX = besideI, maxX = besideI, minZ = besideJ, maxZ = besideJ) }
+
+    /** The one a ladder at (i, j) leans on. */
+    fun wallBeside(i: Int, j: Int): CellRect? = wallsBeside(i, j).firstOrNull()
 
     /** Of the wall in the cell (i, j), or of the one its ladder leans on, in blocks; 0 without any. */
     fun wallHeightAt(i: Int, j: Int): Int {

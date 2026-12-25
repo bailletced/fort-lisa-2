@@ -3,8 +3,8 @@ package fortlisa.battle.domain.combat.kinds
 import fortlisa.battle.domain.combat.Damage
 import fortlisa.battle.domain.combat.edge
 import fortlisa.battle.domain.combat.hasClearWay
-import fortlisa.battle.domain.combat.isWithinHeight
 import fortlisa.battle.domain.combat.livingTargetOf
+import fortlisa.battle.domain.combat.reachesInHeight
 import fortlisa.battle.domain.combat.unitsNear
 import fortlisa.battle.domain.core.ChargeMotion
 import fortlisa.battle.domain.core.UnitState
@@ -56,7 +56,7 @@ class ChargeKind : AbilityKind {
         val candidates = world.unitsNear(attacker, Tuning.CHARGE_REACH)
         for (i in 0 until candidates.size) {
             val enemy = candidates[i]
-            if (!isWithinHeight(attacker, enemy, ability) || !touches(attacker, enemy, charge)) continue
+            if (!reachesInHeight(attacker, enemy, ability) || !touches(attacker, enemy, charge)) continue
             charge.hitIds += enemy.id
             Damage.deal(world, attacker.id, ability, enemy)
             if (enemy.alive) {

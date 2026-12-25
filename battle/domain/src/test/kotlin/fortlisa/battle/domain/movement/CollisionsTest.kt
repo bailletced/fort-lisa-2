@@ -1,6 +1,8 @@
 package fortlisa.battle.domain.movement
 
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
@@ -68,6 +70,26 @@ class CollisionsTest {
 
             assertEquals(z, below.z, 1e-12, "elevation $elevation")
         }
+    }
+
+    @Test
+    fun `at a ladder, only allies let each other by, and only if one is on its way`() {
+        fun zAfterMeeting(state: UnitStateKind, other: Team, behavior: BehaviorKind, inRange: Boolean = false): Double {
+            val atTheLadder = unit(1, 5.0, 4.0).apply {
+                isAtALadder = true
+                this.state = state
+                this.behavior = behavior
+                intent.facesTarget = inRange
+            }
+            collide(atTheLadder, unit(2, 5.0, 4.5, team = other))
+            return atTheLadder.z
+        }
+
+        assertEquals(4.0, zAfterMeeting(UnitStateKind.MOVING, Team.RED, BehaviorKind.ENGAGE))
+        // Pushed: overlap 0.3, half each.
+        assertEquals(3.85, zAfterMeeting(UnitStateKind.MOVING, Team.BLUE, BehaviorKind.ENGAGE), 1e-12)
+        assertEquals(3.85, zAfterMeeting(UnitStateKind.IDLE, Team.RED, BehaviorKind.HOLD), 1e-12)
+        assertEquals(3.85, zAfterMeeting(UnitStateKind.MOVING, Team.RED, BehaviorKind.ENGAGE, inRange = true), 1e-12)
     }
 
     @Test

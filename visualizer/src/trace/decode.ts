@@ -163,8 +163,12 @@ function zone(value: unknown, path: string): Zone {
     return cells(record(value, path, ZONE_KEYS), path);
 }
 
+function hasKey(value: unknown, key: string): boolean {
+    return typeof value === "object" && value !== null && key in value;
+}
+
 function terrainZone(value: unknown, path: string): TerrainZone {
-    const hasHeight = typeof value === "object" && value !== null && "height" in value;
+    const hasHeight = hasKey(value, "height");
     const f = record(value, path, ["type", ...ZONE_KEYS, ...(hasHeight ? ["height"] : [])]);
     return {
         type: oneOf(f["type"], at(path, "type"), TERRAINS),

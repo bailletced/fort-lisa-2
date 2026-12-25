@@ -1,5 +1,5 @@
-# Hostile like the raider, but flies: it crosses all but the towers, which it goes round. It strikes
-# the ground from the air, where only shots reach it.
+# Hostile like the raider, but flies: it crosses all but the towers, which it goes round. It strikes the ground from the air,
+# where only shots reach it.
 id: harpy
 model: harpy
 tags: [infantry]

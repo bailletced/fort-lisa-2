@@ -101,14 +101,15 @@ La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états
   - `UnitsAdvanceToOnePlaceRule` : une unité de `unitTypes` a au plus un `Advance` ;
   - `BehaviorsLeadToAPlaceRule` : le lieu de chaque `Advance` d'une unité déployée existe dans l'arène (§5.1), et l'unité peut s'y tenir (§1) ;
   - `UnitsFlyAboveTheWallsRule` : une unité déployée qui vole a une `altitude` d'au moins la hauteur du mur le plus haut, bordure comprise ;
-  - `LaddersLeanOnAWallRule` : chaque case d'échelle a une case de mur à l'ouest, à l'est, au nord ou au sud.
+  - `LaddersLeanOnAWallRule` : chaque case d'échelle a une case de mur à l'ouest, à l'est, au nord ou au sud ;
+  - `LaddersLeadToOneHeightRule` : les murs voisins d'une case d'échelle ont tous la même hauteur.
 - **Ids :** à partir de 1 : l'armée rouge, entrée après entrée dans l'ordre du fichier, puis l'armée bleue. Dans une entrée, on suit l'ordre de formation. Les projectiles ont leur propre séquence, qui commence aussi à 1.
 - **Formation** d'une entrée (`at = [atX, atZ]`, `n`, `rows = r`, `spacing = s`) :
   - les rangs sont perpendiculaires à la direction de marche ; le rang 0 est le premier rang, face à l'ennemi ;
   - `cols = ceil(n / r)` ; l'unité k (en partant de 0) a `row = k / cols` (division entière) et `col = k % cols` ;
   - `z = atZ + (col − (cols − 1) / 2.0) · s` ;
   - `x = atX + f · ((r − 1) / 2.0 − row) · s`, avec `f = +1` pour le rouge et `−1` pour le bleu.
-- **État initial :** `yaw` = 0 (rouge) ou π (bleu) ; `IDLE`, `stateTicks = 0`, `behavior` et `chosenBehavior` à `HOLD`, `hp = def.hp`, recharges à 0, `intent` en `HOLD`, `targetId`, `pendingAbility`, `knockback`, `charge`, `fear`, `attackerId`, `killerId` à `null`, `animation = animations.idle`, `animationStartTick = 0`, `footing`, `elevation` et `y` selon §8, « Hauteur » : sur un mur, `TOP` et `borderHeight`, ailleurs `GROUND` et 0, `vx = vz = 0`.
+- **État initial :** `yaw` = 0 (rouge) ou π (bleu) ; `IDLE`, `stateTicks = 0`, `behavior` et `chosenBehavior` à `HOLD`, `hp = def.hp`, recharges à 0, `intent` en `HOLD`, `targetId`, `pendingAbility`, `knockback`, `charge`, `fear`, `attackerId`, `killerId` à `null`, `animation = animations.idle`, `animationStartTick = 0`, `footing`, `elevation` et `y` selon §8, « Hauteur » : sur un mur, `TOP` et la hauteur de ce mur, ailleurs `GROUND` et 0, `vx = vz = 0`.
 
 ## 5. IA (stream A : `DecisionSystem`, `DeathSystem`)
 
@@ -145,7 +146,7 @@ Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans 
   `HYSTERESIS` vaut 2.0.
 
 ### 5.3 Choix de capacité (après la cible)
-- Une capacité est **utilisable** contre une cible si son kind l'accepte : `charge` exige `edge ≥ minRange` et une ligne droite où l'unité tient (§6.4), les autres kinds rien. Il faut aussi qu'un chemin mène à portée de cette capacité (§8, « Chemin ») : depuis sa rive, une unité n'attend pas avec son épée. Au départ comme à l'impact, la cible est enfin dans la **portée en hauteur** ([ADR 0030](decisions/0030-portee-en-hauteur.md)) : `−heightRange.down ≤ hauteur(cible) − hauteur(unité) ≤ heightRange.up`, où la hauteur vaut élévation + altitude (§8, « Hauteur »). Et seul `ranged_shot` atteint une unité volante. Par défaut, `up` et `down` valent `BODY_HEIGHT` pour `melee_strike`, `cleave_knockback` et `charge`, l'infini pour `ranged_shot` et `terror_wave`.
+- Une capacité est **utilisable** contre une cible si son kind l'accepte : `charge` exige `edge ≥ minRange` et une ligne droite où l'unité tient (§6.4), les autres kinds rien. Il faut aussi qu'un chemin mène à portée de cette capacité (§8, « Chemin ») : depuis sa rive, une unité n'attend pas avec son épée. Au départ, et à l'impact sauf pour `ranged_shot` (§6.2), la cible est enfin dans la **portée en hauteur** ([ADR 0030](decisions/0030-portee-en-hauteur.md)) : `−heightRange.down ≤ hauteur(cible) − hauteur(unité) ≤ heightRange.up`, où la hauteur vaut élévation + altitude (§8, « Hauteur »). Et seul `ranged_shot` atteint une unité volante. Par défaut, `up` et `down` valent `BODY_HEIGHT` pour `melee_strike`, `cleave_knockback` et `charge`, l'infini pour `ranged_shot` et `terror_wave`.
 - Pour chaque capacité utilisable dont la recharge est à 0 : `utility = base + perExtraTarget × N`. N est le nombre d'ennemis, autres que la cible, que l'impact toucherait s'il avait lieu maintenant. N vaut 0 pour les kinds sans zone.
 - La plus haute utilité l'emporte ; à égalité, la première dans `def.abilities`. S'il n'y en a aucune, on prend, parmi les utilisables, celle dont la recharge restante est la plus courte (à égalité, la première) ; si aucune n'est utilisable, la première de `def.abilities`.
 - Pour tout autre comportement que `ENGAGE` : `pendingAbility = null`, et aucune capacité n'est choisie. Pour un kind à zone, N est plafonné à `maxTargets − 1`.
@@ -156,7 +157,7 @@ Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans 
 1. **Transition temporelle :** `RECOVER` avec `stateTicks == recoverTicks`, `KNOCKED_BACK` avec `knockback.elapsed == totalTicks`, ou `MOVING` au comportement `FLEE` avec `fear == null`. Le comportement devient alors `FLEE` si `fear != null`, sinon `chosenBehavior`. Si l'une a lieu, on s'arrête là pour ce tick.
 2. **Décision**, si §5.1 l'autorise. Si elle provoque `IDLE↔MOVING`, on s'arrête là.
 3. **Engagement :** en `MOVING` au comportement `ENGAGE`, si la cible est vivante, que `edge ≤ range(pendingAbility)`, que cette capacité est utilisable (§5.3) et que sa recharge est à 0, on passe en `WINDUP`.
-4. On met à jour l'intent selon l'état final (§5.5) et, pour `ENGAGE` en `MOVING`, le clip d'attente (§5.6). Cette étape s'exécute **toujours**, même après un arrêt anticipé aux étapes 1 ou 2.
+4. On met à jour l'intent selon l'état final (§5.5) et, en `IDLE` et en `MOVING`, le clip (§5.6). Cette étape s'exécute **toujours**, même après un arrêt anticipé aux étapes 1 ou 2.
 
 **Peut bouger :** `FLEE` et `ADVANCE` toujours ; `ENGAGE` et `AVOID` si la cible est vivante ; `HOLD` jamais.
 
@@ -282,7 +283,7 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
 - on applique ensuite la somme accumulée de chaque unité, par id, avec le repli de l'étape 4.
 - Le résultat doit être identique, bit pour bit (`toRawBits`), à un parcours exhaustif des paires dans cet ordre. B peut construire son propre index en phase 6, tant que l'ordre d'accumulation est respecté.
 
-**Grille** (`NavGrid`, une par `UnitDef.crossings`, fournie par `Navigation`) : sont non praticables la couronne `i ∈ {0, sizeX−1}` ou `j ∈ {0, sizeZ−1}`, les tours, et les terrains absents de `UnitDef.crossings` : c'est `traversal` pour une unité au sol. Un mur est praticable, au coût du sol, si `traversal` contient `ladder`. Le terrain d'une case est celui de la dernière zone d'`ArenaDef.terrain` qui la contient, sinon `GROUND`. `NavCell(walkable, floorY: Double, cost: Int, footing: Footing)` : `cost` vaut 10 au sol, sinon dix fois la valeur de `crossings`, arrondie.
+**Grille** (`NavGrid`, une par `UnitDef.crossings`, fournie par `Navigation`) : sont non praticables la couronne `i ∈ {0, sizeX−1}` ou `j ∈ {0, sizeZ−1}`, les tours, et les terrains absents de `UnitDef.crossings` : c'est `traversal` pour une unité au sol. Un mur est praticable, au coût du sol, si `traversal` contient `ladder`. Le terrain d'une case est celui de la dernière zone d'`ArenaDef.terrain` qui la contient, sinon `GROUND`. `NavCell(walkable, floorY: Double, cost: Int, footing: Footing, isDeep: Boolean)` : `cost` vaut 10 au sol, sinon dix fois la valeur de `crossings`, arrondie.
 
 **Vol** ([ADR 0028](decisions/0028-unites-volantes.md)) : une unité d'`altitude > 0` vole. Sa grille ouvre les murs, l'eau et les échelles au coût du sol ; seules les tours et la couronne l'arrêtent, et elle cherche son chemin comme les autres. Une tour dépasse le mur le plus haut de `TOWER_RISE = 8` blocs, qui est aussi l'altitude maximale. Une unité volante n'est à la même hauteur que d'une autre : la séparation, les collisions et la priorité ne jouent pas entre elle et une unité au sol. Seuls les tirs l'atteignent (§5.3).
 
@@ -292,7 +293,7 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
 - **`y`**, après les collisions : `floorY` de la case + 1 + altitude + élévation si la case est une échelle + projection (étape 5). `floorY` de la case vaut celui de l'arène, plus la hauteur du mur pour `TOP`, moins `SWIM_DEPTH` dans l'eau, sauf en vol.
 - **À la même hauteur :** deux unités au sol dont les élévations diffèrent de moins de `BODY_HEIGHT`, ou deux unités volantes.
 - **Orientation :** entre les deux bouts de son échelle, une unité qui grimpe ou descend regarde le premier mur voisin, dans l'ordre −X, +X, −Z, +Z.
-- **Se poussent** (séparation, collisions) : deux unités à la même hauteur, sauf deux alliés dont l'un est sur la case d'une échelle et l'un est en `MOVING` : ils se laissent passer.
+- **Se poussent** (séparation, collisions) : deux unités à la même hauteur, sauf deux alliés dont l'un est sur la case d'une échelle et l'un est en route (`MOVING`, sauf s'il attend à portée de sa cible) : ils se laissent passer.
 - Perception et distances restent mesurées à plat.
 - `footing` et `elevation` ne sont pas dans le hash : `y`, qui y est, en découle.
 

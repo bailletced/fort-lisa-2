@@ -50,10 +50,11 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Appui | `Footing` | Ce qui porte une unité : sol, dessus d'un mur, ou échelle entre les deux | `Layer`, `Floor` |
 | Élévation | `elevation` | Blocs montés par une unité depuis le pied des murs ; l'`altitude`, elle, est fixe et propre au vol | — |
 | Hauteur d'une unité | `UnitState.height` | Élévation + altitude : ce que compare la portée en hauteur | — |
-| Se laisser passer | `pushes` | Deux alliés à une échelle ne se poussent pas tant que l'un avance | — |
+| Se pousser | `pushes` | Deux unités à la même hauteur qui s'écartent l'une de l'autre, sauf deux alliés à une échelle tant que l'un est en route | — |
+| Atteindre une unité volante | `hitsFlyingUnits` | Ce que seul un tir sait faire | — |
 | Montée | `Climbing`, `climb` | Monter ou descendre une échelle, à la verticale, sans quitter sa case | — |
 | Atteindre | `reaches`, `canReach` | Avoir une cible à portée et à une hauteur où la capacité porte ; `canReach` : un chemin mène là | — |
-| À la même hauteur | `isLevelWith` | Deux unités dont les corps se touchent, se poussent et s'attendent | — |
+| À la même hauteur | `isLevelWith` | Deux unités au sol dont les élévations diffèrent de moins d'un corps, ou deux unités volantes | — |
 | Portée en hauteur | `heightRange`, `HeightRange` | De combien de blocs une capacité monte et descend, en plus de sa portée à plat | — |
 | À bout de bras | `ARMS_LENGTH` | Portée en hauteur par défaut d'un coup porté par le corps : épée, coup circulaire, charge | — |
 | But d'un chemin | `Goal` | Où un chemin doit mener : un point, une distance d'arrivée et des hauteurs ; ni un comportement, ni un intent | `Target` |

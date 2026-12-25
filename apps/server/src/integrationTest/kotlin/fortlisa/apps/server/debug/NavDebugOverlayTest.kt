@@ -64,15 +64,15 @@ internal class NavDebugOverlayTest {
         connection.connect(instance, Pos(4.0, 50.0, 4.0))
         val overlay = NavDebugOverlay(instance)
         fun zone(terrain: Terrain, x: Int) = TerrainZone(terrain, CellRect(minX = x, maxX = x, minZ = 3, maxZ = 3))
-        overlay.show(tiny.copy(terrain = listOf(zone(Terrain.WALL, 2), zone(Terrain.TOWER, 4))))
+        overlay.show(tiny.copy(terrain = listOf(zone(Terrain.WALL, 2).copy(height = 3), zone(Terrain.TOWER, 4))))
         overlay.toggle()
         val particles = connection.trackIncoming(ParticlePacket::class.java)
 
         overlay.draw(output(tick = 0, units = emptyList()), emptyMap())
 
         val heights = particles.collect().filter { it.z() == 3.5 }.associate { it.x() to it.y() }
-        assertEquals(41 + 1.2, heights.getValue(2.5)) // a wall of 1 block on the floor at 40
-        assertEquals(49 + 1.2, heights.getValue(4.5)) // a tower, 8 blocks higher
+        assertEquals(43 + 1.2, heights.getValue(2.5)) // a wall of 3 blocks on the floor at 40
+        assertEquals(51 + 1.2, heights.getValue(4.5)) // a tower, 8 blocks higher
     }
 
     private companion object {

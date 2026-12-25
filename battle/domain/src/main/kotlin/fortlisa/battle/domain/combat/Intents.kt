@@ -14,7 +14,7 @@ internal fun World.updateIntent(unit: UnitState) {
         UnitStateKind.MOVING -> {
             move(unit)
             // The ground under it may have changed: it now climbs, swims, or walks again.
-            switchClip(unit, if (unit.waitsInRange()) unit.waitingClip() else unit.movingClip())
+            switchClip(unit, if (unit.waitsInRange) unit.waitingClip() else unit.movingClip())
         }
 
         UnitStateKind.IDLE -> {
@@ -33,8 +33,6 @@ private fun World.move(unit: UnitState) = when (unit.behavior) {
     BehaviorKind.ADVANCE -> advance(unit)
     BehaviorKind.HOLD -> error("unit ${unit.id} moves while it holds")
 }
-
-private fun UnitState.waitsInRange(): Boolean = behavior == BehaviorKind.ENGAGE && intent.facesTarget
 
 private fun World.avoid(unit: UnitState) {
     val enemy = checkNotNull(livingTargetOf(unit)) { "unit ${unit.id} avoids no living enemy" }

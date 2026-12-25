@@ -12,7 +12,7 @@ internal class Footings(private val grid: NavGrid) {
 
     /**
      * A diagonal step also passes over the cell [beside] it. Between two ladders, a unit may be at either height: only
-     * another ladder is open to it at both.
+     * another ladder of the same height is open to it at both.
      */
     fun canGraze(from: Int, to: Int, beside: Int): Boolean = when {
         offered[from].isLadder && offered[to].isLadder -> offered[beside] == offered[from]

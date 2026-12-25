@@ -2,7 +2,6 @@ package fortlisa.battle.infra.content
 
 import fortlisa.battle.application.reader.ContentException
 import fortlisa.battle.domain.def.CellRect
-import fortlisa.battle.domain.def.HeightRange
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.TerrainZone
@@ -68,23 +67,6 @@ class TerrainYamlTest {
         )
         for ((yaml, key) in wrong) {
             assertEquals(key, assertFailsWith<ContentException>(yaml) { altitudeOf(yaml) }.key, yaml)
-        }
-    }
-
-    @Test
-    fun `an ability says how far it goes up and down, else its kind does`() {
-        fun rangeOf(yaml: String) = resolve(
-            "units/footman.yaml" to ContentFiles.FOOTMAN.replace("animation: slash", "animation: slash$yaml"),
-        ).unitTypes.first { it.id == "footman" }.abilities[0].heightRange
-
-        assertEquals(HeightRange.ARMS_LENGTH, rangeOf(""))
-        assertEquals(HeightRange(up = 0.0, down = 6.0), rangeOf(", heightRange: { up: 0, down: 6 }"))
-        val wrong = mapOf(
-            ", heightRange: { up: 1 }" to "abilities[0].heightRange.down",
-            ", heightRange: { up: -1, down: 6 }" to "abilities[0].heightRange.up",
-        )
-        for ((yaml, key) in wrong) {
-            assertEquals(key, assertFailsWith<ContentException>(yaml) { rangeOf(yaml) }.key, yaml)
         }
     }
 

@@ -62,13 +62,13 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
         if (isStart(i, j, footing)) return j * grid.sizeX + i
         var best = NONE
         var bestDistance = Double.MAX_VALUE
-        for (side in 0 until AROUND) {
-            val cellI = i + side % SQUARE - 1
-            val cellJ = j + side / SQUARE - 1
-            val distance = distance(x, z, cellI + CENTRE, cellJ + CENTRE)
-            if (distance < bestDistance && isStart(cellI, cellJ, footing)) {
-                best = cellJ * grid.sizeX + cellI
-                bestDistance = distance
+        for (cellJ in j - 1..j + 1) {
+            for (cellI in i - 1..i + 1) {
+                val distance = distance(x, z, cellI + CENTRE, cellJ + CENTRE)
+                if (distance < bestDistance && isStart(cellI, cellJ, footing)) {
+                    best = cellJ * grid.sizeX + cellI
+                    bestDistance = distance
+                }
             }
         }
         return best
@@ -123,10 +123,6 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
     companion object {
         /** No cell, no region. */
         const val NONE = -1
-
-        /** The cells looked at to find a start: a square of this side, and how many they are. */
-        private const val SQUARE = 3
-        private const val AROUND = 9
 
         /**
          * Added to the radius, in blocks: a unit exactly as wide as a passage could only enter it at an exact

@@ -464,6 +464,18 @@ internal class WseeRendererTest {
     }
 
     @Test
+    fun `a unit keeps climbing until told otherwise, even wounded`(env: Env) {
+        val footman = SpikeUnits.unitDef("footman", attackClip = "slash")
+        val climber = footman.copy(animations = footman.animations.copy(climb = "climb"))
+        val scene = WseeScene(env, mapOf("footman" to climber))
+        val climbing = walker.copy(type = "footman", animation = "climb")
+
+        for (tick in 0..3 * CLIMB_TICKS) scene.play(tick, listOf(climbing), listOf(damaged(targetId = 1)))
+
+        assertEquals(emptyList(), scene.completedClips) // neither `climb` nor `hit` was played once
+    }
+
+    @Test
     fun `a unit wounded on the move keeps moving its legs`(env: Env) {
         val scene = WseeScene(env, mapOf("dread_rider" to chargingRider()))
         val viewer = scene.connect()
@@ -697,6 +709,7 @@ internal class WseeRendererTest {
         Damaged(sourceId = 9, targetId = targetId, amount = 16.0, type = DamageType.HACK, hpAfter = 104.0)
 
     private companion object {
+        const val CLIMB_TICKS = 12
         const val WALK_CYCLE_TICKS = 20
         const val WALK_CYCLES_TICKS = 45 // more than two walk cycles: the end of one must not pause
         const val LATE_TICKS = 20
