@@ -28,8 +28,7 @@ data class AsciiArena(val arena: ArenaDef) {
         arena.sizeX,
         arena.sizeZ,
         Array(arena.sizeX * arena.sizeZ) { index ->
-            val terrain = arena.terrainAt(index % arena.sizeX, index / arena.sizeX)
-            NavGrid.cellOf(terrain, arena, crossings)
+            NavGrid.cellOf(arena, index % arena.sizeX, index / arena.sizeX, crossings)
         },
     )
 
@@ -43,7 +42,7 @@ data class AsciiArena(val arena: ArenaDef) {
         return World(
             definition = MatchDefinition(
                 arena = arena,
-                unitTypes = TestDefinitions.allUnits,
+                unitTypes = (TestDefinitions.allUnits + units.map { it.def }).distinctBy { it.id },
                 scenario = ScenarioDef(
                     id = "ascii",
                     arenaId = arena.id,

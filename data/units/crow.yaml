@@ -1,16 +1,16 @@
 # Peaceful like the villager, but flies to its refuge above all but the towers.
 id: crow
-model: footman
+model: crow
 tags: [infantry]
 cost: 10
 hp: 160
 radius: 0.4
 speed: 4.0
 armor: { hack: 0.2, pierce: 0.2, crush: 0.1 }
-animations: { idle: idle, move: walk, death: death, flee: flee }
+animations: { idle: idle, move: fly, death: death, flee: flee }
 abilities:
-  - { id: sword_slash, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,
-      cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: slash }
+  - { id: talon_strike, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,
+      cooldownTicks: 20, damage: { type: hack, base: 16 }, animation: swoop }
 perception: { radius: 8.0, leash: 12.0 }
 behaviors:
   - { do: avoid, when: enemy_perceived }

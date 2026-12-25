@@ -4,6 +4,7 @@ import fortlisa.battle.domain.combat.Damage
 import fortlisa.battle.domain.combat.edge
 import fortlisa.battle.domain.combat.hasClearWay
 import fortlisa.battle.domain.combat.livingTargetOf
+import fortlisa.battle.domain.combat.reachesInHeight
 import fortlisa.battle.domain.combat.unitsNear
 import fortlisa.battle.domain.core.ChargeMotion
 import fortlisa.battle.domain.core.UnitState
@@ -55,7 +56,7 @@ class ChargeKind : AbilityKind {
         val candidates = world.unitsNear(attacker, Tuning.CHARGE_REACH)
         for (i in 0 until candidates.size) {
             val enemy = candidates[i]
-            if (!touches(attacker, enemy, charge)) continue
+            if (!reachesInHeight(attacker, enemy, ability) || !touches(attacker, enemy, charge)) continue
             charge.hitIds += enemy.id
             Damage.deal(world, attacker.id, ability, enemy)
             if (enemy.alive) {
@@ -66,7 +67,7 @@ class ChargeKind : AbilityKind {
     }
 
     private fun touches(attacker: UnitState, other: UnitState, charge: ChargeMotion): Boolean {
-        if (!other.alive || other.team == attacker.team || !attacker.isAtArmsLengthInHeight(other)) return false
+        if (!other.alive || other.team == attacker.team) return false
         val ahead = (other.x - attacker.x) * charge.dirX + (other.z - attacker.z) * charge.dirZ >= 0.0
         // hitIds last: it boxes the id, so only enemies in contact are looked up
         return ahead && edge(attacker, other) <= Tuning.CHARGE_REACH && other.id !in charge.hitIds

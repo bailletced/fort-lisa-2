@@ -34,6 +34,8 @@ const MATERIALS = {
   skin: { ramp: ramp('#6b3f2a', '#925b3e', '#b97c58', '#d59c76', '#e6b793', '#f3d1b4'), noise: 0.04, gradient: 0.2 },
   hair: { ramp: ramp('#1d120b', '#322014', '#4a301e', '#63432b', '#7d583a', '#99714e'), noise: 0.04, gradient: 0.15, pattern: strands },
   feather: { ramp: ramp('#8b2a22', '#a83a2e', '#c34e3d', '#d96a55', '#ea8d78', '#f6b5a4'), noise: 0.04, gradient: 0, pattern: barbs },
+  harpyPlume: { ramp: ramp('#2a1a12', '#4a2e1d', '#6f472b', '#96653d', '#bd8a57', '#dfb884'), noise: 0.05, gradient: 0.1, pattern: barbs },
+  crowPlume: { ramp: ramp('#07080c', '#10131b', '#1b202c', '#2a3142', '#3f4a62', '#5d6b88'), noise: 0.05, gradient: 0.1, pattern: barbs },
   string: { ramp: ramp('#b9b19c', '#cfc8b4', '#e2dcca', '#efeadb', '#f8f5ea', '#ffffff'), noise: 0.02, gradient: 0 },
   bone: { ramp: ramp('#6f6046', '#94835f', '#b7a67f', '#d3c5a1', '#e8ddc1', '#f7f1df'), noise: 0.05, gradient: 0.35 },
   trollSkin: { ramp: ramp('#26301f', '#3b4a2e', '#546740', '#708555', '#8fa26e', '#b0be8e'), noise: 0.06, gradient: 0.25, pattern: blotches },

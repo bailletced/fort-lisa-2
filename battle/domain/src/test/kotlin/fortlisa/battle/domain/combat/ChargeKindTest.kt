@@ -126,8 +126,14 @@ class ChargeKindTest {
     }
 
     @Test
-    fun `a charge passes under an enemy on a wall`() {
-        val world = world(red("rider", 10.0, 10.0), blue("footman", 11.7, 10.0))
+    fun `a charge passes under an enemy on a wall or in the air`() {
+        val flyer = TestDefinitions.footman.copy(id = "flyer", altitude = 4.0)
+        val world = CombatWorlds.world(
+            red("rider", 10.0, 10.0),
+            blue("footman", 11.7, 10.0),
+            blue("flyer", 11.7, 10.0),
+            unitTypes = listOf(TestDefinitions.rider, TestDefinitions.footman, flyer),
+        )
         world.units[1].elevation = 4.0
         charging(world.units[0])
 

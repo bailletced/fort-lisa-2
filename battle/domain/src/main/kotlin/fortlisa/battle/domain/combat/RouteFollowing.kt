@@ -4,7 +4,6 @@ import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
-import fortlisa.battle.domain.nav.Footing
 import fortlisa.battle.domain.nav.distance
 import fortlisa.battle.domain.tuning.Tuning
 
@@ -16,7 +15,7 @@ internal fun World.followRoute(unit: UnitState) {
     if (!route.isActive) return
     val x = paths.nextX(route)
     val z = paths.nextZ(route)
-    if (unit.footing != Footing.LADDER && givesWay(unit, x, z)) {
+    if (!unit.footing.isLadder && givesWay(unit, x, z)) {
         unit.intent.separateOnly()
     } else {
         unit.intent.approach(x, z, radius = 0.0, stop = -unit.def.radius - Tuning.ARRIVE_ZONE)

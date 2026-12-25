@@ -4,6 +4,7 @@ import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.combat.edge
+import fortlisa.battle.domain.combat.reachesInHeight
 import fortlisa.battle.domain.combat.unitsNear
 import fortlisa.battle.domain.core.Fear
 import fortlisa.battle.domain.core.UnitState
@@ -41,8 +42,10 @@ class TerrorWaveKind : AbilityKind {
         }
     }
 
-    private fun inWave(attacker: UnitState, other: UnitState, ability: AbilityDef): Boolean =
-        other.alive && other.team != attacker.team && edge(attacker, other) <= ability.range
+    private fun inWave(attacker: UnitState, other: UnitState, ability: AbilityDef): Boolean {
+        val isEnemy = other.alive && other.team != attacker.team
+        return isEnemy && reachesInHeight(attacker, other, ability) && edge(attacker, other) <= ability.range
+    }
 
     /** A unit in the air lands first; one already fleeing keeps its clip. */
     private fun frighten(world: World, attacker: UnitState, enemy: UnitState, fearTicks: Int) {

@@ -56,12 +56,14 @@ class ClimbingRoutesTest {
             val rows = List(SIZE) { "# " + List(SIZE) { ".....###HH"[rng.nextInt(10)] }.joinToString(" ") + " #" }
             val ring = List(SIZE + 2) { "#" }.joinToString(" ")
             val text = (listOf(ring) + rows + ring).joinToString("\n")
-            val arena = asciiArena(text).arena.withoutLonelyLadders().withRefuge(SIZE + 0.5, SIZE + 0.5)
+            val arena = asciiArena(text).arena.withRefuge(SIZE + 0.5, SIZE + 0.5).withLowWalls()
+                .withoutRefusedLadders()
             val start = PlaceDef(1.5, 1.5)
             val paths = Navigation.of(arena).pathsOf(climber)
             val refuge = arena.places.getValue("refuge")
             if (!paths.isValid(start.x, start.z) || !paths.isValid(refuge.x, refuge.z)) return@repeat
-            val goal = Goal().set(refuge.x, refuge.z, ARRIVED, paths.grid.restingFootingAt(refuge.x, refuge.z))
+            val height = arena.heightAt(refuge)
+            val goal = Goal().set(refuge.x, refuge.z, ARRIVED).between(height, height)
             val leads = paths.leads(start.x, start.z, goal, paths.grid.restingFootingAt(start.x, start.z))
             if (leads) ways += 1
 
@@ -71,7 +73,7 @@ class ClimbingRoutesTest {
         assertTrue(ways > ARENAS / 4, "only $ways arenas with a way")
     }
 
-    /** From cell to cell, by the sides: the ground and the top of a wall meet only through a ladder. */
+    /** From cell to cell, by the sides: the ground and the top of a wall meet only through a ladder of its height. */
     private fun isJoined(arena: ArenaDef, start: PlaceDef, refuge: PlaceDef): Boolean {
         fun at(cell: Pair<Int, Int>) = arena.terrainAt(cell.first, cell.second)
         val seen = mutableSetOf(start.x.toInt() to start.z.toInt())
@@ -81,22 +83,45 @@ class ClimbingRoutesTest {
             val (i, j) = cell
             for (next in listOf(i - 1 to j, i + 1 to j, i to j - 1, i to j + 1)) {
                 val isInside = next.first in 1..SIZE && next.second in 1..SIZE
-                val meets = at(cell) == at(next) || Terrain.LADDER in listOf(at(cell), at(next))
+                val isLevel = arena.wallHeightAt(i, j) == arena.wallHeightAt(next.first, next.second)
+                val isFoot = setOf(at(cell), at(next)) == setOf(Terrain.GROUND, Terrain.LADDER)
+                val meets = isFoot || isLevel
                 if (isInside && meets && seen.add(next)) left += next
             }
         }
-        val isHigh = arena.terrainAt(refuge.x.toInt(), refuge.z.toInt()) == Terrain.WALL
-        val stop = if (isHigh) Terrain.WALL else Terrain.GROUND
-        return seen.any { at(it) == stop && hypot(it.first + 0.5 - refuge.x, it.second + 0.5 - refuge.z) <= ARRIVED }
+        return seen.any { (i, j) ->
+            val isStop = at(i to j) != Terrain.LADDER && arena.wallHeightAt(i, j) == arena.heightAt(refuge).toInt()
+            isStop && hypot(i + 0.5 - refuge.x, j + 0.5 - refuge.z) <= ARRIVED
+        }
     }
 
     private fun ArenaDef.withRefuge(x: Double, z: Double) =
         copy(places = mapOf("refuge" to PlaceDef(x, z)), borderHeight = 4)
 
-    /** They are refused: `LaddersLeanOnAWallRule`. */
-    private fun ArenaDef.withoutLonelyLadders() = copy(
-        terrain = terrain.filter { (type, cell) -> type != Terrain.LADDER || wallBeside(cell.minX, cell.minZ) != null },
+    /** On the right half; the others are as high as the border. */
+    private fun ArenaDef.withLowWalls() = copy(
+        terrain = terrain.map {
+            if (it.terrain == Terrain.WALL && it.cells.minX > SIZE / 2) it.copy(height = LOW) else it
+        },
     )
+
+    /** Without a wall (`LaddersLeanOnAWallRule`), or between two heights (`LaddersLeadToOneHeightRule`). */
+    private fun ArenaDef.withoutRefusedLadders() = copy(
+        terrain = terrain.filter { (type, cell) ->
+            val i = cell.minX
+            val j = cell.minZ
+            val walls = listOf(i - 1 to j, i + 1 to j, i to j - 1, i to j + 1)
+                .filter { terrainAt(it.first, it.second) == Terrain.WALL }
+            type != Terrain.LADDER || walls.map { wallHeightAt(it.first, it.second) }.distinct().size == 1
+        },
+    )
+
+    /** A place on a ladder is at its foot. */
+    private fun ArenaDef.heightAt(place: PlaceDef): Double {
+        val i = place.x.toInt()
+        val j = place.z.toInt()
+        return if (terrainAt(i, j) == Terrain.WALL) wallHeightAt(i, j).toDouble() else 0.0
+    }
 
     private fun arrives(arena: ArenaDef, from: PlaceDef): Boolean {
         val match = CombatWorlds.match(
@@ -106,7 +131,7 @@ class ClimbingRoutesTest {
             arena = arena,
         )
         val refuge = arena.places.getValue("refuge")
-        val height = if (arena.terrainAt(refuge.x.toInt(), refuge.z.toInt()) == Terrain.WALL) 69.0 else 65.0
+        val height = 65.0 + arena.heightAt(refuge)
         fun UnitView.isThere() = hypot(x - refuge.x, z - refuge.z) <= ARRIVED + CELL_REACHED && y == height
         return (0 until MAX_TICKS).any { match.step().units[0].isThere() }
     }
@@ -114,6 +139,7 @@ class ClimbingRoutesTest {
     private companion object {
         const val SIZE = 7
         const val ARENAS = 200
+        const val LOW = 2
 
         /** Enough for the longest way, every climb included. */
         const val MAX_TICKS = 1_000

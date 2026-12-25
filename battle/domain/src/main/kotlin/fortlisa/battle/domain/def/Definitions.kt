@@ -30,13 +30,29 @@ data class ArenaDef(
 ) {
     fun terrainAt(i: Int, j: Int): Terrain = terrain.lastOrNull { it.cells.contains(i, j) }?.terrain ?: Terrain.GROUND
 
-    /** The first cell of wall that touches (i, j), to the west, the east, the north then the south. */
-    fun wallBeside(i: Int, j: Int): CellRect? = listOf(i - 1 to j, i + 1 to j, i to j - 1, i to j + 1)
-        .firstOrNull { (besideI, besideJ) -> terrainAt(besideI, besideJ) == Terrain.WALL }
-        ?.let { (besideI, besideJ) -> CellRect(minX = besideI, maxX = besideI, minZ = besideJ, maxZ = besideJ) }
+    /** The cells of wall that touch (i, j): to the west, the east, the north then the south. */
+    fun wallsBeside(i: Int, j: Int): List<CellRect> = listOf(i - 1 to j, i + 1 to j, i to j - 1, i to j + 1)
+        .filter { (besideI, besideJ) -> terrainAt(besideI, besideJ) == Terrain.WALL }
+        .map { (besideI, besideJ) -> CellRect(minX = besideI, maxX = besideI, minZ = besideJ, maxZ = besideJ) }
+
+    /** The one a ladder at (i, j) leans on. */
+    fun wallBeside(i: Int, j: Int): CellRect? = wallsBeside(i, j).firstOrNull()
+
+    /** Of the wall in the cell (i, j), or of the one its ladder leans on, in blocks; 0 without any. */
+    fun wallHeightAt(i: Int, j: Int): Int {
+        val zone = terrain.lastOrNull { it.cells.contains(i, j) }
+        return when (zone?.terrain) {
+            Terrain.WALL -> zone.height ?: borderHeight
+            Terrain.LADDER -> wallBeside(i, j)?.let { wallHeightAt(it.minX, it.minZ) } ?: 0
+            else -> 0
+        }
+    }
+
+    /** What a flying unit must pass over. */
+    val highestWall: Int get() = maxOf(borderHeight, terrain.maxOfOrNull { it.height ?: 0 } ?: 0)
 
     /** Of the blocks shown, above the floor: higher than any unit flies. */
-    val towerHeight: Int get() = borderHeight + Tuning.TOWER_RISE
+    val towerHeight: Int get() = highestWall + Tuning.TOWER_RISE
 }
 
 /**
@@ -45,7 +61,12 @@ data class ArenaDef(
  */
 enum class Terrain { GROUND, WALL, WATER, LADDER, TOWER }
 
-data class TerrainZone(val terrain: Terrain, val cells: CellRect)
+data class TerrainZone(
+    val terrain: Terrain,
+    val cells: CellRect,
+    /** Of a wall, in blocks; null: as high as the border. */
+    val height: Int? = null,
+)
 
 data class PlaceDef(val x: Double, val z: Double)
 
@@ -119,7 +140,15 @@ enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED }
 
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
 
-data class AnimationSet(val idle: String, val move: String, val death: String, val flee: String)
+/** [climb] and [swim]: null for a unit that does it with the clip it has on the ground. */
+data class AnimationSet(
+    val idle: String,
+    val move: String,
+    val death: String,
+    val flee: String,
+    val climb: String? = null,
+    val swim: String? = null,
+)
 
 data class AbilityDef(
     val id: String,
@@ -134,21 +163,31 @@ data class AbilityDef(
     val animation: String,
     val utility: UtilityDef,
     val params: KindParams,
+    val heightRange: HeightRange = params.defaultHeightRange,
 )
+
+/** How far above and below its own feet an ability reaches those of its target, in blocks (engine.md §5.3). */
+data class HeightRange(val up: Double, val down: Double) {
+    companion object {
+        /** Of a blow: the height of a body. */
+        val ARMS_LENGTH = HeightRange(up = Tuning.BODY_HEIGHT, down = Tuning.BODY_HEIGHT)
+        val UNLIMITED = HeightRange(up = Double.POSITIVE_INFINITY, down = Double.POSITIVE_INFINITY)
+    }
+}
 
 data class DamageDef(val type: DamageType, val base: Double)
 
 data class UtilityDef(val base: Double, val perExtraTarget: Double)
 
 sealed interface KindParams {
-    /** The body of the unit strikes, so that a wall keeps its target out of reach; otherwise height does not matter. */
-    val isAtArmsLength: Boolean get() = true
+    /** The height range of an ability whose YAML gives none (engine.md §5.3). */
+    val defaultHeightRange: HeightRange get() = HeightRange.ARMS_LENGTH
 }
 
 data object MeleeParams : KindParams
 
 data class RangedParams(val projectileSpeed: Double) : KindParams {
-    override val isAtArmsLength: Boolean get() = false
+    override val defaultHeightRange: HeightRange get() = HeightRange.UNLIMITED
 }
 
 data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
@@ -170,7 +209,7 @@ data class ChargeParams(
 ) : KindParams
 
 data class TerrorParams(val fearTicks: Int) : KindParams {
-    override val isAtArmsLength: Boolean get() = false
+    override val defaultHeightRange: HeightRange get() = HeightRange.UNLIMITED
 }
 
 data class KnockbackDef(val distance: Double, val height: Double, val ticks: Int)

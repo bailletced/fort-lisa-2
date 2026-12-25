@@ -27,6 +27,10 @@ class UnitState(
 
     /** Blocks climbed: 0 at the foot of a wall, its height on its top. Neither altitude nor swimming depth counts. */
     var elevation: Double = 0.0
+
+    /** Its centre is in the cell of a ladder, at any height. */
+    var isAtALadder: Boolean = false
+    var isInWater: Boolean = false
     var yaw: Double = 0.0
     var vx: Double = 0.0
     var vz: Double = 0.0
@@ -73,13 +77,26 @@ class UnitState(
     var killerId: Int? = null
     val alive: Boolean get() = hp > 0.0
 
-    /** Their bodies are at the same height: they push each other. A flying unit only meets another. */
-    fun isLevelWith(other: UnitState): Boolean = def.flies == other.def.flies && isAsHighAs(other)
+    /** Of its feet above the ground, in blocks: what the reach of an ability is measured from (engine.md §5.3). */
+    val height: Double get() = elevation + def.altitude
 
-    /** A blow reaches from one to the other. Nothing keeps a sword from a flying unit (ADR 0028). */
-    fun isAtArmsLengthInHeight(other: UnitState): Boolean = def.flies || other.def.flies || isAsHighAs(other)
+    /** Their bodies are at the same height. A flying unit only meets another. */
+    fun isLevelWith(other: UnitState): Boolean =
+        def.flies == other.def.flies && EngineMath.abs(elevation - other.elevation) < Tuning.BODY_HEIGHT
 
-    private fun isAsHighAs(other: UnitState): Boolean = EngineMath.abs(elevation - other.elevation) < Tuning.BODY_HEIGHT
+    /** In range of the enemy it attacks, between two blows: MOVING, but it stays there. */
+    val waitsInRange: Boolean get() = behavior == BehaviorKind.ENGAGE && intent.facesTarget
+
+    /**
+     * They push each other, except two allies at a ladder while one is on its way: in a single cell, one going up and
+     * one coming down would block each other forever (engine.md §8, "Hauteur").
+     */
+    fun pushes(other: UnitState): Boolean = isLevelWith(other) && !(team == other.team && isCrossing(other))
+
+    private fun isCrossing(other: UnitState): Boolean =
+        (isAtALadder || other.isAtALadder) && (isOnItsWay || other.isOnItsWay)
+
+    private val isOnItsWay: Boolean get() = state == UnitStateKind.MOVING && !waitsInRange
 }
 
 /** A straight run (engine.md §6.4): [hitIds] are the enemies already struck, each only once per charge. */

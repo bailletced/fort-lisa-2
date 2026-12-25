@@ -1,6 +1,6 @@
 # 0028 — Unités volantes : une altitude, et des tours que rien ne survole
 
-**Statut :** Proposée (2026-12-25). Complète l'[ADR 0025](0025-terrain-et-chemins.md).
+**Statut :** Acceptée (2026-12-25). Complète l'[ADR 0025](0025-terrain-et-chemins.md).
 
 ## Contexte
 On veut des unités en l'air qui cherchent leur chemin, comme celles qui grimpent ou nagent. Le moteur est à plat : une case n'a qu'un terrain, sans hauteur. Sans obstacle propre, une unité volante irait toujours tout droit.

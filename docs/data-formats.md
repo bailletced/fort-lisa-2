@@ -47,6 +47,7 @@ assets/
 | `targeting.preferTags` | map tag → double | blocs | `{}` | ≥ 0 |
 | `deathTicks` | int | ticks | `30` | ≥ 1 |
 | `animations.idle` / `.move` / `.death` / `.flee` | string | clip | requis | — |
+| `animations.climb` / `.swim` | string | clip | celui du sol | joué entre les deux bouts d'une échelle, ou dans l'eau |
 | `abilities` | liste | — | requis, au moins 1 | — |
 | `perception.radius`, `.leash` | double | blocs, bord à bord | sans `perception`, toute l'arène est perçue | > 0 ; ≥ `radius` |
 | `behaviors` | liste | — | `[{ do: engage, when: enemy_perceived }]` | voir *Comportements* |
@@ -60,6 +61,7 @@ assets/
 | `id` | string | requis, unique dans l'unité | tous |
 | `kind` | `melee_strike` \| `ranged_shot` \| `cleave_knockback` \| `charge` \| `terror_wave` | requis | — |
 | `range` | double, en blocs bord à bord | requis, > 0 | tous |
+| `heightRange.up`, `heightRange.down` | double ≥ 0, en blocs, des pieds de l'unité à ceux de la cible | `1.8` pour `melee_strike`, `cleave_knockback` et `charge` ; sans limite pour les autres | tous ; les deux clés ensemble |
 | `windupTicks`, `recoverTicks` | int | requis, ≥ 1 | tous |
 | `cooldownTicks` | int | requis, ≥ `windupTicks` | tous |
 | `damage.type`, `damage.base` | type, double > 0 | requis, interdit pour `terror_wave` | tous sauf `terror_wave` |
@@ -173,7 +175,7 @@ Unité lourde ajoutée après le J1 : elle charge, sème la terreur et frappe à
 
 ### Les tempéraments (`raider`, `villager`, `hermit`)
 
-Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit. Trois autres s'en déduisent par leur seule `traversal` : `scout`, un `raider` qui grimpe et nage, `outrider`, à qui nager coûte si cher qu'il fait le détour, et `fisher`, un `villager` qui nage. Deux volent : `harpy`, un `raider`, et `crow`, un `villager`. `sentinel` a les valeurs d'`archer`, tient sa place, et peut être postée sur un mur.
+Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit. Trois autres s'en déduisent par leur seule `traversal` : `scout`, un `raider` qui grimpe et nage, `outrider`, à qui nager coûte si cher qu'il fait le détour, et `fisher`, un `villager` qui nage. Deux volent : `harpy`, un `raider` dont le coup descend assez bas pour frapper le sol (`heightRange`), et `crow`, un `villager`. Elles ont leur propre modèle. `sentinel` a les valeurs d'`archer`, tient sa place, et peut être postée sur un mur.
 
 | Unité | Tempérament | Comportements |
 |---|---|---|
@@ -186,7 +188,7 @@ Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perceptio
 Elle est faite par `fortlisa.battle.infra.content.ModelValidator`, qui lit le `.bbmodel` comme du JSON (champ `animations[].name` et `length` en secondes).
 - Si `assets/models/<model>.bbmodel` est **absent** : le contrôle est ignoré avec un avertissement, sauf si la propriété système `requireModels` vaut `true`. Gradle la transmet aux tests et à `:apps:server:run` depuis `gradle.properties`. Le stream H passe ce drapeau à `true` quand les 4 modèles sont livrés.
 - Si le fichier est présent, chaque clip référencé (`animations.*`, `abilities[].animation`, `charge.run`, `charge.stop`, ainsi que `hit`) doit exister. Les clips durent ce que dit le YAML (`length × 20`, au demi-tick près) : `windupTicks + recoverTicks` pour le clip d'une capacité, `deathTicks` pour `animations.death`. Pour une `charge`, `animation` dure `windupTicks` et `charge.stop` dure `recoverTicks`. Un temps changé sans régénérer le modèle est donc refusé : le coup se verrait avant ou après ses dégâts. Un tick déplacé de l'armement à la récupération échappe à ce contrôle.
-- `assets/models/<model>_far.bbmodel`, facultatif, est la version de loin du modèle ([ADR 0026](decisions/0026-modeles-de-loin.md)) : mêmes clips aux mêmes durées, moins d'os et de cubes ; `WseeModelPack` en fait un modèle d'item par pose. Une version de loin dont les clips diffèrent est refusée quand la première unité du modèle apparaît, au chargement du scénario. `assets/models/build-models.mjs` la génère avec le modèle ; sans elle, l'unité garde son modèle complet à toute distance.
+- `assets/models/<model>_far.bbmodel`, facultatif, est la version de loin du modèle ([ADR 0026](decisions/0026-modeles-de-loin.md)) : mêmes clips aux mêmes durées, moins d'os et de cubes ; `WseeModelPack` en fait un modèle d'item par pose. Une version de loin dont les clips diffèrent est refusée quand la première unité du modèle apparaît, au chargement du scénario ; de même si un de ses cubes s'éloigne de plus de 6 blocs des pieds, car le client n'accepte pas un modèle d'item plus grand. `assets/models/build-models.mjs` la génère avec le modèle ; sans elle, l'unité garde son modèle complet à toute distance.
 
 ## Arène (`data/arenas/<id>.yaml`)
 
@@ -210,7 +212,7 @@ deployZones:                    # bornes incluses, en cases
 | `border.height` | int | `2` | 1..10 |
 | `deployZones.red`, `.blue` | `{minX, maxX, minZ, maxZ}` int | requis | `1 ≤ min ≤ max ≤ size−2`, les deux zones disjointes |
 | `places.<nom>` | `[x, z]` double | `{}` | nom `[a-z_]+`, autre que `own_base` et `enemy_base` ; l'unité qui y va doit pouvoir s'y tenir |
-| `terrain[]` | `{type, minX, maxX, minZ, maxZ}` | `[]` | `type` : `ground`, `wall`, `water`, `ladder`, `tower` ; bornes incluses, en cases, comme `deployZones` ; la dernière zone qui couvre une case l'emporte |
+| `terrain[]` | `{type, minX, maxX, minZ, maxZ, height?}` | `[]` | `type` : `ground`, `wall`, `water`, `ladder`, `tower` ; bornes incluses, en cases, comme `deployZones` ; la dernière zone qui couvre une case l'emporte ; `height` : int, 1..10, pour `wall` seulement, sinon `border.height` |
 
 ```yaml
 terrain:                        # un mur de 3 cases d'épaisseur, une échelle posée devant chaque face
@@ -219,7 +221,7 @@ terrain:                        # un mur de 3 cases d'épaisseur, une échelle p
   - { type: ladder, minX: 26, maxX: 26, minZ: 20, maxZ: 20 }
 ```
 
-Une échelle touche un mur, et mène à son sommet, à `border.height` blocs ; une seule face équipée, et l'unité qui monte ne peut redescendre que par là. Zones de déploiement et lieux peuvent être sur un mur, pour des unités qui grimpent. Côté unité, `traversal: { ladder: 2.0, water: 20.0 }` : elle grimpe volontiers et ne nage que pour éviter un long détour. `altitude: 4.0` : elle vole au-dessus de tout, sauf d'une `tower`.
+Une échelle touche un mur, et mène à son sommet ; si elle en touche plusieurs, ils ont la même hauteur ; une seule face équipée, et l'unité qui monte ne peut redescendre que par là. Zones de déploiement et lieux peuvent être sur un mur, pour des unités qui grimpent. Côté unité, `traversal: { ladder: 2.0, water: 20.0 }` : elle grimpe volontiers et ne nage que pour éviter un long détour. `altitude: 4.0` : elle vole au-dessus de tout, sauf d'une `tower`.
 
 La sémantique (repère, cases, validité) est définie dans [engine.md §1](engine.md#1-repère).
 
@@ -252,7 +254,7 @@ armies:
 
 `at` vaut `[x, z]`. Le placement en formation et l'attribution des ids sont définis dans [engine.md §4](engine.md#4-création-du-match-constructeur-de-match).
 
-**Arènes du jalon 1** (stream C) : `flat-small` (ci-dessus), et `flat-large` (`size` 128 × 80, `floorY` 64, zones rouge `{2, 30, 2, 77}` et bleue `{97, 125, 2, 77}`, mêmes blocs). **Ensuite :** `village`, soit `flat-small` avec un lieu `refuge` ; `crossing`, un mur à deux échelles, une par face, puis une rivière, chacun contournable ; `stronghold`, un mur à deux paires d'échelles, une ligne de tours à quatre portes (sol, eau, mur, mur à échelles) et une rivière à gué avec une tour en son milieu ; `castle`, des douves à gué puis un mur à échelles et à porte, dont le sommet est dans la zone bleue ; `highlands` (128 × 80), une rivière à deux gués et un pont, et de chaque côté des remparts à échelles, des tours et des étangs.
+**Arènes du jalon 1** (stream C) : `flat-small` (ci-dessus), et `flat-large` (`size` 128 × 80, `floorY` 64, zones rouge `{2, 30, 2, 77}` et bleue `{97, 125, 2, 77}`, mêmes blocs). **Ensuite :** `village`, soit `flat-small` avec un lieu `refuge` ; `crossing`, un mur à deux échelles, une par face, puis une rivière, chacun contournable ; `stronghold`, un mur à deux paires d'échelles, une ligne de tours à quatre portes (sol, eau, mur, mur à échelles) et une rivière à gué avec une tour en son milieu ; `castle`, des douves à gué puis un mur à échelles et à porte, dont le sommet est dans la zone bleue, et une terrasse plus basse ; `highlands` (128 × 80), une rivière à deux gués et un pont, et de chaque côté des remparts à échelles, des tours et des étangs.
 
 **Scénarios du jalon 1** (stream C), sur l'arène `flat-small` sauf mention contraire :
 
@@ -265,7 +267,7 @@ armies:
 | `mixed-20v20` | 10 footman, 5 archer, 5 pikeman | 2 troll, 10 footman, 8 archer | golden |
 | `stress-100v100` | 60 footman, 40 archer, centrés en x = 16 | 60 footman, 40 archer, en miroir (x = 112, soit sizeX − 16) ; arène `flat-large`, `maxTicks: 72000` ; la bataille doit durer au moins 1 000 ticks (précondition de `benchCheck`, à la charge de C) | performance, golden |
 
-**Ensuite :** `temperaments`, sur `village`, oppose 6 `raider` à 4 `villager` et 2 `hermit` (`maxTicks: 1200`, car rien n'oblige une bataille avec des pacifiques à finir) : perception, comportements, golden. `crossings`, sur `crossing`, mêle 4 `raider`, 4 `scout`, 2 `outrider`, 3 `villager` et 3 `fisher` : échelle, nage, détours, golden. `assault` et `exodus`, sur `stronghold`, mettent chaque type face à un mur, une ligne de tours à quatre portes et une rivière : 3 `raider`, 3 `scout`, 2 `outrider` et 3 `harpy` marchent sur 6 `hermit` ; 3 `villager`, 3 `fisher` et 3 `crow` courent au refuge. `siege`, sur `castle` : 9 `scout`, 6 `raider` et 2 `harpy` attaquent 6 `sentinel` postées sur le mur et 4 `hermit`. `stress-highlands`, sur `highlands` : 500 unités par camp, de tous les comportements (`raider`, `scout`, `outrider`, `harpy`, `sentinel`, `hermit`, `villager`, `fisher`, `crow`), pour `make stress SCENARIO=stress-highlands`.
+**Ensuite :** `temperaments`, sur `village`, oppose 6 `raider` à 4 `villager` et 2 `hermit` (`maxTicks: 1200`, car rien n'oblige une bataille avec des pacifiques à finir) : perception, comportements, golden. `crossings`, sur `crossing`, mêle 4 `raider`, 4 `scout`, 2 `outrider`, 3 `villager` et 3 `fisher` : échelle, nage, détours, golden. `assault` et `exodus`, sur `stronghold`, mettent chaque type face à un mur, une ligne de tours à quatre portes et une rivière : 3 `raider`, 3 `scout`, 2 `outrider` et 3 `harpy` marchent sur 6 `hermit` ; 3 `villager`, 3 `fisher` et 3 `crow` courent au refuge. `siege`, sur `castle` : 9 `scout`, 6 `raider` et 2 `harpy` attaquent 6 `sentinel` postées sur le mur, 2 sur une terrasse plus basse et 4 `hermit`. `stress-highlands`, sur `highlands` : 500 unités par camp, de tous les comportements (`raider`, `scout`, `outrider`, `harpy`, `sentinel`, `hermit`, `villager`, `fisher`, `crow`), pour `make stress SCENARIO=stress-highlands`.
 
 **Graine effective :** `seed` du scénario, sauf si `--seed` est passé au CLI. C'est la graine effective qui est enregistrée dans le replay et passée à `Match`.
 

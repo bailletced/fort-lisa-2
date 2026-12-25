@@ -8,8 +8,9 @@ import net.minestom.server.instance.block.Block
 /**
  * Places the blocks of an [ArenaDef] in an instance (ADR 0009: the ArenaDef is the only source of both the engine's
  * grid and the blocks shown). architecture.md §Serveur: the floor at `floorY` on `[0, sizeX) × [0, sizeZ)`, and the
- * border on the outer ring, from `floorY + 1` to `floorY + borderHeight`. Walls and ladders are as high, towers higher.
- * Water replaces the floor and is two blocks deep, so that swimmers sink into it: the arena then has a bed.
+ * border on the outer ring, from `floorY + 1` to `floorY + borderHeight`. A ladder is as high as its wall, towers rise
+ * above everything. Water replaces the floor and is two blocks deep, so that swimmers sink into it: the arena then has
+ * a bed.
  */
 object ArenaGenerator {
     /** Two blocks of water, then the bed. */
@@ -63,16 +64,23 @@ object ArenaGenerator {
         for (x in 0 until arena.sizeX) {
             for (z in 0 until arena.sizeZ) {
                 val terrain = terrainAt(arena, x, z)
-                val height = if (terrain == Terrain.TOWER) arena.towerHeight else arena.borderHeight
+                val height = heightOf(terrain, arena, x, z)
                 for (y in lowest..arena.floorY + height) instance.setBlock(x, y, z, blockFor(terrain, x, y, z))
             }
         }
     }
 
-    private fun terrainAt(arena: ArenaDef, x: Int, z: Int): Terrain {
-        val onRing = x == 0 || z == 0 || x == arena.sizeX - 1 || z == arena.sizeZ - 1
-        return if (onRing) Terrain.WALL else arena.terrainAt(x, z)
+    private fun heightOf(terrain: Terrain, arena: ArenaDef, x: Int, z: Int): Int = when (terrain) {
+        Terrain.TOWER -> arena.towerHeight
+        Terrain.WALL, Terrain.LADDER -> if (isOnRing(arena, x, z)) arena.borderHeight else arena.wallHeightAt(x, z)
+        Terrain.GROUND, Terrain.WATER -> 0
     }
+
+    private fun terrainAt(arena: ArenaDef, x: Int, z: Int): Terrain =
+        if (isOnRing(arena, x, z)) Terrain.WALL else arena.terrainAt(x, z)
+
+    private fun isOnRing(arena: ArenaDef, x: Int, z: Int): Boolean =
+        x == 0 || z == 0 || x == arena.sizeX - 1 || z == arena.sizeZ - 1
 
     private fun blockOf(blockId: String, arena: ArenaDef): Block =
         requireNotNull(Block.fromKey(blockId)) { "unknown block '$blockId' in arena '${arena.id}'" }

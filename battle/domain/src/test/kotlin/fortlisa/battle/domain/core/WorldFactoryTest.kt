@@ -32,6 +32,20 @@ class WorldFactoryTest {
     }
 
     @Test
+    fun `a flying unit counts only if it is deployed`() {
+        val duel = TestDefinitions.duel()
+        val deployed = duel.scenario.armies.values.flatten().map { it.unit }
+        fun withAltitude(flies: (String) -> Boolean) = WorldFactory.create(
+            duel.copy(unitTypes = TestDefinitions.allUnits.map { if (flies(it.id)) it.copy(altitude = 4.0) else it }),
+            seed = 1,
+            debug = false,
+        )
+
+        assertEquals(false, withAltitude { it !in deployed }.hasFlyingUnits)
+        assertEquals(true, withAltitude { it in deployed }.hasFlyingUnits)
+    }
+
+    @Test
     fun `units start idle, facing the enemy, feet on the floor, full health`() {
         val world = WorldFactory.create(TestDefinitions.duel(), seed = 1, debug = false)
         val (red, blue) = world.units

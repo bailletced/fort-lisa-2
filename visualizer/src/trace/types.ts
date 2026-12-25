@@ -143,6 +143,8 @@ export type Terrain = (typeof TERRAINS)[number];
 
 export interface TerrainZone extends Zone {
     readonly type: Terrain;
+    /** Of a wall, in blocks; absent: as high as the border. */
+    readonly height?: number;
 }
 
 export interface ArenaDef {

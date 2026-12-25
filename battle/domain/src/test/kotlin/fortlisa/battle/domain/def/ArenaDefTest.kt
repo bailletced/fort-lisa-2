@@ -20,6 +20,14 @@ class ArenaDefTest {
     }
 
     @Test
+    fun `a tower is 8 blocks higher than the highest wall, border included`() {
+        val high = TestDefinitions.flatSmall.copy(terrain = listOf(wall.copy(height = 5), ladder))
+
+        assertEquals(TestDefinitions.flatSmall.borderHeight + 8, TestDefinitions.flatSmall.towerHeight)
+        assertEquals(5 + 8, high.towerHeight)
+    }
+
+    @Test
     fun `a cell outside every zone is ground`() {
         assertEquals(Terrain.GROUND, TestDefinitions.flatSmall.copy(terrain = listOf(wall)).terrainAt(6, 4))
     }

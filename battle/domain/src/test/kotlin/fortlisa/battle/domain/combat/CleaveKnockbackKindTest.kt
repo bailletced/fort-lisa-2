@@ -26,6 +26,8 @@ class CleaveKnockbackKindTest {
     // smash against a duelist (footman armor, crush 0.1): 30 × (1 − 0.1) = 27
     private val smash = 30.0 * (1 - 0.1)
 
+    private val flyer = TestDefinitions.footman.copy(id = "flyer", altitude = 4.0)
+
     @Test
     fun `a cleave hits living enemies within range and arc, nearest first`() {
         val world = world(
@@ -47,11 +49,12 @@ class CleaveKnockbackKindTest {
     }
 
     @Test
-    fun `a cleave spares the enemies above it`() {
+    fun `a cleave spares the enemies above it, on a wall or in the air`() {
         val world = world(
             red("smasher", 10.0, 10.0),
             blue("duelist", 11.5, 10.0),
             blue("duelist", 11.5, 10.5), // on a wall
+            blue("flyer", 11.5, 9.5),
         )
         world.units[0].targetId = 2
         world.units[2].elevation = 4.0
@@ -259,7 +262,7 @@ class CleaveKnockbackKindTest {
 
     /** The smasher (id 1) targets id 2 unless the test says otherwise. */
     private fun world(vararg placements: Placement, smasher: UnitDef = this.smasher): World =
-        CombatWorlds.world(*placements, unitTypes = TestDefinitions.allUnits + smasher + duelist).apply {
+        CombatWorlds.world(*placements, unitTypes = TestDefinitions.allUnits + smasher + duelist + flyer).apply {
             units[0].targetId = 2
         }
 

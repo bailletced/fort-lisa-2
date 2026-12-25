@@ -63,6 +63,19 @@ describe("parseTrace on the fixtures", () => {
         },
     );
 
+    it("reads the height of a zone, absent unless the trace gives it", () => {
+        const lines = readText(MINIMAL_URL).trimEnd().split("\n");
+        const header = o(JSON.parse(lines[0] ?? ""));
+        const zones = a(o(header["arena"])["terrain"]);
+        zones.push({ type: "wall", minX: 5, maxX: 5, minZ: 5, maxZ: 5, height: 3 });
+
+        const { terrain } = parseTrace([JSON.stringify(header), ...lines.slice(1)].join("\n"))
+            .header.arena;
+
+        expect(terrain.at(-1)?.height).toBe(3);
+        expect(terrain[0]).not.toHaveProperty("height");
+    });
+
     it("reads minimal.jsonl into its header, ticks, debug lines and end", () => {
         const trace = parseTrace(readText(MINIMAL_URL));
 
@@ -192,6 +205,12 @@ describe("a schema error gives its line number", () => {
             0,
             (l) => void (o(a(o(l["arena"])["terrain"])[0])["type"] = "lava"),
             "arena.terrain[0].type must be one of",
+        ],
+        [
+            "a wall height that is no integer",
+            0,
+            (l) => void (o(a(o(l["arena"])["terrain"])[0])["height"] = "3"),
+            "arena.terrain[0].height must be an integer",
         ],
         [
             "a repeated tag",

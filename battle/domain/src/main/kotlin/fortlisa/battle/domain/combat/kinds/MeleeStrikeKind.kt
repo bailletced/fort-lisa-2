@@ -3,6 +3,7 @@ package fortlisa.battle.domain.combat.kinds
 import fortlisa.battle.domain.combat.Damage
 import fortlisa.battle.domain.combat.edge
 import fortlisa.battle.domain.combat.livingTargetOf
+import fortlisa.battle.domain.combat.reachesInHeight
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.AbilityDef
@@ -23,7 +24,7 @@ class MeleeStrikeKind : AbilityKind {
         val ability = attacker.def.abilities[abilityIndex]
         val target = world.livingTargetOf(attacker) ?: return
         val reach = ability.range + Tuning.MELEE_TOLERANCE
-        val touches = edge(attacker, target) <= reach && attacker.isAtArmsLengthInHeight(target)
+        val touches = edge(attacker, target) <= reach && reachesInHeight(attacker, target, ability)
         if (touches) Damage.deal(world, attacker.id, ability, target)
     }
 }

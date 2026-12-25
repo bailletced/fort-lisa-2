@@ -12,6 +12,7 @@ import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.DamageDef
+import fortlisa.battle.domain.def.HeightRange
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.MeleeParams
 import fortlisa.battle.domain.def.RangedParams
@@ -64,7 +65,7 @@ class YamlContentCatalogTest {
                     params = CleaveParams(arcDegrees = 120.0, maxTargets = 5, knockback = KnockbackDef(3.0, 1.5, 8)),
                 ),
             ),
-            animations = AnimationSet(idle = "idle", move = "walk", death = "death", flee = "flee"), deathTicks = 40,
+            animations = AnimationSet("idle", "walk", "death", "flee", climb = "climb", swim = "swim"), deathTicks = 40,
         )
         assertEquals(expected, troll)
     }
@@ -178,6 +179,28 @@ class YamlContentCatalogTest {
           - { id: terror, kind: terror_wave, range: 10.0, windupTicks: 14, recoverTicks: 10,
               cooldownTicks: 300, animation: scream, $terror }
     """.trimIndent()
+
+    @Test
+    fun `an ability says how far it goes up and down, else its kind does`() {
+        fun rangeOf(yaml: String, kind: String = "melee_strike"): HeightRange {
+            val footman = ContentFiles.FOOTMAN.replace("animation: slash", "animation: slash$yaml")
+                .replace("kind: melee_strike", "kind: $kind")
+            ContentFiles.write(root, "units/footman.yaml" to footman)
+            return catalog().resolve("duel").definition.unitTypes.first { it.id == "footman" }.abilities[0].heightRange
+        }
+
+        assertEquals(HeightRange.ARMS_LENGTH, rangeOf(""))
+        assertEquals(HeightRange.UNLIMITED, rangeOf(", projectile: { speed: 20.0 }", kind = "ranged_shot"))
+        assertEquals(HeightRange(up = 0.0, down = 6.0), rangeOf(", heightRange: { up: 0, down: 6 }"))
+        val wrong = mapOf(
+            ", heightRange: { up: 1 }" to "abilities[0].heightRange.down",
+            ", heightRange: { up: -1, down: 6 }" to "abilities[0].heightRange.up",
+            ", heightRange: { up: 1, down: 1, side: 1 }" to "abilities[0].heightRange.side",
+        )
+        for ((yaml, key) in wrong) {
+            assertEquals(key, assertFailsWith<ContentException>(yaml) { rangeOf(yaml) }.key, yaml)
+        }
+    }
 
     @Test
     fun `the arena and the scenario are read with their defaults`() {

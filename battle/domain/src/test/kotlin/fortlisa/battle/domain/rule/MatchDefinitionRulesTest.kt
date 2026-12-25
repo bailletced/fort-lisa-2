@@ -111,6 +111,13 @@ class MatchDefinitionRulesTest {
 
             assertEquals(rule, violation(base.copy(unitTypes = listOf(flyer))), "altitude $altitude")
         }
+        val highWall = TerrainZone(Terrain.WALL, CellRect(minX = 30, maxX = 30, minZ = 5, maxZ = 5), height = 5)
+        val higher = base.copy(arena = base.arena.copy(terrain = listOf(highWall)))
+        for ((altitude, rule) in listOf(4.9 to "UnitsFlyAboveTheWallsRule", 5.0 to null)) {
+            val flyer = TestDefinitions.footman.copy(altitude = altitude)
+
+            assertEquals(rule, violation(higher.copy(unitTypes = listOf(flyer))), "altitude $altitude, high wall")
+        }
         val grounded = TestDefinitions.troll.copy(altitude = 1.0)
         assertEquals(null, violation(base.copy(unitTypes = listOf(TestDefinitions.footman, grounded))), "not deployed")
     }
@@ -151,10 +158,6 @@ class MatchDefinitionRulesTest {
 
     @Test
     fun `a ladder leans on a wall beside it, on any side but not at a corner`() {
-        fun zone(terrain: Terrain, i: Int, j: Int) = TerrainZone(terrain, CellRect(i, i, j, j))
-        val base = redFootmanAt(10.0, 10.0)
-        fun ruleFor(vararg terrain: TerrainZone) =
-            violation(base.copy(arena = base.arena.copy(terrain = terrain.toList())))
         val ladder = zone(Terrain.LADDER, 30, 20)
 
         assertEquals("LaddersLeanOnAWallRule", ruleFor(ladder))
@@ -163,5 +166,33 @@ class MatchDefinitionRulesTest {
             assertEquals(null, ruleFor(ladder, zone(Terrain.WALL, i, j)), "wall at ($i, $j)")
         }
         assertEquals(null, ruleFor(ladder, zone(Terrain.GROUND, 30, 20)), "a later zone removes the ladder")
+    }
+
+    @Test
+    fun `every cell of a ladder zone leans on a wall, along x as along z`() {
+        val alongX = TerrainZone(Terrain.LADDER, CellRect(minX = 30, maxX = 32, minZ = 20, maxZ = 20))
+        val alongZ = TerrainZone(Terrain.LADDER, CellRect(minX = 30, maxX = 30, minZ = 20, maxZ = 22))
+        val wallAlongX = TerrainZone(Terrain.WALL, CellRect(minX = 30, maxX = 31, minZ = 19, maxZ = 19))
+        val wallAlongZ = TerrainZone(Terrain.WALL, CellRect(minX = 29, maxX = 29, minZ = 20, maxZ = 21))
+        assertEquals("LaddersLeanOnAWallRule", ruleFor(alongX, wallAlongX))
+        assertEquals("LaddersLeanOnAWallRule", ruleFor(alongZ, wallAlongZ))
+        assertEquals(null, ruleFor(alongX, wallAlongX, zone(Terrain.WALL, 32, 19)))
+        assertEquals(null, ruleFor(alongZ, wallAlongZ, zone(Terrain.WALL, 29, 22)))
+    }
+
+    @Test
+    fun `the walls beside a ladder have one height`() {
+        val ladder = zone(Terrain.LADDER, 30, 20)
+        val low = zone(Terrain.WALL, 31, 20).copy(height = 1)
+
+        assertEquals("LaddersLeadToOneHeightRule", ruleFor(ladder, zone(Terrain.WALL, 29, 20), low))
+        assertEquals(null, ruleFor(ladder, zone(Terrain.WALL, 29, 20).copy(height = 1), low))
+    }
+
+    private fun zone(terrain: Terrain, i: Int, j: Int) = TerrainZone(terrain, CellRect(i, i, j, j))
+
+    private fun ruleFor(vararg terrain: TerrainZone): String? {
+        val base = redFootmanAt(10.0, 10.0)
+        return violation(base.copy(arena = base.arena.copy(terrain = terrain.toList())))
     }
 }

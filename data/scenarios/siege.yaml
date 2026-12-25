@@ -1,5 +1,6 @@
 # Scouts swim across the moat, climb the wall and fight the sentinels on its top. Raiders, who can do neither, come by
-# the ford and the gate. Harpies fly over everything.
+# the ford and the gate. Harpies fly over everything, out of reach of all but the sentinels. Two of these hold a lower
+# terrace behind the wall.
 id: siege
 arena: castle
 seed: 1
@@ -11,4 +12,5 @@ armies:
     - { unit: harpy, at: [8.0, 22.0], count: 2, rows: 1, spacing: 1.5 }
   blue:
     - { unit: sentinel, at: [33.5, 14.0], count: 6, rows: 1, spacing: 2.5 }
+    - { unit: sentinel, at: [43.5, 11.0], count: 2, rows: 1, spacing: 2.5 }
     - { unit: hermit, at: [46.0, 20.0], count: 4, rows: 1, spacing: 1.5 }

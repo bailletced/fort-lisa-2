@@ -1,5 +1,5 @@
 # A castle on the east side, behind a moat with a ford in the south, and a wall with a gate in the south. Ladders lead
-# to the top of the wall, from both sides.
+# to the top of the wall, from both sides. Behind it stands a lower terrace.
 id: castle
 size: { x: 64, z: 40 }          # cells; the border ring is included
 floorY: 64                      # floor block at y=64, unit feet at y=65
@@ -18,3 +18,5 @@ terrain:                        # inclusive cell bounds; where two zones overlap
   - { type: ladder, minX: 31, maxX: 31, minZ: 20, maxZ: 20 }
   - { type: ladder, minX: 35, maxX: 35, minZ: 11, maxZ: 11 }
   - { type: ladder, minX: 35, maxX: 35, minZ: 17, maxZ: 17 }
+  - { type: wall,   minX: 42, maxX: 45, minZ: 8,  maxZ: 14, height: 2 }
+  - { type: ladder, minX: 41, maxX: 41, minZ: 11, maxZ: 11 }

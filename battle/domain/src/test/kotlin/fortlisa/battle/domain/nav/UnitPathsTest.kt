@@ -31,11 +31,11 @@ class UnitPathsTest {
         to: Pair<Double, Double>,
         arrivalDistance: Double = 0.0,
     ) {
-        route.goal.set(to.first, to.second, arrivalDistance, footing = null)
+        route.goal.set(to.first, to.second, arrivalDistance)
         plan(route, from.first, from.second, Footing.GROUND)
     }
 
-    private fun within(x: Double, z: Double, distance: Double) = Goal().set(x, z, distance, footing = null)
+    private fun within(x: Double, z: Double, distance: Double) = Goal().set(x, z, distance)
 
     private fun Route.cells(paths: UnitPaths): List<Pair<Double, Double>> = buildList {
         while (isActive) {

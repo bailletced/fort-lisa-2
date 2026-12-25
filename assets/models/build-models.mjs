@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Regenerates the unit models and the arrow in the real Blockbench, through scripts/bbview.mjs (ADR 0021, host only):
 //
-//   node assets/models/build-models.mjs [footman|archer|pikeman|troll|dread_rider|arrow …]     (default: all)
+//   node assets/models/build-models.mjs [footman|archer|pikeman|troll|dread_rider|harpy|crow|arrow …]     (default: all)
 //
 // A unit seen in large armies also gets a lighter `<unit>_far.bbmodel` (generator/far.mjs).
 //
@@ -34,11 +34,12 @@ import { footman } from './generator/footman.mjs';
 import { paintAtlas } from './generator/painter.mjs';
 import { pikeman } from './generator/pikeman.mjs';
 import { troll } from './generator/troll.mjs';
+import { crow, harpy } from './generator/winged.mjs';
 import { TICKS_PER_SECOND } from './generator/units.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BBVIEW = join(HERE, '..', '..', 'scripts', 'bbview.mjs');
-const MODELS = { footman, archer, pikeman, troll, dread_rider: dreadRider, arrow };
+const MODELS = { footman, archer, pikeman, troll, dread_rider: dreadRider, harpy, crow, arrow };
 
 /** Runs inside Blockbench (serialised with toString): builds the project from the spec. */
 async function buildInBlockbench(spec) {

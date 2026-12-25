@@ -4,23 +4,34 @@ import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.core.movingClip
+import fortlisa.battle.domain.core.waitingClip
 import fortlisa.battle.domain.tuning.Tuning
 
 /** Step 4: the intent of the final state (engine.md §5.5, "Intent selon l'état"). */
 internal fun World.updateIntent(unit: UnitState) {
     when (unit.state) {
-        UnitStateKind.MOVING -> when (unit.behavior) {
-            BehaviorKind.ENGAGE -> approach(unit)
-            BehaviorKind.FLEE -> fleeFromFear(unit)
-            BehaviorKind.AVOID -> avoid(unit)
-            BehaviorKind.ADVANCE -> advance(unit)
-            BehaviorKind.HOLD -> error("unit ${unit.id} moves while it holds")
+        UnitStateKind.MOVING -> {
+            move(unit)
+            // After the intent, which waitsInRange reads. The ground may have changed: it now climbs, swims or walks.
+            switchClip(unit, if (unit.waitsInRange) unit.waitingClip() else unit.movingClip())
         }
 
-        UnitStateKind.IDLE -> unit.intent.separateOnly()
+        UnitStateKind.IDLE -> {
+            unit.intent.separateOnly()
+            switchClip(unit, unit.waitingClip())
+        }
 
         else -> unit.intent.hold()
     }
+}
+
+private fun World.move(unit: UnitState) = when (unit.behavior) {
+    BehaviorKind.ENGAGE -> approach(unit)
+    BehaviorKind.FLEE -> fleeFromFear(unit)
+    BehaviorKind.AVOID -> avoid(unit)
+    BehaviorKind.ADVANCE -> advance(unit)
+    BehaviorKind.HOLD -> error("unit ${unit.id} moves while it holds")
 }
 
 private fun World.avoid(unit: UnitState) {
@@ -35,7 +46,6 @@ private fun World.advance(unit: UnitState) {
     followRoute(unit)
 }
 
-/** Towards the target, and the clip of a unit waiting in range (engine.md §5.6). */
 private fun World.approach(unit: UnitState) {
     val target = checkNotNull(livingTargetOf(unit)) { "unit ${unit.id} approaches no living target" }
     val abilityIndex = checkNotNull(unit.pendingAbility) { "unit ${unit.id} approaches without ability" }
@@ -45,6 +55,5 @@ private fun World.approach(unit: UnitState) {
     val staysThere = inRange && !nav.pathsOf(unit.def).isGroundOnly(unit.x, unit.z, target.x, target.z, unit.footing)
     val stop = if (staysThere) ability.range else unit.def.preferredRange ?: (ability.range * Tuning.STOP_FACTOR)
     unit.intent.approach(target.x, target.z, target.def.radius, stop, facesTarget = inRange)
-    switchClip(unit, if (inRange) unit.def.animations.idle else unit.def.animations.move)
     if (!inRange) followRoute(unit)
 }

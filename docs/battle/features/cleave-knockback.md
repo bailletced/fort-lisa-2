@@ -11,7 +11,7 @@ ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'in
 
 - Direction de frappe : vers la cible principale vivante, sinon selon le `yaw` (aussi quand leurs centres sont
   confondus) (`CleaveKnockbackKind`, engine.md §6.3).
-- Cibles : ennemis vivants à `edge ≤ range`, à la même hauteur (engine.md §8 « Hauteur »), dont l'angle avec la direction de frappe est ≤ `arc / 2` ; un ennemi sur le
+- Cibles : ennemis vivants à `edge ≤ range`, dans la portée en hauteur (`reachesInHeight`, engine.md §5.3), dont l'angle avec la direction de frappe est ≤ `arc / 2` ; un ennemi sur le
   centre de l'attaquant est dans l'arc. Triées par `edge` puis id, au plus `maxTargets`. Pas de tir ami.
 - Pour chaque cible, dans cet ordre : dégâts (§7) ; si elle survit, projection à `distance / ticks` par tick, depuis
   l'attaquant (ou selon la direction de frappe si les centres sont confondus), et passage en `KNOCKED_BACK`.
@@ -25,7 +25,7 @@ ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'in
 
 - Phase 4, par cible : `Damaged`, puis pour un survivant `KnockedBack(unitId, sourceId, dirX, dirZ, distance, ticks)` et
   `StateChanged(→KNOCKED_BACK)` ; enfin `StateChanged(→RECOVER)` de l'attaquant.
-- Clés YAML : `kind: cleave_knockback`, `arc`, `maxTargets`, `knockback.distance`, `.height`, `.ticks`,
+- Clés YAML : `kind: cleave_knockback`, `heightRange`, `arc`, `maxTargets`, `knockback.distance`, `.height`, `.ticks`,
   `utility.perExtraTarget`.
 
 ## Points d'entrée

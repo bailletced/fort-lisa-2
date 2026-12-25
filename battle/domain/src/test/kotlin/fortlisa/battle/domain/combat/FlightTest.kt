@@ -1,5 +1,6 @@
 package fortlisa.battle.domain.combat
 
+import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.api.UnitView
@@ -7,6 +8,7 @@ import fortlisa.battle.domain.core.KnockbackMotion
 import fortlisa.battle.domain.core.MovementIntent
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.BehaviorDef
+import fortlisa.battle.domain.def.HeightRange
 import fortlisa.battle.domain.def.PerceptionDef
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.Terrain
@@ -17,6 +19,7 @@ import fortlisa.battle.domain.movement.MovementSystem
 import fortlisa.battle.domain.spatial.SpatialSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** engine.md §8, "Vol": a unit with an altitude crosses everything but the towers, which it goes round. */
@@ -154,5 +157,56 @@ class FlightTest {
             assertEquals(world.units[0].route.nextCell, world.units[1].route.nextCell, case)
             assertEquals(expected, world.units[1].intent.mode, case)
         }
+    }
+
+    /** Whether the red unit starts an attack on the blue one, 4 blocks away on open ground. */
+    private fun attacks(attacker: UnitDef, target: UnitDef): Boolean {
+        val patient = target.copy(id = "patient", hp = 10_000.0, behaviors = listOf(BehaviorDef.Hold))
+        val match = CombatWorlds.match(
+            red(attacker.id, 10.0, 10.0),
+            blue("patient", 14.0, 10.0),
+            unitTypes = listOf(attacker, patient),
+        )
+        return List(100) { match.step() }.any { out -> out.events.any { it is AttackStarted && it.unitId == 1 } }
+    }
+
+    @Test
+    fun `a blow reaches a flying unit, and a flying unit the ground, as far as its height range`() {
+        val claws = TestDefinitions.footman.abilities[0].copy(heightRange = HeightRange(up = 0.0, down = 4.0))
+        val harpy = TestDefinitions.footman.copy(id = "harpy", altitude = 4.0, abilities = listOf(claws))
+        val tooHigh = harpy.copy(altitude = 4.1)
+        fun swordsman(up: Double) = TestDefinitions.footman.copy(
+            abilities = listOf(claws.copy(heightRange = HeightRange(up = up, down = 0.0))),
+        )
+
+        assertTrue(attacks(harpy, harpy), "both in the air")
+        assertFalse(attacks(TestDefinitions.footman, harpy), "a sword goes 1.8 up by default")
+        assertTrue(attacks(swordsman(up = 4.0), harpy))
+        assertFalse(attacks(swordsman(up = 3.9), harpy))
+        assertTrue(attacks(TestDefinitions.archer, harpy))
+        assertTrue(attacks(harpy, TestDefinitions.footman))
+        assertFalse(attacks(tooHigh, TestDefinitions.footman))
+    }
+
+    @Test
+    fun `a shot goes up as far as its height range`() {
+        val archer = TestDefinitions.archer
+        for ((up, reaches) in listOf(4.0 to true, 3.9 to false)) {
+            val shot = archer.abilities[0].copy(heightRange = HeightRange(up = up, down = 0.0))
+
+            assertEquals(reaches, attacks(archer.copy(abilities = listOf(shot)), flyer), "up to $up")
+        }
+    }
+
+    @Test
+    fun `a swordsman turns from a flying enemy to a further one on the ground`() {
+        val match = CombatWorlds.match(
+            red("footman", 10.0, 10.0),
+            blue("flyer", 12.0, 10.0),
+            blue("bystander", 20.0, 10.0),
+            unitTypes = listOf(TestDefinitions.footman, bystander.copy(id = "flyer", altitude = 4.0), bystander),
+        )
+
+        assertEquals(3, match.step().units[0].targetId)
     }
 }

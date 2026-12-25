@@ -56,5 +56,5 @@ le plus proche, où qu'il soit.
 - `AVOID` est distinct de `FLEE` : la peur est subie et prend fin, l'évitement est choisi. Un seul nom ne dirait pas à
   l'unité, quand sa peur cesse, si elle doit continuer à fuir.
 - L'ennemi évité occupe `targetId`, comme une cible : la laisse s'applique de la même façon, sans second champ.
-- Avec une perception bornée, ou des obstacles pour elle dans l'arène, une unité en `HOLD` ne cherche qu'à sa cadence : une recherche par tick coûterait trop à
+- Avec une perception bornée, des obstacles pour elle dans l'arène ou des unités volantes dans la bataille, une unité en `HOLD` ne cherche qu'à sa cadence : une recherche par tick coûterait trop à
   1 000 unités.

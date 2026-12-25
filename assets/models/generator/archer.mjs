@@ -4,6 +4,7 @@ import { add, track } from './math.mjs';
 import { arrowCubes } from './arrow.mjs';
 import { bake } from './clips.mjs';
 import { flee, hit, idle, walk } from './gaits.mjs';
+import { climb, slung, swim } from './off_ground.mjs';
 import { GRIP, human, humanDeath } from './human.mjs';
 import { cube, inRootSpace } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
@@ -128,6 +129,11 @@ export function archer() {
       arrow_nocked: { space: 'chest', dir: [-0.42, -0.3, -0.85], up: [0, 1, 0] },
     },
   };
+  // The nocked arrow goes back to the quiver.
+  const onItsBack = {
+    bow: slung([-1.5, 20, 5.8], [0, 0, 1], [0.5, 0.86, 0]),
+    arrow_nocked: { space: 'chest', dir: [0, 0, -1], up: [0, 1, 0], scale: 0 },
+  };
   const gait = { ticks: 12, speed, contact: 0.29, lift: 4, crouch: 1.7, bob: 0.6, lean: -13, twist: 9, armSwing: [0, 0.6, 1.6], footX: 1.9 };
   return {
     bones: r.bones, texture: { size: 128, density: 2 },
@@ -154,6 +160,8 @@ export function archer() {
         },
       }),
       shoot(r, stance, windupTicks, attackTicks),
+      climb(r, { ticks: 14, held: onItsBack }),
+      swim(r, { ticks: 24, held: onItsBack }),
     ],
   };
 }

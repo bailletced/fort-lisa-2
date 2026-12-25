@@ -9,7 +9,14 @@ import fortlisa.battle.domain.tuning.Tuning
  * [cost]: tenths, per block; the ground costs 10. [floorY]: a unit there has its feet one block above, at the foot of
  * the ladder if it is one.
  */
-data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int, val footing: Footing = Footing.GROUND) {
+data class NavCell(
+    val walkable: Boolean,
+    val floorY: Double,
+    val cost: Int,
+    val footing: Footing = Footing.GROUND,
+    /** Whoever is there swims. */
+    val isDeep: Boolean = false,
+) {
     /** 1 on the ground. */
     val costPerBlock: Double get() = cost / COST_UNIT
 
@@ -155,26 +162,35 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
                 val i = index % sizeX
                 val j = index / sizeX
                 val ring = i == 0 || j == 0 || i == sizeX - 1 || j == sizeZ - 1
-                cellOf(if (ring) Terrain.TOWER else arena.terrainAt(i, j), arena, crossings)
+                if (ring) cellOf(Terrain.TOWER, 0, arena, crossings) else cellOf(arena, i, j, crossings)
             }
             return NavGrid(sizeX, sizeZ, cells)
         }
 
-        fun cellOf(terrain: Terrain, arena: ArenaDef, crossings: Map<Terrain, Double>): NavCell {
+        fun cellOf(arena: ArenaDef, i: Int, j: Int, crossings: Map<Terrain, Double>): NavCell =
+            cellOf(arena.terrainAt(i, j), arena.wallHeightAt(i, j), arena, crossings)
+
+        private fun cellOf(
+            terrain: Terrain,
+            wallHeight: Int,
+            arena: ArenaDef,
+            crossings: Map<Terrain, Double>,
+        ): NavCell {
             // Who crosses the walls flies: for it, nothing is high.
             val flies = Terrain.WALL in crossings
             val footing = when {
                 flies -> Footing.GROUND
-                terrain == Terrain.LADDER -> Footing.LADDER
-                terrain == Terrain.WALL -> Footing.TOP
+                terrain == Terrain.LADDER -> Footing.ladder(wallHeight.toDouble())
+                terrain == Terrain.WALL -> Footing.top(wallHeight.toDouble())
                 else -> Footing.GROUND
             }
+            val isDeep = terrain == Terrain.WATER && !flies
             val height = when {
-                footing == Footing.TOP -> arena.borderHeight.toDouble()
-                terrain == Terrain.WATER && !flies -> -Tuning.SWIM_DEPTH
+                footing.isTop -> footing.height
+                isDeep -> -Tuning.SWIM_DEPTH
                 else -> 0.0
             }
-            val isFree = terrain == Terrain.GROUND || (footing == Footing.TOP && Terrain.LADDER in crossings)
+            val isFree = terrain == Terrain.GROUND || (footing.isTop && Terrain.LADDER in crossings)
             val cost = if (isFree) 1.0 else crossings[terrain]
             return NavCell(
                 walkable = cost != null,
@@ -182,6 +198,7 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
                 // Not walkable: the cost of the ground, so that a body touching a wall costs no more.
                 cost = if (cost == null) DEFAULT_COST else EngineMath.floor(cost * DEFAULT_COST + ROUND_HALF).toInt(),
                 footing = footing,
+                isDeep = isDeep,
             )
         }
     }

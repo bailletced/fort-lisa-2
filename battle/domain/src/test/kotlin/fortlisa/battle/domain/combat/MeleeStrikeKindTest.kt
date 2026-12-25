@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.combat.kinds.MeleeStrikeKind
 import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.def.HeightRange
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,8 +53,8 @@ class MeleeStrikeKindTest {
 
     @Test
     fun `a strike misses a target that has climbed out of reach`() {
-        // BODY_HEIGHT = 1.8
-        for ((elevation, hits) in listOf(1.7 to 1, 1.8 to 0)) {
+        // HeightRange.ARMS_LENGTH: BODY_HEIGHT, 1.8
+        for ((elevation, hits) in listOf(1.8 to 1, 1.9 to 0)) {
             val world = duel(targetX = 11.0).apply { units[1].elevation = elevation }
 
             MeleeStrikeKind().impact(world, world.units[0], abilityIndex = 0)
@@ -63,20 +64,32 @@ class MeleeStrikeKindTest {
     }
 
     @Test
-    fun `a strike reaches a flying unit, and a flying unit reaches anyone, whatever the height`() {
-        val flyer = duelist.copy(id = "flyer", altitude = 6.0)
-        for ((striker, struck) in listOf("flyer" to "duelist", "duelist" to "flyer")) {
+    fun `a strike goes up and down as far as its height range, on the ground, on a wall or in the air`() {
+        val claws = duelist.abilities[0].copy(heightRange = HeightRange(up = 1.0, down = 6.0))
+        val walker = duelist.copy(abilities = listOf(claws))
+        val flyer = walker.copy(id = "flyer", altitude = 6.0)
+        for ((striker, struck, hits) in listOf(
+            Triple(flyer to 0.0, walker to 0.0, 1), // 6 below
+            Triple(flyer to 0.0, walker to 4.0, 1), // on a wall, 2 below
+            Triple(walker to 6.5, walker to 0.0, 0), // 6.5 below
+            Triple(walker to 0.0, walker to 1.0, 1), // 1 above
+            Triple(walker to 0.0, walker to 1.1, 0),
+            Triple(walker to 6.0, flyer to 0.0, 1), // from a wall, as high
+            Triple(walker to 0.0, flyer to 0.0, 0), // 6 above
+            Triple(flyer to 0.0, flyer to 0.0, 1),
+        )) {
             val world = CombatWorlds.world(
-                red(striker, 10.0, 10.0),
-                blue(struck, 11.0, 10.0),
-                unitTypes = listOf(duelist, flyer),
+                red(striker.first.id, 10.0, 10.0),
+                blue(struck.first.id, 11.0, 10.0),
+                unitTypes = listOf(walker, flyer),
             )
             world.units[0].targetId = 2
-            world.units.first { !it.def.flies }.elevation = 4.0 // on a wall
+            world.units[0].elevation = striker.second
+            world.units[1].elevation = struck.second
 
             MeleeStrikeKind().impact(world, world.units[0], abilityIndex = 0)
 
-            assertEquals(1, world.events.size, "$striker strikes $struck")
+            assertEquals(hits, world.events.size, "$striker strikes $struck")
         }
     }
 

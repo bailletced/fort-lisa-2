@@ -2,21 +2,24 @@
 // towers. Drawn by the "unwalkable cells" layer. Water, ladders and the top of the walls depend on
 // the unit: the arena shows them, this layer does not.
 
-import type { ArenaDef, Terrain } from "../trace/types";
+import type { ArenaDef, Terrain, TerrainZone } from "../trace/types";
 
 export interface Cell {
     readonly i: number;
     readonly j: number;
 }
 
-/** How much a tower exceeds the border, in blocks (docs/engine.md §8, Vol): a copy of `Tuning.TOWER_RISE`. */
+/** How much a tower exceeds the highest wall, in blocks (docs/engine.md §8, Vol): a copy of `Tuning.TOWER_RISE`. */
 const TOWER_RISE = 8;
 
-function terrainAt(arena: ArenaDef, i: number, j: number): Terrain {
-    const zone = arena.terrain.findLast(
+function zoneAt(arena: ArenaDef, { i, j }: Cell): TerrainZone | undefined {
+    return arena.terrain.findLast(
         ({ minX, maxX, minZ, maxZ }) => i >= minX && i <= maxX && j >= minZ && j <= maxZ,
     );
-    return zone?.type ?? "ground";
+}
+
+function terrainAt(arena: ArenaDef, i: number, j: number): Terrain {
+    return zoneAt(arena, { i, j })?.type ?? "ground";
 }
 
 /** The cells inside the ring made of `type`: a later zone may cover a part of a wall, such as a gate. */
@@ -45,15 +48,13 @@ export function laddersOf(arena: ArenaDef): { cell: Cell; wall: Cell }[] {
     return ladders;
 }
 
-/** In blocks, above the floor. */
-export function blockHeight(arena: ArenaDef, type: "wall" | "tower"): number {
-    return arena.border.height + (type === "tower" ? TOWER_RISE : 0);
-}
-
 /** How high an unwalkable cell is drawn, in blocks. */
-export function heightAt(arena: ArenaDef, { i, j }: Cell): number {
-    const isTower = !isRing(arena, i, j) && terrainAt(arena, i, j) === "tower";
-    return blockHeight(arena, isTower ? "tower" : "wall");
+export function heightAt(arena: ArenaDef, cell: Cell): number {
+    if (isRing(arena, cell.i, cell.j)) return arena.border.height;
+    const zone = zoneAt(arena, cell);
+    if (zone?.type !== "tower") return zone?.height ?? arena.border.height;
+    const walls = arena.terrain.map(({ height }) => height ?? 0);
+    return Math.max(arena.border.height, ...walls) + TOWER_RISE;
 }
 
 function isRing(arena: ArenaDef, i: number, j: number): boolean {

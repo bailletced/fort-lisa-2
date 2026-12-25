@@ -43,10 +43,11 @@ internal object SpikeUnits {
     )
 
     /** A unit of the spike's values shown with [model], whose attack plays [attackClip]. */
-    fun unitDef(model: String, attackClip: String) = spikeSoldier.copy(
+    fun unitDef(model: String, attackClip: String, flies: Boolean = false) = spikeSoldier.copy(
         id = model,
         model = model,
         abilities = spikeSoldier.abilities.map { it.copy(animation = attackClip) },
+        animations = spikeSoldier.animations.let { if (flies) it.copy(move = "fly") else it },
     )
 
     /** A unit walking since tick 0; tests derive the other states with `copy(...)`. */

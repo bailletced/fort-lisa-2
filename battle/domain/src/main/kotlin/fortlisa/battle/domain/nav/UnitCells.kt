@@ -15,9 +15,6 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
     }
     val footings = Footings(grid)
 
-    /** Where a unit is, looked for as a goal is: reused by [startAt]. */
-    private val start = Goal()
-
     /** Cells of the same region are joined by a path. */
     private val regions = IntArray(count) { NONE }
 
@@ -60,9 +57,26 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
 
     /** The cell a unit at (x, z) leaves from: its own, or the nearest around it if it stands too near an obstacle. */
     fun startAt(x: Double, z: Double, footing: Footing): Int {
-        start.set(x, z, arrivalDistance = Double.MAX_VALUE, footing)
-        return nearest(start, ANY_REGION, around = 1)
+        val i = cellIndex(x)
+        val j = cellIndex(z)
+        if (isStart(i, j, footing)) return j * grid.sizeX + i
+        var best = NONE
+        var bestDistance = Double.MAX_VALUE
+        for (cellJ in j - 1..j + 1) {
+            for (cellI in i - 1..i + 1) {
+                val distance = distance(x, z, cellI + CENTRE, cellJ + CENTRE)
+                if (distance < bestDistance && isStart(cellI, cellJ, footing)) {
+                    best = cellJ * grid.sizeX + cellI
+                    bestDistance = distance
+                }
+            }
+        }
+        return best
     }
+
+    /** A unit may start from the ladder it is on. */
+    private fun isStart(i: Int, j: Int, footing: Footing): Boolean =
+        fits(i, j) && footing.fits(footings[j * grid.sizeX + i])
 
     /** False where a wide unit fits but would be stuck, too far from any cell: no way may go through (x, z). */
     fun canLeave(x: Double, z: Double): Boolean = hasStart[cellIndex(z) * grid.sizeX + cellIndex(x)]
@@ -101,22 +115,14 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
         return best
     }
 
-    private fun cellIndex(position: Double): Int = EngineMath.floor(position).toInt()
-
-    /** A unit may start from the ladder it is on; its goal is not on a ladder, unless any footing will do. */
     private fun isIn(region: Int, i: Int, j: Int, goal: Goal): Boolean {
         val cell = j * grid.sizeX + i
-        return when {
-            !fits(i, j) -> false
-            region == ANY_REGION -> checkNotNull(goal.footing).fits(footings[cell])
-            else -> regions[cell] == region && goal.accepts(footings[cell])
-        }
+        return fits(i, j) && regions[cell] == region && goal.accepts(footings[cell])
     }
 
     companion object {
         /** No cell, no region. */
         const val NONE = -1
-        private const val ANY_REGION = -2
 
         /**
          * Added to the radius, in blocks: a unit exactly as wide as a passage could only enter it at an exact
@@ -129,3 +135,5 @@ internal class UnitCells(val grid: NavGrid, radius: Double) {
         private val SIDE_J = intArrayOf(0, 0, 1, -1)
     }
 }
+
+private fun cellIndex(position: Double): Int = EngineMath.floor(position).toInt()

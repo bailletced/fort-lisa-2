@@ -64,6 +64,20 @@ internal class ArenaGenerationTest {
     }
 
     @Test
+    fun `a wall and its ladder rise to the height of the wall, higher or lower than the border`(env: Env) {
+        for (height in listOf(1, 5)) {
+            val wall = TerrainZone(Terrain.WALL, CellRect(minX = 5, maxX = 5, minZ = 5, maxZ = 5), height)
+            val ladder = TerrainZone(Terrain.LADDER, CellRect(minX = 6, maxX = 6, minZ = 5, maxZ = 5))
+            val instance = env.createEmptyInstance()
+            ArenaGenerator.generate(instance, arena(sizeX = 12, sizeZ = 10).copy(terrain = listOf(wall, ladder)))
+
+            assertEquals("minecraft:stone_bricks", instance.getBlock(5, 64 + height, 5).name())
+            assertEquals("minecraft:ladder", instance.getBlock(6, 64 + height, 5).name())
+            for (x in 5..6) assertEquals("minecraft:air", instance.getBlock(x, 65 + height, 5).name())
+        }
+    }
+
+    @Test
     fun `clear puts air back over the whole arena`(env: Env) {
         val wall = TerrainZone(Terrain.WALL, CellRect(minX = 5, maxX = 5, minZ = 3, maxZ = 6))
         val tower = TerrainZone(Terrain.TOWER, CellRect(minX = 7, maxX = 7, minZ = 3, maxZ = 6))

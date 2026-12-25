@@ -3,6 +3,7 @@ package fortlisa.battle.domain.combat.kinds
 import fortlisa.battle.domain.combat.Damage
 import fortlisa.battle.domain.combat.edge
 import fortlisa.battle.domain.combat.livingTargetOf
+import fortlisa.battle.domain.combat.reachesInHeight
 import fortlisa.battle.domain.combat.unitsNear
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
@@ -78,7 +79,8 @@ class CleaveKnockbackKind : AbilityKind {
         strikeZ: Double,
     ): Boolean {
         val isEnemy = other.alive && other.team != attacker.team
-        if (!isEnemy || !attacker.isAtArmsLengthInHeight(other) || edge(attacker, other) > ability.range) return false
+        val isInReach = reachesInHeight(attacker, other, ability) && edge(attacker, other) <= ability.range
+        if (!isEnemy || !isInReach) return false
         val dx = other.x - attacker.x
         val dz = other.z - attacker.z
         val cross = strikeX * dz - strikeZ * dx

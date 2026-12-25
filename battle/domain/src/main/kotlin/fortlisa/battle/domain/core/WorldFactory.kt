@@ -33,7 +33,7 @@ object WorldFactory {
                     ?.let { Place.find(definition.arena, it.to, team) }
                 for ((posX, posZ) in Formation.positions(entry, team)) {
                     units += UnitState(nextId++, team, def, destination).apply {
-                        standAt(posX, posZ, nav.pathsOf(def).grid, definition.arena.borderHeight)
+                        standAt(posX, posZ, nav.pathsOf(def).grid)
                         this.yaw = yaw
                     }
                 }

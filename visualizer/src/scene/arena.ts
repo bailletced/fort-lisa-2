@@ -13,7 +13,7 @@ import {
     PlaneGeometry,
 } from "three";
 import type { ArenaDef, Terrain, TerrainZone, Zone } from "../trace/types";
-import { blockHeight, cellsOf, laddersOf } from "../model/arena";
+import { cellsOf, heightAt, laddersOf } from "../model/arena";
 import { TEAM_COLORS } from "../model/units";
 import { SegmentBatch } from "./segments";
 
@@ -69,8 +69,8 @@ function flatTerrain(zone: TerrainZone, index: number, top: number): Mesh {
 /** A thin plate per cell, against the wall it leans on, up to its top. */
 function ladders(arena: ArenaDef, top: number): Group {
     const group = new Group();
-    const { height } = arena.border;
     for (const { cell, wall } of laddersOf(arena)) {
+        const height = heightAt(arena, wall);
         const [minX, minZ] = [cell.i, cell.j];
         const alongX = wall.j !== cell.j;
         const x = wall.i > cell.i ? minX + 1 - LADDER_DEPTH : minX;
@@ -82,18 +82,19 @@ function ladders(arena: ArenaDef, top: number): Group {
     return group;
 }
 
-/** One box per cell: a wall is as high as the border, a tower higher. */
+/** One box per cell, as high as its wall or tower. */
 function blocks(arena: ArenaDef, type: "wall" | "tower", top: number): InstancedMesh {
     const cells = cellsOf(arena, type);
-    const height = blockHeight(arena, type);
     const mesh = new InstancedMesh(
-        new BoxGeometry(1, height, 1),
+        new BoxGeometry(1, 1, 1),
         new MeshLambertMaterial({ color: TERRAIN_COLORS[type] }),
         cells.length,
     );
     const at = new Matrix4();
-    cells.forEach(({ i, j }, index) => {
-        mesh.setMatrixAt(index, at.makeTranslation(i + 0.5, top + height / 2, j + 0.5));
+    cells.forEach((cell, index) => {
+        const height = heightAt(arena, cell);
+        at.makeScale(1, height, 1).setPosition(cell.i + 0.5, top + height / 2, cell.j + 0.5);
+        mesh.setMatrixAt(index, at);
     });
     return mesh;
 }
