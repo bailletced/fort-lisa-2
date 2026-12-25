@@ -1,0 +1,59 @@
+# Comportement
+
+> Contexte : battle · Statut : implémentée · Jalon : après J1 (ADR 0024)
+
+## But
+
+Chaque type d'unité a son tempérament, réglé en YAML : un pillard attaque ce qu'il voit et marche sur la base ennemie, un
+villageois évite l'ennemi et gagne son refuge, un ermite ne riposte que s'il est frappé. Sans cela, toutes les unités chargent l'ennemi
+le plus proche, où qu'il soit.
+
+## Règles
+
+- Une unité a une liste ordonnée ; à chaque décision, le premier comportement valide gagne, et `HOLD` si aucun ne l'est
+  (`BehaviorChoice`, engine.md §5.1).
+- Une condition désigne l'ennemi concerné : le mieux noté des ennemis perçus (`TargetChoice`), ou l'agresseur (§5.2).
+- Un ennemi est remarqué à `radius` et abandonné au-delà de `leash` (`PerceptionDef`). L'écart évite l'hésitation au seuil ;
+  il ne vaut que pour la cible du comportement évalué (§5.2).
+- `ENGAGE` seul choisit une capacité et attaque. `AVOID` s'éloigne en ligne droite, même acculé.
+- `ADVANCE` cesse à `ADVANCE_ARRIVED` du lieu et ne reprend qu'au-delà d'`ADVANCE_AGAIN` : une unité arrivée puis bousculée,
+  ou qui s'éloigne pour combattre, n'hésite pas (`BehaviorChoice`, §5.1).
+- L'agresseur est le premier à avoir frappé (`Damage`, §7), oublié s'il meurt ou sort de `leash` (`BehaviorChoice`, §5.2).
+- La peur force `FLEE`, puis l'unité revient à son dernier choix (`DecisionSystem`, §5.4 étape 1).
+- Sans `perception` ni `behaviors`, une unité perçoit toute l'arène et engage : les unités du J1 n'ont pas changé.
+- Un lieu inconnu de l'arène, ou où l'unité ne tient pas, est refusé au chargement (`BehaviorsLeadToAPlaceRule`).
+- Non traité : une foule trop large pour arriver, dont le bord pousse sans fin ; contourner un obstacle, faute de recherche de chemin ; plusieurs `advance` dans une liste ; revenir
+  à son poste après un combat, car `HOLD` reste là où l'unité se trouve (un `advance` la ramène).
+
+## Contrat observable
+
+- Trace : `behavior` (`engage`, `avoid`, `advance`, `hold`, `flee`) et `targetId`, l'ennemi attaqué ou évité.
+- `StateChanged` seulement entre `IDLE` et `MOVING` : passer d'`ADVANCE` à `ENGAGE` en marchant n'émet rien.
+- Avec `debug`, `topCandidates` ne contient que les ennemis perçus, et reste vide si aucune entrée `enemy_perceived` n'a
+  été évaluée.
+- Clés YAML : `perception.radius`, `perception.leash`, `behaviors` d'une unité ; `places` d'une arène.
+
+## Points d'entrée
+
+| Rôle | Classe |
+|---|---|
+| Choix | `BehaviorChoice`, `TargetChoice` |
+| Système | `DecisionSystem` |
+| Définitions | `BehaviorDef`, `EnemyCondition`, `PerceptionDef`, `Place` |
+| Règles | `BehaviorsLeadToAPlaceRule`, `UnitsAdvanceToOnePlaceRule` |
+| Lecture | `BehaviorYaml`, `ArenaYaml` |
+
+## Tests de référence
+
+- `TemperamentTest` (Unit/Domain) : hostile, pacifique, neutre, ordre de la liste (`a peaceful unit never attacks, even
+  cornered`, `a neutral unit strikes back at its attacker, not at its nearest enemy`).
+- `BehaviorYamlTest` (Integration/Infra) : clés, bornes et erreurs.
+- Golden `temperaments` (Acceptance) : les trois tempéraments dans une bataille.
+
+## Décisions
+
+- `AVOID` est distinct de `FLEE` : la peur est subie et prend fin, l'évitement est choisi. Un seul nom ne dirait pas à
+  l'unité, quand sa peur cesse, si elle doit continuer à fuir.
+- L'ennemi évité occupe `targetId`, comme une cible : la laisse s'applique de la même façon, sans second champ.
+- Avec une perception bornée, une unité en `HOLD` ne cherche qu'à sa cadence : une recherche par tick coûterait trop à
+  1 000 unités.

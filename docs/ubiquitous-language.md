@@ -14,11 +14,16 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Type d'unité | `UnitDef`, `type` | `footman`, `archer`, `pikeman`, `troll` au J1 ; `dread_rider` ensuite | `Class`, `Kind` (réservé aux capacités) |
 | Tag | `UnitTag` | Catégorie utilisée par les bonus et le ciblage : `INFANTRY`, `RANGED`, `LARGE` | `Category` |
 | État d'unité | `UnitStateKind` | Où en est l'action, jamais pourquoi : `IDLE`, `MOVING`, `WINDUP`, `RECOVER`, `KNOCKED_BACK`, `CHARGING`, `DEAD` | `Status` |
-| Comportement | `BehaviorKind`, `behavior`, `World.adopt` | Ce que l'unité veut : `ENGAGE` (combattre), `FLEE` (fuir) | `Goal`, `Strategy`, `Mode` |
+| Comportement | `BehaviorKind`, `behavior`, `World.adopt` | Ce que l'unité veut : `ENGAGE` (combattre), `AVOID` (s'éloigner d'un ennemi, par choix), `ADVANCE` (aller à un lieu), `HOLD` (rester), `FLEE` (fuir, forcée par la peur) | `Goal`, `Strategy`, `Mode` |
 | Déclencheur | `UnitTrigger`, `World.fire` | Ce qui fait changer une unité d'état : `MOVE`, `STAND_DOWN`, `START_ATTACK`, `STRIKE`, `START_CHARGE`, `END_CHARGE`, `INTERRUPT`, `KNOCK_BACK`, `DIE`. `STRIKE` est la fin du windup, que le coup porte ou non. `MOVE` : l'unité se met en route d'elle-même ; `INTERRUPT` : la peur coupe l'action en cours | `Event` (réservé à `BattleEvent`), `Action` |
 | Vivant | `alive` | `hp > 0` | — |
-| Cible | `targetId` | Ennemi choisi par une décision | `Enemy`, `Focus` |
-| Décision | `DecisionSystem`, `AbilityChoice`, `DecisionTrace` | Choix de la cible et de la capacité, tous les 5 ticks ou quand la cible meurt | `Think` |
+| Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
+| Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED` | `Trigger` (réservé à `UnitTrigger`) |
+| Perception | `PerceptionDef` | Distance à laquelle une unité remarque un ennemi (`radius`), et celle où elle l'abandonne (`leash`) | `Aggro`, `Vision` |
+| Agresseur | `attackerId` | Premier ennemi à avoir frappé l'unité, gardé tant qu'il vit et reste dans `leash` | `Killer` (réservé à la mort) |
+| Tempérament | — | Façon de nommer une liste : hostile, pacifique, neutre. Absent du code, sauf des tests | `Personality` |
+| Cible | `targetId` | Ennemi choisi par une décision, à attaquer (`ENGAGE`) ou à éviter (`AVOID`) | `Enemy`, `Focus` |
+| Décision | `DecisionSystem`, `AbilityChoice`, `DecisionTrace` | Choix du comportement, puis de la cible, puis de la capacité, tous les 5 ticks ou plus tôt (engine.md §5.1) | `Think` |
 | Capacité | `AbilityDef` | Kind paramétré en YAML (`pike_thrust`) | `Skill`, `Spell`, `Attack` |
 | Kind | `kind` | Effet codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave` | `Type` |
 | Engagement | `MOVING → WINDUP` | Début d'une attaque, quand la cible est à portée | — |
@@ -41,6 +46,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Grille de navigation | `NavGrid`, `NavCell` | Cases praticables et clearance, construites depuis l'arène | `Map`, `Mesh` |
 | Clearance | `clearance` | Distance d'une case au carré non praticable le plus proche | — |
 | Arène | `ArenaDef` | Terrain de bataille et zones de déploiement | `Map`, `World` (réservé à l'état interne) |
+| Lieu | `PlaceDef`, `Place`, `places` | Point nommé de l'arène, ou base d'une équipe, où un `ADVANCE` mène | `Waypoint`, `Location` |
 | Zone de déploiement | `deployZones` | Rectangle de cases où une équipe place ses unités | `Spawn` |
 | Scénario | `ScenarioDef` | Arène, graine, armées et durée maximale | `Level`, `Preset` |
 | Formation | `Formation`, `rows`, `spacing` | Disposition en rangs d'une entrée d'armée ; chaque unité y reçoit une `Position` (`x`, `z`) | — |

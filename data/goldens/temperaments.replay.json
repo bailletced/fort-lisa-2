@@ -1,0 +1,43 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "village",
+        "sha256": "c92b088c4b8c88c423a7d9341b1f86185fa6695ef3854f4204bf2a967c7241d6"
+    },
+    "scenario": {
+        "id": "temperaments",
+        "sha256": "ec72d452fdd90f41517ea97f3d9d851884a31433015426cf30a1c426e1fd0959"
+    },
+    "content": {
+        "sha256": "2d3a441bffb92a3925169502f0a08a145ae4bced27f4eb96a13969d557befce1"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 1199,
+        "winner": null,
+        "reason": "timeout",
+        "finalHash": "ef843793086023f6",
+        "hashes": {
+            "0": "5c7af5504acfed34",
+            "100": "57e191790499138d",
+            "200": "bf95b2bd4325404d",
+            "300": "940d0bd700035b23",
+            "400": "dc89f17924432071",
+            "500": "fd69eb3707dbd6a7",
+            "600": "d04bb5236d201752",
+            "700": "1bd32ae099412186",
+            "800": "240dc55b340c91d6",
+            "900": "0b144dffb87a85d2",
+            "1000": "5dd3a86186f3773d",
+            "1100": "568529c3771f39c3"
+        }
+    }
+}

@@ -15,6 +15,8 @@ object MatchDefinitionRules {
         UnitsDeployInsideTheirZoneRule(),
         UnitsStartOnValidPositionsRule(),
         AbilitiesMatchAKnownKindRule(),
+        UnitsAdvanceToOnePlaceRule(),
+        BehaviorsLeadToAPlaceRule(),
     )
 
     fun checkAll(definition: MatchDefinition, nav: NavGrid) {

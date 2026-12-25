@@ -16,7 +16,7 @@ export const UNIT_STATES = [
 ] as const;
 export type UnitStateKind = (typeof UNIT_STATES)[number];
 
-export const BEHAVIORS = ["engage", "flee"] as const;
+export const BEHAVIORS = ["engage", "flee", "avoid", "advance", "hold"] as const;
 export type BehaviorKind = (typeof BEHAVIORS)[number];
 
 export const PHASES = ["deploy", "battle", "ended"] as const;

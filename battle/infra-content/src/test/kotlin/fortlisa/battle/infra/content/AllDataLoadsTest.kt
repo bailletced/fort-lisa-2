@@ -30,7 +30,8 @@ class AllDataLoadsTest {
 
     @Test
     fun `data holds the units and scenarios of data-formats md`() {
-        // data-formats.md §Les 4 unités du jalon 1, §Le cavalier de l'effroi and §Scénarios du jalon 1.
+        // data-formats.md §Les 4 unités du jalon 1, §Le cavalier de l'effroi, §Les tempéraments,
+        // §Scénarios du jalon 1.
         val scenarioIds = contentCatalog.scenarioIds()
         val unitIds = contentCatalog.resolve("mixed-20v20").definition.unitTypes.map { it.id }
 
@@ -43,11 +44,15 @@ class AllDataLoadsTest {
                     "mixed-20v20",
                     "pikemen-vs-troll",
                     "stress-100v100",
+                    "temperaments",
                 ),
             ),
             scenarioIds.toString(),
         )
-        assertEquals(listOf("archer", "dread_rider", "footman", "pikeman", "troll"), unitIds)
+        assertEquals(
+            listOf("archer", "dread_rider", "footman", "hermit", "pikeman", "raider", "troll", "villager"),
+            unitIds,
+        )
     }
 
     @Test

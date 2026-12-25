@@ -21,7 +21,7 @@ package fortlisa.battle.domain.api
 enum class Team { RED, BLUE }                       // JSON/YAML : "red", "blue"
 enum class MatchPhase { DEPLOY, BATTLE, ENDED }     // "deploy", "battle", "ended"
 enum class UnitStateKind { IDLE, MOVING, WINDUP, RECOVER, KNOCKED_BACK, DEAD, CHARGING }   // "idle" … "charging"
-enum class BehaviorKind { ENGAGE, FLEE }                                                  // "engage", "flee"
+enum class BehaviorKind { ENGAGE, FLEE, AVOID, ADVANCE, HOLD }                            // "engage" … "hold"
 enum class DamageType { HACK, PIERCE, CRUSH }       // "hack", "pierce", "crush"
 enum class UnitTag { INFANTRY, RANGED, LARGE }      // "infantry", "ranged", "large" — ensemble fermé
 enum class EndReason { ELIMINATION, TIMEOUT }       // "elimination", "timeout"
@@ -106,7 +106,11 @@ data class MatchDefinition(val arena: ArenaDef, val unitTypes: List<UnitDef>,   
                            val scenario: ScenarioDef)
 data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: Int,
                     val floorBlock: String, val borderBlock: String, val borderHeight: Int,
-                    val deployZones: Map<Team, CellRect>)
+                    val deployZones: Map<Team, CellRect>,
+                    val places: Map<String, PlaceDef> = emptyMap())
+data class PlaceDef(val x: Double, val z: Double)
+/** own_base, enemy_base, ou un nom de ArenaDef.places ; null si l'arène ne le connaît pas (engine.md §5.1). */
+object Place { fun find(arena: ArenaDef, name: String, team: Team): PlaceDef? }
 data class CellRect(val minX: Int, val maxX: Int, val minZ: Int, val maxZ: Int)   // bornes incluses
 data class UnitDef(
     val id: String, val model: String, val tags: Set<UnitTag>, val cost: Int,
@@ -114,7 +118,17 @@ data class UnitDef(
     val armor: Map<DamageType, Double>, val preferredRange: Double?,
     val targeting: TargetingDef, val abilities: List<AbilityDef>,  // ordre significatif
     val animations: AnimationSet, val deathTicks: Int,
+    val perception: PerceptionDef? = null,                // null : toute l'arène est perçue
+    val behaviors: List<BehaviorDef> = BehaviorDef.DEFAULT,        // engage, enemy_perceived ; ordre significatif
 )
+data class PerceptionDef(val radius: Double, val leash: Double)   // blocs, bord à bord
+sealed interface BehaviorDef {
+    data class Engage(val condition: EnemyCondition) : BehaviorDef
+    data class Avoid(val condition: EnemyCondition) : BehaviorDef
+    data class Advance(val to: String) : BehaviorDef              // un nom de Place
+    data object Hold : BehaviorDef
+}
+enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED }           // "enemy_perceived", "attacked"
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
 data class AnimationSet(val idle: String, val move: String, val death: String, val flee: String)
 data class AbilityDef(
@@ -147,13 +161,15 @@ C'est la frontière entre les streams A et B, écrite par J0.
 ```kotlin
 package fortlisa.battle.domain.core
 
-class UnitState(val id: Int, val team: Team, val def: UnitDef) {
+class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: PlaceDef? = null) {
     // initialisées à la création du match (engine.md §4)
     var x: Double; var z: Double; var y: Double; var yaw: Double
     var vx: Double; var vz: Double
     var hp: Double
     var state: UnitStateKind; var stateTicks: Int
     var behavior: BehaviorKind                            // changé par World.adopt
+    var chosenBehavior: BehaviorKind                      // dernier choix dans la liste, repris après une fuite
+    var attackerId: Int?                                  // premier ennemi à l'avoir frappée (engine.md §7)
     var targetId: Int?; var pendingAbility: Int?          // index dans def.abilities
     val cooldowns: IntArray
     var knockback: KnockbackMotion?
@@ -216,8 +232,8 @@ class World(
     fun fire(u: UnitState, trigger: UnitTrigger)
     /** Seule façon de changer de comportement : une unité en MOVING prend aussitôt le clip du nouveau (§5.6). */
     fun adopt(u: UnitState, behavior: BehaviorKind)
-    /** Lance clip à ce tick. */
-    fun play(u: UnitState, clip: String)
+    /** Lance clip à ce tick, sauf s'il joue déjà. */
+    fun switchClip(u: UnitState, clip: String)
 }
 
 /** Déclencheurs d'engine.md §5.5 : chacun mène à un seul état, et n'est légal que depuis certains. */

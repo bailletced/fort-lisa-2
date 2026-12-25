@@ -7,8 +7,8 @@ enum class MatchPhase { DEPLOY, BATTLE, ENDED }
 /** Where a unit is in its action; [BehaviorKind] says why (ADR 0024). */
 enum class UnitStateKind { IDLE, MOVING, WINDUP, RECOVER, KNOCKED_BACK, DEAD, CHARGING }
 
-/** What a unit wants (engine.md §5.1). */
-enum class BehaviorKind { ENGAGE, FLEE }
+/** What a unit wants (engine.md §5.1). FLEE is forced by fear; the others come from the unit's list. */
+enum class BehaviorKind { ENGAGE, FLEE, AVOID, ADVANCE, HOLD }
 
 enum class DamageType { HACK, PIERCE, CRUSH }
 

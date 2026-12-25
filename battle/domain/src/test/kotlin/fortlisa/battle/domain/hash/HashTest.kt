@@ -29,7 +29,7 @@ class HashTest {
     @Test
     fun `a hand-built world hashes to the frozen value`() {
         // Frozen with an independent Python implementation of the engine.md §3.4 layout.
-        assertEquals("7681fe31e910cab1", StateHash.toHex(StateHash.of(handBuiltWorld(vz = -0.0))))
+        assertEquals("9c2181be392c0fa9", StateHash.toHex(StateHash.of(handBuiltWorld(vz = -0.0))))
     }
 
     @Test
@@ -38,7 +38,7 @@ class HashTest {
     }
 
     @Test
-    fun `velocity, knockback, charge, fear and behavior are part of the hash`() {
+    fun `velocity, knockback, charge, fear, behaviors and attacker are part of the hash`() {
         val reference = StateHash.of(handBuiltWorld(vz = 0.0))
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.25)))
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].knockback = null }))
@@ -48,6 +48,9 @@ class HashTest {
         assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].fear = fear }))
         val fleeing = handBuiltWorld(vz = 0.0).apply { units[1].behavior = BehaviorKind.FLEE }
         assertNotEquals(reference, StateHash.of(fleeing))
+        val advancing = handBuiltWorld(vz = 0.0).apply { units[1].chosenBehavior = BehaviorKind.ADVANCE }
+        assertNotEquals(reference, StateHash.of(advancing))
+        assertNotEquals(reference, StateHash.of(handBuiltWorld(vz = 0.0).apply { units[1].attackerId = 1 }))
     }
 
     @Test

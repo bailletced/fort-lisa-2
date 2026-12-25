@@ -39,7 +39,7 @@ export function targetLinks(units: readonly DisplayUnit[]): TargetLinks {
     for (const unit of units) {
         const { state, behavior, targetId } = unit;
         if ((state !== "moving" && state !== "windup") || targetId === null) continue;
-        if (behavior !== "engage") continue; // it keeps its target while it flees
+        if (behavior !== "engage") continue; // it may keep a target while it runs away
         const target = byId.get(targetId);
         if (target === undefined) continue;
         links[state].push(...middle(unit), ...middle(target));

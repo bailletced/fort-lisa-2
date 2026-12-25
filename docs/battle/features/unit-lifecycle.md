@@ -10,14 +10,14 @@ battent dans un ordre illisible, et le replay diverge.
 
 ## Règles
 
-- Seules les unités vivantes en `IDLE` ou `MOVING`, au comportement `ENGAGE`, décident : tous les `DECISION_PERIOD` ticks selon `(tick + id)`, ou aussitôt que
-  leur cible est nulle, morte ou retirée (`DecisionSystem`, engine.md §5.1). Dans tous les autres
-  cas, cible et capacité restent figées.
-- Cible : l'ennemi vivant de plus petit score, `edge − hystérésis − préférences de tags` ; à égalité, le plus petit id
-  (`DecisionSystem`, §5.2). Perception : toute l'arène.
+- Toute unité vivante en `IDLE` ou `MOVING` que la peur ne force pas à fuir décide, tous les `DECISION_PERIOD` ticks selon
+  `(tick + id)`, ou plus tôt (`DecisionSystem`, engine.md §5.1). Sinon, cible et capacité restent figées ; seules
+  la peur et la fin d'une action (§5.4, étape 1) changent alors le comportement.
+- Cible : l'ennemi vivant perçu de plus petit score, `edge − hystérésis − préférences de tags` ; à égalité, le plus petit id
+  (`TargetChoice`, §5.2 ; perception : voir [comportement](behavior.md)).
 - Capacité : la plus haute utilité parmi celles prêtes et utilisables contre la cible (la première à égalité) ; sinon
-  l'utilisable prête la première, sinon la première de l'unité (`AbilityChoice`, §5.3). Sans cible, aucune capacité.
-- L'état dit où en est l'action, le comportement ce que l'unité veut : `ENGAGE`, ou `FLEE` quand la peur l'y force (`BehaviorKind`, `World`, §5.1).
+  l'utilisable prête la première, sinon la première de l'unité (`AbilityChoice`, §5.3). Hors `ENGAGE`, aucune capacité.
+- L'état dit où en est l'action, le [comportement](behavior.md) ce que l'unité veut (`BehaviorKind`, `World`, §5.1).
 - Un état ne change que par un déclencheur, légal depuis certains états seulement ; illégal, c'est une erreur, jamais ignorée
   (`UnitTrigger`, `World`, §5.5).
 - Phase 3, une transition au plus par unité et par tick : fin de `RECOVER`/`KNOCKED_BACK`/fuite, sinon décision, sinon
@@ -37,7 +37,7 @@ battent dans un ordre illisible, et le replay diverge.
 
 ## Contrat observable
 
-- Phase 3 : `StateChanged` (`IDLE↔MOVING`, fin de `RECOVER`/`KNOCKED_BACK` ; la fin d'une fuite n'en émet que sans cible vivante, sinon seul `behavior` change), puis à l'engagement
+- Phase 3 : `StateChanged` (`IDLE↔MOVING`, fin de `RECOVER`/`KNOCKED_BACK` ; la fin d'une fuite n'en émet que si l'unité ne peut plus bouger, §5.4), puis à l'engagement
   `StateChanged(→WINDUP)` et `AttackStarted`. Avec `debug`, une `DecisionTrace` par décision.
 - Phase 4 : événements de l'impact (voir les pages des kinds), puis `StateChanged(→RECOVER)` ou `StateChanged(→CHARGING)`.
 - Phase 7 : `StateChanged(→DEAD)` puis `Died(unitId, killerId)`, ou bien `Removed`.

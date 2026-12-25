@@ -3,7 +3,9 @@ package fortlisa.battle.domain.core
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.RecordingDebugCollector
 import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.Place
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.nav.NavGrid
 import fortlisa.battle.domain.random.Rng
@@ -28,8 +30,10 @@ object WorldFactory {
             val yaw = if (team == Team.RED) 0.0 else EngineMath.PI
             for (entry in definition.scenario.armies[team].orEmpty()) {
                 val def = unitDefs.getValue(entry.unit)
+                val destination = def.behaviors.filterIsInstance<BehaviorDef.Advance>().firstOrNull()
+                    ?.let { Place.find(definition.arena, it.to, team) }
                 for ((posX, posZ) in Formation.positions(entry, team)) {
-                    units += UnitState(nextId++, team, def).apply {
+                    units += UnitState(nextId++, team, def, destination).apply {
                         x = posX
                         z = posZ
                         y = feetY

@@ -13,11 +13,11 @@ import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.tuning.Tuning
 
 /**
- * Phase 3: timed transitions, decisions (target then ability), engagement and intents (engine.md §5.1–5.5).
+ * Phase 3: timed transitions, decisions (behavior, target, then ability), engagement and intents (engine.md §5.1–5.5).
  * At most one transition per unit and per tick.
  */
 class DecisionSystem : TickSystem {
-    private val targetChoice = TargetChoice()
+    private val behaviorChoice = BehaviorChoice()
     private val abilityChoice = AbilityChoice()
 
     override fun run(world: World) {
@@ -27,7 +27,7 @@ class DecisionSystem : TickSystem {
             unit.calmDown()
             // engine.md §5.4: step 1, else step 2, else step 3; step 4 always.
             if (!timedTransition(world, unit) && !decide(world, unit)) engage(world, unit)
-            updateIntent(world, unit)
+            world.updateIntent(unit)
         }
     }
 
@@ -52,42 +52,75 @@ class DecisionSystem : TickSystem {
         return over
     }
 
-    /** Fear forces the unit to flee; otherwise it goes back to its target, or stands down (engine.md §5.5). */
+    /** Fear forces the unit to flee; otherwise it goes back to what it had chosen (engine.md §5.5). */
     private fun resume(world: World, unit: UnitState) {
         val frightened = unit.fear != null
         unit.knockback = null
-        world.adopt(unit, if (frightened) BehaviorKind.FLEE else BehaviorKind.ENGAGE)
+        world.adopt(unit, if (frightened) BehaviorKind.FLEE else unit.chosenBehavior)
         when {
-            !frightened && world.livingTargetOf(unit) == null -> world.fire(unit, UnitTrigger.STAND_DOWN)
+            !canMove(world, unit) -> world.fire(unit, UnitTrigger.STAND_DOWN)
 
             // After a flight it is already MOVING: only its behavior changes.
             unit.state != UnitStateKind.MOVING -> world.fire(unit, UnitTrigger.MOVE)
         }
     }
 
-    /** Step 2 (engine.md §5.1–5.3). True if the decision caused IDLE↔MOVING. */
+    private fun canMove(world: World, unit: UnitState): Boolean = when (unit.behavior) {
+        BehaviorKind.FLEE, BehaviorKind.ADVANCE -> true
+        BehaviorKind.ENGAGE, BehaviorKind.AVOID -> world.livingTargetOf(unit) != null
+        BehaviorKind.HOLD -> false
+    }
+
+    /** Step 2 (engine.md §5.1–5.3): behavior, then target, then ability. True if it caused IDLE↔MOVING. */
     private fun decide(world: World, unit: UnitState): Boolean {
-        val free = unit.state == UnitStateKind.IDLE || unit.state == UnitStateKind.MOVING
-        val decides = free && unit.behavior == BehaviorKind.ENGAGE &&
-            ((world.tick + unit.id) % Tuning.DECISION_PERIOD == 0 || world.livingTargetOf(unit) == null)
-        if (!decides) return false
-        val target = targetChoice.choose(world, unit)
-        if (target == null) {
-            unit.targetId = null
+        if (!decidesNow(world, unit)) return false
+        behaviorChoice.choose(world, unit)
+        unit.chosenBehavior = behaviorChoice.kind
+        world.adopt(unit, behaviorChoice.kind)
+        val enemy = behaviorChoice.enemy
+        if (unit.targetId != enemy?.id) unit.targetId = enemy?.id
+        chooseAbility(world, unit, enemy)
+        world.debug?.decision(trace(unit))
+        return startOrStop(world, unit)
+    }
+
+    /** Only ENGAGE attacks: any other behavior leaves the unit without ability. */
+    private fun chooseAbility(world: World, unit: UnitState, enemy: UnitState?) {
+        if (enemy != null && unit.behavior == BehaviorKind.ENGAGE) {
+            abilityChoice.choose(world, unit, enemy)
+        } else {
             unit.pendingAbility = null
             abilityChoice.clear()
-        } else {
-            if (unit.targetId != target.id) unit.targetId = target.id // no boxing when the target is kept
-            abilityChoice.choose(world, unit, target)
         }
-        world.debug?.decision(trace(unit))
+    }
+
+    /** True if the state changed. */
+    private fun startOrStop(world: World, unit: UnitState): Boolean {
+        val holds = unit.behavior == BehaviorKind.HOLD
         val trigger = when (unit.state) {
-            UnitStateKind.IDLE if target != null -> UnitTrigger.MOVE
-            UnitStateKind.MOVING if target == null -> UnitTrigger.STAND_DOWN
+            UnitStateKind.IDLE if !holds -> UnitTrigger.MOVE
+            UnitStateKind.MOVING if holds -> UnitTrigger.STAND_DOWN
             else -> null
         }
         if (trigger != null) world.fire(unit, trigger)
         return trigger != null
+    }
+
+    /** engine.md §5.1: on its cadence, or sooner, depending on what the unit is doing. */
+    private fun decidesNow(world: World, unit: UnitState): Boolean {
+        val free = unit.state == UnitStateKind.IDLE || unit.state == UnitStateKind.MOVING
+        val onCadence = (world.tick + unit.id) % Tuning.DECISION_PERIOD == 0
+        return free && when (unit.behavior) {
+            BehaviorKind.FLEE -> false
+
+            BehaviorKind.ENGAGE, BehaviorKind.AVOID -> onCadence || world.livingTargetOf(unit) == null
+
+            BehaviorKind.ADVANCE -> onCadence
+
+            // Every unit decides at the first tick of the battle. Without perception, HOLD usually means that no enemy
+            // is left, which does not last. With one, it may: the unit waits for its cadence.
+            BehaviorKind.HOLD -> onCadence || unit.def.perception == null || world.tick == world.battleStartTick
+        }
     }
 
     /** Step 3: MOVING → WINDUP when the target is in range and the pending ability ready (engine.md §5.5). */
@@ -112,39 +145,12 @@ class DecisionSystem : TickSystem {
         world.events += AttackStarted(unit.id, target.id, ability.id)
     }
 
-    /** Step 4: the intent of the final state (engine.md §5.5, "Intent selon l'état"). */
-    private fun updateIntent(world: World, unit: UnitState) {
-        when (unit.state) {
-            UnitStateKind.MOVING -> when (unit.behavior) {
-                BehaviorKind.ENGAGE -> approach(world, unit)
-                BehaviorKind.FLEE -> world.fleeFromFear(unit)
-            }
-
-            UnitStateKind.IDLE -> unit.intent.separateOnly()
-
-            else -> unit.intent.hold()
-        }
-    }
-
-    /** Towards the target, and the clip of a unit waiting in range (engine.md §5.6). */
-    private fun approach(world: World, unit: UnitState) {
-        val target = checkNotNull(world.livingTargetOf(unit)) { "unit ${unit.id} approaches no living target" }
-        val abilityIndex = checkNotNull(unit.pendingAbility) { "unit ${unit.id} approaches without ability" }
-        val ability = unit.def.abilities[abilityIndex]
-        val stop = unit.def.preferredRange ?: (ability.range * Tuning.STOP_FACTOR)
-        val inRange = edge(unit, target) <= ability.range
-        unit.intent.approach(target.x, target.z, target.def.radius, stop, facesTarget = inRange)
-        // Playing the same clip again would restart it every tick.
-        val clip = if (inRange) unit.def.animations.idle else unit.def.animations.move
-        if (unit.animation != clip) world.play(unit, clip)
-    }
-
     private fun trace(unit: UnitState): DecisionTrace {
         val abilityIndex = unit.pendingAbility
         return DecisionTrace(
             unitId = unit.id,
             chosenTargetId = unit.targetId,
-            topCandidates = targetChoice.topCandidates,
+            topCandidates = behaviorChoice.topCandidates,
             chosenAbilityId = abilityIndex?.let { unit.def.abilities[it].id },
             abilityUtilities = abilityChoice.utilities.toList(),
         )

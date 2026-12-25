@@ -32,5 +32,7 @@ object Damage {
         target.hp -= amount
         world.events += Damaged(sourceId, target.id, amount, damageOf(ability).type, target.hp)
         if (!target.alive) target.killerId = sourceId
+        // The first attacker is kept; otherwise a unit struck by many would keep changing target.
+        if (!world.hasValidAttacker(target)) target.attackerId = sourceId
     }
 }

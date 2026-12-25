@@ -34,6 +34,8 @@ object StateHash {
             h = mixInt(h, u.charge?.elapsed ?: NONE)
             h = mixInt(h, u.fear?.ticksRemaining ?: NONE)
             h = mixInt(h, u.behavior.ordinal)
+            h = mixInt(h, u.chosenBehavior.ordinal)
+            h = mixInt(h, u.attackerId ?: NONE)
         }
         h = mixInt(h, world.projectiles.size)
         for (i in 0 until world.projectiles.size) {

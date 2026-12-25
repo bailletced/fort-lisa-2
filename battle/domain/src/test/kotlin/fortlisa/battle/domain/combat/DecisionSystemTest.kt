@@ -245,8 +245,7 @@ class DecisionSystemTest {
         for ((i, state) in frozen.withIndex()) {
             world.units[i].apply {
                 this.state = state
-                targetId = 4
-                pendingAbility = 0
+                fights(targetId = 4)
                 if (state == UnitStateKind.KNOCKED_BACK) {
                     knockback = KnockbackMotion(1.0, 0.0, 0.25, 0.0, 8, elapsed = 0)
                 }
@@ -584,14 +583,12 @@ class DecisionSystemTest {
 
     private fun approaching(unit: UnitState, targetId: Int): UnitState = unit.apply {
         state = UnitStateKind.MOVING
-        this.targetId = targetId
-        pendingAbility = 0
+        fights(targetId)
     }
 
     private fun knockedBack(unit: UnitState, targetId: Int, elapsed: Int): UnitState = unit.apply {
         state = UnitStateKind.KNOCKED_BACK
-        this.targetId = targetId
-        pendingAbility = 0
+        fights(targetId)
         knockback = KnockbackMotion(1.0, 0.0, 0.375, 1.5, totalTicks = 8, elapsed = elapsed)
     }
 

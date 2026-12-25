@@ -4,6 +4,8 @@ import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.nav.NavCell
@@ -101,5 +103,17 @@ class WorldFactoryTest {
             )
         }
         assertEquals("UnitsStartOnValidPositionsRule", error.rule)
+    }
+
+    @Test
+    fun `an advancing unit is given the place its team understands`() {
+        fun raiderAt(x: Double) = listOf(ArmyEntry("raider", atX = x, atZ = 20.5, count = 1, rows = 1, spacing = 1.0))
+        val definition = TestDefinitions.definition("bases", 100, red = raiderAt(10.5), blue = raiderAt(53.5))
+            .copy(unitTypes = listOf(TestDefinitions.raider))
+
+        val world = WorldFactory.create(definition, seed = 1, debug = false)
+
+        // The enemy base: the centre of the blue zone for red, of the red one for blue.
+        assertEquals(listOf(PlaceDef(53.5, 20.0), PlaceDef(10.5, 20.0)), world.units.map { it.destination })
     }
 }

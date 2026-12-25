@@ -21,15 +21,23 @@ const STATE_LABELS: Readonly<Record<UnitStateKind, string>> = {
     dead: "DEAD",
     charging: "CHARGING",
 };
-const FLEEING_LABEL = "FLEEING";
+/** Labels of moving units, by behavior; `engage` has none and shows MOVING. */
+const MOVING_LABELS: Readonly<Partial<Record<BehaviorKind, string>>> = {
+    flee: "FLEEING",
+    avoid: "AVOIDING",
+    advance: "ADVANCING",
+};
 
 /** Every text that `unitLabel` may return. */
-export const UNIT_LABELS: readonly string[] = [...Object.values(STATE_LABELS), FLEEING_LABEL];
+export const UNIT_LABELS: readonly string[] = [
+    ...Object.values(STATE_LABELS),
+    ...Object.values(MOVING_LABELS),
+];
 
-/** The text above a unit: its state, or its flight, which `moving` alone does not tell. */
+/** The text above a unit: its behavior if it moves for another reason than to engage, otherwise its state. */
 export function unitLabel(unit: Pick<DisplayUnit, "state" | "behavior">): string {
-    const flees = unit.state === "moving" && unit.behavior === "flee";
-    return flees ? FLEEING_LABEL : STATE_LABELS[unit.state];
+    const reason = unit.state === "moving" ? MOVING_LABELS[unit.behavior] : undefined;
+    return reason ?? STATE_LABELS[unit.state];
 }
 
 /**

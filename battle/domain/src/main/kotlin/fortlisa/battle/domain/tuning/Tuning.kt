@@ -11,6 +11,12 @@ object Tuning {
     /** engine.md §5.2: score bonus of the current target, in blocks. */
     const val HYSTERESIS: Double = 2.0
 
+    /** engine.md §5.1: an advancing unit has arrived this near its place, in blocks. */
+    const val ADVANCE_ARRIVED: Double = 2.0
+
+    /** engine.md §5.1: once arrived, it sets off again only this far from its place, in blocks. */
+    const val ADVANCE_AGAIN: Double = 4.0
+
     /** engine.md §5.5: stopDistance = range × STOP_FACTOR without preferredRange. */
     const val STOP_FACTOR: Double = 0.9
 

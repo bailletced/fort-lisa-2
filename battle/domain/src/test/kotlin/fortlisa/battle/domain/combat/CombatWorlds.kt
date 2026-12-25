@@ -1,9 +1,11 @@
 package fortlisa.battle.domain.combat
 
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.Match
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.StartBattle
 import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.core.WorldFactory
 import fortlisa.battle.domain.def.ArmyEntry
@@ -50,8 +52,8 @@ object CombatWorlds {
     }
 
     /** A match whose StartBattle is already submitted: its first step() is tick 0, in BATTLE. */
-    fun match(vararg placements: Placement) =
-        Match(definition(placements.toList()), seed = 1).apply { submit(StartBattle(0)) }
+    fun match(vararg placements: Placement, unitTypes: List<UnitDef> = TestDefinitions.allUnits) =
+        Match(definition(placements.toList(), unitTypes), seed = 1).apply { submit(StartBattle(0)) }
 
     /** A world in BATTLE at tick 0, as after phases 0 and 1 of tick 0; tests run one system on it. */
     fun world(
@@ -70,4 +72,12 @@ fun World.nextTick() {
     events.clear()
     tick += 1
     for (u in units) u.stateTicks += 1
+}
+
+/** Sets what a decision to fight [targetId] leaves behind (engine.md §5.1–5.3); a frightened unit still flees. */
+fun UnitState.fights(targetId: Int, ability: Int = 0) {
+    chosenBehavior = BehaviorKind.ENGAGE
+    if (fear == null) behavior = BehaviorKind.ENGAGE
+    this.targetId = targetId
+    pendingAbility = ability
 }

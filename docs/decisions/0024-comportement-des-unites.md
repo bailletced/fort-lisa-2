@@ -17,10 +17,10 @@ Les unités devront avancer vers un lieu, tenir une position, fuir, subir des ef
 - Les systèmes déclenchent (`world.fire(unit, START_ATTACK)`) et ne nomment plus l'état d'arrivée. Une transition illégale est une erreur, jamais ignorée.
 
 ### 2. Le comportement est une liste de priorités
-- Chaque unité a une liste ordonnée de comportements en YAML. **Le premier dont la condition est vraie gagne** ; une entrée sans condition est toujours valide.
-- Comme pour les capacités ([ADR 0005](0005-donnees-yaml.md)), comportements et conditions sont des ensembles **fermés**, codés en Kotlin et paramétrés en YAML. Premiers comportements : `engage`, `advance` (vers un lieu nommé de l'arène), `hold`.
-- L'ordre de décision est fixe : **comportement, puis cible, puis capacité**. La cible garde son score en blocs (§5.2) et la capacité son utilité (§5.3). Seul un comportement qui combat choisit une cible et peut engager une attaque.
-- Un comportement peut être **forcé** par un effet, comme la fuite par la peur : il passe avant la liste.
+- Chaque unité a une liste ordonnée de comportements en YAML. **Le premier dont la condition est vraie gagne** ; `hold` est toujours valide, `advance` tant que l'unité n'est pas arrivée.
+- Comme pour les capacités ([ADR 0005](0005-donnees-yaml.md)), comportements et conditions sont des ensembles **fermés**, codés en Kotlin et paramétrés en YAML. Premiers comportements : `engage`, `avoid` (s'éloigner d'un ennemi sans attaquer, pour les unités pacifiques), `advance` (vers un lieu nommé de l'arène), `hold`.
+- L'ordre de décision est fixe : **comportement, puis cible, puis capacité**. La cible garde son score en blocs (§5.2) et la capacité son utilité (§5.3). Une condition désigne l'ennemi concerné ; seul `engage` choisit une capacité et peut attaquer.
+- Un comportement peut être **forcé** par un effet, comme la fuite par la peur (`flee`, absent du YAML) : il passe avant la liste, et l'unité revient ensuite à son dernier choix.
 
 Forme indicative ; [data-formats.md](../data-formats.md) fixera les clés :
 
@@ -33,7 +33,7 @@ behaviors:
 
 ### 3. La perception est bornée
 - `radius` est la distance à laquelle une unité remarque un ennemi, `leash` (≥ `radius`) celle à laquelle elle l'abandonne. L'écart entre les deux évite l'hésitation au seuil ; toute condition à seuil suit ce principe.
-- La recherche passe par `SpatialQuery`. Une condition s'évalue une fois par décision, jamais une fois par candidat.
+- La recherche passe par `SpatialQuery` jusqu'à 8 blocs. Au-delà, lire toutes les unités coûte moins cher : avec un `radius` de 12, l'index ralentit d'un tiers une bataille de 1 000 unités (1,3 ms par tick contre 1,0). Une condition s'évalue une fois par décision, jamais une fois par candidat.
 - Sans ces clés, une unité perçoit toute l'arène et n'a que `engage` : c'est le comportement actuel.
 
 ### 4. Ce que les ADR suivants devront respecter

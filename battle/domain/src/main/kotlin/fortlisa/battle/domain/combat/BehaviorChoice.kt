@@ -1,0 +1,73 @@
+package fortlisa.battle.domain.combat
+
+import fortlisa.battle.domain.api.BehaviorKind
+import fortlisa.battle.domain.api.ScoredId
+import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.def.BehaviorDef
+import fortlisa.battle.domain.def.EnemyCondition
+import fortlisa.battle.domain.math.EngineMath
+import fortlisa.battle.domain.tuning.Tuning
+
+/** engine.md §5.1: the first valid behavior of the unit's list, and the enemy it is about. */
+internal class BehaviorChoice {
+    private val targetChoice = TargetChoice()
+
+    /** Set by [choose]. HOLD when no behavior of the list is valid. */
+    var kind = BehaviorKind.HOLD
+        private set
+
+    /** Set by [choose]: the enemy to attack or to run from; null for the other behaviors. */
+    var enemy: UnitState? = null
+        private set
+
+    /** Debug only: the enemies compared by the last [choose]. */
+    val topCandidates: List<ScoredId> get() = targetChoice.topCandidates
+
+    fun choose(world: World, unit: UnitState) {
+        forgetLostAttacker(world, unit)
+        targetChoice.clear()
+        keep(BehaviorKind.HOLD)
+        val behaviors = unit.def.behaviors
+        for (i in 0 until behaviors.size) if (keepIfValid(world, unit, behaviors[i])) return
+    }
+
+    /** True if [behavior] is valid: the choice is then made. */
+    private fun keepIfValid(world: World, unit: UnitState, behavior: BehaviorDef): Boolean = when (behavior) {
+        is BehaviorDef.Engage -> keepIfEnemy(world, unit, BehaviorKind.ENGAGE, behavior.condition)
+        is BehaviorDef.Avoid -> keepIfEnemy(world, unit, BehaviorKind.AVOID, behavior.condition)
+        is BehaviorDef.Advance -> hasWayToGo(unit) && keep(BehaviorKind.ADVANCE)
+        BehaviorDef.Hold -> keep(BehaviorKind.HOLD)
+    }
+
+    private fun keepIfEnemy(world: World, unit: UnitState, kind: BehaviorKind, condition: EnemyCondition): Boolean {
+        val enemy = when (condition) {
+            // A target that another behavior chose may never have been noticed: it gets no leash here.
+            EnemyCondition.ENEMY_PERCEIVED -> targetChoice.choose(world, unit, unit.chosenBehavior == kind)
+
+            EnemyCondition.ATTACKED -> unit.attackerId?.let { world.unit(it) }
+        }
+        return enemy != null && keep(kind, enemy)
+    }
+
+    /** Always true: the choice is made. */
+    private fun keep(kind: BehaviorKind, enemy: UnitState? = null): Boolean {
+        this.kind = kind
+        this.enemy = enemy
+        return true
+    }
+
+    /** At every decision, even if no condition reads it: otherwise an attacker that comes back would still count. */
+    private fun forgetLostAttacker(world: World, unit: UnitState) {
+        if (!world.hasValidAttacker(unit)) unit.attackerId = null
+    }
+
+    /** Two distances, so that a unit does not hesitate when its allies push it or when it leaves to fight. */
+    private fun hasWayToGo(unit: UnitState): Boolean {
+        val place = checkNotNull(unit.destination) { "unit ${unit.id} advances to no place" }
+        val dx = place.x - unit.x
+        val dz = place.z - unit.z
+        val near = if (unit.chosenBehavior == BehaviorKind.ADVANCE) Tuning.ADVANCE_ARRIVED else Tuning.ADVANCE_AGAIN
+        return EngineMath.sqrt(dx * dx + dz * dz) > near
+    }
+}
