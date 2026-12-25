@@ -28,9 +28,10 @@ internal class JsonFields private constructor(
     fun childOrNull(key: String, allowed: Set<String>): JsonFields? =
         members[key]?.takeUnless { it is JsonNull }?.let { of(file, keyPath(key), it, allowed) }
 
-    fun children(key: String, allowed: Set<String>): List<JsonFields> {
+    /** Objects whose keys are not checked yet: see [allowOnly]. */
+    fun children(key: String): List<JsonFields> {
         val array = required(key) as? JsonArray ?: fail(key, "expected a list")
-        return array.mapIndexed { index, element -> of(file, "${keyPath(key)}[$index]", element, allowed) }
+        return array.mapIndexed { index, element -> of(file, "${keyPath(key)}[$index]", element, allowed = null) }
     }
 
     fun string(key: String): String = primitive(key).takeIf { it.isString }?.content ?: fail(key, "expected a string")
@@ -50,7 +51,7 @@ internal class JsonFields private constructor(
         /** The root object of [file], with only the [allowed] keys. */
         fun root(file: String, element: JsonElement, allowed: Set<String>): JsonFields = of(file, "", element, allowed)
 
-        /** [allowed] = null accepts any key: only [childWithAnyKeys] passes it. */
+        /** [allowed] = null accepts any key: [childWithAnyKeys] and [children] pass it. */
         private fun of(file: String, path: String, element: JsonElement, allowed: Set<String>?): JsonFields {
             val members = element as? JsonObject ?: failIn(file, path.ifEmpty { null }, "expected an object")
             val unknown = allowed?.let { keys -> members.keys.firstOrNull { it !in keys } }
@@ -64,6 +65,15 @@ internal fun <E : Enum<E>> JsonFields.enum(key: String, entries: List<E>): E {
     val text = string(key)
     return entries.firstOrNull { it.name.lowercase() == text } ?: fail(key, "unknown value '$text'")
 }
+
+/** For an object whose keys depend on one of them. */
+internal fun JsonFields.allowOnly(allowed: Set<String>) {
+    keys.firstOrNull { it !in allowed }?.let { fail(it, "unknown key") }
+}
+
+internal fun JsonFields.double(key: String): Double =
+    (required(key) as? JsonPrimitive)?.takeUnless { it.isString }?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }
+        ?: fail(key, "expected a number")
 
 internal fun JsonFields.isNull(key: String): Boolean = required(key) is JsonNull
 

@@ -1,0 +1,76 @@
+package fortlisa.battle.domain.combat
+
+import fortlisa.battle.domain.api.AttackStarted
+import fortlisa.battle.domain.api.BehaviorKind
+import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.core.Hero
+import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.UnitTrigger
+import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.core.movingClip
+import fortlisa.battle.domain.core.waitingClip
+import fortlisa.battle.domain.math.EngineMath
+import fortlisa.battle.domain.nav.Footing
+import fortlisa.battle.domain.nav.UnitPaths
+import fortlisa.battle.domain.nav.distance
+import fortlisa.battle.domain.tuning.Tuning
+
+/** engine.md §11, in place of the decision. At most one transition per tick: none if it has just [resumed]. */
+internal fun World.control(unit: UnitState, hero: Hero, resumed: Boolean) {
+    if (!resumed) act(unit, hero)
+    steer(unit, hero)
+}
+
+/** A hero is always on its way, and strikes when its player asks. */
+private fun World.act(unit: UnitState, hero: Hero) {
+    if (unit.state == UnitStateKind.IDLE) {
+        unit.chosenBehavior = BehaviorKind.ADVANCE
+        adopt(unit, BehaviorKind.ADVANCE)
+        fire(unit, UnitTrigger.MOVE)
+        return
+    }
+    val ability = hero.strike
+    val canStrike = unit.state == UnitStateKind.MOVING && !unit.footing.isLadder
+    if (ability == null || !canStrike || unit.cooldowns[ability] > 0) return
+    hero.strike = null
+    unit.pendingAbility = ability
+    unit.cooldowns[ability] = unit.def.abilities[ability].cooldownTicks
+    fire(unit, UnitTrigger.START_ATTACK)
+    events += AttackStarted(unit.id, targetId = null, unit.def.abilities[ability].id)
+}
+
+/** Towards where its player stands, even during a blow; only a knockback holds it. */
+private fun World.steer(unit: UnitState, hero: Hero) {
+    if (unit.state == UnitStateKind.KNOCKED_BACK) return unit.intent.hold()
+    val paths = nav.pathsOf(unit.def)
+    val standsOn = paths.grid.footingAt(hero.x, hero.z)
+    val left = distance(unit.x, unit.z, hero.x, hero.z)
+    val isNear = left <= Tuning.HERO_NEAR && standsOn == unit.footing
+    // Never slowed down near its goal: it would trail behind its player.
+    unit.intent.approach(hero.x, hero.z, radius = 0.0, stop = -unit.def.radius - Tuning.ARRIVE_ZONE)
+    when {
+        standsOn.isLadder && isInSameCell(unit, hero) -> unit.intent.climb = endOfTheLadder(unit, hero, standsOn)
+        !isNear -> followPlayer(unit, hero, standsOn, paths)
+    }
+    if (unit.state == UnitStateKind.MOVING) {
+        switchClip(unit, if (left <= STILL) unit.waitingClip() else unit.movingClip())
+    }
+}
+
+/** By the way that any unit would take: through the gate, or up a ladder. */
+private fun World.followPlayer(unit: UnitState, hero: Hero, standsOn: Footing, paths: UnitPaths) {
+    val goal = unit.route.goal.set(hero.x, hero.z, Tuning.CELL_REACHED)
+    if (!standsOn.isLadder) goal.between(standsOn.height, standsOn.height)
+    paths.plan(unit.route, unit.x, unit.z, unit.footing)
+    followRoute(unit)
+}
+
+/** Up or down, whichever brings it nearer to the height of its player. */
+private fun endOfTheLadder(unit: UnitState, hero: Hero, ladder: Footing): Footing =
+    if (hero.elevation > unit.elevation) Footing.top(ladder.height) else Footing.GROUND
+
+private fun isInSameCell(unit: UnitState, hero: Hero): Boolean =
+    EngineMath.floor(unit.x) == EngineMath.floor(hero.x) && EngineMath.floor(unit.z) == EngineMath.floor(hero.z)
+
+/** Blocks: nearer than this to its player, a hero does not look like it walks. */
+private const val STILL = 0.05

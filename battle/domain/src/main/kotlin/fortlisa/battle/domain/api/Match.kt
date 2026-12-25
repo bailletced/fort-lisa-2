@@ -5,9 +5,12 @@ import fortlisa.battle.domain.combat.DeathSystem
 import fortlisa.battle.domain.combat.DecisionSystem
 import fortlisa.battle.domain.combat.EndSystem
 import fortlisa.battle.domain.combat.ProjectileSystem
+import fortlisa.battle.domain.combat.SiegeSystem
+import fortlisa.battle.domain.core.SiegeState
 import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.core.WorldFactory
+import fortlisa.battle.domain.core.apply
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.hash.StateHash
 import fortlisa.battle.domain.movement.MovementSystem
@@ -17,8 +20,9 @@ import fortlisa.battle.domain.spatial.SpatialSystem
 class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : MatchView {
     private val world: World = WorldFactory.create(definition, seed, debug)
 
-    /** Phases 2 to 8, in the frozen order of contracts.md C1b. */
+    /** The end of phase 1, then phases 2 to 8, in the frozen order of contracts.md C1b. */
     private val systems: List<TickSystem> = listOf(
+        SiegeSystem(),
         SpatialSystem(),
         DecisionSystem(),
         AbilitySystem(),
@@ -64,12 +68,14 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
 
     private fun applyCommands() {
         for (i in 0 until pending.size) {
-            when (pending[i]) {
+            when (val command = pending[i]) {
                 is StartBattle -> if (world.phase == MatchPhase.DEPLOY) {
                     world.phase = MatchPhase.BATTLE
                     world.battleStartTick = world.tick
                     world.events += BattleStarted
                 }
+
+                is SiegeCommand -> world.apply(command)
             }
         }
         pending.clear()
@@ -101,5 +107,17 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
         stateHash = stateHash,
         // WorldFactory installs a RecordingDebugCollector iff debug, so the cast cannot fail.
         debug = (world.debug as RecordingDebugCollector?)?.drain(),
+        siege = world.siege?.let(::viewOf),
+    )
+
+    private fun viewOf(siege: SiegeState): SiegeView = SiegeView(
+        wave = siege.wavesSent,
+        waveCount = siege.def.waves.size,
+        restTicks = siege.restTicks,
+        order = siege.order,
+        heroes = siege.heroes.map { hero ->
+            val cooldowns = hero.unitId?.let { world.unit(it) }?.cooldowns?.toList().orEmpty()
+            HeroView(hero.playerId, hero.unitId, hero.respawnTicks, cooldowns)
+        },
     )
 }

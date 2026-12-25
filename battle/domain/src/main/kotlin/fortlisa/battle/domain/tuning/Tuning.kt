@@ -68,6 +68,21 @@ object Tuning {
     /** engine.md §8: two units on the ground are at the same height if their elevations differ by less, in blocks. */
     const val BODY_HEIGHT: Double = 1.8
 
+    /** engine.md §11: how far above the ground or a wall a player may be and still stand there, in blocks. */
+    const val HERO_JUMP: Double = 1.5
+
+    /** engine.md §11: a hero this near where its player stands goes straight, in blocks. */
+    const val HERO_NEAR: Double = 2.0
+
+    /** engine.md §11: a strike asked for this many ticks before its ability is ready waits for it. */
+    const val HERO_STRIKE_WAIT: Int = 6
+
+    /** engine.md §11: a unit has obeyed this near the place of the order, in blocks: a whole army stands there. */
+    const val ORDER_ARRIVED: Double = 5.0
+
+    /** engine.md §11: then it goes back only from this far, in blocks. */
+    const val ORDER_AGAIN: Double = 8.0
+
     /** engine.md §8: below this speed the yaw is kept. */
     const val YAW_EPSILON: Double = 1e-6
 }

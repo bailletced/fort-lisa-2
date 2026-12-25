@@ -20,6 +20,7 @@ object MatchDefinitionRules {
         UnitsFlyAboveTheWallsRule(),
         LaddersLeanOnAWallRule(),
         LaddersLeadToOneHeightRule(),
+        SiegesDefendOneBannerRule(),
     )
 
     fun checkAll(definition: MatchDefinition, nav: Navigation) {

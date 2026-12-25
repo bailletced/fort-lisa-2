@@ -9,8 +9,9 @@ internal object BehaviorYaml {
     private const val ENGAGE = "engage"
     private const val AVOID = "avoid"
     private const val ADVANCE = "advance"
+    private const val OBEY = "obey"
     private const val HOLD = "hold"
-    private val BEHAVIORS = listOf(ENGAGE, AVOID, ADVANCE, HOLD)
+    private val BEHAVIORS = listOf(ENGAGE, AVOID, ADVANCE, OBEY, HOLD)
 
     fun readPerception(unit: YamlFields): PerceptionDef? {
         val perception = unit.optional("perception")?.fields() ?: return null
@@ -42,16 +43,19 @@ internal object BehaviorYaml {
             condition != null && before.any { conditionOf(it) == condition } ->
                 "never reached: the same condition comes first"
 
-            behavior is BehaviorDef.Advance && before.any { it is BehaviorDef.Advance } -> "only one advance is allowed"
+            leadsSomewhere(behavior) && before.any(::leadsSomewhere) -> "only one advance or obey is allowed"
 
             else -> null
         }
     }
 
+    private fun leadsSomewhere(behavior: BehaviorDef): Boolean =
+        behavior is BehaviorDef.Advance || behavior == BehaviorDef.Obey
+
     private fun conditionOf(behavior: BehaviorDef): EnemyCondition? = when (behavior) {
         is BehaviorDef.Engage -> behavior.condition
         is BehaviorDef.Avoid -> behavior.condition
-        is BehaviorDef.Advance, BehaviorDef.Hold -> null
+        is BehaviorDef.Advance, BehaviorDef.Obey, BehaviorDef.Hold -> null
     }
 
     private fun readBehavior(behavior: YamlFields): BehaviorDef = when (val name = behavior.required("do").string()) {
@@ -62,6 +66,11 @@ internal object BehaviorYaml {
         ADVANCE -> {
             behavior.allowOnly(listOf("do", "to"))
             BehaviorDef.Advance(behavior.required("to").string(ArenaYaml.PLACE))
+        }
+
+        OBEY -> {
+            behavior.allowOnly(listOf("do"))
+            BehaviorDef.Obey
         }
 
         HOLD -> {

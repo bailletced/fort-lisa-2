@@ -127,6 +127,9 @@ sealed interface BehaviorDef {
     /** To the place named [to] ([Place]). */
     data class Advance(val to: String) : BehaviorDef
 
+    /** Carries out the order given to the army, if any (engine.md §11). */
+    data object Obey : BehaviorDef
+
     data object Hold : BehaviorDef
 
     companion object {
@@ -220,7 +223,12 @@ data class ScenarioDef(
     val seed: Long,
     val maxTicks: Int,
     val armies: Map<Team, List<ArmyEntry>>,
-)
+    /** Null for a battle between two armies. */
+    val siege: SiegeDef? = null,
+) {
+    /** Every unit that [team] may bring, from the start or later. */
+    fun deployments(team: Team): List<ArmyEntry> = armies[team].orEmpty() + siege?.reinforcements(team).orEmpty()
+}
 
 data class ArmyEntry(
     val unit: String,

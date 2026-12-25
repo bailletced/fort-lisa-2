@@ -18,6 +18,31 @@ data class TickOutput(
     val stateHash: Long,
     /** Non-null iff Match(debug = true). */
     val debug: DebugInfo?,
+    /** Null outside a siege. */
+    val siege: SiegeView? = null,
+)
+
+/** Where a siege is at. */
+data class SiegeView(
+    /** Waves that have arrived, out of [waveCount]. */
+    val wave: Int,
+    val waveCount: Int,
+    /** Before the next wave; null while attackers live, or when no wave is left. */
+    val restTicks: Int?,
+    /** The current one; null until the first. */
+    val order: ArmyOrder?,
+    /** In the order the players joined. */
+    val heroes: List<HeroView>,
+)
+
+data class HeroView(
+    val playerId: Int,
+    /** Null while it is fallen. */
+    val unitId: Int?,
+    /** Before it comes back; 0 while it lives. */
+    val respawnTicks: Int,
+    /** In the order of its abilities; empty while it is fallen. */
+    val cooldowns: List<Int>,
 )
 
 data class UnitView(

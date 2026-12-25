@@ -9,7 +9,8 @@ data class UnitSpawned(val unitId: Int) : BattleEvent
 
 data class StateChanged(val unitId: Int, val from: UnitStateKind, val to: UnitStateKind) : BattleEvent
 
-data class AttackStarted(val unitId: Int, val targetId: Int, val abilityId: String) : BattleEvent
+/** [targetId] is null for a hero, which strikes where it looks. */
+data class AttackStarted(val unitId: Int, val targetId: Int?, val abilityId: String) : BattleEvent
 
 data class ProjectileLaunched(val projectileId: Int, val ownerId: Int, val targetId: Int) : BattleEvent
 

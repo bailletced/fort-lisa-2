@@ -5,7 +5,14 @@ import fortlisa.battle.application.reader.Fingerprints
 import fortlisa.battle.application.replay.Expected
 import fortlisa.battle.application.replay.RecordedCommand
 import fortlisa.battle.application.replay.Replay
+import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.EndReason
+import fortlisa.battle.domain.api.HeroStrike
+import fortlisa.battle.domain.api.JoinSiege
+import fortlisa.battle.domain.api.LeaveSiege
+import fortlisa.battle.domain.api.MoveHero
+import fortlisa.battle.domain.api.OrderArmy
+import fortlisa.battle.domain.api.StartBattle
 import fortlisa.battle.domain.api.Team
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -25,7 +32,7 @@ class JsonReplayTest {
         arenaId = "flat-small",
         fingerprints = Fingerprints("a".repeat(64), "b".repeat(64), "c".repeat(64)),
         scenarioId = "pikemen-vs-troll",
-        commands = listOf(RecordedCommand(0, 0, "StartBattle"), RecordedCommand(0, 1, "StartBattle")),
+        commands = listOf(RecordedCommand(0, StartBattle(0)), RecordedCommand(0, StartBattle(1))),
         expected = Expected(
             endTick = 1834,
             winner = Team.RED,
@@ -148,13 +155,35 @@ class JsonReplayTest {
     }
 
     @Test
+    fun `every command of a siege reads back equal, to the last bit of its numbers`() {
+        val siege = listOf(
+            JoinSiege(7),
+            MoveHero(7, x = 0.1 + 0.2, z = 1e-7, elevation = -1.5, yaw = -3.0),
+            HeroStrike(7, ability = 1),
+            OrderArmy(7, ArmyOrder.RALLY),
+            LeaveSiege(7),
+        ).map { RecordedCommand(3, it) }
+        val played = replay.copy(commands = replay.commands + siege)
+
+        assertEquals(played, readText(written(played)))
+    }
+
+    @Test
+    fun `a command of an unknown type, with a key of another type or a wrong value, is a content error`() {
+        val move = RecordedCommand(4, MoveHero(0, x = 1.0, z = 2.0, elevation = 0.0, yaw = 0.0))
+        val text = written(replay.copy(commands = replay.commands + move))
+
+        val error = failure(text.replace("MoveHero", "PlaceUnit"))
+        assertEquals("${error.file}: commands[2].type: unknown command type 'PlaceUnit'", error.message)
+        assertEquals("commands[2].x", failure(text.replace("MoveHero", "HeroStrike")).key)
+        assertEquals("commands[2].z", failure(text.replace(q("'z': 2.0"), q("'z': 1e999"))).key)
+    }
+
+    @Test
     fun `commands that ReplayFormat refuses are a content error at its key`() {
-        val unknown = listOf(RecordedCommand(0, 0, "StartBattle"), RecordedCommand(4, 0, "PlaceUnit"))
+        val late = listOf(RecordedCommand(4, StartBattle(0)), RecordedCommand(0, StartBattle(0)))
 
-        val error = failure(written(replay.copy(commands = unknown)))
-
-        assertEquals("commands[1].type", error.key)
-        assertEquals("${error.file}: commands[1].type: unknown command type 'PlaceUnit'", error.message)
+        assertEquals("commands", failure(written(replay.copy(commands = late))).key)
     }
 
     @Test

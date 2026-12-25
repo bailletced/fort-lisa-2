@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MatchResult
 import fortlisa.battle.domain.api.StateChanged
+import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.MatchDefinition
@@ -33,8 +34,14 @@ class World(
 ) {
     private var lastProjectileId = 0
 
-    /** Some enemies may then be out of reach, even on open ground. */
-    val hasFlyingUnits: Boolean = units.any { it.def.flies }
+    /** The highest id ever given: ids are never reused. */
+    private var lastUnitId = units.lastOrNull()?.id ?: 0
+
+    /** Null outside a siege. */
+    val siege: SiegeState? = definition.scenario.siege?.let(::SiegeState)
+
+    /** Some enemies may then be out of reach, even on open ground. True as soon as some are to come. */
+    val hasFlyingUnits: Boolean = units.any { it.def.flies } || definition.bringsFlyingUnits()
 
     /** Binary search: units stay sorted by id. */
     fun unit(id: Int): UnitState? {
@@ -51,6 +58,8 @@ class World(
         }
         return null
     }
+
+    fun nextUnitId(): Int = ++lastUnitId
 
     /** Projectiles have their own sequence, starting at 1 (engine.md §4). */
     fun nextProjectileId(): Int = ++lastProjectileId
@@ -106,4 +115,9 @@ class World(
 
     private fun chargeParams(u: UnitState): ChargeParams? =
         u.pendingAbility?.let { u.def.abilities[it].params as? ChargeParams }
+
+    private fun MatchDefinition.bringsFlyingUnits(): Boolean {
+        val flying = unitTypes.filter { it.flies }.map { it.id }
+        return Team.entries.any { team -> scenario.deployments(team).any { it.unit in flying } }
+    }
 }

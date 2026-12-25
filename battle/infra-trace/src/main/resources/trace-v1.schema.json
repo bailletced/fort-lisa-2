@@ -488,7 +488,10 @@
               "minimum": 1
             },
             {
-              "type": "integer",
+              "type": [
+                "integer",
+                "null"
+              ],
               "minimum": 1
             },
             {
@@ -667,7 +670,8 @@
             {
               "enum": [
                 "elimination",
-                "timeout"
+                "timeout",
+                "objective"
               ]
             }
           ],
@@ -849,7 +853,8 @@
         "reason": {
           "enum": [
             "elimination",
-            "timeout"
+            "timeout",
+            "objective"
           ]
         },
         "stats": {

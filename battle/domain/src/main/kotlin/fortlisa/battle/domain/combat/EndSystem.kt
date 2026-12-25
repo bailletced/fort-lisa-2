@@ -7,19 +7,16 @@ import fortlisa.battle.domain.api.MatchResult
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.def.SiegeDef
 
-/** Phase 8: end of the match (engine.md §9). Elimination wins over timeout on the same tick. */
+/** Phase 8: end of the match (engine.md §9). A lost banner wins over elimination, and elimination over timeout. */
 class EndSystem : TickSystem {
     override fun run(world: World) {
-        var redAlive = false
-        var blueAlive = false
-        for (i in 0 until world.units.size) {
-            val u = world.units[i]
-            if (!u.alive) continue
-            if (u.team == Team.RED) redAlive = true else blueAlive = true
-        }
+        val redAlive = world.hasLivingUnit(Team.RED) || world.awaitsWave()
+        val blueAlive = world.hasLivingUnit(Team.BLUE)
         val battleStart = checkNotNull(world.battleStartTick) { "EndSystem runs only in BATTLE" }
         val (winner, reason) = when {
+            world.hasLostItsBanner() -> SiegeDef.ATTACKERS to EndReason.OBJECTIVE
             !redAlive || !blueAlive -> winnerOf(redAlive, blueAlive) to EndReason.ELIMINATION
             world.tick - battleStart == world.definition.scenario.maxTicks - 1 -> null to EndReason.TIMEOUT
             else -> return
@@ -33,5 +30,13 @@ class EndSystem : TickSystem {
         redAlive -> Team.RED
         blueAlive -> Team.BLUE
         else -> null
+    }
+
+    /** The attackers are not beaten while a wave is to come. */
+    private fun World.awaitsWave(): Boolean = siege?.let { it.wavesSent < it.def.waves.size } ?: false
+
+    private fun World.hasLostItsBanner(): Boolean {
+        val banner = siege?.def?.banner ?: return false
+        return units.none { it.alive && it.team == SiegeDef.DEFENDERS && it.def.id == banner }
     }
 }

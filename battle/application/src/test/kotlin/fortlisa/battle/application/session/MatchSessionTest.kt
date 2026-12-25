@@ -143,7 +143,7 @@ class MatchSessionTest {
 
         assertEquals(3, session.match.battleStartTick)
         assertEquals(
-            listOf(RecordedCommand(3, 0, "StartBattle"), RecordedCommand(4, 1, "StartBattle")),
+            listOf(RecordedCommand(3, StartBattle(0)), RecordedCommand(4, StartBattle(1))),
             session.toReplay().commands,
         )
     }

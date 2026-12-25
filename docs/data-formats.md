@@ -85,6 +85,7 @@ Une liste **ordonnée** : à chaque décision, le premier comportement valide ga
 | `engage` | `when` | attaque l'ennemi que désigne la condition |
 | `avoid` | `when` | s'éloigne de cet ennemi, sans jamais attaquer |
 | `advance` | `to`, `[a-z_]+` | va vers un lieu : `own_base`, `enemy_base` ou un nom des `places` de l'arène ; un seul par unité |
+| `obey` | — | suit l'ordre donné à son armée ([engine.md §11](engine.md#11-siège)) ; sans ordre, passe à la suite |
 | `hold` | — | reste sur place ; toujours valide, donc en dernier |
 
 | `when` | Ennemi désigné |
@@ -92,7 +93,7 @@ Une liste **ordonnée** : à chaque décision, le premier comportement valide ga
 | `enemy_perceived` | la meilleure cible parmi les ennemis perçus |
 | `attacked` | le premier à avoir frappé l'unité, tant qu'il est vivant et dans `leash` |
 
-Sont refusés : `flee`, que la peur impose et qui ne se choisit pas ; un second `advance` ; ce qui ne serait jamais atteint, soit une entrée après `hold` ou une condition déjà utilisée plus haut.
+Sont refusés : `flee`, que la peur impose et qui ne se choisit pas ; un second `advance` ou `obey` ; ce qui ne serait jamais atteint, soit une entrée après `hold` ou une condition déjà utilisée plus haut.
 
 ### Les 4 unités du jalon 1
 
@@ -251,6 +252,13 @@ armies:
 | entrée `count` | int | `1` | ≥ 1 |
 | entrée `rows` | int | `1` | 1..count |
 | entrée `spacing` | double | `1.0` | > 0 |
+| `siege` | table | absente | fait de la bataille un siège ([engine.md §11](engine.md#11-siège)) ; `armies.red` peut alors être vide |
+| `siege.banner` | id d'unité | requis | existe, et `armies.blue` en a exactement une |
+| `siege.hero.unit`, `siege.hero.at` | id d'unité, `[x, z]` | requis | existe ; dans la zone bleue |
+| `siege.hero.respawnTicks` | int | requis | ≥ 0 |
+| `siege.waves` | liste de vagues | requis, au moins 1 | — |
+| vague `restTicks` | int | requis | ≥ 0 |
+| vague `army` | liste d'entrées | requis, au moins 1 | comme `armies.red` |
 
 `at` vaut `[x, z]`. Le placement en formation et l'attribution des ids sont définis dans [engine.md §4](engine.md#4-création-du-match-constructeur-de-match).
 
@@ -297,7 +305,7 @@ armies:
 ```
 
 - `expected.winner` vaut `null` en cas d'égalité, comme dans toutes les sorties JSON.
-- `commands` est triée par `tick`, puis par ordre d'origine. Au J1, `playerId` vaut toujours 0.
+- `commands` est triée par `tick`, puis par ordre d'origine. `playerId` vaut 0 hors d'un siège. Après `tick`, `playerId` et `type`, une commande de siège porte ses propres clés ([engine.md §11](engine.md#11-siège)) : `MoveHero` → `x`, `z`, `elevation`, `yaw` ; `HeroStrike` → `ability` ; `OrderArmy` → `order` (`rally`, `stand`, `assault`) ; `JoinSiege` et `LeaveSiege` → aucune.
 - `hashes` contient le hash des ticks 0, 100, 200… jusqu'au dernier multiple de 100 inférieur ou égal à `endTick`.
 - **Vérification :**
   - une empreinte différente donne `FINGERPRINT_MISMATCH` (échec) ;
@@ -343,7 +351,7 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
 | BattleStarted | `["BattleStarted"]` |
 | UnitSpawned | `["UnitSpawned", unitId]` |
 | StateChanged | `["StateChanged", unitId, from, to]` |
-| AttackStarted | `["AttackStarted", unitId, targetId, abilityId]` |
+| AttackStarted | `["AttackStarted", unitId, targetId\|null, abilityId]` (`null` : un héros, qui frappe où il regarde) |
 | ProjectileLaunched | `["ProjectileLaunched", projectileId, ownerId, targetId]` |
 | ProjectileExpired | `["ProjectileExpired", projectileId]` |
 | Damaged | `["Damaged", sourceId, targetId, amount, type, hpAfter]` |

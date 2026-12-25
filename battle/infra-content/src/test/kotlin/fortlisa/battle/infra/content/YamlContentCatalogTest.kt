@@ -13,14 +13,18 @@ import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.DamageDef
 import fortlisa.battle.domain.def.HeightRange
+import fortlisa.battle.domain.def.HeroDef
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.MeleeParams
+import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.RangedParams
 import fortlisa.battle.domain.def.ScenarioDef
+import fortlisa.battle.domain.def.SiegeDef
 import fortlisa.battle.domain.def.TargetingDef
 import fortlisa.battle.domain.def.TerrorParams
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.UtilityDef
+import fortlisa.battle.domain.def.WaveDef
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.deleteExisting
@@ -403,6 +407,57 @@ class YamlContentCatalogTest {
         val error = failure("scenarios/duel.yaml" to scenario)
 
         assertEquals("armies.blue", error.key)
+    }
+
+    /** The troll as banner and hero: what they are does not matter here. */
+    private val siege = """
+        id: duel
+        arena: flat-small
+        seed: 1
+        armies:
+          red: []
+          blue:
+            - { unit: troll, at: [52.0, 20.0] }
+        siege:
+          banner: troll
+          hero: { unit: footman, at: [50.0, 21.5], respawnTicks: 60 }
+          waves:
+            - { restTicks: 100, army: [{ unit: footman, at: [12.0, 20.0], count: 4 }] }
+            - { restTicks: 0, army: [{ unit: troll, at: [12.0, 20.0] }] }
+    """.trimIndent()
+
+    @Test
+    fun `a siege is read, and its attackers may all come in waves`() {
+        ContentFiles.write(root, "scenarios/duel.yaml" to siege)
+
+        val scenario = catalog().resolve("duel").definition.scenario
+
+        val expected = SiegeDef(
+            banner = "troll",
+            hero = HeroDef("footman", PlaceDef(50.0, 21.5), respawnTicks = 60),
+            waves = listOf(
+                WaveDef(100, listOf(ArmyEntry("footman", 12.0, 20.0, count = 4, rows = 1, spacing = 1.0))),
+                WaveDef(0, listOf(ArmyEntry("troll", 12.0, 20.0, count = 1, rows = 1, spacing = 1.0))),
+            ),
+        )
+        assertEquals(expected, scenario.siege)
+        assertEquals(emptyList(), scenario.armies.getValue(Team.RED))
+    }
+
+    @Test
+    fun `a wrong siege names its key`() {
+        val wrong = mapOf(
+            siege.replace("banner: troll", "banner: flag") to "siege.banner",
+            siege.replace("hero: { unit: footman", "hero: { unit: knight") to "siege.hero.unit",
+            siege.replace("respawnTicks: 60", "respawnTicks: -1") to "siege.hero.respawnTicks",
+            siege.replace("[50.0, 21.5]", "[50.0]") to "siege.hero.at",
+            siege.replace("restTicks: 0", "restTicks: soon") to "siege.waves[1].restTicks",
+            siege.replace("army: [{ unit: troll", "army: [{ unit: ogre") to "siege.waves[1].army[0].unit",
+            siege.replace("army: [{ unit: troll, at: [12.0, 20.0] }]", "army: []") to "siege.waves[1].army",
+            siege.replace("- { unit: troll, at: [52.0, 20.0] }", "[]") to "armies.blue",
+            siege.substringBefore("  waves:") + "  waves: []" to "siege.waves",
+        )
+        for ((yaml, key) in wrong) assertEquals(key, failure("scenarios/duel.yaml" to yaml).key, yaml)
     }
 
     @Test

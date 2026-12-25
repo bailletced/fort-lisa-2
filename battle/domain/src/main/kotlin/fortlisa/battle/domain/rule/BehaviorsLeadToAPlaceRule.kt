@@ -12,7 +12,7 @@ class BehaviorsLeadToAPlaceRule : MatchDefinitionRule {
     override fun check(definition: MatchDefinition, nav: Navigation) {
         val unitDefs = definition.unitTypes.associateBy { it.id }
         for (team in Team.entries) {
-            for (entry in definition.scenario.armies[team].orEmpty()) {
+            for (entry in definition.scenario.deployments(team)) {
                 val unitDef = unitDefs.getValue(entry.unit)
                 for (advance in unitDef.behaviors.filterIsInstance<BehaviorDef.Advance>()) {
                     val place = Place.find(definition.arena, advance.to, team)

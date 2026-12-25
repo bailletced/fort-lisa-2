@@ -15,7 +15,7 @@ internal fun World.followRoute(unit: UnitState) {
     if (!route.isActive) return
     val x = paths.nextX(route)
     val z = paths.nextZ(route)
-    if (!unit.footing.isLadder && givesWay(unit, x, z)) {
+    if (unit.hero == null && !unit.footing.isLadder && givesWay(unit, x, z)) {
         unit.intent.separateOnly()
     } else {
         unit.intent.approach(x, z, radius = 0.0, stop = -unit.def.radius - Tuning.ARRIVE_ZONE)

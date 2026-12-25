@@ -11,6 +11,7 @@ import fortlisa.battle.domain.api.Match
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.ScenarioDef
 import fortlisa.battle.domain.def.UnitDef
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
@@ -49,7 +50,7 @@ class YamlContentCatalog(private val dataRoot: Path, private val modelValidator:
 
         val unitFiles = yamlFiles(UNITS).sorted().mapNotNull { readContentFile("$UNITS/$it") }
         val unitTypes = unitFiles.map(::readUnit).sortedBy { it.id }
-        checkUnitReferences(scenarioFields, scenario.armies, unitTypes)
+        checkUnitReferences(scenarioFields, scenario, unitTypes)
 
         val definition = MatchDefinition(arena = arena, unitTypes = unitTypes, scenario = scenario)
         checkConstructsAMatch(scenarioFile.path, definition)
@@ -71,18 +72,22 @@ class YamlContentCatalog(private val dataRoot: Path, private val modelValidator:
         return unit
     }
 
-    private fun checkUnitReferences(
-        scenarioFields: YamlFields,
-        armies: Map<Team, List<ArmyEntry>>,
-        unitTypes: List<UnitDef>,
-    ) {
+    private fun checkUnitReferences(scenarioFields: YamlFields, scenario: ScenarioDef, unitTypes: List<UnitDef>) {
         val known = unitTypes.map { it.id }.toSet()
-        for (team in Team.entries) {
-            armies.getValue(team).forEachIndexed { index, entry ->
-                val keyPath = "armies.${team.name.lowercase()}[$index].unit"
-                if (entry.unit !in known) scenarioFields.fail(keyPath, "unknown unit '${entry.unit}'")
-            }
+        for ((keyPath, unit) in unitReferences(scenario)) {
+            if (unit !in known) scenarioFields.fail(keyPath, "unknown unit '$unit'")
         }
+    }
+
+    /** Every unit id of a scenario, by key path. */
+    private fun unitReferences(scenario: ScenarioDef): List<Pair<String, String>> = buildList {
+        fun addArmy(keyPath: String, army: List<ArmyEntry>) =
+            army.forEachIndexed { index, entry -> add("$keyPath[$index].unit" to entry.unit) }
+        for (team in Team.entries) addArmy("armies.${team.name.lowercase()}", scenario.armies.getValue(team))
+        val siege = scenario.siege ?: return@buildList
+        add("siege.banner" to siege.banner)
+        add("siege.hero.unit" to siege.hero.unit)
+        siege.waves.forEachIndexed { index, wave -> addArmy("siege.waves[$index].army", wave.army) }
     }
 
     /** data-formats.md §Règles communes: the Match constructor validates the definition (engine.md §4). */

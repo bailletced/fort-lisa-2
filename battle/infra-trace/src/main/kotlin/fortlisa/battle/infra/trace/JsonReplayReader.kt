@@ -60,9 +60,7 @@ class JsonReplayReader : ReplayReader {
 
     /** Read as written, then checked by ReplayFormat, which owns what a playable list of commands is. */
     private fun commands(fields: JsonFields): List<RecordedCommand> {
-        val commands = fields.children("commands", setOf("tick", "playerId", "type")).map { command ->
-            RecordedCommand(command.int("tick"), command.int("playerId"), command.string("type"))
-        }
+        val commands = fields.children("commands").map(CommandJson::read)
         ReplayFormat.problemOf(commands)?.let { fields.fail(it.key, it.message) }
         return commands
     }

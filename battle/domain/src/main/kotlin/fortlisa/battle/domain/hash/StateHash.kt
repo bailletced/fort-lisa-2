@@ -1,5 +1,6 @@
 package fortlisa.battle.domain.hash
 
+import fortlisa.battle.domain.core.SiegeState
 import fortlisa.battle.domain.core.World
 
 /** FNV-1a 64 over the little-endian bytes of the layout of engine.md §3.4. Allocates nothing. */
@@ -49,6 +50,27 @@ object StateHash {
             h = mixInt(h, p.ticksRemaining)
         }
         for (w in 0 until WORLD_RNG_WORDS) h = mixLong(h, world.rng.stateWord(w))
+        return world.siege?.let { mixSiege(h, it) } ?: h
+    }
+
+    private fun mixSiege(start: Long, siege: SiegeState): Long {
+        var h = mixInt(start, siege.wavesSent)
+        h = mixInt(h, siege.restTicks ?: NONE)
+        h = mixInt(h, siege.order?.ordinal ?: NONE)
+        h = mixDouble(h, siege.orderPlace?.x ?: 0.0)
+        h = mixDouble(h, siege.orderPlace?.z ?: 0.0)
+        h = mixInt(h, siege.heroes.size)
+        for (i in 0 until siege.heroes.size) {
+            val hero = siege.heroes[i]
+            h = mixInt(h, hero.playerId)
+            h = mixInt(h, hero.unitId ?: NONE)
+            h = mixInt(h, hero.respawnTicks)
+            h = mixDouble(h, hero.x)
+            h = mixDouble(h, hero.z)
+            h = mixDouble(h, hero.elevation)
+            h = mixDouble(h, hero.yaw)
+            h = mixInt(h, hero.strike ?: NONE)
+        }
         return h
     }
 

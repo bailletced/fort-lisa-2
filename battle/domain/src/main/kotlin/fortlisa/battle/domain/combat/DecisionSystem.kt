@@ -26,8 +26,14 @@ class DecisionSystem : TickSystem {
             if (!unit.alive) continue
             unit.calmDown()
             // engine.md §5.4: step 1, else step 2, else step 3; step 4 always.
-            if (!timedTransition(world, unit) && !decide(world, unit)) engage(world, unit)
-            world.updateIntent(unit)
+            val resumed = timedTransition(world, unit)
+            val hero = unit.hero
+            if (hero != null) {
+                world.control(unit, hero, resumed)
+            } else {
+                if (!resumed && !decide(world, unit)) engage(world, unit)
+                world.updateIntent(unit)
+            }
         }
     }
 

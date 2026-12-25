@@ -79,6 +79,8 @@ class BehaviorYamlTest {
             "behaviors: [{ do: advance }]" to "behaviors[0].to",
             "behaviors: [{ do: hold, when: attacked }]" to "behaviors[0].when",
             "behaviors: [{ do: advance, to: own_base }, { do: advance, to: enemy_base }]" to "behaviors[1]",
+            "behaviors: [{ do: obey }, { do: advance, to: own_base }]" to "behaviors[1]",
+            "behaviors: [{ do: obey, to: own_base }]" to "behaviors[0].to",
             "behaviors: [{ do: hold }, { do: engage, when: attacked }]" to "behaviors[1]",
             "behaviors: [{ do: avoid, when: attacked }, { do: engage, when: attacked }]" to "behaviors[1]",
         )

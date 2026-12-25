@@ -15,8 +15,10 @@ class UnitState(
     val id: Int,
     val team: Team,
     val def: UnitDef,
-    /** Where its `advance` leads; null without one. */
-    val destination: PlaceDef? = null,
+    /** Where its `advance` leads, or the order it obeys; null without either. */
+    var destination: PlaceDef? = null,
+    /** The player who controls it: it then decides nothing by itself (engine.md §11). */
+    val hero: Hero? = null,
 ) {
     var x: Double = 0.0
     var z: Double = 0.0
@@ -89,9 +91,11 @@ class UnitState(
 
     /**
      * They push each other, except two allies at a ladder while one is on its way: in a single cell, one going up and
-     * one coming down would block each other forever (engine.md §8, "Hauteur").
+     * one coming down would block each other forever (engine.md §8, "Hauteur"). A hero goes through its allies.
      */
-    fun pushes(other: UnitState): Boolean = isLevelWith(other) && !(team == other.team && isCrossing(other))
+    fun pushes(other: UnitState): Boolean = isLevelWith(other) && !(team == other.team && letsPass(other))
+
+    private fun letsPass(other: UnitState): Boolean = hero != null || other.hero != null || isCrossing(other)
 
     private fun isCrossing(other: UnitState): Boolean =
         (isAtALadder || other.isAtALadder) && (isOnItsWay || other.isOnItsWay)

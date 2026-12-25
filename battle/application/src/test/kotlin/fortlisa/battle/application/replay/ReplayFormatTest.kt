@@ -1,12 +1,13 @@
 package fortlisa.battle.application.replay
 
 import fortlisa.battle.application.replay.ReplayFormat.Problem
+import fortlisa.battle.domain.api.StartBattle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class ReplayFormatTest {
-    private fun start(tick: Int, playerId: Int = 0) = RecordedCommand(tick, playerId, "StartBattle")
+    private fun start(tick: Int, playerId: Int = 0) = RecordedCommand(tick, StartBattle(playerId))
 
     @Test
     fun `sorted StartBattle commands whose first comes in time are playable, a repeated one included`() {
@@ -15,14 +16,6 @@ class ReplayFormatTest {
             ReplayFormat.problemOf(listOf(start(ReplayFormat.LAST_START_TICK), start(ReplayFormat.LAST_START_TICK))),
         )
         assertNull(ReplayFormat.problemOf(listOf(start(3), start(3, playerId = 1), start(9))))
-    }
-
-    @Test
-    fun `an unknown command type is named with its index`() {
-        val commands = listOf(start(0), RecordedCommand(4, 0, "PlaceUnit"))
-
-        assertEquals(Problem("commands[1].type", "unknown command type 'PlaceUnit'"), ReplayFormat.problemOf(commands))
-        assertEquals("commands[0].type", ReplayFormat.problemOf(listOf(RecordedCommand(0, 0, "Pause")))?.key)
     }
 
     @Test

@@ -10,7 +10,7 @@ import fortlisa.battle.domain.spatial.Formation
 class UnitsDeployInsideTheirZoneRule : MatchDefinitionRule {
     override fun check(definition: MatchDefinition, nav: Navigation) {
         for (team in Team.entries) {
-            val entries = definition.scenario.armies[team].orEmpty()
+            val entries = definition.scenario.deployments(team)
             if (entries.isEmpty()) continue
             val zone = definition.arena.deployZones[team] ?: throw InvalidMatchDefinition(
                 rule = "UnitsDeployInsideTheirZoneRule",

@@ -87,10 +87,16 @@ class MovementSystem : TickSystem {
         world.debug?.steering(SteeringTrace(u.id, desiredX, desiredZ, separationX, separationZ))
     }
 
-    /** Step 3, the yaw: along the velocity, except for a unit waiting in range, which keeps looking at its target. */
+    /**
+     * Step 3, the yaw: along the velocity, except for a unit waiting in range, which keeps looking at its target, and
+     * for a hero, which looks where its player does.
+     */
     private fun turn(p: Int, u: UnitState, velocity: Double) {
         val intent = u.intent
-        if (intent.mode == MovementIntent.Mode.APPROACH && intent.facesTarget) {
+        val hero = u.hero
+        if (hero != null) {
+            u.yaw = hero.yaw
+        } else if (intent.mode == MovementIntent.Mode.APPROACH && intent.facesTarget) {
             val dx = intent.targetX - photo.x[p]
             val dz = intent.targetZ - photo.z[p]
             if (dx != 0.0 || dz != 0.0) u.yaw = EngineMath.atan2(dz, dx) // coinciding centres: no direction, keep yaw

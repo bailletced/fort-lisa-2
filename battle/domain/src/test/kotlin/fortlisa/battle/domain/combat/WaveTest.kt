@@ -1,0 +1,79 @@
+package fortlisa.battle.domain.combat
+
+import fortlisa.battle.domain.api.EndReason
+import fortlisa.battle.domain.api.InvalidMatchDefinition
+import fortlisa.battle.domain.api.Match
+import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.MatchResult
+import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.api.UnitSpawned
+import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.WaveDef
+import fortlisa.battle.domain.fixtures.TestDefinitions
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+/** engine.md §11: waves of attackers, and the banner whose loss ends the siege. */
+class WaveTest {
+    private fun Match.playToTheEnd(): List<TickOutput> = buildList {
+        while (phase != MatchPhase.ENDED) add(step())
+    }
+
+    private fun List<TickOutput>.arrivals(): Map<Int, List<Int>> = associate { output ->
+        output.tick to output.events.filterIsInstance<UnitSpawned>().map { it.unitId }
+    }.filterValues { it.isNotEmpty() }
+
+    @Test
+    fun `a wave arrives once its rest is over, with the ids that follow`() {
+        val wave = WaveDef(restTicks = 3, army = listOf(entry("footman", 10.0, count = 2)))
+        val match = siegeMatch(TestDefinitions.siege(listOf(wave)))
+
+        val outputs = List(6) { match.step() }
+
+        assertEquals(mapOf(0 to listOf(1), 3 to listOf(2, 3)), outputs.arrivals())
+        assertEquals(listOf(Team.BLUE, Team.RED, Team.RED), outputs.last().units.map { it.team })
+    }
+
+    @Test
+    fun `the next rest starts when the last attacker is dead, and the last wave beaten wins the siege`() {
+        // The lone footman dies to the troll beside the banner; the second wave is a footman too.
+        val waves = List(2) { WaveDef(restTicks = 10, army = listOf(entry("footman", 18.0))) }
+        val outputs = siegeMatch(TestDefinitions.siege(waves, blue = listOf(entry("troll", 46.0)))).run {
+            playToTheEnd().also { assertEquals(MatchResult(Team.BLUE, tick, EndReason.ELIMINATION), result) }
+        }
+
+        val firstDeath = outputs.first { out -> out.tick > 10 && out.units.none { it.team == Team.RED && it.hp > 0.0 } }
+        // Dead at the end of tick t: the rest covers the ticks t + 1 to t + 10.
+        assertEquals(listOf(0, 10, firstDeath.tick + 11), outputs.arrivals().keys.toList())
+    }
+
+    @Test
+    fun `the fall of the banner loses the siege, whoever else still defends it`() {
+        val fragile = TestDefinitions.banner.copy(hp = 1.0)
+        val definition = TestDefinitions.siege(
+            waves = listOf(WaveDef(restTicks = 0, army = listOf(entry("archer", 18.0)))),
+            blue = listOf(entry("hermit", 60.0, z = 4.0)), // fights only who strikes it
+            units = listOf(TestDefinitions.hermit),
+        ).let { siege -> siege.copy(unitTypes = siege.unitTypes.map { if (it.id == "banner") fragile else it }) }
+        val match = siegeMatch(definition)
+
+        match.playToTheEnd()
+
+        assertEquals(MatchResult(Team.RED, match.tick, EndReason.OBJECTIVE), match.result)
+    }
+
+    @Test
+    fun `a wave is checked like an army, and a siege needs exactly one banner`() {
+        fun violation(definition: MatchDefinition) =
+            assertFailsWith<InvalidMatchDefinition> { Match(definition, seed = 1) }.rule
+
+        val outside = listOf(WaveDef(restTicks = 0, army = listOf(entry("footman", 30.0))))
+        assertEquals("UnitsDeployInsideTheirZoneRule", violation(TestDefinitions.siege(outside)))
+        val unknown = listOf(WaveDef(restTicks = 0, army = listOf(entry("ogre", 10.0))))
+        assertEquals("ScenarioUnitsExistRule", violation(TestDefinitions.siege(unknown)))
+        val twoBanners = TestDefinitions.siege(emptyList(), blue = listOf(entry("banner", 50.0)))
+        assertEquals("SiegesDefendOneBannerRule", violation(twoBanners))
+    }
+}
