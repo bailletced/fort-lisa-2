@@ -17,6 +17,12 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Comportement | `BehaviorKind`, `behavior`, `World.adopt` | Ce que l'unité veut : `ENGAGE` (combattre), `AVOID` (s'éloigner d'un ennemi, par choix), `ADVANCE` (aller à un lieu), `HOLD` (rester), `FLEE` (fuir, forcée par la peur) | `Goal`, `Strategy`, `Mode` |
 | Déclencheur | `UnitTrigger`, `World.fire` | Ce qui fait changer une unité d'état : `MOVE`, `STAND_DOWN`, `START_ATTACK`, `STRIKE`, `START_CHARGE`, `END_CHARGE`, `INTERRUPT`, `KNOCK_BACK`, `DIE`. `STRIKE` est la fin du windup, que le coup porte ou non. `MOVE` : l'unité se met en route d'elle-même ; `INTERRUPT` : la peur coupe l'action en cours | `Event` (réservé à `BattleEvent`), `Action` |
 | Vivant | `alive` | `hp > 0` | — |
+| Siège | `SiegeDef`, `SiegeState`, `SiegeView` | Scénario où les bleus défendent leur bannière contre des vagues rouges ([ADR 0031](decisions/0031-siege-heros-et-ordres.md)) | `Raid`, `Horde mode` |
+| Vague | `WaveDef`, `wave` | Assaillants qui arrivent ensemble, un répit (`restTicks`) après la mort des précédents | `Round`, `Level` |
+| Bannière | `banner` | Unité dont la perte fait perdre le siège | `Keep`, `Core`, `Nexus` |
+| Héros | `Hero`, `HeroDef`, `HeroView` | Unité pilotée par un joueur ; tombée, elle revient après `respawnTicks` | `Avatar`, `Champion` (c'est un type d'unité) |
+| Coup de héros | `HeroStrike` | Commande : la capacité voulue, dans la direction du regard | `Click`, `Skill` |
+| Ordre | `ArmyOrder`, `OrderArmy`, `obey` | Ce que le héros commande à l'armée : `RALLY` (à moi), `STAND` (tenez ici), `ASSAULT` (à l'assaut) | `Stance`, `Command` (réservé aux entrées du moteur) |
 | Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
 | Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED` | `Trigger` (réservé à `UnitTrigger`) |
 | Perception | `PerceptionDef` | Distance à laquelle une unité remarque un ennemi (`radius`), et celle où elle l'abandonne (`leash`) | `Aggro`, `Vision` |
