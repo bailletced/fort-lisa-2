@@ -15,7 +15,7 @@ Avec l'ADR 0025, une échelle est une case du mur franchie à hauteur de sol, et
 ## Conséquences
 - Les batailles sur terrain plat ne changent pas, tick par tick.
 - Un tireur posté sur un mur n'est à portée d'épée que de ceux qui savent grimper.
-- Mesuré à 1 000 unités aux comportements variés, sur une arène de 128 × 80 avec rivière, remparts, échelles et tours (`stress-highlands`) : 1,8 ms par tick pour le moteur seul, 5 ms pour le serveur, 11 ms au 99ᵉ centile.
+- Mesuré à 1 000 unités aux comportements variés, sur une arène de 128 × 80 avec rivière, remparts, échelles et tours (`stress-highlands`) : 1,9 ms par tick pour le moteur seul ; 4,5 ms pour le serveur, joueur au-dessus de la mêlée, et 11 ms au 99ᵉ centile, sans aucun tick en retard.
 - **Limites.** Tous les murs d'une arène ont la même hauteur. Personne ne tombe ni n'est poussé d'un mur. On n'attaque pas depuis le milieu d'une échelle. Deux alliés qui se croisent sur une échelle se gênent. Rien ne passe sous un mur : les étages superposés restent à faire (ADR 0024 §4).
 
 ## Alternatives écartées
