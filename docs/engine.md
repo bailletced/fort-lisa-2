@@ -197,7 +197,7 @@ Au J1, une unité à distance ne recule jamais : pas de *kiting*.
 
 ### 5.6 Animations
 
-`World.fire` pose le clip de l'état et son `animationStartTick` ; `World.adopt`, qui change le comportement, pose aussitôt le clip d'une unité déjà en `MOVING`, sauf s'il joue déjà. Pour `ENGAGE` en `MOVING`, l'étape 4 du §5.4 le revoit ensuite à chaque tick : une unité **à portée** de sa cible (`edge ≤ range(pendingAbility)` et, pour une charge, une ligne droite libre) qui n'est pas passée en `WINDUP` attend sa recharge sur place et joue `animations.idle` ; hors de portée, elle joue `animations.move`. Un changement de clip pose `animationStartTick = tick` ; le même clip continue sans redémarrer.
+`World.fire` pose le clip de l'état et son `animationStartTick` ; `World.adopt`, qui change le comportement, pose aussitôt le clip d'une unité déjà en `MOVING`, sauf s'il joue déjà. Pour `ENGAGE` en `MOVING`, l'étape 4 du §5.4 le revoit ensuite à chaque tick : une unité **à portée** de sa cible (`edge ≤ range(pendingAbility)`, la cible dans la portée en hauteur (§5.3), l'unité hors du milieu d'une échelle et, pour une charge, une ligne droite libre) qui n'est pas passée en `WINDUP` attend sa recharge sur place et joue `animations.idle` ; hors de portée, elle joue `animations.move`. Un changement de clip pose `animationStartTick = tick` ; le même clip continue sans redémarrer.
 
 | État | Clip | `animationStartTick` |
 |---|---|---|
@@ -294,7 +294,7 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
 - **`y`**, après les collisions : `floorY` de la case + 1 + altitude + élévation si la case est une échelle + projection (étape 5). `floorY` de la case vaut celui de l'arène, plus la hauteur du mur pour `TOP`, moins `SWIM_DEPTH` dans l'eau, sauf en vol.
 - **À la même hauteur :** deux unités au sol dont les élévations diffèrent de moins de `BODY_HEIGHT`, ou deux unités volantes.
 - **Orientation :** entre les deux bouts de son échelle, une unité qui grimpe ou descend regarde le premier mur voisin, dans l'ordre −X, +X, −Z, +Z.
-- **Se poussent** (séparation, collisions) : deux unités à la même hauteur, sauf deux alliés dont l'un est sur la case d'une échelle et l'un est en route (`MOVING`, sauf s'il attend à portée de sa cible) : ils se laissent passer.
+- **Se poussent** (séparation, collisions) : deux unités à la même hauteur, sauf deux alliés dont l'un est sur la case d'une échelle (la case prise à la fin du tick précédent) et l'un est en route (`MOVING`, sauf s'il attend à portée de sa cible) : ils se laissent passer.
 - Perception et distances restent mesurées à plat.
 - `footing` et `elevation` ne sont pas dans le hash : `y`, qui y est, en découle.
 

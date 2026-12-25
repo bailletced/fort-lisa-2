@@ -182,13 +182,15 @@ class YamlContentCatalogTest {
 
     @Test
     fun `an ability says how far it goes up and down, else its kind does`() {
-        fun rangeOf(yaml: String): HeightRange {
+        fun rangeOf(yaml: String, kind: String = "melee_strike"): HeightRange {
             val footman = ContentFiles.FOOTMAN.replace("animation: slash", "animation: slash$yaml")
+                .replace("kind: melee_strike", "kind: $kind")
             ContentFiles.write(root, "units/footman.yaml" to footman)
             return catalog().resolve("duel").definition.unitTypes.first { it.id == "footman" }.abilities[0].heightRange
         }
 
         assertEquals(HeightRange.ARMS_LENGTH, rangeOf(""))
+        assertEquals(HeightRange.UNLIMITED, rangeOf(", projectile: { speed: 20.0 }", kind = "ranged_shot"))
         assertEquals(HeightRange(up = 0.0, down = 6.0), rangeOf(", heightRange: { up: 0, down: 6 }"))
         val wrong = mapOf(
             ", heightRange: { up: 1 }" to "abilities[0].heightRange.down",

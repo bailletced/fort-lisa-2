@@ -73,28 +73,39 @@ class CollisionsTest {
     }
 
     @Test
-    fun `at a ladder, only allies let each other by, and only if one is on its way`() {
-        fun zAfterMeeting(state: UnitStateKind, other: Team, behavior: BehaviorKind, inRange: Boolean = false): Double {
-            val atTheLadder = unit(1, 5.0, 4.0).apply {
-                isAtALadder = true
-                this.state = state
-                this.behavior = behavior
-                intent.facesTarget = inRange
-            }
-            collide(atTheLadder, unit(2, 5.0, 4.5, team = other))
-            return atTheLadder.z
+    fun `allies let each other by if one is at a ladder and one on its way`() {
+        fun moving() = unit(1, 5.0, 4.0).apply { state = UnitStateKind.MOVING }
+        val climbing = moving().apply { isAtALadder = true }
+        val passing = moving()
+        val farFromLadders = moving()
+
+        collide(climbing, unit(2, 5.0, 4.5))
+        collide(passing, unit(2, 5.0, 4.5).apply { isAtALadder = true })
+        collide(farFromLadders, unit(2, 5.0, 4.5))
+
+        assertEquals(4.0, climbing.z)
+        assertEquals(4.0, passing.z)
+        assertEquals(3.85, farFromLadders.z, 1e-12) // overlap 0.3, half each
+    }
+
+    @Test
+    fun `at a ladder, enemies and allies that stay there still push each other`() {
+        fun atALadder(state: UnitStateKind) = unit(1, 5.0, 4.0).apply {
+            isAtALadder = true
+            this.state = state
+        }
+        val facingAnEnemy = atALadder(UnitStateKind.MOVING)
+        val idle = atALadder(UnitStateKind.IDLE)
+        val waitingInRange = atALadder(UnitStateKind.MOVING).apply {
+            behavior = BehaviorKind.ENGAGE
+            intent.facesTarget = true
         }
 
-        assertEquals(4.0, zAfterMeeting(UnitStateKind.MOVING, Team.RED, BehaviorKind.ENGAGE))
-        val passing = unit(1, 5.0, 4.0).apply { state = UnitStateKind.MOVING }
-        collide(passing, unit(2, 5.0, 4.5).apply { isAtALadder = true })
-        assertEquals(4.0, passing.z, "the other one is at the ladder")
-        val farFromLadders = unit(1, 5.0, 4.0).apply { state = UnitStateKind.MOVING }
-        collide(farFromLadders, unit(2, 5.0, 4.5))
-        assertEquals(3.85, farFromLadders.z, 1e-12) // overlap 0.3, half each
-        assertEquals(3.85, zAfterMeeting(UnitStateKind.MOVING, Team.BLUE, BehaviorKind.ENGAGE), 1e-12)
-        assertEquals(3.85, zAfterMeeting(UnitStateKind.IDLE, Team.RED, BehaviorKind.HOLD), 1e-12)
-        assertEquals(3.85, zAfterMeeting(UnitStateKind.MOVING, Team.RED, BehaviorKind.ENGAGE, inRange = true), 1e-12)
+        collide(facingAnEnemy, unit(2, 5.0, 4.5, team = Team.BLUE))
+        collide(idle, unit(2, 5.0, 4.5))
+        collide(waitingInRange, unit(2, 5.0, 4.5))
+
+        for (unit in listOf(facingAnEnemy, idle, waitingInRange)) assertEquals(3.85, unit.z, 1e-12)
     }
 
     @Test

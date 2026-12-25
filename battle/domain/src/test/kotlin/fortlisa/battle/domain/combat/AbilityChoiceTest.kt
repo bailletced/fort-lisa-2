@@ -84,6 +84,23 @@ class AbilityChoiceTest {
     }
 
     @Test
+    fun `an ability that does not reach the target in height is left out, whatever its utility`() {
+        val shot = TestDefinitions.archer.abilities[0].copy(utility = UtilityDef(0.5, 0.0))
+        val crow = TestDefinitions.footman.copy(id = "crow", altitude = 6.0)
+        for ((enemy, chosen) in listOf("footman" to 0, "crow" to 1)) {
+            val world = CombatWorlds.world(
+                red("brute", 10.0, 10.0),
+                blue(enemy, 11.25, 10.0),
+                unitTypes = TestDefinitions.allUnits + brute.copy(abilities = listOf(jab, shot)) + crow,
+            )
+
+            DecisionSystem().run(world)
+
+            assertEquals(chosen, world.units[0].pendingAbility, enemy)
+        }
+    }
+
+    @Test
     fun `when every ability recharges, the one ready first is chosen, the first on a tie`() {
         val world = bruteAmong(blue("footman", 11.25, 10.0))
         world.units[0].cooldowns.apply {

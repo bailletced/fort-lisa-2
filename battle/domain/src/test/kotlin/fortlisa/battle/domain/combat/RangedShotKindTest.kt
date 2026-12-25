@@ -4,7 +4,9 @@ import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.ProjectileLaunched
 import fortlisa.battle.domain.combat.kinds.RangedShotKind
 import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.def.HeightRange
 import fortlisa.battle.domain.def.RangedParams
+import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,6 +58,16 @@ class RangedShotKindTest {
     }
 
     @Test
+    fun `a shot already started leaves, even if its target is now out of its height range`() {
+        val low = bowman.copy(abilities = bowman.abilities.map { it.copy(heightRange = HeightRange(1.0, 1.0)) })
+        val world = shot(targetX = 16.4, shooter = low).apply { units[1].elevation = 4.0 }
+
+        RangedShotKind().impact(world, world.units[0], abilityIndex = 0)
+
+        assertEquals(1, world.projectiles.size)
+    }
+
+    @Test
     fun `successive shots get successive projectile ids`() {
         val world = shot(targetX = 16.4)
 
@@ -77,9 +89,9 @@ class RangedShotKindTest {
         }
     }
 
-    private fun shot(targetX: Double): World = CombatWorlds.world(
+    private fun shot(targetX: Double, shooter: UnitDef = bowman): World = CombatWorlds.world(
         red("bowman", 10.0, 10.0),
         blue("footman", targetX, 10.0),
-        unitTypes = TestDefinitions.allUnits + bowman,
+        unitTypes = TestDefinitions.allUnits + shooter,
     ).apply { units[0].targetId = 2 }
 }
