@@ -266,7 +266,11 @@ internal class WseeDetailTest {
         scene.connect()
         scene.play(0, listOf(near, distant))
 
-        val displays = scene.displaysOf(near) + scene.displaysOf(distant) + scene.bones("root")
+        val displays = buildList {
+            addAll(scene.displaysOf(near))
+            addAll(scene.displaysOf(distant))
+            addAll(scene.bones("root"))
+        }
         val boxes = displays.map { it.entityMeta as ItemDisplayMeta }
 
         assertTrue(boxes.all { it.width > 0 && it.height > 0 })
