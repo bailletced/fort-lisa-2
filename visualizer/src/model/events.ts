@@ -21,6 +21,7 @@ export function eventUnits(event: TraceEvent): readonly number[] {
         case "Removed":
             return [event[1]];
         case "AttackStarted":
+            return event[2] === null ? [event[1]] : [event[1], event[2]];
         case "Damaged":
         case "KnockedBack":
         case "Frightened":
@@ -44,7 +45,10 @@ export function formatEvent(event: TraceEvent): string {
         case "StateChanged":
             return `StateChanged ${unit(event[1])} ${event[2]} → ${event[3]}`;
         case "AttackStarted":
-            return `AttackStarted ${unit(event[1])} → ${unit(event[2])} ${event[3]}`;
+            // A hero has no target: it strikes where it looks.
+            return event[2] === null
+                ? `AttackStarted ${unit(event[1])} ${event[3]}`
+                : `AttackStarted ${unit(event[1])} → ${unit(event[2])} ${event[3]}`;
         case "ProjectileLaunched":
             return `ProjectileLaunched p${String(event[1])} ${unit(event[2])} → ${unit(event[3])}`;
         case "ProjectileExpired":

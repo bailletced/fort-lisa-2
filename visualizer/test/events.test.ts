@@ -55,6 +55,7 @@ describe("events", () => {
         [["UnitSpawned", 1], [1], "UnitSpawned #1"],
         [["StateChanged", 1, "idle", "moving"], [1], "StateChanged #1 idle → moving"],
         [["AttackStarted", 1, 2, "sword_slash"], [1, 2], "AttackStarted #1 → #2 sword_slash"],
+        [["AttackStarted", 1, null, "sweep"], [1], "AttackStarted #1 sweep"],
         [["ProjectileLaunched", 7, 1, 2], [1, 2], "ProjectileLaunched p7 #1 → #2"],
         [["ProjectileExpired", 7], [], "ProjectileExpired p7"],
         [["Damaged", 1, 2, 12.5, "pierce", 7.5], [1, 2], "Damaged #1 → #2 12.5 pierce (hp 7.5)"],

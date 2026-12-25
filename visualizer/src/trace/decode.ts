@@ -382,7 +382,12 @@ function event(value: unknown, path: string): TraceEvent {
                 oneOf(v[3], p(3), UNIT_STATES),
             ];
         case "AttackStarted":
-            return [name, id(v[1], p(1)), id(v[2], p(2)), str(v[3], p(3))];
+            return [
+                name,
+                id(v[1], p(1)),
+                nullable(v[2], (target) => id(target, p(2))),
+                str(v[3], p(3)),
+            ];
         case "ProjectileLaunched":
             return [name, id(v[1], p(1)), id(v[2], p(2)), id(v[3], p(3))];
         case "Damaged":

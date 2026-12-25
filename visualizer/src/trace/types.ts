@@ -37,7 +37,7 @@ type AbilityKind = (typeof ABILITY_KINDS)[number];
 export const DAMAGE_TYPES = ["hack", "pierce", "crush"] as const;
 type DamageType = (typeof DAMAGE_TYPES)[number];
 
-export const END_REASONS = ["elimination", "timeout"] as const;
+export const END_REASONS = ["elimination", "timeout", "objective"] as const;
 type EndReason = (typeof END_REASONS)[number];
 
 /** `header.schema`, which a reader must find exactly (docs/data-formats.md §Ligne header). */
@@ -89,7 +89,7 @@ export type TraceEvent =
     | readonly ["BattleStarted"]
     | readonly ["UnitSpawned", unitId: number]
     | readonly ["StateChanged", unitId: number, from: UnitStateKind, to: UnitStateKind]
-    | readonly ["AttackStarted", unitId: number, targetId: number, abilityId: string]
+    | readonly ["AttackStarted", unitId: number, targetId: number | null, abilityId: string]
     | readonly ["ProjectileLaunched", projectileId: number, ownerId: number, targetId: number]
     | readonly ["ProjectileExpired", projectileId: number]
     | readonly [
