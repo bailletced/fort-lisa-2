@@ -23,6 +23,8 @@ const MATERIALS = {
   mail: { ramp: ramp('#1f2329', '#363c45', '#535b65', '#747d87', '#98a1aa', '#bcc4ca'), noise: 0.05, gradient: 0.15, pattern: rings },
   brass: { ramp: ramp('#4a3010', '#7a5419', '#a87a27', '#cfa03c', '#ebc667', '#fbeaa8'), noise: 0.05, gradient: 0.25, bevel: 0.18 },
   cloth: { ramp: ramp('#847e72', '#a49d8f', '#c2bbac', '#dad4c6', '#ebe6db', '#f8f5ee'), noise: 0.04, gradient: 0.15, pattern: folds },
+  azure: { ramp: ramp('#0d1f4a', '#173470', '#234c9a', '#3567c0', '#5a8bdc', '#93b8f2'), noise: 0.04, gradient: 0.15, pattern: folds },
+  crimson: { ramp: ramp('#33090b', '#561013', '#7f1a1c', '#a52a28', '#c64a42', '#e2847a'), noise: 0.04, gradient: 0.15, pattern: folds },
   gambeson: { ramp: ramp('#4a3a22', '#6d5733', '#8f7547', '#ae9260', '#c8b07f', '#e0cda3'), noise: 0.06, gradient: 0.2, pattern: quilt },
   wool: { ramp: ramp('#1c2a1b', '#2b3f28', '#3d5736', '#527047', '#6d8a5c', '#8ea67a'), noise: 0.05, gradient: 0.2, pattern: (x, y, w) => folds(x, y, w) + weave(x, y) * 0.6 },
   linen: { ramp: ramp('#3e2f22', '#58452f', '#745d40', '#8f7552', '#a88f69', '#c1aa86'), noise: 0.04, gradient: 0.25, pattern: (x, y, w) => folds(x, y, w) + weave(x, y) * 0.5 },

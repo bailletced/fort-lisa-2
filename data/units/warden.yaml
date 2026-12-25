@@ -1,0 +1,20 @@
+# The archer of the walls, in the colours of the castle. It keeps its post whatever the orders.
+id: warden
+model: warden
+tags: [infantry, ranged]
+cost: 12
+hp: 90
+radius: 0.35
+speed: 4.2
+armor: { pierce: 0.1 }
+preferredRange: 13.0
+animations: { idle: idle, move: walk, death: death, flee: flee, climb: climb, swim: swim }
+abilities:
+  - { id: bow_shot, kind: ranged_shot, range: 14.0, windupTicks: 12, recoverTicks: 8,
+      cooldownTicks: 40, damage: { type: pierce, base: 14 }, animation: shoot,
+      projectile: { speed: 24.0 } }
+perception: { radius: 14.0, leash: 14.0 }   # no further than its range: it does not chase
+behaviors:
+  - { do: engage, when: enemy_perceived }
+  - { do: hold }
+traversal: { ladder: 1.5 }

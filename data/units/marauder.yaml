@@ -1,0 +1,18 @@
+# The horde of a siege: weak alone. It marches on the enemy base, by the gate or, when that is much shorter, over the wall.
+id: marauder
+model: marauder
+tags: [infantry]
+cost: 8
+hp: 90
+radius: 0.4
+speed: 3.8
+armor: { hack: 0.0, pierce: 0.1, crush: 0.0 }
+animations: { idle: idle, move: walk, death: death, flee: flee, climb: climb }
+abilities:
+  - { id: pike_thrust, kind: melee_strike, range: 1.6, windupTicks: 8, recoverTicks: 6,
+      cooldownTicks: 28, damage: { type: pierce, base: 12 }, animation: thrust }
+perception: { radius: 10.0, leash: 14.0 }
+behaviors:
+  - { do: engage, when: enemy_perceived }
+  - { do: advance, to: enemy_base }
+traversal: { ladder: 2.0 }

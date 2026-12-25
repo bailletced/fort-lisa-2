@@ -5,12 +5,13 @@ data/
   units/       footman.yaml  archer.yaml  pikeman.yaml  troll.yaml  dread_rider.yaml
                raider.yaml  villager.yaml  hermit.yaml
                scout.yaml  outrider.yaml  fisher.yaml  harpy.yaml  crow.yaml  sentinel.yaml
+               banner.yaml  champion.yaml  guard.yaml  warden.yaml  marauder.yaml
   arenas/      flat-small.yaml  flat-large.yaml  village.yaml  crossing.yaml  stronghold.yaml
-               castle.yaml  highlands.yaml
+               castle.yaml  highlands.yaml  last-keep.yaml
   scenarios/   mirror-10v10.yaml  pikemen-vs-troll.yaml  archers-vs-troll.yaml
                mixed-20v20.yaml  stress-100v100.yaml  dread-rider-vs-army.yaml
                temperaments.yaml  crossings.yaml  assault.yaml  exodus.yaml
-               siege.yaml  stress-highlands.yaml
+               siege.yaml  stress-highlands.yaml  last-keep.yaml
   goldens/     <scenario-id>.replay.json    (un par scénario)
 assets/
   models/      <model>.bbmodel
@@ -184,6 +185,10 @@ Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perceptio
 | `villager` | pacifique | s'éloigne de ce qu'il voit, sinon va au `refuge` ; n'attaque jamais |
 | `hermit` | neutre | reste sur place, et n'attaque que celui qui l'a frappé |
 
+### Le siège (`banner`, `champion`, `guard`, `warden`, `marauder`)
+
+Les unités de [last-keep](battle/features/siege.md) ; leurs fichiers font foi. `banner` est ce qu'on défend, `champion` le héros, `guard` l'armée qui obéit, `warden` l'archer qui tient le mur quels que soient les ordres, `marauder` la horde, faible seule. Un modèle ne se teinte pas : `guard` et `warden`, en bleu, et `marauder`, en rouge, sont donc des modèles à part, tirés de `footman`, `archer` et `pikeman` par `assets/models/generator/colours.mjs`.
+
 ### Validation des modèles
 
 Elle est faite par `fortlisa.battle.infra.content.ModelValidator`, qui lit le `.bbmodel` comme du JSON (champ `animations[].name` et `length` en secondes).
@@ -275,7 +280,7 @@ armies:
 | `mixed-20v20` | 10 footman, 5 archer, 5 pikeman | 2 troll, 10 footman, 8 archer | golden |
 | `stress-100v100` | 60 footman, 40 archer, centrés en x = 16 | 60 footman, 40 archer, en miroir (x = 112, soit sizeX − 16) ; arène `flat-large`, `maxTicks: 72000` ; la bataille doit durer au moins 1 000 ticks (précondition de `benchCheck`, à la charge de C) | performance, golden |
 
-**Ensuite :** `temperaments`, sur `village`, oppose 6 `raider` à 4 `villager` et 2 `hermit` (`maxTicks: 1200`, car rien n'oblige une bataille avec des pacifiques à finir) : perception, comportements, golden. `crossings`, sur `crossing`, mêle 4 `raider`, 4 `scout`, 2 `outrider`, 3 `villager` et 3 `fisher` : échelle, nage, détours, golden. `assault` et `exodus`, sur `stronghold`, mettent chaque type face à un mur, une ligne de tours à quatre portes et une rivière : 3 `raider`, 3 `scout`, 2 `outrider` et 3 `harpy` marchent sur 6 `hermit` ; 3 `villager`, 3 `fisher` et 3 `crow` courent au refuge. `siege`, sur `castle` : 9 `scout`, 6 `raider` et 2 `harpy` attaquent 6 `sentinel` postées sur le mur, 2 sur une terrasse plus basse et 4 `hermit`. `stress-highlands`, sur `highlands` : 500 unités par camp, de tous les comportements (`raider`, `scout`, `outrider`, `harpy`, `sentinel`, `hermit`, `villager`, `fisher`, `crow`), pour `make stress SCENARIO=stress-highlands`.
+**Ensuite :** `temperaments`, sur `village`, oppose 6 `raider` à 4 `villager` et 2 `hermit` (`maxTicks: 1200`, car rien n'oblige une bataille avec des pacifiques à finir) : perception, comportements, golden. `crossings`, sur `crossing`, mêle 4 `raider`, 4 `scout`, 2 `outrider`, 3 `villager` et 3 `fisher` : échelle, nage, détours, golden. `assault` et `exodus`, sur `stronghold`, mettent chaque type face à un mur, une ligne de tours à quatre portes et une rivière : 3 `raider`, 3 `scout`, 2 `outrider` et 3 `harpy` marchent sur 6 `hermit` ; 3 `villager`, 3 `fisher` et 3 `crow` courent au refuge. `siege`, sur `castle` : 9 `scout`, 6 `raider` et 2 `harpy` attaquent 6 `sentinel` postées sur le mur, 2 sur une terrasse plus basse et 4 `hermit`. `stress-highlands`, sur `highlands` : 500 unités par camp, de tous les comportements (`raider`, `scout`, `outrider`, `harpy`, `sentinel`, `hermit`, `villager`, `fisher`, `crow`), pour `make stress SCENARIO=stress-highlands`. `last-keep`, sur `last-keep` (96 × 56, un mur à porte et à échelles, une place, un donjon) : un siège de trois vagues, 100, 198 puis 264 assaillants, contre 48 `guard` et 24 `warden`. Le CLI le joue sans héros, et le château tombe à la deuxième vague.
 
 **Graine effective :** `seed` du scénario, sauf si `--seed` est passé au CLI. C'est la graine effective qui est enregistrée dans le replay et passée à `Match`.
 

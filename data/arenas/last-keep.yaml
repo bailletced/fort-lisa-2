@@ -1,0 +1,22 @@
+# The arena of a siege: a wall from one side to the other, with a gate in its middle and ladders on both faces, a
+# banner square behind it, and a keep that nobody enters. Two ponds narrow the plain in front.
+id: last-keep
+size: { x: 96, z: 56 }
+floorY: 64
+floorBlock: grass_block
+border: { block: stone_bricks, height: 5 }
+deployZones:                    # the blue one includes the top of the wall; its centre is the banner square
+  red:  { minX: 2,  maxX: 17, minZ: 2, maxZ: 53 }
+  blue: { minX: 56, maxX: 93, minZ: 2, maxZ: 53 }
+terrain:
+  - { type: water,  minX: 30, maxX: 38, minZ: 5,  maxZ: 13 }
+  - { type: water,  minX: 32, maxX: 41, minZ: 43, maxZ: 50 }
+  - { type: wall,   minX: 56, maxX: 58, minZ: 1,  maxZ: 54 }
+  - { type: ground, minX: 56, maxX: 58, minZ: 26, maxZ: 29 }
+  - { type: ladder, minX: 55, maxX: 55, minZ: 9,  maxZ: 10 }
+  - { type: ladder, minX: 55, maxX: 55, minZ: 45, maxZ: 46 }
+  - { type: ladder, minX: 59, maxX: 59, minZ: 13, maxZ: 13 }
+  - { type: ladder, minX: 59, maxX: 59, minZ: 22, maxZ: 22 }
+  - { type: ladder, minX: 59, maxX: 59, minZ: 33, maxZ: 33 }
+  - { type: ladder, minX: 59, maxX: 59, minZ: 42, maxZ: 42 }
+  - { type: tower,  minX: 85, maxX: 92, minZ: 23, maxZ: 32 }
