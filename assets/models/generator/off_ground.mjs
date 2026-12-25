@@ -32,7 +32,7 @@ export function climb(rig, { ticks, held }) {
   });
 }
 
-/** How far the body leans to lie on the water, whose surface is 14 px above the bed the feet are placed on. */
+/** Degrees. The engine puts the feet of a swimmer 1.2 blocks under the ground (SWIM_DEPTH): 17 px under the surface. */
 const LYING = -74;
 
 /** Front crawl: the arms take turns pulling under the body and coming back over the water, and the legs beat. */
@@ -47,7 +47,7 @@ export function swim(rig, { ticks, held }) {
     pose: (t) => {
       const roll = wave(t, period);
       return {
-        root: { pos: [0, 6.5 + 0.5 * wave(t, period / 2), 14], rot: [LYING, 0, 0] },
+        root: { pos: [0, 10 + 0.5 * wave(t, period / 2), 14], rot: [LYING, 0, 0] },
         hips: { rot: [0, 6 * roll, 0] },
         chest: { rot: [6, 14 * roll, 0] },
         head: { rot: [46, -14 * roll, 0] },

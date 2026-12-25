@@ -10,8 +10,7 @@ import { seconds, unitNumbers } from './units.mjs';
 const SIDES = [['right', 1], ['left', -1]];
 
 /**
- * Bones of a flyer; those of `right` are written once and mirrored. `lean` is how far its body leans to fly level,
- * `wingPitch` the turn that then keeps its wings flat.
+ * Bones of a flyer; those of `right` are written once and mirrored. `lean` is how far its body leans to fly level.
  */
 function flyer({ middle, right, lean }) {
   const bones = [{ name: 'root', origin: [0, 0, 0], cubes: [] }, ...middle];
@@ -27,7 +26,7 @@ function flyer({ middle, right, lean }) {
   return { bones, byName: Object.fromEntries(bones.map((bone) => [bone.name, bone])), lean };
 }
 
-/** Wings raised by `up` degrees, their tips by `tip` more, swept back by `sweep` and turned flat by `pitch`. */
+/** Wings raised by `up` degrees, their tips by `tip` more, swept back by `sweep` and turned flat by `pitch`: about the lean of the body, undone. */
 const wings = ({ up, tip, sweep = 0, pitch = 0 }) => Object.fromEntries(SIDES.flatMap(([side, s]) => [
   [`wing_${side}`, { rot: [pitch, -s * sweep, s * up] }],
   [`wing_tip_${side}`, { rot: [0, -s * sweep * 0.8, s * tip] }],
