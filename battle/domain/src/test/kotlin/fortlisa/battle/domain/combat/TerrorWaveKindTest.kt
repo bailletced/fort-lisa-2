@@ -76,6 +76,16 @@ class TerrorWaveKindTest {
     }
 
     @Test
+    fun `a wave frightens an enemy on a wall`() {
+        val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
+        world.units[1].elevation = 4.0
+
+        wave(world)
+
+        assertEquals(BehaviorKind.FLEE, world.units[1].behavior)
+    }
+
+    @Test
     fun `a frightened unit runs away at full speed, looking where it runs`() {
         val world = world(red("rider", 10.0, 10.0), blue("footman", 15.0, 10.0))
         wave(world)

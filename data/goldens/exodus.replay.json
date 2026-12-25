@@ -1,0 +1,43 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "stronghold",
+        "sha256": "99485fbcb4ec206ed5001384a35786dc4dfa8b26edc223ebe352199f845e234c"
+    },
+    "scenario": {
+        "id": "exodus",
+        "sha256": "c6c1eec3d4d568418561fa10f89da0e9e2151da8d1fb893d7ed2f629b98da025"
+    },
+    "content": {
+        "sha256": "76ab14797f5960cd18e61897c318604e8afb0474a4e379338dbf43ebc6914e33"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 1199,
+        "winner": null,
+        "reason": "timeout",
+        "finalHash": "6ce51f9fd036b5d5",
+        "hashes": {
+            "0": "b86d43913c246a40",
+            "100": "226efe0bd14e5c21",
+            "200": "c6d8474cdb29e922",
+            "300": "6d94c96194d0b4b9",
+            "400": "c086dce87e775145",
+            "500": "568a539ebc19e279",
+            "600": "9cbe8ff05a10c625",
+            "700": "870b80cdc68ce34f",
+            "800": "41d91f188ae6b7ec",
+            "900": "7fdb0750dbace2f5",
+            "1000": "b4d80212dfad75a1",
+            "1100": "b59bda10276d41c7"
+        }
+    }
+}

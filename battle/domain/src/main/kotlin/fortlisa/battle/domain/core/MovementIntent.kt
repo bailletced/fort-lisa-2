@@ -1,5 +1,7 @@
 package fortlisa.battle.domain.core
 
+import fortlisa.battle.domain.nav.Footing
+
 /** Written by DecisionSystem (phase 3), read by MovementSystem (phase 6). One per unit, mutated in place. */
 class MovementIntent(
     var mode: Mode = Mode.HOLD,
@@ -10,6 +12,9 @@ class MovementIntent(
     var facesTarget: Boolean = false,
 ) {
     enum class Mode { HOLD, SEPARATE_ONLY, APPROACH, FLEE }
+
+    /** Where to climb, or go down to, once on the ladder it approaches; null if it does not climb. */
+    var climb: Footing? = null
 
     fun hold() {
         mode = Mode.HOLD
@@ -34,5 +39,6 @@ class MovementIntent(
         targetRadius = radius
         stopDistance = stop
         this.facesTarget = facesTarget
+        climb = null
     }
 }

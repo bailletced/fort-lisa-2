@@ -5,7 +5,10 @@ import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.UnitDef
+import fortlisa.battle.domain.math.EngineMath
+import fortlisa.battle.domain.nav.Footing
 import fortlisa.battle.domain.nav.Route
+import fortlisa.battle.domain.tuning.Tuning
 
 /** Mutable state of one unit. Initial values are those of engine.md §4; WorldFactory sets the position. */
 class UnitState(
@@ -18,6 +21,12 @@ class UnitState(
     var x: Double = 0.0
     var z: Double = 0.0
     var y: Double = 0.0
+
+    /** What it stands on; the GROUND in the air too (engine.md §8, "Hauteur"). */
+    var footing: Footing = Footing.GROUND
+
+    /** Blocks climbed: 0 at the foot of a wall, its height on its top. Neither altitude nor swimming depth counts. */
+    var elevation: Double = 0.0
     var yaw: Double = 0.0
     var vx: Double = 0.0
     var vz: Double = 0.0
@@ -63,6 +72,14 @@ class UnitState(
     /** sourceId of the hit that took hp to ≤ 0. */
     var killerId: Int? = null
     val alive: Boolean get() = hp > 0.0
+
+    /** Their bodies are at the same height: they push each other. A flying unit only meets another. */
+    fun isLevelWith(other: UnitState): Boolean = def.flies == other.def.flies && isAsHighAs(other)
+
+    /** A blow reaches from one to the other. Nothing keeps a sword from a flying unit (ADR 0028). */
+    fun isAtArmsLengthInHeight(other: UnitState): Boolean = def.flies || other.def.flies || isAsHighAs(other)
+
+    private fun isAsHighAs(other: UnitState): Boolean = EngineMath.abs(elevation - other.elevation) < Tuning.BODY_HEIGHT
 }
 
 /** A straight run (engine.md §6.4): [hitIds] are the enemies already struck, each only once per charge. */

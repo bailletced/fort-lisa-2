@@ -1,0 +1,13 @@
+# Three peaceful types run to the same refuge, in the middle of the stronghold: villagers by the ford and the open door,
+# fishers through the water, crows above the river and the low wall. The hermits in the west bother nobody.
+id: exodus
+arena: stronghold
+seed: 1
+maxTicks: 1200
+armies:
+  red:
+    - { unit: hermit, at: [6.0, 6.0], count: 2, rows: 1, spacing: 2.0 }
+  blue:
+    - { unit: villager, at: [54.0, 22.0], count: 3, rows: 1, spacing: 1.5 }
+    - { unit: fisher, at: [54.0, 12.0], count: 3, rows: 1, spacing: 1.5 }
+    - { unit: crow, at: [54.0, 32.0], count: 3, rows: 1, spacing: 1.5 }

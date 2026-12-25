@@ -79,6 +79,21 @@ class MovementSystemTest {
     }
 
     @Test
+    fun `allies in the air push each other apart too, but not those on the ground`() {
+        val flyer = TestDefinitions.footman.copy(altitude = 4.0)
+        val a = unit(1, 5.0, 4.0, def = flyer).apply { intent.separateOnly() }
+        val b = unit(2, 5.9, 4.0, def = flyer).apply { intent.separateOnly() }
+        val onTheGround = unit(3, 5.0, 4.9).apply { intent.separateOnly() }
+
+        move(a, b, onTheGround)
+
+        assertEquals(-0.0181818181818, a.vx, 1e-12) // as between two units on the ground
+        assertEquals(-a.vx, b.vx)
+        assertEquals(0.0 to 0.0, a.vz to onTheGround.vz)
+        assertEquals(0.0, onTheGround.vx)
+    }
+
+    @Test
     fun `separation adds every ally in reach and ignores enemies, the dead and allies beyond reach`() {
         val a = unit(1, 5.0, 4.0).apply { intent.separateOnly() }
         val enemy = unit(2, 5.5, 4.0, team = Team.BLUE).apply { intent.hold() } // overlaps: collisions only

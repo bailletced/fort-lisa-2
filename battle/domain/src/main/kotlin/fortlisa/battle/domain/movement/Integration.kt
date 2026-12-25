@@ -11,13 +11,13 @@ fun moveWithFallback(paths: UnitPaths, unit: UnitState, dx: Double, dz: Double) 
     val x = unit.x
     val z = unit.z
     when {
-        paths.isValid(x + dx, z + dz) -> {
+        paths.isValid(x + dx, z + dz, unit.footing) -> {
             unit.x = x + dx
             unit.z = z + dz
         }
 
-        paths.isValid(x + dx, z) -> unit.x = x + dx
+        paths.isValid(x + dx, z, unit.footing) -> unit.x = x + dx
 
-        paths.isValid(x, z + dz) -> unit.z = z + dz
+        paths.isValid(x, z + dz, unit.footing) -> unit.z = z + dz
     }
 }

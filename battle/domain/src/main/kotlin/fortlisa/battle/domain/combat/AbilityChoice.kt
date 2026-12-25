@@ -17,7 +17,7 @@ internal class AbilityChoice {
 
     /** Its kind accepts the target, and a path leads to where it is within range. */
     fun usable(world: World, unit: UnitState, target: UnitState, ability: AbilityDef): Boolean =
-        abilityKinds.of(ability).usable(world, unit, target, ability) && world.canReach(unit, target, ability.range)
+        abilityKinds.of(ability).usable(world, unit, target, ability) && world.canReach(unit, target, ability)
 
     /** Sets pendingAbility: the ready and usable ability of highest utility, the first on a tie, else [nextReady]. */
     fun choose(world: World, unit: UnitState, target: UnitState) {

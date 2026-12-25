@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** data-formats.md §Unité and §Arène: the keys `traversal` of a unit and `terrain` of an arena. */
+/** data-formats.md §Unité and §Arène: the keys `traversal` and `altitude` of a unit, and `terrain` of an arena. */
 class TerrainYamlTest {
     @TempDir
     lateinit var root: Path
@@ -42,6 +42,7 @@ class TerrainYamlTest {
     fun `a wrong traversal names its key`() {
         val wrong = mapOf(
             "traversal: { wall: 2.0 }" to "traversal.wall",
+            "traversal: { tower: 2.0 }" to "traversal.tower",
             "traversal: { ground: 2.0 }" to "traversal.ground",
             "traversal: { lava: 2.0 }" to "traversal.lava",
             "traversal: { water: 0.9 }" to "traversal.water",
@@ -53,11 +54,29 @@ class TerrainYamlTest {
     }
 
     @Test
+    fun `a unit flies at the altitude it names, on the ground by default`() {
+        fun altitudeOf(yaml: String) = resolve("units/footman.yaml" to ContentFiles.FOOTMAN + "\n" + yaml)
+            .unitTypes.first { it.id == "footman" }.altitude
+
+        assertEquals(0.0, altitudeOf(""))
+        assertEquals(4.5, altitudeOf("altitude: 4.5"))
+        val wrong = mapOf(
+            "altitude: 0" to "altitude",
+            "altitude: 8.1" to "altitude",
+            "altitude: 4\ntraversal: { water: 2.0 }" to "traversal",
+        )
+        for ((yaml, key) in wrong) {
+            assertEquals(key, assertFailsWith<ContentException>(yaml) { altitudeOf(yaml) }.key, yaml)
+        }
+    }
+
+    @Test
     fun `an arena lists its terrains in the order of the file`() {
         val yaml = """
             terrain:
               - { type: wall, minX: 30, maxX: 30, minZ: 1, maxZ: 38 }
               - { type: ladder, minX: 30, maxX: 30, minZ: 20, maxZ: 20 }
+              - { type: tower, minX: 31, maxX: 32, minZ: 5, maxZ: 6 }
         """.trimIndent()
 
         assertEquals(emptyList(), terrainOf(""))
@@ -65,6 +84,7 @@ class TerrainYamlTest {
             listOf(
                 TerrainZone(Terrain.WALL, CellRect(minX = 30, maxX = 30, minZ = 1, maxZ = 38)),
                 TerrainZone(Terrain.LADDER, CellRect(minX = 30, maxX = 30, minZ = 20, maxZ = 20)),
+                TerrainZone(Terrain.TOWER, CellRect(minX = 31, maxX = 32, minZ = 5, maxZ = 6)),
             ),
             terrainOf(yaml),
         )

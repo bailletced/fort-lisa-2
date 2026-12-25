@@ -70,7 +70,7 @@ Le reste de l'analyse statique (compilateur, Qodana, CodeQL, linters infra, visu
 
 Le jeu est une application autonome, pas un plugin ([ADR 0002](decisions/0002-minestom.md)).
 
-- **Arène :** une instance au J1, générée depuis l'`ArenaDef` ([ADR 0009](decisions/0009-arene-generee-source-unique.md)). Le sol est à `floorY` sur `[0, sizeX) × [0, sizeZ)`, et la bordure sur la couronne, de `floorY + 1` à `floorY + borderHeight`. Murs et échelles ont la hauteur de la bordure, l'eau remplace le sol.
+- **Arène :** une instance au J1, générée depuis l'`ArenaDef` ([ADR 0009](decisions/0009-arene-generee-source-unique.md)). Le sol est à `floorY` sur `[0, sizeX) × [0, sizeZ)`, et la bordure sur la couronne, de `floorY + 1` à `floorY + borderHeight`. Murs et échelles ont la hauteur de la bordure, les tours la dépassent de `TOWER_RISE` blocs (engine.md §8, « Vol »), l'échelle tourne le dos au mur qu'elle touche. L'eau remplace le sol sur deux blocs ; l'arène qui en a repose alors sur un lit, à `floorY − 2`.
 - **Boucle :** une tâche planifiée à chaque tick sur l'instance, `MatchRunner`, exécute dans l'ordre :
   1. appliquer l'éventuelle demande de remplacement de session (load, reset ou replay) : `stopTrace()` sur l'ancienne session, puis `RenderDriver.reset()` ;
   2. vider la `ConcurrentLinkedQueue<Command>` dans `session.submit` ;

@@ -1,0 +1,35 @@
+# 500 units a side over water, ladders and towers, with every kind of behavior: what `make stress` plays with
+# SCENARIO=stress-highlands. Raiders, scouts, outriders and harpies march on the enemy base, each by its own way, and
+# attack who they see. Sentinels and hermits hold their place: the first shoot who comes near, the others strike back.
+# Villagers, fishers and crows run from their enemies and head for a refuge in the middle of the arena.
+id: stress-highlands
+arena: highlands
+seed: 1
+maxTicks: 2400
+armies:
+  red:
+    - { unit: raider, at: [27.0, 20.0], count: 70, rows: 3, spacing: 1.0 }
+    - { unit: raider, at: [27.0, 60.0], count: 70, rows: 3, spacing: 1.0 }
+    - { unit: hermit, at: [27.0, 40.0], count: 30, rows: 2, spacing: 1.0 }
+    - { unit: scout, at: [22.0, 20.0], count: 60, rows: 3, spacing: 1.0 }
+    - { unit: scout, at: [22.0, 60.0], count: 60, rows: 3, spacing: 1.0 }
+    - { unit: sentinel, at: [22.0, 40.0], count: 40, rows: 2, spacing: 1.0 }
+    - { unit: outrider, at: [17.5, 20.0], count: 30, rows: 2, spacing: 1.0 }
+    - { unit: outrider, at: [17.5, 60.0], count: 30, rows: 2, spacing: 1.0 }
+    - { unit: villager, at: [13.0, 16.0], count: 30, rows: 2, spacing: 1.0 }
+    - { unit: harpy, at: [13.0, 40.0], count: 40, rows: 2, spacing: 1.0 }
+    - { unit: fisher, at: [13.0, 64.0], count: 20, rows: 2, spacing: 1.0 }
+    - { unit: crow, at: [9.0, 16.0], count: 20, rows: 2, spacing: 1.0 }
+  blue:
+    - { unit: raider, at: [101.0, 20.0], count: 70, rows: 3, spacing: 1.0 }
+    - { unit: raider, at: [101.0, 60.0], count: 70, rows: 3, spacing: 1.0 }
+    - { unit: hermit, at: [101.0, 40.0], count: 30, rows: 2, spacing: 1.0 }
+    - { unit: scout, at: [106.0, 20.0], count: 60, rows: 3, spacing: 1.0 }
+    - { unit: scout, at: [106.0, 60.0], count: 60, rows: 3, spacing: 1.0 }
+    - { unit: sentinel, at: [106.0, 40.0], count: 40, rows: 2, spacing: 1.0 }
+    - { unit: outrider, at: [110.5, 20.0], count: 30, rows: 2, spacing: 1.0 }
+    - { unit: outrider, at: [110.5, 60.0], count: 30, rows: 2, spacing: 1.0 }
+    - { unit: villager, at: [115.0, 16.0], count: 30, rows: 2, spacing: 1.0 }
+    - { unit: harpy, at: [115.0, 40.0], count: 40, rows: 2, spacing: 1.0 }
+    - { unit: fisher, at: [115.0, 64.0], count: 20, rows: 2, spacing: 1.0 }
+    - { unit: crow, at: [119.0, 16.0], count: 20, rows: 2, spacing: 1.0 }

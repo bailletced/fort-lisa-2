@@ -11,7 +11,7 @@ ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'in
 
 - Direction de frappe : vers la cible principale vivante, sinon selon le `yaw` (aussi quand leurs centres sont
   confondus) (`CleaveKnockbackKind`, engine.md §6.3).
-- Cibles : ennemis vivants à `edge ≤ range` dont l'angle avec la direction de frappe est ≤ `arc / 2` ; un ennemi sur le
+- Cibles : ennemis vivants à `edge ≤ range`, à la même hauteur (engine.md §8 « Hauteur »), dont l'angle avec la direction de frappe est ≤ `arc / 2` ; un ennemi sur le
   centre de l'attaquant est dans l'arc. Triées par `edge` puis id, au plus `maxTargets`. Pas de tir ami.
 - Pour chaque cible, dans cet ordre : dégâts (§7) ; si elle survit, projection à `distance / ticks` par tick, depuis
   l'attaquant (ou selon la direction de frappe si les centres sont confondus), et passage en `KNOCKED_BACK`.

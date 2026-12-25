@@ -127,7 +127,7 @@ class DecisionSystem : TickSystem {
         if (target == null || abilityIndex == null) return
         val ability = unit.def.abilities[abilityIndex]
         // The costly question last.
-        val ready = unit.cooldowns[abilityIndex] == 0 && edge(unit, target) <= ability.range
+        val ready = unit.cooldowns[abilityIndex] == 0 && reaches(unit, target, ability)
         if (ready && abilityChoice.usable(world, unit, target, ability)) {
             startAttack(world, unit, target, abilityIndex, ability)
         }

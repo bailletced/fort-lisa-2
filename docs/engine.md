@@ -6,12 +6,12 @@ Le moteur est le **domaine** du contexte `battle` : module `:battle:domain`, pac
 
 - **Plan :** `x`, `z` en blocs (`Double`). L'arène occupe `[0, sizeX) × [0, sizeZ)` en coordonnées monde.
 - **Cases :** la case `(i, j)` couvre `[i, i+1) × [j, j+1)`. Un point appartient à la case `(floor(x), floor(z))`.
-- **Hauteur :** le bloc de sol est à `y = floorY`. Les pieds des unités sont à `floorY + 1.0`, plus le décalage de projection (§8). Toute `y` publiée est celle des pieds.
+- **Hauteur :** le bloc de sol est à `y = floorY`. Les pieds des unités sont à `floorY + 1.0`, plus la hauteur de ce qui les porte, l'altitude d'une unité qui vole et le décalage de projection (§8). Toute `y` publiée est celle des pieds.
 - **`yaw` :** en radians, dans `(−π, π]`. `yaw = atan2(dz, dx)` : 0 regarde vers +X, π/2 vers +Z.
   - Minecraft : `mcYaw = toDegrees(yaw) − 90`.
   - Three.js : `mesh.rotation.y = −yaw`.
 - **Distance bord à bord** : `edge(A, B) = dist(centres) − rA − rB`. C'est l'unité de toutes les portées.
-- **Position valide** pour un rayon r : la case du centre est praticable pour ce type d'unité (§8, « Grille »), et la distance du centre au carré de toute case non praticable est ≥ r.
+- **Position valide** pour un rayon r : la case du centre est ouverte à cette unité, et la distance du centre au carré de toute case qui ne l'est pas est ≥ r. Une case est ouverte si elle est praticable pour ce type d'unité (§8, « Grille ») et si son appui convient au sien (§8, « Hauteur »).
 - **Vivant :** une unité est vivante si `hp > 0` (`UnitState.alive`). Dès que `hp ≤ 0`, elle est morte pour toutes les règles : ciblage, impacts, décisions, collisions, fin de partie, et ce **même avant** que la phase 7 la passe en `DEAD`.
 
 ## 2. Temps, tick, commandes
@@ -93,20 +93,22 @@ La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états
 
 ## 4. Création du match (constructeur de `Match`)
 
-- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`.
+- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`.
   - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe ;
   - `UnitsStartOnValidPositionsRule` : chaque position doit être valide (§1) ;
   - `ScenarioUnitsExistRule` : chaque `unit` doit être dans `unitTypes` ;
   - `AbilitiesMatchAKnownKindRule` : chaque capacité de `unitTypes` a un `kind` connu (§6) et les paramètres de ce kind (`KindParams`), et des dégâts si et seulement si ce kind en inflige ;
   - `UnitsAdvanceToOnePlaceRule` : une unité de `unitTypes` a au plus un `Advance` ;
-  - `BehaviorsLeadToAPlaceRule` : le lieu de chaque `Advance` d'une unité déployée existe dans l'arène (§5.1), et l'unité peut s'y tenir (§1).
+  - `BehaviorsLeadToAPlaceRule` : le lieu de chaque `Advance` d'une unité déployée existe dans l'arène (§5.1), et l'unité peut s'y tenir (§1) ;
+  - `UnitsFlyAboveTheWallsRule` : une unité déployée qui vole a une `altitude` d'au moins `borderHeight`, la hauteur des murs ;
+  - `LaddersLeanOnAWallRule` : chaque case d'échelle a une case de mur à l'ouest, à l'est, au nord ou au sud.
 - **Ids :** à partir de 1 : l'armée rouge, entrée après entrée dans l'ordre du fichier, puis l'armée bleue. Dans une entrée, on suit l'ordre de formation. Les projectiles ont leur propre séquence, qui commence aussi à 1.
 - **Formation** d'une entrée (`at = [atX, atZ]`, `n`, `rows = r`, `spacing = s`) :
   - les rangs sont perpendiculaires à la direction de marche ; le rang 0 est le premier rang, face à l'ennemi ;
   - `cols = ceil(n / r)` ; l'unité k (en partant de 0) a `row = k / cols` (division entière) et `col = k % cols` ;
   - `z = atZ + (col − (cols − 1) / 2.0) · s` ;
   - `x = atX + f · ((r − 1) / 2.0 − row) · s`, avec `f = +1` pour le rouge et `−1` pour le bleu.
-- **État initial :** `yaw` = 0 (rouge) ou π (bleu) ; `IDLE`, `stateTicks = 0`, `behavior` et `chosenBehavior` à `HOLD`, `hp = def.hp`, recharges à 0, `intent` en `HOLD`, `targetId`, `pendingAbility`, `knockback`, `charge`, `fear`, `attackerId`, `killerId` à `null`, `animation = animations.idle`, `animationStartTick = 0`, `y = floorY + 1`, `vx = vz = 0`.
+- **État initial :** `yaw` = 0 (rouge) ou π (bleu) ; `IDLE`, `stateTicks = 0`, `behavior` et `chosenBehavior` à `HOLD`, `hp = def.hp`, recharges à 0, `intent` en `HOLD`, `targetId`, `pendingAbility`, `knockback`, `charge`, `fear`, `attackerId`, `killerId` à `null`, `animation = animations.idle`, `animationStartTick = 0`, `footing`, `elevation` et `y` selon §8, « Hauteur » : sur un mur, `TOP` et `borderHeight`, ailleurs `GROUND` et 0, `vx = vz = 0`.
 
 ## 5. IA (stream A : `DecisionSystem`, `DeathSystem`)
 
@@ -125,7 +127,7 @@ L'**état** (`UnitStateKind`) dit où en est l'action ; le **comportement** (`Be
 |---|---|---|
 | `Engage(condition)` | la condition désigne un ennemi (§5.2) dont un chemin mène à portée (§8, « Chemin ») | `ENGAGE` : attaquer cet ennemi |
 | `Avoid(condition)` | la condition désigne un ennemi | `AVOID` : s'éloigner de cet ennemi, sans jamais attaquer |
-| `Advance(lieu)` | la distance entre le centre de l'unité et le lieu dépasse `ADVANCE_ARRIVED` (2.0), ou `ADVANCE_AGAIN` (4.0) si `chosenBehavior` ne vaut pas `ADVANCE`, et un chemin y mène | `ADVANCE` : aller à ce lieu, sans cible |
+| `Advance(lieu)` | la distance entre le centre de l'unité et le lieu dépasse `ADVANCE_ARRIVED` (2.0), ou `ADVANCE_AGAIN` (4.0) si `chosenBehavior` ne vaut pas `ADVANCE`, ou l'unité n'est pas sur l'appui du lieu (§8, « Hauteur »), et un chemin y mène | `ADVANCE` : aller à ce lieu, sans cible |
 | `Hold` | toujours | `HOLD` : rester sur place, sans cible |
 
 Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans `chosenBehavior` et `behavior`. Seul `behavior` change quand la peur s'en mêle : il devient `FLEE` si une onde de terreur touche l'unité hors `KNOCKED_BACK` (§6.5), et l'étape 1 du §5.4 le réaligne. Il reste figé en `KNOCKED_BACK` et en `DEAD`, comme `targetId` et `pendingAbility` dès que l'unité ne décide pas.
@@ -143,7 +145,7 @@ Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans 
   `HYSTERESIS` vaut 2.0.
 
 ### 5.3 Choix de capacité (après la cible)
-- Une capacité est **utilisable** contre une cible si son kind l'accepte : `charge` exige `edge ≥ minRange` et une ligne droite où l'unité tient (§6.4), les autres kinds rien. Il faut aussi qu'un chemin mène à portée de cette capacité (§8, « Chemin ») : depuis sa rive, une unité n'attend pas avec son épée.
+- Une capacité est **utilisable** contre une cible si son kind l'accepte : `charge` exige `edge ≥ minRange` et une ligne droite où l'unité tient (§6.4), les autres kinds rien. Il faut aussi qu'un chemin mène à portée de cette capacité (§8, « Chemin ») : depuis sa rive, une unité n'attend pas avec son épée. `melee_strike`, `cleave_knockback` et `charge` frappent **à bout de bras** : il faut en plus être à la même hauteur que la cible (§8, « Hauteur »), au départ comme à l'impact.
 - Pour chaque capacité utilisable dont la recharge est à 0 : `utility = base + perExtraTarget × N`. N est le nombre d'ennemis, autres que la cible, que l'impact toucherait s'il avait lieu maintenant. N vaut 0 pour les kinds sans zone.
 - La plus haute utilité l'emporte ; à égalité, la première dans `def.abilities`. S'il n'y en a aucune, on prend, parmi les utilisables, celle dont la recharge restante est la plus courte (à égalité, la première) ; si aucune n'est utilisable, la première de `def.abilities`.
 - Pour tout autre comportement que `ENGAGE` : `pendingAbility = null`, et aucune capacité n'est choisie. Pour un kind à zone, N est plafonné à `maxTargets − 1`.
@@ -176,7 +178,7 @@ Un système ne choisit pas l'état d'arrivée : il émet un **déclencheur** (`W
 | `IDLE`, `WINDUP`, `CHARGING`, `RECOVER` | `INTERRUPT` | touché par une onde de terreur (phase 4) | `MOVING` | comportement `FLEE` ; windup ou charge annulés, sans remboursement ; `charge = null` |
 | `KNOCKED_BACK` | `MOVE`, sinon `STAND_DOWN` | `elapsed == totalTicks` | `MOVING` si l'unité peut bouger, sinon `IDLE` | `knockback = null` ; comportement `FLEE` si `fear != null`, sinon `chosenBehavior` |
 | `MOVING` (`FLEE`) | aucun, ou `STAND_DOWN` | `fear == null` | reste `MOVING` si l'unité peut bouger, sinon `IDLE` | comportement `chosenBehavior` |
-| non `DEAD` avec `hp ≤ 0` | `DIE` | phase 7 | `DEAD` | `Died(id, killerId)` ; `knockback`, `charge` et `fear` à `null` ; `y = floorY + 1` |
+| non `DEAD` avec `hp ≤ 0` | `DIE` | phase 7 | `DEAD` | `Died(id, killerId)` ; `knockback`, `charge` et `fear` à `null` ; `y` au sol, sur le mur ou dans l'eau, sous son centre |
 | `DEAD` | — | `stateTicks == deathTicks` (phase 7) | retirée de `units` | `Removed` |
 
 **Intent selon l'état :**
@@ -254,7 +256,7 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 
 Convention : `normalize((0, 0)) = (0, 0)`. Constantes : `SEP_MARGIN = 0.3`, `SEP_WEIGHT = 0.5`, `ARRIVE_ZONE = 1.0`, `COLLISION_ITERATIONS = 2`.
 
-Au début de la phase 6, on photographie les positions de toutes les unités. Les étapes 1 à 3 lisent cette photo ; l'étape 4 intègre ensuite les unités l'une après l'autre.
+Au début de la phase 6, on photographie les positions de toutes les unités. Les étapes 1 à 3 lisent cette photo, et les élévations du début de la phase ; l'étape 4 intègre ensuite les unités l'une après l'autre.
 
 Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le centre de l'unité (« Grille »).
 
@@ -265,29 +267,39 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
    - `SEPARATE_ONLY` : 0, plus la séparation ;
    - `FLEE` : `normalize(centre − source) × speed/20`, plus la séparation ;
    - `APPROACH` : `d = dist − r − targetRadius` ; `v = min((speed/20) × clamp((d − stopDistance) / ARRIVE_ZONE, 0, 1), dist)`, pour ne jamais dépasser le centre visé ; vitesse = `normalize(cible − centre) × v`, plus la séparation.
-2. **Séparation :** en sommant les alliés par id croissant, pour chaque allié vivant tel que `dist < r + rA + SEP_MARGIN`, on ajoute `normalize(p − pA) × (1 − dist / (r + rA + SEP_MARGIN))`. Si les centres sont confondus : `(+1, 0)` pour l'id le plus grand, `(−1, 0)` pour l'autre. La somme est multipliée par `SEP_WEIGHT × speed/20`.
+2. **Séparation :** en sommant les alliés par id croissant, pour chaque allié vivant à la même hauteur (« Hauteur ») tel que `dist < r + rA + SEP_MARGIN`, on ajoute `normalize(p − pA) × (1 − dist / (r + rA + SEP_MARGIN))`. Si les centres sont confondus : `(+1, 0)` pour l'id le plus grand, `(−1, 0)` pour l'autre. La somme est multipliée par `SEP_WEIGHT × speed/20`.
 3. **Plafond :** `|vel| ≤ speed/20`. On stocke `vx`, `vz`. Le `yaw` : une unité d'intent `APPROACH` **à portée** de sa cible (§5.6) regarde cette cible, où que la séparation la pousse (centres confondus : `yaw` inchangé) ; pour les autres, si `|vel| > YAW_EPSILON` (constante, 1e-6) : `yaw = atan2(vz, vx)`. Si `world.debug` existe, on enregistre une `SteeringTrace` (`desired` = vitesse de l'étape 1 avant séparation et plafond ; `separation` = somme pondérée de l'étape 2).
 4. **Intégration :** on tente `p + vel`. Si la position n'est pas valide, on essaie `(x + vx, z)`, puis `(x, z + vz)`, puis on reste sur place.
-5. **Knockback actif :** on tente `p + dir × perTick` (même repli), puis `elapsed += 1`, et `y = floorY + 1 + 4·height·t·(1 − t)` avec `t = elapsed / totalTicks`.
+5. **Knockback actif :** on tente `p + dir × perTick` (même repli), puis `elapsed += 1`, et `y` gagne `4·height·t·(1 − t)`, avec `t = elapsed / totalTicks` (« Hauteur »).
 6. **Charge active :** `vx, vz = dir × perTick`, sans séparation ni plafond, `yaw` inchangé. Si `p + vel` est valide, on y va et `elapsed += 1` ; sinon la charge s'arrête là : `elapsed = totalTicks`.
 
 **Collisions,** `COLLISION_ITERATIONS` fois :
 - on photographie les positions ;
-- sur cette photo, on trouve les paires (i < j, par id) d'unités vivantes qui se chevauchent (`dist < ri + rj`) ;
+- sur cette photo, on trouve les paires (i < j, par id) d'unités vivantes à la même hauteur (« Hauteur ») qui se chevauchent (`dist < ri + rj`) ;
 - pour chaque paire, dans l'ordre lexicographique (i, j), avec `o = ri + rj − dist`, `mi = ri²`, `mj = rj²`, on accumule `−o·mj/(mi+mj)` pour i et `+o·mi/(mi+mj)` pour j, le long de l'axe i→j. Si les centres sont confondus, l'axe est +X ;
 - on applique ensuite la somme accumulée de chaque unité, par id, avec le repli de l'étape 4.
 - Le résultat doit être identique, bit pour bit (`toRawBits`), à un parcours exhaustif des paires dans cet ordre. B peut construire son propre index en phase 6, tant que l'ordre d'accumulation est respecté.
 
-**Grille** (`NavGrid`, une par `traversal`, fournie par `Navigation`) : sont non praticables la couronne `i ∈ {0, sizeX−1}` ou `j ∈ {0, sizeZ−1}`, les murs, et les terrains absents de `UnitDef.traversal`. Le terrain d'une case est celui de la dernière zone d'`ArenaDef.terrain` qui la contient, sinon `GROUND`. `NavCell(walkable, floorY: Double, cost: Int)` : `cost` vaut 10 au sol, sinon dix fois la valeur de `traversal`, arrondie.
+**Grille** (`NavGrid`, une par `UnitDef.crossings`, fournie par `Navigation`) : sont non praticables la couronne `i ∈ {0, sizeX−1}` ou `j ∈ {0, sizeZ−1}`, les tours, et les terrains absents de `UnitDef.crossings` : c'est `traversal` pour une unité au sol. Un mur est praticable, au coût du sol, si `traversal` contient `ladder`. Le terrain d'une case est celui de la dernière zone d'`ArenaDef.terrain` qui la contient, sinon `GROUND`. `NavCell(walkable, floorY: Double, cost: Int, footing: Footing)` : `cost` vaut 10 au sol, sinon dix fois la valeur de `crossings`, arrondie.
+
+**Vol** ([ADR 0028](decisions/0028-unites-volantes.md)) : une unité d'`altitude > 0` vole. Sa grille ouvre les murs, l'eau et les échelles au coût du sol ; seules les tours et la couronne l'arrêtent, et elle cherche son chemin comme les autres. Une tour dépasse les murs de `TOWER_RISE = 8` blocs, qui est aussi l'altitude maximale. Une unité volante n'est à la même hauteur que d'une autre : la séparation, les collisions et la priorité ne jouent pas entre elle et une unité au sol. Rien ne la met hors d'atteinte pour autant : une épée la touche, et inversement.
+
+**Hauteur** ([ADR 0029](decisions/0029-hauteur-echelles-et-nage.md)). Constantes : `BODY_HEIGHT = 1.8`, `SWIM_DEPTH = 1.2`.
+- **Appui** (`Footing`) d'une case : `GROUND`, `TOP` (le dessus d'un mur, pour qui grimpe) ou `LADDER`. Celui d'une unité est le même que sa case ; sur une échelle, c'est `GROUND` au pied, `TOP` en haut, `LADDER` entre les deux. Une unité déployée sur une échelle est à son pied. Une case convient à une unité si elle a le même appui, ou si c'est une échelle. Pour une unité volante, tout est `GROUND`.
+- **Élévation** d'une unité : 0 au pied, `borderHeight` en haut. Une unité qui suit une route dont la prochaine case est une échelle va vers l'appui de la case suivante : dès qu'elle est dans cette case, et sa position valide pour l'appui `LADDER`, l'élévation change à chaque tick d'au plus `speed / 20 / coût de l'échelle`. En phase 6, une fois les étapes 1 à 6 faites pour toutes les unités, avant les collisions. Une unité entre les deux qui ne suit plus de route redescend ; elle n'attaque pas.
+- **`y`**, après les collisions : `floorY` de la case + 1 + altitude + élévation si la case est une échelle + projection (étape 5). `floorY` de la case vaut celui de l'arène, plus `borderHeight` pour `TOP`, moins `SWIM_DEPTH` dans l'eau, sauf en vol.
+- **À la même hauteur :** deux unités au sol dont les élévations diffèrent de moins de `BODY_HEIGHT`, ou deux unités volantes. À bout de bras, une unité volante est à la hauteur de tous.
+- Perception et distances restent mesurées à plat.
+- `footing` et `elevation` ne sont pas dans le hash : `y`, qui y est, en découle.
 
 **Chemin** (`UnitPaths`, [ADR 0025](decisions/0025-terrain-et-chemins.md)). Constantes : `LINE_STEP = 0.25`, `CELL_REACHED = 0.3`, `ROUTE_DRIFT = 0.125`, `ROUTE_DRIFT_MIN = 1.5`.
-- **Graphe :** les cases dont le centre est une position valide, avec 0,01 bloc de marge. On passe d'une case à ses 8 voisines, pour un coût de `longueur × (coût a + coût b) / 2`. Un pas en diagonale exige que les deux cases qu'il frôle soient dans le graphe et ne coûtent pas plus que cette moyenne. Les cases reliées forment une **région**.
+- **Graphe :** les cases dont le centre est une position valide, avec 0,01 bloc de marge. On passe d'une case à ses 8 voisines, pour un coût de `longueur × (coût a + coût b) / 2`. Un pas en diagonale exige que les deux cases qu'il frôle soient dans le graphe, voisines des deux autres, et ne coûtent pas plus que cette moyenne ; entre deux échelles, ce doit être des échelles. Une case d'appui `GROUND` et une d'appui `TOP` ne sont jamais voisines. Passer d'une échelle à un `TOP`, ou l'inverse, coûte en plus `borderHeight × coût de l'échelle`. Les cases reliées forment une **région**.
 - **Case de départ :** celle de l'unité ; si elle n'est pas dans le graphe, la plus proche de ses 8 voisines. S'il n'y en a pas, aucun chemin.
-- **But :** être à la **distance d'arrivée** de (x, z), entre centres : `ADVANCE_ARRIVED` pour un lieu ; pour un ennemi, la plus grande portée de l'unité, charge exceptée, plus les deux rayons. La **case but** est celle de (x, z), sinon la plus proche dont le centre est à cette distance, dans la région de la case de départ. Un chemin mène au but si elle existe, ou si l'unité est déjà à la distance d'arrivée. Une fois la capacité choisie, la route vise la portée de `pendingAbility` (0 pour une charge).
+- **But :** être à la **distance d'arrivée** de (x, z), entre centres, sur l'appui voulu : celui du lieu ; à bout de bras, celui d'où l'ennemi est à la même hauteur, `GROUND` (élévation 0) ou `TOP` (`borderHeight`), et `TOP` si aucun ne convient, ou si l'unité et l'ennemi sont tous deux entre les bouts d'une échelle, pour ne pas se suivre sans fin ; sans importance si les deux conviennent, et dans les autres cas. La distance d'arrivée est `ADVANCE_ARRIVED` pour un lieu ; pour un ennemi, la plus grande portée de l'unité, charge exceptée, plus les deux rayons. La **case but** est celle de (x, z), sinon la plus proche dont le centre est à cette distance, dans la région de la case de départ. Un chemin mène au but si elle existe, ou si l'unité est déjà à la distance d'arrivée. Une fois la capacité choisie, la route vise la portée de `pendingAbility` (0 pour une charge).
 - **Calcul**, à chaque décision `ENGAGE` ou `ADVANCE` : si la ligne droite ne coûte que du sol, l'unité va tout droit. Sinon elle garde sa route si la prochaine case est encore en ligne droite et si sa dernière case dépasse la distance d'arrivée (ou celle de la case but, si elle est plus loin) d'au plus `max(ROUTE_DRIFT_MIN, ROUTE_DRIFT × distance restante)`. Sinon, A\* jusqu'à la case but ou, avant elle, la première case à la distance d'arrivée : un archer fait deux pas vers la rive plutôt qu'un détour. La case but termine alors la route si elle est en ligne droite, pour trouver place à côté d'un allié déjà posté ; à coût égal, la case de plus petit index d'abord. On ne garde que la case de départ et celles où la route tourne. Enfin, une case est sautée tant qu'aller droit à la suivante ne coûte pas plus.
-- **Ligne droite :** lue tous les `LINE_STEP`. Son coût est celui du terrain le plus cher sous le corps, et pas seulement sous le centre : une route ne frôle pas l'eau qu'elle évite. Elle est coupée là où l'unité ne tient pas, et là où elle tient sans avoir de case de départ : elle y resterait.
+- **Ligne droite :** lue tous les `LINE_STEP`. Son coût est celui du terrain le plus cher sous le corps, et pas seulement sous le centre : une route ne frôle pas l'eau qu'elle évite. Elle ne monte ni ne descend. Elle est coupée là où l'unité ne tient pas, et là où elle tient sans avoir de case de départ : elle y resterait.
 - **Suivi**, à chaque tick, sauf pour une unité à portée de sa cible (§5.6) : `APPROACH` vers le centre de la prochaine case, sans ralentir. Une case est passée à `max(CELL_REACHED, speed/20)` de son centre, si la suivante est en ligne droite : tourner plus tôt plaquerait l'unité contre l'angle du mur.
-- **Priorité :** si un allié à `SEP_MARGIN` au plus, bord à bord, qui suit sa route (`MOVING`, hors `FLEE`, hors de portée de sa cible), est plus près de la même case (à égalité, d'id plus petit), l'unité attend en `SEPARATE_ONLY`. Sans cela, deux unités se bloquent au pied d'une échelle.
+- **Priorité :** si un allié à la même hauteur, à `SEP_MARGIN` au plus, bord à bord, qui suit sa route (`MOVING`, hors `FLEE`, hors de portée de sa cible), est plus près de la même case (à égalité, d'id plus petit), l'unité attend en `SEPARATE_ONLY`, sauf si elle est déjà sur l'échelle. Sans cela, deux unités se bloquent au pied d'une échelle.
 - La route n'est pas dans le hash : elle découle des états passés. Un écart de route ne se voit donc qu'aux positions, parfois plusieurs ticks plus tard.
 
 ## 9. Fin de partie (`EndSystem`, phase 8, écrit par J0)

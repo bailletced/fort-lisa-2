@@ -13,8 +13,8 @@ import fortlisa.battle.domain.tuning.Tuning
 
 /**
  * Phase 6 (engine.md §8): for each living unit by id, steering (steps 1–3, read from the photo taken at the start
- * of the phase) then integration (step 4), or only knockback (step 5) or charge (step 6), as step 0 decides; then
- * [Collisions].
+ * of the phase) then integration (step 4), or only knockback (step 5) or charge (step 6), as step 0 decides. Then
+ * units climb, [Collisions] push them, and each one gets its height ([Climbing.settle]).
  */
 class MovementSystem : TickSystem {
     // One photo for steering and collisions: collisions retake it only after steering has finished reading it.
@@ -46,17 +46,30 @@ class MovementSystem : TickSystem {
                 charge != null -> charge(world, u, charge)
 
                 else -> {
-                    steer(world, p, u)
-                    moveWithFallback(world.nav.pathsOf(u.def), u, u.vx, u.vz)
+                    val paths = world.nav.pathsOf(u.def)
+                    val cost = paths.grid.costAt(photo.x[p], photo.z[p])
+                    steer(world, p, u, u.def.speed / Tuning.TICKS_PER_SECOND / cost)
+                    moveWithFallback(paths, u, u.vx, u.vz)
                 }
             }
         }
+        climb(world)
         collisions.run(world)
+        Climbing.settle(world)
     }
 
-    /** Steps 1 to 3. */
-    private fun steer(world: World, p: Int, u: UnitState) {
-        val speed = u.def.speed / Tuning.TICKS_PER_SECOND / world.nav.pathsOf(u.def).costAt(photo.x[p], photo.z[p])
+    /** Once every unit is steered: separation reads the heights of the start of the phase, like the photo. */
+    private fun climb(world: World) {
+        for (p in 0 until world.units.size) {
+            val u = world.units[p]
+            if (!photo.alive[p] || u.knockback != null || u.charge != null) continue
+            val paths = world.nav.pathsOf(u.def)
+            if (!paths.isOpen) Climbing.climb(world, u, paths)
+        }
+    }
+
+    /** Steps 1 to 3; [speed]: in blocks per tick, on the terrain under the unit. */
+    private fun steer(world: World, p: Int, u: UnitState, speed: Double) {
         desire(p, u, speed)
         separationX = 0.0
         separationZ = 0.0
@@ -113,13 +126,13 @@ class MovementSystem : TickSystem {
     private fun arrival(edge: Double, intent: MovementIntent): Double =
         EngineMath.clamp((edge - intent.stopDistance) / Tuning.ARRIVE_ZONE, 0.0, 1.0)
 
-    /** Step 2: living allies by ascending id, read from the photo; the sum is then weighted. */
+    /** Step 2: living allies at the same height by ascending id, read from the photo; the sum is then weighted. */
     private fun separate(world: World, p: Int, u: UnitState, weight: Double) {
         val n = photo.neighbours(p, u.def.radius + photo.maxRadius + Tuning.SEP_MARGIN)
         for (k in 0 until n) {
             val a = photo.neighbour(k)
             val ally = world.units[a]
-            if (a != p && ally.team == u.team) addPushAway(p, u, a, ally)
+            if (a != p && ally.team == u.team && ally.isLevelWith(u)) addPushAway(p, u, a, ally)
         }
         separationX *= weight
         separationZ *= weight
@@ -146,22 +159,15 @@ class MovementSystem : TickSystem {
         u.vx = charge.dirX * charge.perTick
         u.vz = charge.dirZ * charge.perTick
         val paths = world.nav.pathsOf(u.def)
-        val free = paths.isValid(u.x + u.vx, u.z + u.vz)
+        val free = paths.isValid(u.x + u.vx, u.z + u.vz, u.footing)
         if (free) moveWithFallback(paths, u, u.vx, u.vz)
         charge.elapsed = if (free) charge.elapsed + 1 else charge.totalTicks
     }
 
-    /** Step 5. */
+    /** Step 5: along the ground; [Climbing.settle] adds the height. */
     private fun knockBack(world: World, u: UnitState, knockback: KnockbackMotion) {
         val paths = world.nav.pathsOf(u.def)
         moveWithFallback(paths, u, knockback.dirX * knockback.perTick, knockback.dirZ * knockback.perTick)
         knockback.elapsed += 1
-        val t = knockback.elapsed.toDouble() / knockback.totalTicks
-        u.y = world.definition.arena.floorY + 1.0 + ARC_FACTOR * knockback.height * t * (1.0 - t)
-    }
-
-    private companion object {
-        /** 4·t·(1 − t) peaks at 1 for t = 1/2: the unit reaches `height` halfway through its knockback. */
-        const val ARC_FACTOR = 4.0
     }
 }

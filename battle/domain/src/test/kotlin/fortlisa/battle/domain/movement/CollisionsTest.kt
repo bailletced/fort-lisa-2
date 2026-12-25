@@ -45,6 +45,32 @@ class CollisionsTest {
     }
 
     @Test
+    fun `a unit in the air and one on the ground pass each other, two in the air do not`() {
+        val flyer = TestDefinitions.footman.copy(altitude = 4.0)
+        val onTheGround = unit(1, 5.0, 4.0)
+        val inTheAir = unit(2, 5.0, 4.5, def = flyer)
+        val alsoInTheAir = unit(3, 5.0, 5.0, def = flyer)
+
+        collide(onTheGround, inTheAir, alsoInTheAir)
+
+        assertEquals(4.0, onTheGround.z)
+        assertEquals(4.35, inTheAir.z, 1e-12) // overlap 0.3 with the other flyer, half each
+        assertEquals(5.15, alsoInTheAir.z, 1e-12)
+    }
+
+    @Test
+    fun `units push each other only if their bodies meet in height`() {
+        for ((elevation, z) in listOf(1.79 to 3.85, 1.8 to 4.0)) { // BODY_HEIGHT = 1.8
+            val below = unit(1, 5.0, 4.0)
+            val above = unit(2, 5.0, 4.5).apply { this.elevation = elevation }
+
+            collide(below, above)
+
+            assertEquals(z, below.z, 1e-12, "elevation $elevation")
+        }
+    }
+
+    @Test
     fun `the larger unit moves less, in proportion to the squared radii`() {
         val footman = unit(1, 5.0, 4.0)
         val troll = unit(2, 6.0, 4.0, def = TestDefinitions.troll)

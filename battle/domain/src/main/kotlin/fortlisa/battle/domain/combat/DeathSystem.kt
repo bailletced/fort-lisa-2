@@ -7,6 +7,7 @@ import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.UnitTrigger
 import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.core.lyingY
 
 /** Phase 7: deaths, then removal after deathTicks (engine.md §5.5), in a single pass by id. */
 class DeathSystem : TickSystem {
@@ -31,7 +32,8 @@ class DeathSystem : TickSystem {
         unit.knockback = null
         unit.charge = null
         unit.fear = null
-        unit.y = world.definition.arena.floorY + 1.0
+        unit.elevation = 0.0
+        unit.y = world.definition.arena.lyingY(unit.x, unit.z)
         unit.intent.hold()
     }
 }

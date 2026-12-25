@@ -5,15 +5,19 @@ import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.UnitDef
 
 /** The [UnitPaths] of each unit type, built once: types that cross the same terrains share their grid. */
-class Navigation(private val gridFor: (traversal: Map<Terrain, Double>) -> NavGrid) {
+class Navigation(private val gridFor: (crossings: Map<Terrain, Double>) -> NavGrid) {
     private val grids = mutableMapOf<Map<Terrain, Double>, NavGrid>()
     private val pathsById = mutableMapOf<String, UnitPaths>()
 
     fun pathsOf(unitDef: UnitDef): UnitPaths = pathsById.getOrPut(unitDef.id) {
-        UnitPaths(grids.getOrPut(unitDef.traversal) { gridFor(unitDef.traversal) }, unitDef.radius)
+        val grid = grids.getOrPut(unitDef.crossings) { gridFor(unitDef.crossings) }
+        UnitPaths(grid, unitDef.radius)
     }
 
+    /** Reused for every question asked to [UnitPaths.leads]: never keep it. */
+    val goal = Goal()
+
     companion object {
-        fun of(arena: ArenaDef): Navigation = Navigation { traversal -> NavGrid.of(arena, traversal) }
+        fun of(arena: ArenaDef): Navigation = Navigation { crossings -> NavGrid.of(arena, crossings) }
     }
 }

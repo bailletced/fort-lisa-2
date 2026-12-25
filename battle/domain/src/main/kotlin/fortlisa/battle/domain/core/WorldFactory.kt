@@ -23,7 +23,6 @@ object WorldFactory {
     ): World {
         MatchDefinitionRules.checkAll(definition, nav)
         val unitDefs = definition.unitTypes.associateBy { it.id }
-        val feetY = definition.arena.floorY + 1.0
         val units = ArrayList<UnitState>()
         var nextId = 1
         for (team in Team.entries) { // red first, then blue (engine.md §4)
@@ -34,9 +33,7 @@ object WorldFactory {
                     ?.let { Place.find(definition.arena, it.to, team) }
                 for ((posX, posZ) in Formation.positions(entry, team)) {
                     units += UnitState(nextId++, team, def, destination).apply {
-                        x = posX
-                        z = posZ
-                        y = feetY
+                        standAt(posX, posZ, nav.pathsOf(def).grid, definition.arena.borderHeight)
                         this.yaw = yaw
                     }
                 }

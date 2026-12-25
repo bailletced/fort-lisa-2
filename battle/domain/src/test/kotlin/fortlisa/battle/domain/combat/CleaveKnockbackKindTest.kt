@@ -47,6 +47,21 @@ class CleaveKnockbackKindTest {
     }
 
     @Test
+    fun `a cleave spares the enemies above it`() {
+        val world = world(
+            red("smasher", 10.0, 10.0),
+            blue("duelist", 11.5, 10.0),
+            blue("duelist", 11.5, 10.5), // on a wall
+        )
+        world.units[0].targetId = 2
+        world.units[2].elevation = 4.0
+
+        CleaveKnockbackKind().impact(world, world.units[0], abilityIndex = 0)
+
+        assertEquals(listOf(2), damagedIds(world))
+    }
+
+    @Test
     fun `the arc is centred on the direction to the target, whatever that direction`() {
         // strike towards (0.9, 1.2) / 1.5, at 53.1°; a 60° arc keeps 23.1° to 83.1°
         val world = world(

@@ -138,7 +138,7 @@ export interface Zone {
     readonly maxZ: number;
 }
 
-export const TERRAINS = ["ground", "wall", "water", "ladder"] as const;
+export const TERRAINS = ["ground", "wall", "water", "ladder", "tower"] as const;
 export type Terrain = (typeof TERRAINS)[number];
 
 export interface TerrainZone extends Zone {

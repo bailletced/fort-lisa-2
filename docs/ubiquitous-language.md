@@ -43,13 +43,21 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Distance bord à bord | `edge` | Distance entre centres moins les deux rayons | — |
 | Intent | `MovementIntent` | Ce que le combat demande au mouvement : `HOLD`, `SEPARATE_ONLY`, `APPROACH`, `FLEE` | `Order`, `Goal` |
 | Séparation | `separation` | Force qui écarte les alliés trop proches | `Avoidance` |
-| Grille de navigation | `NavGrid`, `NavCell`, `Navigation` | Cases praticables et leur coût pour les unités de même `traversal`, construites depuis l'arène | `Map`, `Mesh` |
-| Terrain | `Terrain`, `TerrainZone` | Ce dont une case est faite : sol, mur, eau, échelle | `Block`, `Biome` |
+| Grille de navigation | `NavGrid`, `NavCell`, `Navigation` | Cases praticables et leur coût pour les unités de mêmes `crossings`, construites depuis l'arène | `Map`, `Mesh` |
+| Terrain | `Terrain`, `TerrainZone` | Ce dont une case est faite : sol, mur, eau, échelle, tour (trop haute pour être survolée) | `Block`, `Biome` |
 | Traversée | `traversal` | Terrains qu'un type d'unité sait franchir, et le temps qu'y prend un bloc | `Skill`, `MovementType` |
+| Vol, altitude | `flies`, `altitude`, `crossings` | Une unité volante survole tout sauf les tours ; `crossings` réunit ce qu'une unité franchit, au sol ou en vol | `Hover` |
+| Appui | `Footing` | Ce qui porte une unité : sol, dessus d'un mur, ou échelle entre les deux | `Layer`, `Floor` |
+| Élévation | `elevation` | Hauteur d'une unité au-dessus du pied des murs ; l'`altitude`, elle, est fixe et propre au vol | `Height` |
+| Montée | `Climbing`, `climb` | Monter ou descendre une échelle, à la verticale, sans quitter sa case | — |
+| Atteindre | `reaches`, `canReach` | Avoir une cible à portée et à une hauteur où la capacité porte ; `canReach` : un chemin mène là | — |
+| À la même hauteur | `isLevelWith` | Deux unités dont les corps se touchent, se poussent et s'attendent | — |
+| À bout de bras | `isAtArmsLength`, `isAtArmsLengthInHeight` | Capacité dont la cible doit être à la même hauteur : épée, coup circulaire, charge ; une unité volante est à la hauteur de tous | — |
+| But d'un chemin | `Goal` | Où un chemin doit mener : un point, une distance d'arrivée et un appui ; ni un comportement, ni un intent | `Target` |
 | Région | `regions`, `RegionCells` | Cases qu'un chemin relie, pour un type d'unité | `Zone`, `Area` |
 | Distance d'arrivée | `arrivalDistance` | Distance, entre centres, à laquelle une unité est arrivée à son but | `Reach` |
 | Chemin, route | `UnitPaths`, `Route` | Cases qu'une unité suit pour contourner ou franchir un terrain | `Waypoints` |
-| Clearance | `clearance` | Distance d'une case au carré non praticable le plus proche | — |
+| Clearance | `clearance` | Distance d'une case au carré le plus proche fermé à qui s'y tient | — |
 | Arène | `ArenaDef` | Terrain de bataille et zones de déploiement | `Map`, `World` (réservé à l'état interne) |
 | Lieu | `PlaceDef`, `Place`, `places` | Point nommé de l'arène, ou base d'une équipe, où un `ADVANCE` mène | `Waypoint`, `Location` |
 | Zone de déploiement | `deployZones` | Rectangle de cases où une équipe place ses unités | `Spawn` |
@@ -66,7 +74,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Grille spatiale | `UniformGrid`, `GridSpatialQuery` | Unités rangées par cases carrées, reconstruite à chaque tick : accélère la requête spatiale sans en changer les résultats | `Quadtree` |
 | Photo | `Photo` | Positions copiées au début de la phase 6, puis avant chaque itération de collision ; les calculs la lisent pendant que les unités bougent | `Snapshot` |
 | Collisions | `Collisions` | Écartement des unités vivantes qui se chevauchent, après l'intégration | `Physics` |
-| Arène ASCII | `asciiArena`, `AsciiArena` | Arène dessinée en texte (`.` sol, `#` mur, `~` eau, `H` échelle), pour les tests | — |
+| Arène ASCII | `asciiArena`, `AsciiArena` | Arène dessinée en texte (`.` sol, `#` mur, `~` eau, `H` échelle, `T` tour), pour les tests | — |
 | Réglage | `Tuning` | Constantes nommées d'engine.md | `Config`, `Settings` |
 | Générateur aléatoire | `Rng` | xoshiro256** à graine, seule source d'aléa du moteur | `Random` |
 | Maths du moteur | `EngineMath` | Seule porte vers les fonctions mathématiques (StrictMath) | `MathUtils` |

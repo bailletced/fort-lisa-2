@@ -13,18 +13,20 @@ import {
     PlaneGeometry,
 } from "three";
 import type { ArenaDef, Terrain, TerrainZone, Zone } from "../trace/types";
-import { wallCells } from "../model/arena";
+import { blockHeight, cellsOf, laddersOf } from "../model/arena";
 import { TEAM_COLORS } from "../model/units";
 import { SegmentBatch } from "./segments";
 
 const FLOOR_COLOR = 0x5b8c3a;
 const BORDER_COLOR = 0x8a8a8a;
+const LADDER_DEPTH = 0.15;
 const GRID_COLOR = 0x47702c;
 const TERRAIN_COLORS: Record<Terrain, number> = {
     ground: FLOOR_COLOR,
     wall: BORDER_COLOR,
     water: 0x2f6fb5,
     ladder: 0xb5803a,
+    tower: 0x55555f,
 };
 
 function box(
@@ -57,23 +59,36 @@ function zonePlane(zone: Zone, top: number, color: number): Mesh {
     return plane;
 }
 
-/**
- * Lies on the floor, a hair above the previous zone, which it covers. A ladder is flat too: a unit crosses it at floor
- * level (docs/engine.md §8).
- */
+/** Lies on the floor, a hair above the previous zone, which it covers. */
 function flatTerrain(zone: TerrainZone, index: number, top: number): Mesh {
     const height = 0.02 + index * 0.001;
     const color = TERRAIN_COLORS[zone.type];
     return box(zone.minX, zone.maxX + 1, top, top + height, zone.minZ, zone.maxZ + 1, color);
 }
 
-/** One box per wall cell, as high as the border. */
-function walls(arena: ArenaDef, top: number): InstancedMesh {
-    const cells = wallCells(arena);
-    const height = arena.border.height;
+/** A thin plate per cell, against the wall it leans on, up to its top. */
+function ladders(arena: ArenaDef, top: number): Group {
+    const group = new Group();
+    const { height } = arena.border;
+    for (const { cell, wall } of laddersOf(arena)) {
+        const [minX, minZ] = [cell.i, cell.j];
+        const alongX = wall.j !== cell.j;
+        const x = wall.i > cell.i ? minX + 1 - LADDER_DEPTH : minX;
+        const z = wall.j > cell.j ? minZ + 1 - LADDER_DEPTH : minZ;
+        const maxX = alongX ? minX + 1 : x + LADDER_DEPTH;
+        const maxZ = alongX ? z + LADDER_DEPTH : minZ + 1;
+        group.add(box(x, maxX, top, top + height, z, maxZ, TERRAIN_COLORS.ladder));
+    }
+    return group;
+}
+
+/** One box per cell: a wall is as high as the border, a tower higher. */
+function blocks(arena: ArenaDef, type: "wall" | "tower", top: number): InstancedMesh {
+    const cells = cellsOf(arena, type);
+    const height = blockHeight(arena, type);
     const mesh = new InstancedMesh(
         new BoxGeometry(1, height, 1),
-        new MeshLambertMaterial({ color: BORDER_COLOR }),
+        new MeshLambertMaterial({ color: TERRAIN_COLORS[type] }),
         cells.length,
     );
     const at = new Matrix4();
@@ -104,9 +119,11 @@ export function buildArena(arena: ArenaDef): Group {
     group.add(zonePlane(arena.deployZones.blue, top, TEAM_COLORS.blue));
 
     arena.terrain.forEach((zone, index) => {
-        if (zone.type !== "wall") group.add(flatTerrain(zone, index, top));
+        if (zone.type === "water" || zone.type === "ground") {
+            group.add(flatTerrain(zone, index, top));
+        }
     });
-    group.add(walls(arena, top));
+    group.add(blocks(arena, "wall", top), blocks(arena, "tower", top), ladders(arena, top));
 
     const grid = new SegmentBatch(new LineBasicMaterial({ color: GRID_COLOR }));
     const lines: number[] = [];

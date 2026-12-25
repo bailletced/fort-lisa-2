@@ -8,8 +8,8 @@ HOOK := $(shell git rev-parse --git-common-dir)/hooks/pre-push
 check: ; $(DC) ./gradlew check
 qa:    ; $(DC) ./gradlew qa
 test:  ; $(DC) ./gradlew test
-# How many units the server holds: make stress [UNITS=200,500,1000] [RENDERER=placeholder] [VIEWER=melee] (docs/tooling.md §Stress test).
-stress: ; $(DC) ./gradlew :apps:server:stressTest $(if $(UNITS),-Pfortlisa.stress.units=$(UNITS)) $(if $(RENDERER),-Pfortlisa.stress.renderer=$(RENDERER)) $(if $(VIEWER),-Pfortlisa.stress.viewer=$(VIEWER))
+# How many units the server holds: make stress [UNITS=200,500,1000 | SCENARIO=stress-highlands] [RENDERER=placeholder] [VIEWER=melee] (docs/tooling.md §Stress test).
+stress: ; $(DC) ./gradlew :apps:server:stressTest $(if $(UNITS),-Pfortlisa.stress.units=$(UNITS)) $(if $(SCENARIO),-Pfortlisa.stress.scenario=$(SCENARIO)) $(if $(RENDERER),-Pfortlisa.stress.renderer=$(RENDERER)) $(if $(VIEWER),-Pfortlisa.stress.viewer=$(VIEWER))
 shell: ; $(DC) bash
 server: ; GRADLE_ARGS="$(ARGS)" docker compose --profile server up server
 viz:   ; docker compose --profile viz up viz

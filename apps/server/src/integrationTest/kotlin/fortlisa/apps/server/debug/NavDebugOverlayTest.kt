@@ -6,6 +6,9 @@ import fortlisa.apps.server.ServerTestData.unitDef
 import fortlisa.apps.server.ServerTestData.view
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.ArenaDef
+import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.network.packet.server.play.ParticlePacket
 import net.minestom.testing.Env
@@ -40,17 +43,7 @@ internal class NavDebugOverlayTest {
         val connection = env.createConnection()
         connection.connect(instance, Pos(4.0, 50.0, 4.0))
         val overlay = NavDebugOverlay(instance)
-        val arena = ArenaDef(
-            id = "tiny",
-            sizeX = 8,
-            sizeZ = 8,
-            floorY = 40,
-            floorBlock = "stone",
-            borderBlock = "stone",
-            borderHeight = 1,
-            deployZones = emptyMap(),
-        )
-        overlay.show(arena)
+        overlay.show(tiny)
         overlay.toggle()
         val particles = connection.trackIncoming(ParticlePacket::class.java)
 
@@ -64,7 +57,35 @@ internal class NavDebugOverlayTest {
         assertEquals(TINY_BLOCKED_CELLS + 1 + CIRCLE_POINTS, particles.collect().size)
     }
 
+    @Test
+    fun `a blocked cell is marked above its blocks, a tower included`(env: Env) {
+        val instance = env.createFlatInstance()
+        val connection = env.createConnection()
+        connection.connect(instance, Pos(4.0, 50.0, 4.0))
+        val overlay = NavDebugOverlay(instance)
+        fun zone(terrain: Terrain, x: Int) = TerrainZone(terrain, CellRect(minX = x, maxX = x, minZ = 3, maxZ = 3))
+        overlay.show(tiny.copy(terrain = listOf(zone(Terrain.WALL, 2), zone(Terrain.TOWER, 4))))
+        overlay.toggle()
+        val particles = connection.trackIncoming(ParticlePacket::class.java)
+
+        overlay.draw(output(tick = 0, units = emptyList()), emptyMap())
+
+        val heights = particles.collect().filter { it.z() == 3.5 }.associate { it.x() to it.y() }
+        assertEquals(41 + 1.2, heights.getValue(2.5)) // a wall of 1 block on the floor at 40
+        assertEquals(49 + 1.2, heights.getValue(4.5)) // a tower, 8 blocks higher
+    }
+
     private companion object {
+        val tiny = ArenaDef(
+            id = "tiny",
+            sizeX = 8,
+            sizeZ = 8,
+            floorY = 40,
+            floorBlock = "stone",
+            borderBlock = "stone",
+            borderHeight = 1,
+            deployZones = emptyMap(),
+        )
         const val DRAW_PERIOD_TICKS = 5
         const val BLOCKED_CELLS = 204
         const val UNITS = 40

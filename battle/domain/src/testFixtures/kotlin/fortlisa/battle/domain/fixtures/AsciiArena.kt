@@ -24,12 +24,12 @@ data class AsciiArena(val arena: ArenaDef) {
     /** For a unit that only walks. */
     val walkerGrid: NavGrid = gridFor(emptyMap())
 
-    fun gridFor(traversal: Map<Terrain, Double>): NavGrid = NavGrid(
+    fun gridFor(crossings: Map<Terrain, Double>): NavGrid = NavGrid(
         arena.sizeX,
         arena.sizeZ,
         Array(arena.sizeX * arena.sizeZ) { index ->
             val terrain = arena.terrainAt(index % arena.sizeX, index / arena.sizeX)
-            NavGrid.cellOf(terrain, arena.floorY.toDouble(), traversal)
+            NavGrid.cellOf(terrain, arena, crossings)
         },
     )
 
@@ -67,12 +67,18 @@ data class AsciiArena(val arena: ArenaDef) {
     }
 }
 
-private val TERRAINS = mapOf("." to Terrain.GROUND, "#" to Terrain.WALL, "~" to Terrain.WATER, "H" to Terrain.LADDER)
+private val TERRAINS = mapOf(
+    "." to Terrain.GROUND,
+    "#" to Terrain.WALL,
+    "~" to Terrain.WATER,
+    "H" to Terrain.LADDER,
+    "T" to Terrain.TOWER,
+)
 
 /**
- * Builds an [ArenaDef] from [text]: `.` ground, `#` wall, `~` water, `H` ladder; one line per z (0 at the top), one
- * token per x, separated by spaces. Blank lines and surrounding indentation are ignored. Both deploy zones cover the
- * whole arena, so units may start anywhere valid.
+ * Builds an [ArenaDef] from [text]: `.` ground, `#` wall, `~` water, `H` ladder, `T` tower; one line per z (0 at the
+ * top), one token per x, separated by spaces. Blank lines and surrounding indentation are ignored. Both deploy zones
+ * cover the whole arena, so units may start anywhere valid.
  */
 fun asciiArena(text: String, floorY: Int = 64): AsciiArena {
     val rows = text.lines().map { it.trim() }.filter { it.isNotEmpty() }.map { it.split(Regex("\\s+")) }
