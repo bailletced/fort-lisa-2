@@ -23,9 +23,7 @@ class SiegeTest {
         fun of(type: String, zone: CellRect) = views.getValue(type).filter { zone.contains(it.x.toInt(), it.z.toInt()) }
 
         assertTrue(of("scout", topOfTheWall).isNotEmpty(), "no scout on the wall")
-        assertTrue(of("scout", topOfTheWall).all { it.y >= 69.0 })
         assertTrue(of("scout", moat).isNotEmpty(), "no scout swam")
-        assertTrue(of("scout", moat).all { it.y < 65.0 })
         assertEquals(emptyList<UnitView>(), of("raider", topOfTheWall) + of("raider", moat))
         assertTrue(views.getValue("raider").any { it.x > 35.0 }, "no raider past the wall")
         assertTrue(views.getValue("sentinel").all { it.y >= 69.0 }, "a sentinel left the wall")

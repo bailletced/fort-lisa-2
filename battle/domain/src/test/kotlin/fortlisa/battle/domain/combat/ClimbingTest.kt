@@ -102,6 +102,21 @@ class ClimbingTest {
     }
 
     @Test
+    fun `a fast unit that enters a ladder climbs at the cost of the ladder from the first step`() {
+        val runner = climber.copy(id = "runner", speed = 16.0, traversal = mapOf(Terrain.LADDER to 8.0))
+        val match = CombatWorlds.match(
+            red("runner", 2.1, 2.5), // 0.8 a tick: from 3.7, on the ground, to 4.5, on the ladder, in one tick
+            blue("sentinel", 11.5, 4.5),
+            unitTypes = listOf(runner, sentinel),
+            arena = rampart,
+        )
+
+        val firstRise = List(20) { match.step() }.unit(1).map { it.y - 65.0 }.first { it > 0.0 }
+
+        assertEquals(0.1, firstRise, 1e-9) // 16 / 20 / 8
+    }
+
+    @Test
     fun `a place on top of a wall is reached only once climbed`() {
         val high = rampart.copy(places = mapOf("refuge" to PlaceDef(5.5, 2.5)))
         val match = CombatWorlds.match(
