@@ -43,7 +43,12 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Distance bord à bord | `edge` | Distance entre centres moins les deux rayons | — |
 | Intent | `MovementIntent` | Ce que le combat demande au mouvement : `HOLD`, `SEPARATE_ONLY`, `APPROACH`, `FLEE` | `Order`, `Goal` |
 | Séparation | `separation` | Force qui écarte les alliés trop proches | `Avoidance` |
-| Grille de navigation | `NavGrid`, `NavCell` | Cases praticables et clearance, construites depuis l'arène | `Map`, `Mesh` |
+| Grille de navigation | `NavGrid`, `NavCell`, `Navigation` | Cases praticables et leur coût pour les unités de même `traversal`, construites depuis l'arène | `Map`, `Mesh` |
+| Terrain | `Terrain`, `TerrainZone` | Ce dont une case est faite : sol, mur, eau, échelle | `Block`, `Biome` |
+| Traversée | `traversal` | Terrains qu'un type d'unité sait franchir, et le temps qu'y prend un bloc | `Skill`, `MovementType` |
+| Région | `regions`, `RegionCells` | Cases qu'un chemin relie, pour un type d'unité | `Zone`, `Area` |
+| Distance d'arrivée | `arrivalDistance` | Distance, entre centres, à laquelle une unité est arrivée à son but | `Reach` |
+| Chemin, route | `UnitPaths`, `Route` | Cases qu'une unité suit pour contourner ou franchir un terrain | `Waypoints` |
 | Clearance | `clearance` | Distance d'une case au carré non praticable le plus proche | — |
 | Arène | `ArenaDef` | Terrain de bataille et zones de déploiement | `Map`, `World` (réservé à l'état interne) |
 | Lieu | `PlaceDef`, `Place`, `places` | Point nommé de l'arène, ou base d'une équipe, où un `ADVANCE` mène | `Waypoint`, `Location` |
@@ -61,7 +66,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Grille spatiale | `UniformGrid`, `GridSpatialQuery` | Unités rangées par cases carrées, reconstruite à chaque tick : accélère la requête spatiale sans en changer les résultats | `Quadtree` |
 | Photo | `Photo` | Positions copiées au début de la phase 6, puis avant chaque itération de collision ; les calculs la lisent pendant que les unités bougent | `Snapshot` |
 | Collisions | `Collisions` | Écartement des unités vivantes qui se chevauchent, après l'intégration | `Physics` |
-| Arène ASCII | `asciiArena`, `AsciiArena` | Arène dessinée en texte (`.` praticable, `#` non), pour les tests | — |
+| Arène ASCII | `asciiArena`, `AsciiArena` | Arène dessinée en texte (`.` sol, `#` mur, `~` eau, `H` échelle), pour les tests | — |
 | Réglage | `Tuning` | Constantes nommées d'engine.md | `Config`, `Settings` |
 | Générateur aléatoire | `Rng` | xoshiro256** à graine, seule source d'aléa du moteur | `Random` |
 | Maths du moteur | `EngineMath` | Seule porte vers les fonctions mathématiques (StrictMath) | `MathUtils` |
@@ -108,7 +113,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Boucle du serveur | `MatchRunner` | Tâche planifiée à chaque tick : remplace la session demandée, lui transmet les commandes, la fait avancer et pilote le rendu ([architecture.md §Serveur](architecture.md#serveur-minestom-appsserver)) | `GameLoop` |
 | Plan de session | `SessionPlan` | Ce dont une nouvelle session est faite (scénario résolu, graine, replay éventuel) ; `/battle reset` en refait une session | — |
 | Fichier de trace | `TraceFiles`, `TraceFile` | Ouverture du fichier de `/trace record on` et le `TraceSink` qui l'écrit | — |
-| Surcouche de debug de navigation | `NavDebugOverlay` | Particules de `/debug nav` : centres et cercles de collision du moteur, cases non praticables | `NavDebugView` |
+| Surcouche de debug de navigation | `NavDebugOverlay` | Particules de `/debug nav` : centres et cercles de collision du moteur, cases non praticables pour une unité qui ne fait que marcher | `NavDebugView` |
 | Scène de l'arène | `ArenaStage` | Ce que l'instance montre autour des unités : l'arène de la session, les particules de debug, les lignes du chat | `InstanceDisplay`, `WorldManager` |
 | Écouteur de la boucle | `MatchRunnerListener` | Ce que `MatchRunner` prévient depuis la tâche du tick : nouvelle session, tick joué, ligne de chat | `Observer` |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |

@@ -12,7 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class NavGridTest {
-    private val grid = NavGrid.flat(TestDefinitions.flatSmall.copy(sizeX = 10, sizeZ = 8))
+    private val grid = NavGrid.of(TestDefinitions.flatSmall.copy(sizeX = 10, sizeZ = 8))
 
     @Test
     fun `the outer ring is not walkable and the rest is`() {
@@ -25,14 +25,8 @@ class NavGridTest {
     }
 
     @Test
-    fun `cells carry the floor, the default cost and the clearance to the ring`() {
-        assertEquals(NavCell(walkable = true, floorY = 64.0, cost = 10, clearance = 0.5), grid.cell(1, 4))
-        assertEquals(1.5, grid.cell(3, 2).clearance)
-        assertEquals(1.5, grid.cell(4, 5).clearance)
-        assertEquals(2.5, grid.cell(4, 3).clearance)
-        assertEquals(0.5, grid.cell(8, 3).clearance)
-        assertEquals(0.5, grid.cell(4, 6).clearance)
-        assertEquals(0.0, grid.cell(0, 0).clearance)
+    fun `cells carry the floor height and the cost of the ground`() {
+        assertEquals(NavCell(walkable = true, floorY = 64.0, cost = 10), grid.cell(1, 4))
     }
 
     @Test
@@ -48,7 +42,7 @@ class NavGridTest {
 
     @Test
     fun `squares beyond the grid block like walls`() {
-        val open = NavGrid(3, 3, Array(9) { NavCell(true, 64.0, 10, 1.0) })
+        val open = NavGrid(3, 3, Array(9) { NavCell(true, 64.0, 10) })
 
         assertTrue(open.isValid(2.5, 1.5, 0.4))
         assertFalse(open.isValid(2.7, 1.5, 0.4)) // 0.3 from the square at i = 3
@@ -62,7 +56,7 @@ class NavGridTest {
     @Test
     fun `a blocked square inside the bounding box but farther than the radius does not block`() {
         // Only (2, 2) is blocked.
-        val cells = Array(9) { NavCell(walkable = it != 8, floorY = 64.0, cost = 10, clearance = 1.0) }
+        val cells = Array(9) { NavCell(walkable = it != 8, floorY = 64.0, cost = 10) }
         val grid = NavGrid(3, 3, cells)
 
         assertTrue(grid.isValid(1.7, 1.7, 0.4)) // 0.42 from the corner of (2, 2)
@@ -72,7 +66,7 @@ class NavGridTest {
     @Test
     fun `a blocked square exactly at the radius does not block`() {
         // Only (3, 3) is blocked; from (2.25, 2.0) its corner is at dx 0.75, dz 1.0: exactly 1.25, inside the box.
-        val grid = NavGrid(5, 5, Array(25) { NavCell(walkable = it != 18, floorY = 64.0, cost = 10, clearance = 1.0) })
+        val grid = NavGrid(5, 5, Array(25) { NavCell(walkable = it != 18, floorY = 64.0, cost = 10) })
 
         assertTrue(grid.isValid(2.25, 2.0, 1.25))
         assertFalse(grid.isValid(2.3, 2.0, 1.25)) // 1.22
@@ -95,7 +89,7 @@ class NavGridTest {
 
     @Test
     fun `the grid needs exactly sizeX times sizeZ cells`() {
-        val cell = NavCell(true, 64.0, 10, 1.0)
+        val cell = NavCell(true, 64.0, 10)
 
         assertFailsWith<IllegalArgumentException> { NavGrid(2, 2, arrayOf(cell)) }
         assertEquals(3, NavGrid(2, 3, Array(6) { cell }).sizeZ)
@@ -103,9 +97,9 @@ class NavGridTest {
 
     @Test
     fun `the grid keeps its own copy of the cells`() {
-        val cells = Array(4) { NavCell(true, 64.0, 10, 1.0) }
+        val cells = Array(4) { NavCell(true, 64.0, 10) }
         val own = NavGrid(2, 2, cells)
-        cells[0] = NavCell(false, 64.0, 10, 0.0)
+        cells[0] = NavCell(false, 64.0, 10)
 
         assertTrue(own.cell(0, 0).walkable)
     }
@@ -123,7 +117,7 @@ class NavGridTest {
             # . . . . . . . . . . #
             # # # # # # # # # # # #
             """,
-        ).nav
+        ).walkerGrid
         val rng = Rng(7L)
         repeat(20_000) {
             val x = rng.nextDouble() * 13.0 - 0.5
@@ -137,7 +131,7 @@ class NavGridTest {
     @Test
     fun `a disc that touches the far corner of its own clear cell is judged square by square`() {
         // (3, 3) has clearance 2.5; from (3.875, 3.875) the ring square at i = 6 is 2.125 away.
-        val nav = NavGrid.flat(TestDefinitions.flatSmall.copy(sizeX = 7, sizeZ = 7))
+        val nav = NavGrid.of(TestDefinitions.flatSmall.copy(sizeX = 7, sizeZ = 7))
 
         assertTrue(nav.isValid(3.875, 3.875, 2.125))
         assertFalse(nav.isValid(3.875, 3.875, 2.126))
@@ -147,21 +141,10 @@ class NavGridTest {
     @Test
     fun `on a grid taller than wide, the fast path reads the clearance of the right cell`() {
         // (2.5, 7.5) is 0.5 from the square beyond x = 3; the cell (1, 1) would have room for 0.7.
-        val tall = NavGrid(3, 12, Array(36) { NavCell(walkable = true, floorY = 64.0, cost = 10, clearance = 1.5) })
+        val tall = NavGrid(3, 12, Array(36) { NavCell(walkable = true, floorY = 64.0, cost = 10) })
 
         assertFalse(tall.isValid(2.5, 7.5, 0.7))
         assertTrue(tall.isValid(1.5, 7.5, 0.7))
-    }
-
-    @Test
-    fun `isValid trusts the walkability of the cells, not their declared clearance`() {
-        // Every cell claims a clearance of 9, but (2, 2) is blocked and the grid edge is near.
-        val cells = Array(25) { NavCell(walkable = it != 12, floorY = 64.0, cost = 10, clearance = 9.0) }
-        val grid = NavGrid(5, 5, cells)
-
-        assertFalse(grid.isValid(1.5, 1.5, 0.8)) // 0.71 from the corner of (2, 2)
-        assertFalse(grid.isValid(0.5, 3.5, 0.6)) // 0.5 from the square beyond x = 0
-        assertTrue(grid.isValid(0.6, 0.6, 0.6))
     }
 
     /** engine.md §1, square by square: the centre's cell is walkable and no blocked square is closer than r. */

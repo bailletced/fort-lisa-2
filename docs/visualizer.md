@@ -21,13 +21,13 @@ visualizer/
 | Fonction | Critère |
 |---|---|
 | Chargement | Glisser-déposer un `.jsonl` ou un `.jsonl.gz`. Une erreur de schéma est affichée avec le numéro de ligne |
-| Arène | Sol et bordure reconstruits depuis `header.arena` ; repère selon [engine.md §1](engine.md#1-repère) (`rotation.y = −yaw`) |
+| Arène | Sol, bordure et terrains (eau et échelles à plat, murs en relief) reconstruits depuis `header.arena` ; repère selon [engine.md §1](engine.md#1-repère) (`rotation.y = −yaw`) |
 | Unités | Une capsule par unité, au gabarit de `PlaceholderRenderer` ([architecture.md](architecture.md#serveur-minestom-appsserver)), rouge ou bleue, avec une flèche d'orientation, une barre de PV et une étiquette d'état (en `moving`, `FLEEING`, `AVOIDING` ou `ADVANCING` selon le comportement). Les unités `DEAD` sont grisées. Rendu en `InstancedMesh` : 200 unités à 60 fps sur la machine de développement |
 | Projectiles | Sphères de 0,15 avec une traînée |
 | Ligne de temps | Lecture et pause, vitesse ×0,25 à ×8, ±1 tick (flèches du clavier), saut à un tick, marqueurs `Died` sur la barre |
 | Caméra | OrbitControls, bouton « vue du dessus », suivi de l'unité sélectionnée |
 | Inspecteur | Un clic affiche le tuple complet de l'unité au tick courant et la liste de ses `StateChanged` |
-| Calques | Ciblage (pointillés vers la cible que l'unité rejoint, trait plein en `windup`), portée (`range` de chaque capacité), rayons de collision, cases non praticables, steering et scores (si des lignes `debug` existent ; sinon, le calque est grisé) |
+| Calques | Ciblage (pointillés vers la cible que l'unité rejoint, trait plein en `windup`), portée (`range` de chaque capacité), rayons de collision, cases non praticables pour toute unité (couronne et murs), steering et scores (si des lignes `debug` existent ; sinon, le calque est grisé) |
 | Journal | Événements du tick courant et des précédents, filtrables par unité et par type ; un clic sur un événement saute à son tick |
 | Hash | `h` du tick courant affiché en permanence |
 

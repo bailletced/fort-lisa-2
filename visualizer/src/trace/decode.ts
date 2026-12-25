@@ -13,6 +13,7 @@ import {
     PHASES,
     TAGS,
     TEAMS,
+    TERRAINS,
     TUPLE_SCHEMA,
     UNIT_STATES,
     type AbilityInfo,
@@ -26,6 +27,7 @@ import {
     type ProjectileTuple,
     type Steering,
     type TeamStats,
+    type TerrainZone,
     type TickLine,
     type TraceEvent,
     type TraceLine,
@@ -155,8 +157,18 @@ function sameJson(a: unknown, b: unknown): boolean {
     return a === b;
 }
 
+const ZONE_KEYS = ["minX", "maxX", "minZ", "maxZ"];
+
 function zone(value: unknown, path: string): Zone {
-    const f = record(value, path, ["minX", "maxX", "minZ", "maxZ"]);
+    return cells(record(value, path, ZONE_KEYS), path);
+}
+
+function terrainZone(value: unknown, path: string): TerrainZone {
+    const f = record(value, path, ["type", ...ZONE_KEYS]);
+    return { type: oneOf(f["type"], at(path, "type"), TERRAINS), ...cells(f, path) };
+}
+
+function cells(f: Fields, path: string): Zone {
     return {
         minX: int(f["minX"], at(path, "minX")),
         maxX: int(f["maxX"], at(path, "maxX")),
@@ -166,7 +178,15 @@ function zone(value: unknown, path: string): Zone {
 }
 
 function arena(value: unknown, path: string): ArenaDef {
-    const f = record(value, path, ["id", "size", "floorY", "floorBlock", "border", "deployZones"]);
+    const f = record(value, path, [
+        "id",
+        "size",
+        "floorY",
+        "floorBlock",
+        "border",
+        "deployZones",
+        "terrain",
+    ]);
     const sizePath = at(path, "size");
     const size = record(f["size"], sizePath, ["x", "z"]);
     const borderPath = at(path, "border");
@@ -189,6 +209,9 @@ function arena(value: unknown, path: string): ArenaDef {
             red: zone(zones["red"], at(zonesPath, "red")),
             blue: zone(zones["blue"], at(zonesPath, "blue")),
         },
+        terrain: list(f["terrain"], at(path, "terrain")).map((value, i) =>
+            terrainZone(value, item(at(path, "terrain"), i)),
+        ),
     };
 }
 

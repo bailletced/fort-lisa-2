@@ -30,3 +30,4 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | [0022](0022-injection-de-dependances-koin.md) | Injection de dépendances : Koin, dans les apps seulement | Acceptée |
 | [0023](0023-cache-de-build-partage.md) | Cache de build Gradle partagé entre worktrees, deux builds à la fois | Acceptée |
 | [0024](0024-comportement-des-unites.md) | Comportement des unités : cycle d'action explicite, liste de priorités en YAML | Acceptée |
+| [0025](0025-terrain-et-chemins.md) | Terrain et recherche de chemin : une grille par façon de se déplacer, un nombre par terrain | Acceptée |

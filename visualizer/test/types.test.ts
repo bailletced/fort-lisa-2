@@ -7,6 +7,7 @@ import {
     EVENT_NAMES,
     PHASES,
     TAGS,
+    TERRAINS,
     TEAMS,
     UNIT_STATES,
 } from "../src/trace/types";
@@ -45,6 +46,7 @@ describe("the names of types.ts are those of the schema", () => {
             END_REASONS,
             PHASES,
             TAGS,
+            TERRAINS,
             TEAMS,
             UNIT_STATES,
         ].map((values) => sorted(values).join());

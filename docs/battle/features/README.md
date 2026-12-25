@@ -11,4 +11,5 @@ Une ligne par page : lien, statut (`à écrire`, `spécifiée`, `implémentée`)
 | [`cleave-knockback`](cleave-knockback.md) | implémentée | Un coup en arc touche plusieurs ennemis et projette les survivants (stream A) |
 | [`charge`](charge.md) | implémentée | Un cavalier lancé au galop renverse les ennemis sur son passage |
 | [`terror-wave`](terror-wave.md) | implémentée | Une onde fait fuir les ennemis proches, visiblement paniqués |
+| [`traversal`](traversal.md) | implémentée | Selon son YAML, une unité grimpe, nage, contourne ou renonce |
 | [`movement`](movement.md) | implémentée | Les unités approchent, se séparent et ne se chevauchent pas (stream B) |

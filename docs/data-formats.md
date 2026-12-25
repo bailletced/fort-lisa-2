@@ -4,10 +4,11 @@
 data/
   units/       footman.yaml  archer.yaml  pikeman.yaml  troll.yaml  dread_rider.yaml
                raider.yaml  villager.yaml  hermit.yaml
-  arenas/      flat-small.yaml  flat-large.yaml  village.yaml
+               scout.yaml  outrider.yaml  fisher.yaml
+  arenas/      flat-small.yaml  flat-large.yaml  village.yaml  crossing.yaml
   scenarios/   mirror-10v10.yaml  pikemen-vs-troll.yaml  archers-vs-troll.yaml
                mixed-20v20.yaml  stress-100v100.yaml  dread-rider-vs-army.yaml
-               temperaments.yaml
+               temperaments.yaml  crossings.yaml
   goldens/     <scenario-id>.replay.json    (un par scénario)
 assets/
   models/      <model>.bbmodel
@@ -47,6 +48,7 @@ assets/
 | `abilities` | liste | — | requis, au moins 1 | — |
 | `perception.radius`, `.leash` | double | blocs, bord à bord | sans `perception`, toute l'arène est perçue | > 0 ; ≥ `radius` |
 | `behaviors` | liste | — | `[{ do: engage, when: enemy_perceived }]` | voir *Comportements* |
+| `traversal.water`, `.ladder` | double | fois le temps d'un bloc de sol, au dixième | `{}` : l'unité contourne, ou renonce | 1..20 |
 
 **Capacité** (élément de `abilities`) :
 
@@ -168,7 +170,7 @@ Unité lourde ajoutée après le J1 : elle charge, sème la terreur et frappe à
 
 ### Les tempéraments (`raider`, `villager`, `hermit`)
 
-Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit.
+Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit. Trois autres s'en déduisent par leur seule `traversal` : `scout`, un `raider` qui grimpe et nage, `outrider`, à qui nager coûte si cher qu'il fait le détour, et `fisher`, un `villager` qui nage.
 
 | Unité | Tempérament | Comportements |
 |---|---|---|
@@ -204,6 +206,15 @@ deployZones:                    # bornes incluses, en cases
 | `border.height` | int | `2` | 1..10 |
 | `deployZones.red`, `.blue` | `{minX, maxX, minZ, maxZ}` int | requis | `1 ≤ min ≤ max ≤ size−2`, les deux zones disjointes |
 | `places.<nom>` | `[x, z]` double | `{}` | nom `[a-z_]+`, autre que `own_base` et `enemy_base` ; l'unité qui y va doit pouvoir s'y tenir |
+| `terrain[]` | `{type, minX, maxX, minZ, maxZ}` | `[]` | `type` : `ground`, `wall`, `water`, `ladder` ; bornes incluses, en cases, comme `deployZones` ; la dernière zone qui couvre une case l'emporte |
+
+```yaml
+terrain:                        # une échelle dans un mur : la dernière zone l'emporte
+  - { type: wall,   minX: 24, maxX: 24, minZ: 1,  maxZ: 32 }
+  - { type: ladder, minX: 24, maxX: 24, minZ: 20, maxZ: 20 }
+```
+
+Côté unité, `traversal: { ladder: 2.0, water: 20.0 }` : elle grimpe volontiers et ne nage que pour éviter un long détour.
 
 La sémantique (repère, cases, validité) est définie dans [engine.md §1](engine.md#1-repère).
 
@@ -236,7 +247,7 @@ armies:
 
 `at` vaut `[x, z]`. Le placement en formation et l'attribution des ids sont définis dans [engine.md §4](engine.md#4-création-du-match-constructeur-de-match).
 
-**Arènes du jalon 1** (stream C) : `flat-small` (ci-dessus), et `flat-large` (`size` 128 × 80, `floorY` 64, zones rouge `{2, 30, 2, 77}` et bleue `{97, 125, 2, 77}`, mêmes blocs). **Ensuite :** `village`, soit `flat-small` avec un lieu `refuge`.
+**Arènes du jalon 1** (stream C) : `flat-small` (ci-dessus), et `flat-large` (`size` 128 × 80, `floorY` 64, zones rouge `{2, 30, 2, 77}` et bleue `{97, 125, 2, 77}`, mêmes blocs). **Ensuite :** `village`, soit `flat-small` avec un lieu `refuge` ; `crossing`, un mur à échelle puis une rivière, chacun contournable.
 
 **Scénarios du jalon 1** (stream C), sur l'arène `flat-small` sauf mention contraire :
 
@@ -249,7 +260,7 @@ armies:
 | `mixed-20v20` | 10 footman, 5 archer, 5 pikeman | 2 troll, 10 footman, 8 archer | golden |
 | `stress-100v100` | 60 footman, 40 archer, centrés en x = 16 | 60 footman, 40 archer, en miroir (x = 112, soit sizeX − 16) ; arène `flat-large`, `maxTicks: 72000` ; la bataille doit durer au moins 1 000 ticks (précondition de `benchCheck`, à la charge de C) | performance, golden |
 
-**Ensuite :** `temperaments`, sur `village`, oppose 6 `raider` à 4 `villager` et 2 `hermit` (`maxTicks: 1200`, car rien n'oblige une bataille avec des pacifiques à finir) : perception, comportements, golden.
+**Ensuite :** `temperaments`, sur `village`, oppose 6 `raider` à 4 `villager` et 2 `hermit` (`maxTicks: 1200`, car rien n'oblige une bataille avec des pacifiques à finir) : perception, comportements, golden. `crossings`, sur `crossing`, mêle 4 `raider`, 4 `scout`, 2 `outrider`, 3 `villager` et 3 `fisher` : échelle, nage, détours, golden.
 
 **Graine effective :** `seed` du scénario, sauf si `--seed` est passé au CLI. C'est la graine effective qui est enregistrée dans le replay et passée à `Match`.
 
@@ -302,7 +313,7 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
 | `engineVersion`, `seed` | voir replay |
 | `firstTick` | premier tick écrit |
 | `scenario` | `{ "id", "sha256" }` |
-| `arena` | l'`ArenaDef` sous la même forme que le YAML, sans `places` (`id`, `size`, `floorY`, `floorBlock`, `border`, `deployZones`) |
+| `arena` | l'`ArenaDef` sous la même forme que le YAML, sans `places` (`id`, `size`, `floorY`, `floorBlock`, `border`, `deployZones`, `terrain`) |
 | `unitTypes` | `{ "<id>": { "radius", "maxHp", "tags", "preferredRange" \| null, "abilities": [ { "id", "kind", "range" } ] } }` |
 | `schema` | Exactement `{"unit":["id","team","type","x","y","z","yaw","state","hp","targetId","animation","animationStartTick","behavior"],"projectile":["id","ownerId","targetId","x","y","z"]}`, en `const` dans le schéma JSON. Un lecteur refuse tout autre contenu. |
 

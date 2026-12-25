@@ -80,6 +80,7 @@ class DecisionSystem : TickSystem {
         val enemy = behaviorChoice.enemy
         if (unit.targetId != enemy?.id) unit.targetId = enemy?.id
         chooseAbility(world, unit, enemy)
+        world.planRoute(unit)
         world.debug?.decision(trace(unit))
         return startOrStop(world, unit)
     }
@@ -112,14 +113,9 @@ class DecisionSystem : TickSystem {
         val onCadence = (world.tick + unit.id) % Tuning.DECISION_PERIOD == 0
         return free && when (unit.behavior) {
             BehaviorKind.FLEE -> false
-
             BehaviorKind.ENGAGE, BehaviorKind.AVOID -> onCadence || world.livingTargetOf(unit) == null
-
             BehaviorKind.ADVANCE -> onCadence
-
-            // Every unit decides at the first tick of the battle. Without perception, HOLD usually means that no enemy
-            // is left, which does not last. With one, it may: the unit waits for its cadence.
-            BehaviorKind.HOLD -> onCadence || unit.def.perception == null || world.tick == world.battleStartTick
+            BehaviorKind.HOLD -> onCadence || world.tick == world.battleStartTick || world.seesEveryWay(unit)
         }
     }
 
@@ -130,8 +126,9 @@ class DecisionSystem : TickSystem {
         val abilityIndex = unit.pendingAbility
         if (target == null || abilityIndex == null) return
         val ability = unit.def.abilities[abilityIndex]
-        val inRange = edge(unit, target) <= ability.range && abilityChoice.usable(unit, target, ability)
-        if (unit.cooldowns[abilityIndex] == 0 && inRange) {
+        // The costly question last.
+        val ready = unit.cooldowns[abilityIndex] == 0 && edge(unit, target) <= ability.range
+        if (ready && abilityChoice.usable(world, unit, target, ability)) {
             startAttack(world, unit, target, abilityIndex, ability)
         }
     }

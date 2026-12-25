@@ -7,19 +7,19 @@ import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.Place
 import fortlisa.battle.domain.math.EngineMath
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.random.Rng
 import fortlisa.battle.domain.rule.MatchDefinitionRules
 import fortlisa.battle.domain.spatial.BruteForceSpatialQuery
 import fortlisa.battle.domain.spatial.Formation
 
-/** Used by Match, and by tests that want a non-flat grid. Applies engine.md §4, validation included. */
+/** Used by Match, and by tests that draw their own grid. Applies engine.md §4, validation included. */
 object WorldFactory {
     fun create(
         definition: MatchDefinition,
         seed: Long,
         debug: Boolean,
-        nav: NavGrid = NavGrid.flat(definition.arena),
+        nav: Navigation = Navigation.of(definition.arena),
     ): World {
         MatchDefinitionRules.checkAll(definition, nav)
         val unitDefs = definition.unitTypes.associateBy { it.id }

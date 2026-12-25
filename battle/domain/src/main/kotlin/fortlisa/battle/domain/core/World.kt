@@ -8,7 +8,7 @@ import fortlisa.battle.domain.api.StateChanged
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.MatchDefinition
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.random.Rng
 
 /** The whole simulation state that systems read and write (contracts.md C1b). */
@@ -18,7 +18,7 @@ class World(
     val units: MutableList<UnitState>,
     /** Sorted by id. */
     val projectiles: MutableList<Projectile>,
-    val nav: NavGrid,
+    val nav: Navigation,
     var spatial: SpatialQuery,
     val rng: Rng,
     /** Cleared in phase 0. */

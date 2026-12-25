@@ -5,11 +5,11 @@ import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.Place
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 
-/** Every deployed unit that advances does so to a place of this arena, valid for its radius (engine.md §5.1). */
+/** Every deployed unit that advances does so to a place of this arena, where it can stand (engine.md §5.1). */
 class BehaviorsLeadToAPlaceRule : MatchDefinitionRule {
-    override fun check(definition: MatchDefinition, nav: NavGrid) {
+    override fun check(definition: MatchDefinition, nav: Navigation) {
         val unitDefs = definition.unitTypes.associateBy { it.id }
         for (team in Team.entries) {
             for (entry in definition.scenario.armies[team].orEmpty()) {
@@ -17,7 +17,7 @@ class BehaviorsLeadToAPlaceRule : MatchDefinitionRule {
                 for (advance in unitDef.behaviors.filterIsInstance<BehaviorDef.Advance>()) {
                     val place = Place.find(definition.arena, advance.to, team)
                         ?: refuse("${unitDef.id} advances to '${advance.to}', unknown in arena ${definition.arena.id}")
-                    if (!nav.isValid(place.x, place.z, unitDef.radius)) {
+                    if (!nav.pathsOf(unitDef).isValid(place.x, place.z)) {
                         refuse("${unitDef.id} cannot stand at '${advance.to}' (${place.x}, ${place.z})")
                     }
                 }

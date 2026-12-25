@@ -13,19 +13,28 @@ internal class TargetChoice {
     private val topScores = DoubleArray(TOP_CANDIDATES)
     private var topCount = 0
 
+    /** Of the choice being made. */
+    private var best: UnitState? = null
+    private var bestScore = Double.MAX_VALUE
+
     val topCandidates: List<ScoredId> get() = List(topCount) { ScoredId(topIds[it], topScores[it]) }
 
     fun clear() {
         topCount = 0
     }
 
-    /** [keepsTarget]: the current target is given up beyond the leash only, not beyond the radius. */
-    fun choose(world: World, unit: UnitState, keepsTarget: Boolean): UnitState? {
+    /**
+     * [keepsTarget]: the current target is given up beyond the leash only, not beyond the radius. [approaches]: only an
+     * enemy that a path leads to counts.
+     */
+    fun choose(world: World, unit: UnitState, keepsTarget: Boolean, approaches: Boolean): UnitState? {
         topCount = 0
+        // On open ground, there is always a way.
+        val needsWay = approaches && !world.nav.pathsOf(unit.def).isOpen
         val recordTop = world.debug != null
-        var best = world.livingTargetOf(unit)?.takeIf { unit.perceives(it, keepsTarget) }
-        var bestId = best?.id ?: Int.MAX_VALUE
-        var bestScore = if (best == null) Double.MAX_VALUE else score(unit, best, preference(unit.def, best.def))
+        best = null
+        bestScore = Double.MAX_VALUE
+        startFromTarget(world, unit, keepsTarget, needsWay)
         // Only the enemies perceived, and near enough to beat the current target, are read. The debug top needs them
         // all.
         val candidates = if (recordTop) world.units else contenders(world, unit, bestScore)
@@ -34,21 +43,44 @@ internal class TargetChoice {
         var preference = 0.0
         for (i in 0 until candidates.size) {
             val enemy = candidates[i]
-            if (!enemy.alive || enemy.team == unit.team || !unit.perceives(enemy, keepsTarget)) continue
+            if (enemy.team == unit.team || !notices(unit, enemy, keepsTarget)) continue
             if (enemy.def !== preferenceDef) {
                 preferenceDef = enemy.def
                 preference = preference(unit.def, enemy.def)
             }
             val score = score(unit, enemy, preference)
-            if (score < bestScore || (score == bestScore && enemy.id < bestId)) {
-                best = enemy
-                bestId = enemy.id
-                bestScore = score
+            val wins = beatsBest(enemy, score)
+            // The way last, and only if it matters: it is the costly part.
+            if ((wins || recordTop) && hasWay(world, unit, enemy, needsWay)) {
+                if (recordTop) recordCandidate(enemy.id, score)
+                if (wins) {
+                    best = enemy
+                    bestScore = score
+                }
             }
-            if (recordTop) recordCandidate(enemy.id, score)
         }
         return best
     }
+
+    /** The current target, if it still counts, is the first to beat. */
+    private fun startFromTarget(world: World, unit: UnitState, keepsTarget: Boolean, needsWay: Boolean) {
+        val target = world.livingTargetOf(unit) ?: return
+        if (unit.perceives(target, keepsTarget) && hasWay(world, unit, target, needsWay)) {
+            best = target
+            bestScore = score(unit, target, preference(unit.def, target.def))
+        }
+    }
+
+    private fun beatsBest(enemy: UnitState, score: Double): Boolean {
+        val best = best
+        return score < bestScore || (score == bestScore && best != null && enemy.id < best.id)
+    }
+
+    private fun notices(unit: UnitState, enemy: UnitState, keepsTarget: Boolean): Boolean =
+        enemy.alive && unit.perceives(enemy, keepsTarget)
+
+    private fun hasWay(world: World, unit: UnitState, enemy: UnitState, needsWay: Boolean): Boolean =
+        !needsWay || world.canApproach(unit, enemy)
 
     /**
      * Every perceived enemy that may reach [scoreToBeat], whatever its type, among other units: sorted by id. The

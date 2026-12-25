@@ -12,7 +12,7 @@ import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.math.EngineMath
-import fortlisa.battle.domain.nav.NavGrid
+import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.random.Rng
 import fortlisa.battle.domain.spatial.BruteForceSpatialQuery
 import kotlin.test.Test
@@ -100,7 +100,7 @@ class HashTest {
             projectiles = mutableListOf(
                 Projectile(1, 1, Team.RED, footman, 2, 0, x = 11.0, y = 66.2, z = 20.5, ticksRemaining = 9),
             ),
-            nav = NavGrid.flat(def.arena),
+            nav = Navigation.of(def.arena),
             spatial = BruteForceSpatialQuery(units),
             rng = Rng(42),
             events = mutableListOf(),

@@ -23,6 +23,7 @@ import fortlisa.battle.domain.api.UnitSpawned
 import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.hash.StateHash
 import fortlisa.battle.infra.trace.TraceNumbers.oneDecimal
@@ -138,7 +139,12 @@ internal object TraceLines {
         putJsonObject("deployZones") {
             for (team in Team.entries) put(team.name.lowercase(), cellRect(arena.deployZones.getValue(team)))
         }
+        putJsonArray("terrain") {
+            for (zone in arena.terrain) add(JsonObject(mapOf("type" to typeOf(zone)) + cellRect(zone.cells)))
+        }
     }
+
+    private fun typeOf(zone: TerrainZone) = JsonPrimitive(zone.terrain.name.lowercase())
 
     private fun cellRect(rect: CellRect): JsonObject = buildJsonObject {
         put("minX", rect.minX)

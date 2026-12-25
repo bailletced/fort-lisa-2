@@ -24,12 +24,23 @@ data class ArenaDef(
     val deployZones: Map<Team, CellRect>,
     /** By name, besides the bases that every arena has ([Place]). */
     val places: Map<String, PlaceDef> = emptyMap(),
-)
+    /** What is not plain ground; where two zones overlap, the last one counts. */
+    val terrain: List<TerrainZone> = emptyList(),
+) {
+    fun terrainAt(i: Int, j: Int): Terrain = terrain.lastOrNull { it.cells.contains(i, j) }?.terrain ?: Terrain.GROUND
+}
+
+/** What a cell is made of. Every unit walks on the ground, none crosses a wall ([UnitDef.traversal] for the rest). */
+enum class Terrain { GROUND, WALL, WATER, LADDER }
+
+data class TerrainZone(val terrain: Terrain, val cells: CellRect)
 
 data class PlaceDef(val x: Double, val z: Double)
 
 /** Bounds included. */
-data class CellRect(val minX: Int, val maxX: Int, val minZ: Int, val maxZ: Int)
+data class CellRect(val minX: Int, val maxX: Int, val minZ: Int, val maxZ: Int) {
+    fun contains(i: Int, j: Int): Boolean = i in minX..maxX && j in minZ..maxZ
+}
 
 data class UnitDef(
     val id: String,
@@ -51,6 +62,11 @@ data class UnitDef(
     val perception: PerceptionDef? = null,
     /** The first valid one wins (engine.md §5.1). */
     val behaviors: List<BehaviorDef> = BehaviorDef.DEFAULT,
+    /**
+     * The terrains it can cross besides the ground, and how many times longer a block of each takes. It chooses its way
+     * by the same number: it crosses only if the way round would take more time (engine.md §8).
+     */
+    val traversal: Map<Terrain, Double> = emptyMap(),
 )
 
 /** Edge to edge, in blocks: an enemy is noticed within [radius], and given up beyond [leash]. */

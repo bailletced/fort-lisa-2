@@ -36,16 +36,14 @@ internal class BehaviorChoice {
     private fun keepIfValid(world: World, unit: UnitState, behavior: BehaviorDef): Boolean = when (behavior) {
         is BehaviorDef.Engage -> keepIfEnemy(world, unit, BehaviorKind.ENGAGE, behavior.condition)
         is BehaviorDef.Avoid -> keepIfEnemy(world, unit, BehaviorKind.AVOID, behavior.condition)
-        is BehaviorDef.Advance -> hasWayToGo(unit) && keep(BehaviorKind.ADVANCE)
+        is BehaviorDef.Advance -> hasWayToGo(world, unit) && keep(BehaviorKind.ADVANCE)
         BehaviorDef.Hold -> keep(BehaviorKind.HOLD)
     }
 
     private fun keepIfEnemy(world: World, unit: UnitState, kind: BehaviorKind, condition: EnemyCondition): Boolean {
         val enemy = when (condition) {
-            // A target that another behavior chose may never have been noticed: it gets no leash here.
-            EnemyCondition.ENEMY_PERCEIVED -> targetChoice.choose(world, unit, unit.chosenBehavior == kind)
-
-            EnemyCondition.ATTACKED -> unit.attackerId?.let { world.unit(it) }
+            EnemyCondition.ENEMY_PERCEIVED -> perceivedEnemy(world, unit, kind)
+            EnemyCondition.ATTACKED -> attacker(world, unit, kind)
         }
         return enemy != null && keep(kind, enemy)
     }
@@ -57,17 +55,29 @@ internal class BehaviorChoice {
         return true
     }
 
+    /** Only ENGAGE needs a way to the enemy. A target chosen by another behavior may be unnoticed: no leash for it. */
+    private fun perceivedEnemy(world: World, unit: UnitState, kind: BehaviorKind): UnitState? = targetChoice.choose(
+        world,
+        unit,
+        keepsTarget = unit.chosenBehavior == kind,
+        approaches = kind == BehaviorKind.ENGAGE,
+    )
+
+    private fun attacker(world: World, unit: UnitState, kind: BehaviorKind): UnitState? = unit.attackerId
+        ?.let { world.unit(it) }
+        ?.takeIf { kind != BehaviorKind.ENGAGE || world.canApproach(unit, it) }
+
     /** At every decision, even if no condition reads it: otherwise an attacker that comes back would still count. */
     private fun forgetLostAttacker(world: World, unit: UnitState) {
         if (!world.hasValidAttacker(unit)) unit.attackerId = null
     }
 
     /** Two distances, so that a unit does not hesitate when its allies push it or when it leaves to fight. */
-    private fun hasWayToGo(unit: UnitState): Boolean {
+    private fun hasWayToGo(world: World, unit: UnitState): Boolean {
         val place = checkNotNull(unit.destination) { "unit ${unit.id} advances to no place" }
         val dx = place.x - unit.x
         val dz = place.z - unit.z
         val near = if (unit.chosenBehavior == BehaviorKind.ADVANCE) Tuning.ADVANCE_ARRIVED else Tuning.ADVANCE_AGAIN
-        return EngineMath.sqrt(dx * dx + dz * dz) > near
+        return EngineMath.sqrt(dx * dx + dz * dz) > near && world.canGoTo(unit, place)
     }
 }
