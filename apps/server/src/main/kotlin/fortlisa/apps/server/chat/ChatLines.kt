@@ -25,6 +25,13 @@ object ChatLines {
     const val USAGE_TRACE = "usage: /trace record on|off"
     const val USAGE_DEBUG = "usage: /debug nav"
 
+    /** Sent to each player who enters a siege. */
+    val SIEGE_HELP = listOf(
+        "Keep the banner standing. You fight, and you command.",
+        "Left click strikes, right click (or F) is a shockwave. Keys 2, 3, 4: rally, stand, assault.",
+        "Take the bell (key 9) and right click to start.",
+    )
+
     /** `ERROR <file>: <message>`: the loader's message already starts with the file and the key. */
     fun error(error: ContentException): String = "ERROR ${error.message}"
 

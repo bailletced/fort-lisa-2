@@ -103,7 +103,7 @@ class MatchRunner(
             verdictAccumulator = plan.replay?.expected?.let(::VerdictAccumulator),
             unitTypes = plan.resolvedScenario.definition.unitTypes.associateBy { it.id },
         )
-        listener.sessionStarted(plan.resolvedScenario.definition)
+        listener.sessionStarted(plan)
         active?.session?.stopTrace()
         renderDriver.reset()
         active = next

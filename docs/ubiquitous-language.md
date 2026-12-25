@@ -141,6 +141,9 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Surcouche de debug de navigation | `NavDebugOverlay` | Particules de `/debug nav` : centres et cercles de collision du moteur, cases non praticables pour une unité qui ne fait que marcher | `NavDebugView` |
 | Scène de l'arène | `ArenaStage` | Ce que l'instance montre autour des unités : l'arène de la session, les particules de debug, les lignes du chat | `InstanceDisplay`, `WorldManager` |
 | Écouteur de la boucle | `MatchRunnerListener` | Ce que `MatchRunner` prévient depuis la tâche du tick : nouvelle session, tick joué, ligne de chat | `Observer` |
+| Joueurs du serveur | `ServerPlayers` | Arrivées, départs et gestes des joueurs, lus par la tâche du tick avant `MatchRunner` | `PlayerManager` |
+| Joueur d'un siège | `HeroPlayer`, `SiegeRoster` | Un joueur Minecraft et ce que le serveur sait de son héros ; `SiegeRoster` les tient tous, avec le siège en cours | — |
+| Parapet | `Parapets` | Barrières invisibles au bord des murs d'un siège : un joueur n'en tombe pas | — |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |
 | Trace tolérante | `FailSafeTraceSink` | `TraceSink` du serveur qui abandonne une trace devenue impossible à écrire, sans gêner la bataille | — |
 | Fichiers de trace JSONL | `JsonlTraceFiles` | `TraceFiles` du serveur : `run/traces/<scénario>-<horodatage>.jsonl.gz`, écrit par `JsonlTraceSink` | — |

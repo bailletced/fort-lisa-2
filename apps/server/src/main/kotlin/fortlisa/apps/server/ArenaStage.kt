@@ -1,11 +1,12 @@
 package fortlisa.apps.server
 
 import fortlisa.apps.server.arena.ArenaGenerator
+import fortlisa.apps.server.arena.Parapets
 import fortlisa.apps.server.debug.NavDebugOverlay
 import fortlisa.apps.server.runner.MatchRunnerListener
+import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.ArenaDef
-import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.instance.Instance
@@ -13,11 +14,12 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
- * The server's only MatchRunnerListener: what the instance shows around the units, the arena of the session (generated
- * when the arena changes), the debug overlay, and the chat lines sent to every player in the instance.
+ * What the instance shows around the units: the arena of the session (generated when the arena changes), the debug
+ * overlay, and the chat lines sent to every player in the instance.
  */
 class ArenaStage(private val instance: Instance, private val navDebugOverlay: NavDebugOverlay) : MatchRunnerListener {
     private var arena: ArenaDef? = null
+    private var hasParapets = false
 
     /** Where a player appears: above the arena's red edge, looking across it; somewhere sensible before any arena. */
     @Volatile
@@ -25,12 +27,20 @@ class ArenaStage(private val instance: Instance, private val navDebugOverlay: Na
         private set
 
     /** A different arena replaces the blocks of the previous one (ADR 0009); the same arena is left as it is. */
-    override fun sessionStarted(definition: MatchDefinition) {
+    override fun sessionStarted(plan: SessionPlan) {
+        val definition = plan.resolvedScenario.definition
         val next = definition.arena
-        if (next == arena) return
-        arena?.let { ArenaGenerator.clear(instance, it) }
+        // A siege is played on foot.
+        val hasParapets = definition.scenario.siege != null
+        if (next == arena && hasParapets == this.hasParapets) return
+        arena?.let {
+            ArenaGenerator.clear(instance, it)
+            Parapets.remove(instance, it)
+        }
         ArenaGenerator.generate(instance, next)
+        if (hasParapets) Parapets.raise(instance, next)
         arena = next
+        this.hasParapets = hasParapets
         navDebugOverlay.show(next)
         // Players who join from now on appear in front of it; those already here fly where they are.
         spawnPosition = Pos(-SPAWN_BACK, next.floorY + SPAWN_HEIGHT, next.sizeZ / 2.0, FACING_PLUS_X, SPAWN_PITCH)

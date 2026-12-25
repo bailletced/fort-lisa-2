@@ -13,3 +13,4 @@ Une ligne par page : lien, statut (`à écrire`, `spécifiée`, `implémentée`)
 | [`terror-wave`](terror-wave.md) | implémentée | Une onde fait fuir les ennemis proches, visiblement paniqués |
 | [`traversal`](traversal.md) | implémentée | Selon son YAML, une unité grimpe, nage, vole, contourne ou renonce |
 | [`movement`](movement.md) | implémentée | Les unités approchent, se séparent et ne se chevauchent pas (stream B) |
+| [`siege`](siege.md) | implémentée | Un joueur combat et commande pour défendre sa bannière contre des vagues |

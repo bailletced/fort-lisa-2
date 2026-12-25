@@ -112,6 +112,7 @@ dependencies {
     implementation(project(":battle:infra-content"))
     implementation(project(":battle:infra-trace"))
     implementation(libs.minestom)
+    implementation(libs.adventure.api)
     implementation(libs.slf4j.api)
     implementation(libs.koin.core)
     implementation(libs.kotlinx.serialization.json)

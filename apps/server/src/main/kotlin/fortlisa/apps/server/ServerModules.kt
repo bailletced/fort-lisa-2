@@ -16,7 +16,12 @@ import fortlisa.apps.server.render.WoundRenderer
 import fortlisa.apps.server.render.wsee.WseeRenderer
 import fortlisa.apps.server.runner.JsonlTraceFiles
 import fortlisa.apps.server.runner.MatchRunner
+import fortlisa.apps.server.runner.MatchRunnerListeners
 import fortlisa.apps.server.runner.TraceFiles
+import fortlisa.apps.server.siege.PlayedHeroRenderer
+import fortlisa.apps.server.siege.SiegeControls
+import fortlisa.apps.server.siege.SiegeRoster
+import fortlisa.apps.server.siege.SiegeStage
 import fortlisa.battle.application.reader.ContentCatalog
 import fortlisa.battle.application.reader.ReplayReader
 import fortlisa.battle.infra.content.YamlContentCatalog
@@ -56,6 +61,10 @@ internal fun serverModule(): Module = module {
     single { WseeRenderer(get<InstanceContainer>(), PROJECTILE_MODEL) }
     single { NavDebugOverlay(get<InstanceContainer>()) }
     single { ArenaStage(get<InstanceContainer>(), get()) }
+    single { SiegeRoster() }
+    single { SiegeStage(get<InstanceContainer>(), get()) }
+    single { SiegeControls(get(), get()) }
+    single { ServerPlayers(get(), get()) }
     single {
         val hasModel = get<(String) -> Boolean>(HAS_MODEL_QUALIFIER)
         val instance = get<InstanceContainer>()
@@ -64,14 +73,16 @@ internal fun serverModule(): Module = module {
             FallbackRenderer(get<WseeRenderer>(), placeholderRenderer) { unitDef -> hasModel(unitDef.model) }
         val unitRenderer =
             LayeredUnitRenderer(listOf(fallbackRenderer, WoundRenderer(instance), HealthGaugeRenderer(instance)))
+        val playedHeroRenderer = PlayedHeroRenderer(unitRenderer, get())
         // Like the units: the arrow model when it was converted, else the placeholder (CLAUDE.md rule 7).
         val projectileRenderer = if (hasModel(PROJECTILE_MODEL)) {
             get<WseeRenderer>().projectiles
         } else {
             PlaceholderProjectileRenderer(instance)
         }
-        val renderDriver = RenderDriver(unitRenderer, projectileRenderer)
-        MatchRunner(renderDriver, get(ENGINE_VERSION_QUALIFIER), get(), get<ArenaStage>())
+        val renderDriver = RenderDriver(playedHeroRenderer, projectileRenderer)
+        val listeners = MatchRunnerListeners(listOf(get<ArenaStage>(), get<SiegeStage>()))
+        MatchRunner(renderDriver, get(ENGINE_VERSION_QUALIFIER), get(), listeners)
     }
 
     single {
@@ -87,7 +98,7 @@ internal fun serverModule(): Module = module {
             process = get(),
             instance = get(),
             matchRunner = matchRunner,
-            wseeRenderer = get(),
+            serverPlayers = get(),
             arenaStage = get(),
             commands = commands,
         )

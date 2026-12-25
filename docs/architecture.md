@@ -80,6 +80,7 @@ Le jeu est une application autonome, pas un plugin ([ADR 0002](decisions/0002-mi
 - **Threads :** les commandes Minestom ne touchent jamais la session. Elles déposent une `Command`, ou une demande de remplacement, que la tâche lit au tick suivant.
 - **Erreurs :** une exception pendant un tick est journalisée, et la boucle continue au tick suivant. Une trace qui ne s'écrit plus est fermée et abandonnée, et le chat le dit, sans que la bataille y perde un tick (`FailSafeTraceSink`) ; une session qui n'a pas pu démarrer n'est pas retentée.
 - **Surcharge :** le serveur ne rattrape pas son retard. Le jeu ralentit, mais le résultat reste identique.
+- **Joueurs :** `ServerPlayers` lit les arrivées, les départs et les gestes juste avant `MatchRunner`, dans la même tâche. Dans un siège, `SiegeControls` en fait des commandes (un `playerId` par joueur, à partir de 1) et `SiegeStage` montre l'état du héros à son joueur ; ailleurs, un joueur est une caméra libre. Le moteur décide où est le héros, et le joueur est ramené sur lui s'il s'en écarte ([siege.md](battle/features/siege.md)).
 - **Commandes du jalon 1** (`playerId = 0`) :
 
 | Commande | Effet |
