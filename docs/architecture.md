@@ -95,5 +95,5 @@ Tapée sans les arguments qu'il lui faut (`/battle`, `/scenario`…), une comman
 
 - **Renderers :**
   - `PlaceholderRenderer` : un `block_display` par unité, de taille `2r × 2r × 1.8` (`2.5` de haut si `large`), en laine rouge ou bleue. Position et `yaw` convertis selon [engine.md §1](engine.md#1-repère), avec une interpolation de téléportation de 1 tick ;
-  - `WseeRenderer` : stream G ([ADR 0006](decisions/0006-rendu-unitrenderer-wsee.md)) ;
+  - `WseeRenderer` : stream G ([ADR 0006](decisions/0006-rendu-unitrenderer-wsee.md)) ; au-delà de 50 unités, seules les plus proches d'un joueur gardent leur modèle complet ([ADR 0026](decisions/0026-modeles-de-loin.md)) ;
   - projectiles (`ProjectileRenderer`, [contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) : le modèle `arrow.bbmodel` par WSEE (`WseeRenderer.projectiles`) s'il a été converti, sinon `PlaceholderProjectileRenderer`, un `item_display` de flèche par projectile. Dans les deux cas, le projectile est placé au point publié par le moteur et tourné vers la poitrine de sa cible (`HIT_HEIGHT`, [engine.md §6.2](engine.md#62-ranged_shot)), la direction de son vol.

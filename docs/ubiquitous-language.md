@@ -80,10 +80,17 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Cible vivante | `livingTargetOf` | Cible encore présente dans le monde et vivante, sinon aucune | — |
 | Ordre des tags | `tagOrder` | Ordre de déclaration de `UnitTag`, dans lequel on multiplie les bonus et on somme les préférences | — |
 | Clip | `clip`, `animation`, `AnimationSet` | Animation nommée d'un modèle Blockbench (`idle`, `walk`, `slash`, `hit`, `death`…), jouée en boucle ou une fois | `Anim`, `Sequence` |
-| Modèle | `BlockbenchModel`, `blockbenchModel` | Modèle Blockbench d'une unité affichée par WSEE : un os par entité d'affichage, dessiné un tick sur deux sans spectateur à moins de 32 blocs | `Mesh`, `Skin` |
+| Modèle | `UnitModel`, `BlockbenchModel`, `blockbenchModel` | Ce qui montre une unité, dessiné un tick sur deux sans spectateur à moins de 32 blocs. Modèle complet : `BlockbenchModel`, un os par entité d'affichage | `Mesh`, `Skin` |
+| Modèle de loin | `<model>_far.bbmodel`, `farModelId`, `PageModel` | Version allégée du modèle, montrée en une seule entité pour une unité qui n'est pas parmi les plus proches d'un joueur ([ADR 0026](decisions/0026-modeles-de-loin.md)) | `LOD`, `Impostor` |
+| Apparence | `ModelLook`, `UnitLooks`, `full`, `far` | Une façon de montrer un type d'unité : ses clips et le modèle qui les joue ; complète ou de loin | `Skin`, `Variant` |
+| Budget de détail | `DetailBudget`, `detailedUnits` | Les unités montrées avec leur modèle complet, en nombre borné : les plus proches d'un joueur | `LodManager` |
+| Pose | `Pose`, `BonesPose`, `BonePose` | Ce qu'un modèle montre à un tick d'un clip | `Frame`, `Keyframe` |
+| Rotation | `Turn` | Rotation d'un cube ou d'un os, quand une page est fabriquée | `Matrix` |
+| Page | `Page`, `PageBaker` | Pose d'un modèle de loin, fabriquée d'avance comme un modèle d'item | `Sprite` |
+| Folioscope | `FlipBook` | Les pages d'un clip, une tous les 2 ticks | `SpriteSheet` |
 | Unité affichée | `ShownUnit`, `shownUnits` | Unité qu'un renderer montre, avec ce qu'il en retient (son clip en cours, sa dernière position) | `RenderedEntity` |
 | Os | `BONES`, `bones` | Partie articulée d'un modèle Blockbench, affichée par une entité d'affichage | `Part`, `Joint` |
-| Pack de modèles | `WseeModelPack` | Conversion des `.bbmodel` en pack de ressources et en données d'os que WSEE lit à l'exécution | `ResourceManager` |
+| Pack de modèles | `WseeModelPack` | Conversion des `.bbmodel` en pack de ressources, pages des modèles de loin comprises, et en données d'os que WSEE lit à l'exécution | `ResourceManager` |
 | Spectateur | `addViewer`, `removeViewer` | Joueur à qui un renderer envoie les modèles des unités | `Watcher`, `Observer` |
 | Pilote de rendu | `RenderDriver` | Seul appelant d'un renderer : traduit chaque `TickOutput` en apparitions, événements, mises à jour et disparitions, des unités puis des projectiles ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) | — |
 | Renderer provisoire | `PlaceholderRenderer` | Renderer sans modèle : un bloc de laine par unité | `DebugRenderer` |

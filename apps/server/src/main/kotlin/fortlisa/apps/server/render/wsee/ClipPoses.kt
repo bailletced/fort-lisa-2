@@ -52,20 +52,28 @@ internal class BonePose(val translation: Point, val scale: Point, val rotation: 
     }
 }
 
-/** The pose of every bone, in the order of the model, at each tick of the clip [name], from 0 to [lengthTicks]. */
-internal class ClipPoses(val name: String, private val frames: List<List<BonePose>>) {
-    val lengthTicks = frames.size - 1
+/** A model shown bone by bone: the pose of each one, in the order of the model. */
+internal class BonesPose(val bones: List<BonePose>) : Pose {
+    override fun looksLike(other: Pose): Boolean =
+        this === other || (other is BonesPose && bones.indices.all { bones[it].looksLike(other.bones[it]) })
+
+    override fun towards(target: Pose, share: Double): Pose {
+        check(target is BonesPose) { "no way from bones to $target" }
+        return BonesPose(bones.indices.map { bones[it].towards(target.bones[it], share) })
+    }
+}
+
+/** What a unit shows at each tick of the clip [name], from 0 to [lengthTicks]. */
+internal class ClipPoses(val name: String, private val poses: List<Pose>) {
+    val lengthTicks = poses.size - 1
 
     /** A loop that ends in its first pose shows it once per turn, not twice in a row. */
     private val period =
-        if (lengthTicks > 0 && looksLike(frames.first(), frames.last())) lengthTicks else frames.size
+        if (lengthTicks > 0 && poses.first().looksLike(poses.last())) lengthTicks else poses.size
 
-    fun at(tick: Int): List<BonePose> = frames[tick]
+    fun at(tick: Int): Pose = poses[tick]
 
-    fun looped(tick: Int): List<BonePose> = frames[tick % period]
-
-    private fun looksLike(pose: List<BonePose>, other: List<BonePose>) =
-        pose.indices.all { pose[it].looksLike(other[it]) }
+    fun looped(tick: Int): Pose = poses[tick % period]
 }
 
 /**
@@ -82,9 +90,9 @@ internal fun sampleClips(modelId: String, instance: Instance, position: Pos): Ma
         val clip = checkNotNull(animations.getAnimation(name)) { "no clip $name in $modelId" }
         clip.setDirection(AnimationDirection.FORWARD)
         clip.play(false)
-        val frames = List(clip.animationTime() + 1) { model.computePose().also { clip.tick() } }
+        val poses = List(clip.animationTime() + 1) { model.computePose().also { clip.tick() } }
         clip.stop()
-        ClipPoses(name, frames)
+        ClipPoses(name, poses)
     }
     model.destroy()
     return clips

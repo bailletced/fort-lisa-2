@@ -4,16 +4,19 @@ import fortlisa.battle.domain.api.UnitTag
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
-import kotlin.math.floor
 
-/** A unit shown by WseeRenderer: its model, turned and moved, and the clip it plays. */
+/** A unit shown by WseeRenderer: its model, one of its [looks], turned and moved, and the clip it plays. */
 internal class ShownUnit(
     private val id: Int,
-    val blockbenchModel: BlockbenchModel,
-    private val clipPlayer: ClipPlayer,
+    private val looks: UnitLooks,
+    detailed: Boolean,
     def: UnitDef,
     private var position: Pos,
 ) {
+    private var look = looks.of(detailed)
+    var unitModel = look.createModel(position)
+        private set
+    private val clipPlayer = ClipPlayer(look, unitModel)
     private val animations = def.animations
 
     /** The clips of a unit on its way, to the enemy or through it. */
@@ -39,17 +42,14 @@ internal class ShownUnit(
     private var clip: String? = null
     private var clipStartTick = Int.MIN_VALUE
 
-    /** The yaw the bones were last turned to. */
-    private var shownYaw = position.yaw
-
     /**
-     * Moves the model, and turns it with the move if the turn can be seen; [animate] turns a far one. A unit that
-     * stands still sends nothing.
+     * Moves the model. Without a viewer within [NEAR_BLOCKS], a full model waits for [animate] to turn; a far model
+     * turns with its move. A unit that stands still sends nothing.
      */
     fun moveTo(newPosition: Pos) {
-        if (!newPosition.samePoint(position)) blockbenchModel.position = newPosition
+        if (!newPosition.samePoint(position)) unitModel.moveTo(newPosition)
         position = newPosition
-        if (isSeenClosely()) turn()
+        if (isSeenClosely()) unitModel.turn(position.yaw)
     }
 
     /**
@@ -83,24 +83,40 @@ internal class ShownUnit(
 
     /**
      * Shows the clip and the yaw at server tick [serverTick]. A model without a viewer within [NEAR_BLOCKS] is drawn
-     * every other tick, half of them on even ticks: a client glides each bone over 2 ticks anyway.
+     * every other tick, half of them on even ticks: a client glides the bones of a full model over 2 ticks anyway, and
+     * a far model turns a page every 2 ticks.
      */
     fun animate(serverTick: Int) {
-        val due = blockbenchModel.pose == null || (serverTick + id) % FAR_DRAW_PERIOD == 0
+        val due = unitModel.pose == null || (serverTick + id) % FAR_DRAW_PERIOD == 0
         val drawn = due || isSeenClosely()
         clipPlayer.tick(drawn)
-        if (drawn) turn()
+        if (drawn) unitModel.turn(position.yaw)
     }
 
-    /** A turn costs one packet per bone, and a client knows 256 yaws: within the same one, it would show nothing. */
-    private fun turn() {
-        if (yawStep(position.yaw) == yawStep(shownYaw)) return
-        blockbenchModel.turn(position.yaw)
-        shownYaw = position.yaw
+    /**
+     * The units with the lowest rank are detailed: the squared distance to the nearest viewer. A unit already detailed
+     * counts as nearer, so that one on the edge does not switch back and forth.
+     */
+    fun detailRank(): Double {
+        val squaredDistance = unitModel.viewers.minOfOrNull { it.position.distanceSquared(position) }
+            ?: Double.POSITIVE_INFINITY
+        return if (look === looks.full) squaredDistance * KEPT_SHARE else squaredDistance
+    }
+
+    /** The new model is posed before anyone sees it, and the old one goes last: the unit never rests nor disappears. */
+    fun showDetailed(detailed: Boolean) {
+        val wanted = looks.of(detailed)
+        if (wanted === look) return
+        val previousModel = unitModel
+        look = wanted
+        unitModel = wanted.createModel(position)
+        clipPlayer.switchTo(wanted, unitModel)
+        unitModel.addViewers(previousModel.viewers.toList())
+        previousModel.destroy()
     }
 
     private fun isSeenClosely(): Boolean =
-        blockbenchModel.viewers.any { it.position.distanceSquared(position) < NEAR_BLOCKS * NEAR_BLOCKS }
+        unitModel.viewers.any { it.position.distanceSquared(position) < NEAR_BLOCKS * NEAR_BLOCKS }
 
     /** A loop waits for the end of a one-shot clip: the start of fright cuts an attack short, then `flee` plays. */
     fun startle() = clipPlayer.playOnce(HIT_CLIP)
@@ -109,9 +125,7 @@ internal class ShownUnit(
         if (clip !in steadyClips) clipPlayer.playOnce(HIT_CLIP)
     }
 
-    private fun yawStep(yaw: Float): Int = floor(yaw * YAW_STEPS / FULL_TURN).toInt()
-
-    fun destroy() = blockbenchModel.destroy()
+    fun destroy() = unitModel.destroy()
 
     private fun attackClips(def: UnitDef): Set<String> = def.abilities.flatMapTo(mutableSetOf()) { ability ->
         val params = ability.params
@@ -122,11 +136,12 @@ internal class ShownUnit(
         }
     }
 
-    private companion object {
-        const val HIT_CLIP = "hit"
-        const val NEAR_BLOCKS = 32.0
-        const val FAR_DRAW_PERIOD = 2 // the bone interpolation of WSEE 13.0.4, in ticks: longer would jerk
-        const val FULL_TURN = 360.0
-        const val YAW_STEPS = 256
+    companion object {
+        private const val HIT_CLIP = "hit"
+        private const val NEAR_BLOCKS = 32.0
+
+        /** The bone interpolation of WSEE 13.0.4, in ticks: longer would jerk. The far pages last as long. */
+        const val FAR_DRAW_PERIOD = 2
+        private const val KEPT_SHARE = 0.7 // of the squared distance: about 16 % nearer in blocks
     }
 }

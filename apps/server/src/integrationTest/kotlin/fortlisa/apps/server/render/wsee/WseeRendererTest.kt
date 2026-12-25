@@ -1,5 +1,6 @@
 package fortlisa.apps.server.render.wsee
 
+import fortlisa.apps.server.render.CLIENT_DELAY_TICKS
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
@@ -13,18 +14,18 @@ import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.coordinate.Vec
-import net.minestom.server.entity.EquipmentSlot
+import net.minestom.server.entity.EntityType
 import net.minestom.server.entity.Metadata
 import net.minestom.server.entity.MetadataDef
-import net.minestom.server.item.ItemStack
+import net.minestom.server.entity.metadata.display.ItemDisplayMeta
 import net.minestom.server.network.packet.server.ServerPacket
-import net.minestom.server.network.packet.server.play.EntityEquipmentPacket
 import net.minestom.server.network.packet.server.play.EntityHeadLookPacket
 import net.minestom.server.network.packet.server.play.EntityMetaDataPacket
 import net.minestom.server.network.packet.server.play.EntityPositionAndRotationPacket
 import net.minestom.server.network.packet.server.play.EntityPositionPacket
 import net.minestom.server.network.packet.server.play.EntityRotationPacket
 import net.minestom.server.network.packet.server.play.EntityTeleportPacket
+import net.minestom.server.network.packet.server.play.SetPassengersPacket
 import net.minestom.server.network.packet.server.play.SpawnEntityPacket
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
@@ -323,15 +324,28 @@ internal class WseeRendererTest {
     }
 
     @Test
-    fun `the root reaches a viewer with one empty equipment slot, not a null packet (EmptyEquipmentRootBone)`(
-        env: Env,
-    ) {
+    fun `a viewer receives displays only, no armor stand, and the root carries every bone`(env: Env) {
         val scene = WseeScene(env)
-        val viewer = scene.connect()
+        val viewer = scene.connect(watch = false)
+        scene.play(0, listOf(walker))
 
-        val equipment = viewer.received(EntityEquipmentPacket::class.java) { scene.play(0, listOf(walker)) }
+        lateinit var spawns: List<SpawnEntityPacket>
+        val mount = viewer.received(SetPassengersPacket::class.java) {
+            spawns = viewer.received(SpawnEntityPacket::class.java) { scene.renderer.addViewer(viewer.player) }
+        }.single()
 
-        assertEquals(listOf(mapOf(EquipmentSlot.HELMET to ItemStack.AIR)), equipment.map { it.equipments })
+        assertEquals(setOf(EntityType.ITEM_DISPLAY), spawns.map { it.type }.toSet())
+        assertEquals(spawns.map { it.entityId }.toSet() - mount.vehicleEntityId, mount.passengersId.toSet())
+    }
+
+    @Test
+    fun `the root glides to each new position over the delay of the client`(env: Env) {
+        val scene = WseeScene(env)
+        scene.play(0, listOf(walker))
+
+        val meta = scene.bones("root").single().entityMeta as ItemDisplayMeta
+
+        assertEquals(CLIENT_DELAY_TICKS, meta.posRotInterpolationDuration)
     }
 
     @Test
@@ -379,7 +393,7 @@ internal class WseeRendererTest {
         val attacks = units.map { it.copy(state = UnitStateKind.WINDUP, animation = attackClips.getValue(it.type)) }
         for (tick in 1..MAX_ATTACK_TICKS) scene.play(tick, attacks)
 
-        // Bones holding cubes get a display, plus one armor stand per bone without a parent: `root`, which holds no
+        // Bones holding cubes get a display, plus an empty one per bone without a parent: `root`, which holds no
         // cube, and the two rings of the dread rider's wave.
         val expected = mapOf(
             "archer" to 21 + 1,
@@ -628,9 +642,6 @@ internal class WseeRendererTest {
 
     private fun rotationIn(packet: EntityMetaDataPacket): List<Float> =
         (checkNotNull(packet.entries()[MetadataDef.Display.ROTATION_RIGHT.index()]).value() as FloatArray).toList()
-
-    private fun WseeScene.displayedBones() =
-        instance.entities.filterIsInstance<BoneEntity>().filter { bone -> bone.name != "root" }
 
     /** In how many of the next [HOOF_TICKS] ticks a hoof of [rider] turns on screen; [events] come with the first. */
     private fun hoofMoves(
