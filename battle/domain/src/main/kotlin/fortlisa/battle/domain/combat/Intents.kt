@@ -40,8 +40,10 @@ private fun World.approach(unit: UnitState) {
     val target = checkNotNull(livingTargetOf(unit)) { "unit ${unit.id} approaches no living target" }
     val abilityIndex = checkNotNull(unit.pendingAbility) { "unit ${unit.id} approaches without ability" }
     val ability = unit.def.abilities[abilityIndex]
-    val stop = unit.def.preferredRange ?: (ability.range * Tuning.STOP_FACTOR)
     val inRange = isInRange(unit)
+    // In range, it comes closer only over the ground: its enemy is not worth a swim that a shot spares.
+    val staysThere = inRange && !nav.pathsOf(unit.def).isGroundOnly(unit.x, unit.z, target.x, target.z)
+    val stop = if (staysThere) ability.range else unit.def.preferredRange ?: (ability.range * Tuning.STOP_FACTOR)
     unit.intent.approach(target.x, target.z, target.def.radius, stop, facesTarget = inRange)
     switchClip(unit, if (inRange) unit.def.animations.idle else unit.def.animations.move)
     if (!inRange) followRoute(unit)

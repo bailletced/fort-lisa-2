@@ -32,7 +32,7 @@ internal fun World.planRoute(unit: UnitState) {
     val target = if (unit.behavior == BehaviorKind.ENGAGE) livingTargetOf(unit) else null
     val place = if (unit.behavior == BehaviorKind.ADVANCE) unit.destination else null
     when {
-        target != null -> route.headTo(target.x, target.z, arrivalDistance(unit, target, largestRange(unit.def)))
+        target != null -> route.headTo(target.x, target.z, arrivalDistance(unit, target, pendingRange(unit)))
         place != null -> route.headTo(place.x, place.z, Tuning.ADVANCE_ARRIVED)
         else -> return route.clear()
     }
@@ -55,6 +55,12 @@ internal fun World.hasClearWay(unit: UnitState, target: UnitState): Boolean =
 /** Between centres. */
 private fun arrivalDistance(unit: UnitState, enemy: UnitState, range: Double): Double =
     unit.def.radius + range + enemy.def.radius
+
+/** From how far the pending ability can be used. A charge needs a clear way: the route leads to the target itself. */
+private fun pendingRange(unit: UnitState): Double {
+    val ability = unit.def.abilities[checkNotNull(unit.pendingAbility) { "unit ${unit.id} engages without ability" }]
+    return if (ability.params is ChargeParams) 0.0 else ability.range
+}
 
 /** A charge does not count: it needs a clear way. */
 private fun largestRange(unitDef: UnitDef): Double {

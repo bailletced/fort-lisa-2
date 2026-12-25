@@ -13,6 +13,7 @@ Selon son YAML, une unité grimpe à l'échelle, nage, contourne ou renonce. Si 
 - Le nombre d'un terrain ralentit l'unité et pèse dans son choix : elle prend le chemin le plus rapide pour elle (`UnitPaths`, `PathFinder`, §8 « Chemin »).
 - Pour `ENGAGE`, un ennemi sans chemin laisse sa place au suivant (`TargetChoice`, §5.2). Si aucun n'est accessible, ou sans chemin vers le lieu d'un `ADVANCE`, la liste passe au comportement suivant (`BehaviorChoice`, §5.1). `AVOID` n'exige aucun chemin.
 - Une capacité n'est choisie que si un chemin mène à sa portée : un tireur tire d'une rive à l'autre, un cavalier y préfère son onde à son épée (`AbilityChoice`, §5.3).
+- Une route s'arrête dès que l'unité est à portée, et une unité à portée n'entre pas dans l'eau pour se rapprocher (`PathFinder`, §8 « But »).
 - Une unité trop large pour un passage ne le prend pas ; il doit être un peu plus large qu'elle (`UnitCells`).
 - Deux alliés voisins, en route vers la même case, passent l'un après l'autre, le plus proche d'abord ; qui se bat ne retient personne (§8 « Priorité »).
 - Une charge exige une ligne droite libre (`ChargeKind`, §5.3).

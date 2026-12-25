@@ -286,6 +286,7 @@ class UnitPaths(grid: NavGrid, radius: Double) {
     fun isValid(x: Double, z: Double): Boolean
     fun costAt(x: Double, z: Double): Double
     fun isWayClear(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Boolean
+    fun isGroundOnly(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Boolean
     fun leads(fromX: Double, fromZ: Double, toX: Double, toZ: Double, arrivalDistance: Double): Boolean
     fun plan(route: Route, x: Double, z: Double)
     fun follow(route: Route, x: Double, z: Double, stride: Double)

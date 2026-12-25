@@ -25,13 +25,10 @@ class CrossingsTest {
         val expected = mapOf(
             "raider" to emptySet(),
             "scout" to setOf(Terrain.LADDER, Terrain.WATER),
-            "outrider" to setOf(Terrain.LADDER, Terrain.WATER),
+            "outrider" to setOf(Terrain.LADDER), // it could swim, but that costs it ten times more than a scout
             "villager" to emptySet(),
             "fisher" to setOf(Terrain.WATER),
         )
         assertEquals(expected, crossed)
-        // Scouts and outriders both swim, but only the outriders, whom it costs ten times more, ever go round.
-        val roundTheRiver = views.filter { it.x.toInt() in 36..38 && it.z < 7.0 }.map { it.type }.toSet()
-        assertEquals(setOf("raider", "outrider", "villager"), roundTheRiver)
     }
 }

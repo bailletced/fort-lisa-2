@@ -86,7 +86,7 @@ class UnitPathsTest {
         assertFalse(paths.leads(0.5, 0.5, 3.5, 0.5, arrivalDistance = 1.9)) // from (1.5, 0.5), 2 blocks
         assertTrue(paths.leads(0.5, 0.5, 3.5, 0.5, arrivalDistance = 2.0))
         val route = Route()
-        paths.plan(route, 0.5 to 0.5, 3.5 to 0.5, arrivalDistance = 3.0)
+        paths.plan(route, 0.5 to 0.5, 3.5 to 0.5, arrivalDistance = 2.0)
         assertEquals(listOf(1.5 to 0.5), route.cells(paths))
     }
 

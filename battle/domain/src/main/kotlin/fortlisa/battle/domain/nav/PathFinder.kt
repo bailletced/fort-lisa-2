@@ -14,24 +14,42 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
     private val done = BooleanArray(cells.count)
     private val queue = CellQueue(FIRST_CAPACITY)
     private var search = 0
+
+    // Of the current search.
+    private var goal = 0
+    private var route = Route()
+
     private var path = IntArray(0)
 
-    /** Replaces [route] by the cheapest way from [start] to [goal], two cells that a path joins. */
+    /**
+     * Replaces [route] by the cheapest way from [start] to a cell within its arrival distance, or to [goal], the cell
+     * nearest to where it heads, which a path joins.
+     */
     fun find(start: Int, goal: Int, route: Route) {
         search += 1
         queue.clear()
-        record(start, from = start, cost = 0.0, goal)
-        var cell = nextCell(start, goal)
-        while (cell != goal) {
+        this.goal = goal
+        this.route = route
+        record(start, from = start, cost = 0.0)
+        var cell = nextCell(start)
+        while (cell != goal && distanceTo(cell) > route.arrivalDistance) {
             done[cell] = true
-            visitNeighbours(cell, goal)
-            cell = nextCell(start, goal)
+            visitNeighbours(cell)
+            cell = nextCell(start)
         }
-        straighten(start, goal, route)
+        straighten(start, cell)
+        // Another unit may stand on that cell: going on to the goal, this one finds its place beside it.
+        if (cell != goal && cost(cell, goal) < Double.POSITIVE_INFINITY) route.add(goal)
     }
 
+    /** Of the straight line between two centres. */
+    private fun cost(from: Int, to: Int): Double =
+        lines.cost(cells.centreX(from), cells.centreZ(from), cells.centreX(to), cells.centreZ(to))
+
+    private fun distanceTo(cell: Int): Double = distance(cells.centreX(cell), cells.centreZ(cell), route.toX, route.toZ)
+
     /** The cheapest cell not yet done: a cell reached again at a lower cost is still queued at the higher one. */
-    private fun nextCell(start: Int, goal: Int): Int {
+    private fun nextCell(start: Int): Int {
         var cell: Int
         do {
             check(!queue.isEmpty()) { "no path from cell $start to cell $goal" }
@@ -40,13 +58,13 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
         return cell
     }
 
-    private fun visitNeighbours(cell: Int, goal: Int) {
+    private fun visitNeighbours(cell: Int) {
         for (dj in -1..1) {
-            for (di in -1..1) if (di != 0 || dj != 0) step(cell, di, dj, goal)
+            for (di in -1..1) if (di != 0 || dj != 0) step(cell, di, dj)
         }
     }
 
-    private fun step(cell: Int, di: Int, dj: Int, goal: Int) {
+    private fun step(cell: Int, di: Int, dj: Int) {
         val i = cell % sizeX
         val j = cell / sizeX
         if (!cells.fits(i + di, j + dj)) return
@@ -54,59 +72,62 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
         val cost = (cells.cost(cell) + cells.cost(neighbour)) / 2.0
         val diagonal = di != 0 && dj != 0
         if (diagonal && !(isFree(i + di, j, cost) && isFree(i, j + dj, cost))) return
-        record(neighbour, from = cell, costSoFar[cell] + if (diagonal) DIAGONAL * cost else cost, goal)
+        record(neighbour, from = cell, costSoFar[cell] + if (diagonal) DIAGONAL * cost else cost)
     }
 
     /** A diagonal step also grazes the two cells beside it: they must not block it, nor cost more than it does. */
     private fun isFree(i: Int, j: Int, cost: Double): Boolean = cells.fits(i, j) && cells.cost(j * sizeX + i) <= cost
 
-    private fun record(cell: Int, from: Int, cost: Double, goal: Int) {
+    private fun record(cell: Int, from: Int, cost: Double) {
         if (visit[cell] == search && cost >= costSoFar[cell]) return
         visit[cell] = search
         done[cell] = false
         costSoFar[cell] = cost
         cameFrom[cell] = from
-        queue.add(cell, cost + distanceLeft(cell, goal))
+        queue.add(cell, cost + distanceLeft(cell))
     }
 
-    /** Never more than the real cost, since no terrain costs less than 1 per block: the path found is the cheapest. */
-    private fun distanceLeft(cell: Int, goal: Int): Double {
-        val di = EngineMath.abs((cell % sizeX - goal % sizeX).toDouble())
-        val dj = EngineMath.abs((cell / sizeX - goal / sizeX).toDouble())
-        return EngineMath.max(di, dj) + (DIAGONAL - 1.0) * EngineMath.min(di, dj)
+    /**
+     * Never more than the real cost, since no terrain costs less than 1 per block and the way may end short of the
+     * centre by the arrival distance: the path found is the cheapest.
+     */
+    private fun distanceLeft(cell: Int): Double {
+        val dx = EngineMath.abs(cells.centreX(cell) - route.toX)
+        val dz = EngineMath.abs(cells.centreZ(cell) - route.toZ)
+        val steps = EngineMath.max(dx, dz) + (DIAGONAL - 1.0) * EngineMath.min(dx, dz)
+        val short = EngineMath.max(route.arrivalDistance, distanceTo(goal)) * LONGEST_IN_STEPS
+        return EngineMath.max(steps - short, 0.0)
     }
 
     /**
      * Keeps [start], which the unit may have to join first, and the cells where the path turns: those a straight line
      * cannot skip without costing more.
      */
-    private fun straighten(start: Int, goal: Int, route: Route) {
-        val length = readPath(start, goal)
+    private fun straighten(start: Int, end: Int) {
+        val length = readPath(start, end)
         route.clear()
         route.add(start)
         var anchor = start
         for (k in 1 until length) {
             val cell = path[k]
-            val straight =
-                lines.cost(cells.centreX(anchor), cells.centreZ(anchor), cells.centreX(cell), cells.centreZ(cell))
-            if (straight > costSoFar[cell] - costSoFar[anchor] + StraightLines.ROUNDING) {
+            if (cost(anchor, cell) > costSoFar[cell] - costSoFar[anchor] + StraightLines.ROUNDING) {
                 anchor = path[k - 1]
                 if (anchor != start) route.add(anchor)
             }
         }
-        if (goal != start) route.add(goal)
+        if (end != start) route.add(end)
     }
 
-    /** Fills [path] from [start] to [goal], both included; returns its length. */
-    private fun readPath(start: Int, goal: Int): Int {
+    /** Fills [path] from [start] to [end], both included; returns its length. */
+    private fun readPath(start: Int, end: Int): Int {
         var length = 1
-        var cell = goal
+        var cell = end
         while (cell != start) {
             cell = cameFrom[cell]
             length += 1
         }
         if (path.size < length) path = IntArray(length * 2)
-        cell = goal
+        cell = end
         for (k in length - 1 downTo 0) {
             path[k] = cell
             cell = cameFrom[cell]
@@ -119,5 +140,8 @@ internal class PathFinder(private val cells: UnitCells, private val lines: Strai
 
         /** √2. */
         const val DIAGONAL = 1.4142135623730951
+
+        /** What a block takes at most in straight and diagonal steps, rounded up: √(4 − 2√2) = 1.08239… */
+        const val LONGEST_IN_STEPS = 1.0824
     }
 }

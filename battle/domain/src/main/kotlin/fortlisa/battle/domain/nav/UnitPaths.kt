@@ -34,29 +34,26 @@ class UnitPaths(private val grid: NavGrid, private val radius: Double) {
         val start = cells.startAt(x, z)
         val goal = cells.goalFor(start, route.toX, route.toZ, route.arrivalDistance)
         when {
-            isStraightCheapest(route, x, z) || goal == UnitCells.NONE -> route.clear()
+            isGroundOnly(x, z, route.toX, route.toZ) || goal == UnitCells.NONE -> route.clear()
             !isStillGood(route, x, z, goal) -> finder.find(start, goal, route)
         }
         while (canSkip(route, x, z)) route.pass()
     }
 
-    /** No terrain costs less than the ground: a straight line on the ground cannot be beaten. */
-    private fun isStraightCheapest(route: Route, x: Double, z: Double): Boolean =
-        lines.cost(x, z, route.toX, route.toZ) <= distance(x, z, route.toX, route.toZ) + StraightLines.ROUNDING
+    /** The straight line crosses nothing but ground. As no terrain costs less, no way can beat it. */
+    fun isGroundOnly(fromX: Double, fromZ: Double, toX: Double, toZ: Double): Boolean = isOpen ||
+        lines.cost(fromX, fromZ, toX, toZ) <= distance(fromX, fromZ, toX, toZ) + StraightLines.ROUNDING
 
     /**
-     * It still leads near [goal], the nearer as the unit approaches, and the unit was not pushed out of sight of its
-     * next cell.
+     * It still ends near where the unit can stop, the nearer as the unit approaches, and the unit was not pushed out of
+     * sight of its next cell.
      */
     private fun isStillGood(route: Route, x: Double, z: Double, goal: Int): Boolean {
         if (!route.isActive) return false
-        val left = distance(x, z, cells.centreX(goal), cells.centreZ(goal))
-        val drift = distance(
-            cells.centreX(route.lastCell),
-            cells.centreZ(route.lastCell),
-            cells.centreX(goal),
-            cells.centreZ(goal),
-        )
+        val left = distance(x, z, route.toX, route.toZ)
+        val end = distance(cells.centreX(route.lastCell), cells.centreZ(route.lastCell), route.toX, route.toZ)
+        val nearest = distance(cells.centreX(goal), cells.centreZ(goal), route.toX, route.toZ)
+        val drift = end - EngineMath.max(route.arrivalDistance, nearest)
         return drift <= EngineMath.max(Tuning.ROUTE_DRIFT_MIN, left * Tuning.ROUTE_DRIFT) &&
             isWayClear(x, z, nextX(route), nextZ(route))
     }

@@ -518,4 +518,33 @@ class TraversalTest {
 
         assertTrue(List(80) { match.step() }.unit().any { it.behavior == BehaviorKind.AVOID })
     }
+
+    /** An archer of range 4 on the left, 5.2 blocks from its enemy, edge to edge. */
+    private fun shortBow(arena: ArenaDef, traversal: Map<Terrain, Double> = emptyMap()): List<TickOutput> {
+        val bow = TestDefinitions.archer.abilities[0].copy(range = 4.0)
+        val archer = TestDefinitions.archer.copy(preferredRange = 1.0, abilities = listOf(bow), traversal = traversal)
+        val match = CombatWorlds.match(
+            red("archer", 2.5, 1.5),
+            blue("bystander", 8.5, 1.5),
+            unitTypes = listOf(archer, bystander),
+            arena = arena,
+        )
+        return List(100) { match.step() }
+    }
+
+    @Test
+    fun `an archer just out of range takes the few steps that let it shoot, not the way round`() {
+        val outputs = shortBow(wall)
+
+        assertTrue(outputs.any { output -> output.events.any { it is AttackStarted && it.unitId == 1 } })
+        assertTrue(outputs.unit().all { it.z < 3.0 }, "it went down to ${outputs.unit().maxOf { it.z }}")
+    }
+
+    @Test
+    fun `an archer in range does not wet its feet to come closer`() {
+        val outputs = shortBow(pond, mapOf(Terrain.WATER to 2.0))
+
+        assertTrue(outputs.any { output -> output.events.any { it is AttackStarted && it.unitId == 1 } })
+        assertFalse(pond.crossed(Terrain.WATER, outputs.unit()))
+    }
 }
