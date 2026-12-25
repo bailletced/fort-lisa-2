@@ -7,11 +7,16 @@ import com.networknt.schema.SpecificationVersion
 import fortlisa.battle.application.reader.Fingerprints
 import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.application.session.MatchSession
+import fortlisa.battle.domain.api.HeroStrike
+import fortlisa.battle.domain.api.JoinSiege
+import fortlisa.battle.domain.api.LeaveSiege
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.StartBattle
+import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.TerrainZone
+import fortlisa.battle.domain.def.WaveDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -86,6 +91,32 @@ class TraceSchemaTest {
         assertValid(lines)
         assertEquals(listOf("header", "tick", "debug", "tick", "debug", "tick", "debug", "end"), types(duel))
         assertValid(duel)
+    }
+
+    @Test
+    fun `the trace of a siege is valid, with a blow without target and the fall of the banner`() {
+        val path = dir.resolve("siege.jsonl")
+        val attackers = ArmyEntry("footman", atX = 18.0, atZ = 20.0, count = 1, rows = 1, spacing = 1.0)
+        val siege = TestDefinitions.siege(listOf(WaveDef(restTicks = 0, army = listOf(attackers))))
+        val fragile = siege.copy(unitTypes = siege.unitTypes.map { if (it.id == "banner") it.copy(hp = 1.0) else it })
+        val session = MatchSession(
+            ResolvedScenario(fragile, scenario.fingerprints),
+            seed = 1,
+            engineVersion = "0.1.0",
+            trace = JsonlTraceSink(path),
+        )
+        listOf(StartBattle(0), JoinSiege(7), HeroStrike(7, ability = 0)).forEach(session::submit)
+        session.step()
+        session.submit(HeroStrike(7, ability = 0))
+        repeat(2) { session.step() }
+        session.submit(LeaveSiege(7)) // out of the way
+        while (session.match.phase != MatchPhase.ENDED) session.step()
+
+        val lines = Files.readAllLines(path)
+
+        assertTrue(lines.any { """"AttackStarted",2,null,"sweep"""" in it }, "no blow without target")
+        assertTrue("\"objective\"" in lines.last(), lines.last())
+        assertValid(lines)
     }
 
     @Test

@@ -16,23 +16,28 @@ import net.minestom.server.sound.SoundEvent
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** How the blows of a hero, given and taken, are seen and heard. Their model is not shown: nothing else would. */
+/**
+ * How the blows of a hero, given and taken, are seen and heard: its model is hidden (PlayedHeroRenderer), and with it
+ * the clips of its attacks.
+ */
 internal class HeroBlows(private val instance: Instance) {
     fun show(output: TickOutput, heroDef: UnitDef, heroPlayers: Collection<HeroPlayer>) {
         for (heroPlayer in heroPlayers) {
             val unitId = heroPlayer.hero?.unitId ?: continue
             val player = heroPlayer.player
-            output.events.filterIsInstance<AttackStarted>().filter { it.unitId == unitId }
-                .forEach { startBlow(player, isSkill = it.abilityId != heroDef.abilities.first().id) }
+            val shockwave = heroDef.abilities[HeroAbilities.SHOCKWAVE].id
+            output.events.filterIsInstance<AttackStarted>()
+                .filter { it.unitId == unitId }
+                .forEach { startBlow(player, isShockwave = it.abilityId == shockwave) }
             // One sound for a blow, however many it hits.
             if (output.events.anyDamage { it.sourceId == unitId }) play(player, SoundEvent.ENTITY_PLAYER_ATTACK_STRONG)
             if (output.events.anyDamage { it.targetId == unitId }) suffer(player)
         }
     }
 
-    private fun startBlow(player: Player, isSkill: Boolean) {
+    private fun startBlow(player: Player, isShockwave: Boolean) {
         val position = player.position
-        if (isSkill) {
+        if (isShockwave) {
             val feet = Vec(position.x(), position.y() + SHOCK_HEIGHT, position.z())
             instance.sendGroupedPacket(ParticlePacket(Particle.EXPLOSION, feet, SHOCK_SPREAD, 0f, SHOCK_PARTICLES))
             play(player, SoundEvent.ENTITY_GENERIC_EXPLODE)

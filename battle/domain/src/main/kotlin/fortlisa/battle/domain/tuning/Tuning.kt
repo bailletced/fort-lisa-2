@@ -71,11 +71,17 @@ object Tuning {
     /** engine.md §8, "Hauteur": this near a ladder, in blocks, a unit that gives way lets its ally walk through it. */
     const val LADDER_MOUTH: Double = 1.5
 
-    /** engine.md §11: how far above the ground or a wall a player may be and still stand there, in blocks. */
+    /**
+     * engine.md §11: how far above the ground, or above or below the top of a wall, a player may be and still stand
+     * there, in blocks.
+     */
     const val HERO_JUMP: Double = 1.5
 
     /** engine.md §11: a hero this near where its player stands goes straight, in blocks. */
     const val HERO_NEAR: Double = 2.0
+
+    /** engine.md §11: nearer than this to its player, a hero does not look like it walks, in blocks. */
+    const val HERO_STILL: Double = 0.05
 
     /** engine.md §11: a strike asked for this many ticks before its ability is ready waits for it. */
     const val HERO_STRIKE_WAIT: Int = 6

@@ -53,6 +53,7 @@ object StateHash {
         return world.siege?.let { mixSiege(h, it) } ?: h
     }
 
+    /** Without orderedBy, whose effect shows in orderPlace as soon as that hero moves. */
     private fun mixSiege(start: Long, siege: SiegeState): Long {
         var h = mixInt(start, siege.wavesSent)
         h = mixInt(h, siege.restTicks ?: NONE)

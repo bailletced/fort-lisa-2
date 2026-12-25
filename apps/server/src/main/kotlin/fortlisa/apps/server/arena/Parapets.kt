@@ -22,7 +22,8 @@ object Parapets {
             for (z in 0 until arena.sizeZ) {
                 val top = arena.highestWallBeside(x, z)
                 if (top == null || arena.isPassage(x, z, top)) continue
-                for (y in 1..HEIGHT) instance.setBlock(x, arena.floorY + top + y, z, block)
+                val lowest = if (arena.isOnRing(x, z)) maxOf(top, arena.borderHeight) else top // never in the border
+                for (height in lowest + 1..top + HEIGHT) instance.setBlock(x, arena.floorY + height, z, block)
             }
         }
     }
@@ -37,7 +38,7 @@ object Parapets {
         }
     }
 
-    /** Of the 8 neighbours inside the border; null if none is a wall. */
+    /** Of the cell and its 8 neighbours, inside the border; null if none is a wall. */
     private fun ArenaDef.highestWallBeside(x: Int, z: Int): Int? {
         var highest: Int? = null
         for (i in x - 1..x + 1) {

@@ -9,8 +9,8 @@ class SiegeState(val def: SiegeDef) {
     /** Waves that have arrived. */
     var wavesSent: Int = 0
 
-    /** Before the next wave; null while attackers live, or when no wave is left. */
-    var restTicks: Int? = def.waves.firstOrNull()?.restTicks
+    /** Before the next wave; null before the battle, while attackers live, or when no wave is left. */
+    var restTicks: Int? = null
 
     /** In the order the players joined. */
     val heroes: MutableList<Hero> = ArrayList()
@@ -27,13 +27,13 @@ class SiegeState(val def: SiegeDef) {
 
 /** A player in the siege: what they ask of their unit. */
 class Hero(val playerId: Int) {
-    /** Null while it is fallen. */
+    /** Null until it first appears, and while it is fallen. */
     var unitId: Int? = null
 
     /** Before it comes back; 0 while it lives. */
     var respawnTicks: Int = 0
 
-    /** Where the player stands: a place where the unit can stand too. */
+    /** Where the player stands, as last accepted. */
     var x: Double = 0.0
     var z: Double = 0.0
     var elevation: Double = 0.0

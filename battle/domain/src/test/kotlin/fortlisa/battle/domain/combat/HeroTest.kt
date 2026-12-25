@@ -8,6 +8,7 @@ import fortlisa.battle.domain.api.JoinSiege
 import fortlisa.battle.domain.api.LeaveSiege
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MoveHero
+import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.ArmyEntry
@@ -48,7 +49,7 @@ class HeroTest {
         val output = match.step()
 
         val hero = assertNotNull(output.hero())
-        assertEquals(listOf(50.0, 20.0), listOf(hero.x, hero.z))
+        assertEquals(listOf(50.0, 20.0, PI), listOf(hero.x, hero.z, hero.yaw)) // facing the attackers
         assertEquals(1, output.type("champion").size)
     }
 
@@ -65,31 +66,66 @@ class HeroTest {
         assertTrue(xs.zipWithNext().all { (a, b) -> a - b <= 0.4 + 1e-9 })
         assertEquals(40.0, xs.last(), 1e-9)
         assertEquals(1.0, outputs.last().hero()?.yaw)
+        assertEquals(listOf("walk", "idle"), outputs.mapNotNull { it.hero()?.animation }.distinct())
     }
 
     @Test
-    fun `a place where the hero cannot be, or that is no number, changes nothing`() {
+    fun `a hero does not go where it cannot be, but looks where its player does`() {
         val match = siegeMatch(TestDefinitions.siege(calm), join)
         match.play(2)
 
-        // In the air, out of the arena, and what a forged packet could hold.
+        // In the air, then out of the arena.
         val refused = listOf(
-            moveTo(40.0, 20.0, elevation = 1.6),
-            moveTo(-1.0, 20.0),
-            moveTo(40.0, 40.0),
-            moveTo(64.0, 20.0),
-            moveTo(40.0, -0.1),
-            moveTo(Double.NaN, 20.0),
-            moveTo(40.0, 20.0, elevation = Double.NaN),
-            moveTo(40.0, 20.0, yaw = Double.NaN),
+            moveTo(40.0, 20.0, elevation = 1.6, yaw = 0.1),
+            moveTo(-1.0, 20.0, yaw = 0.2),
+            moveTo(40.0, 40.0, yaw = 0.3),
+            moveTo(64.0, 20.0, yaw = 0.4),
+            moveTo(40.0, -0.1, yaw = 0.5),
         )
         for (command in refused) {
             match.submit(command)
             val hero = assertNotNull(match.step().hero())
-            assertEquals(50.0 to 20.0, hero.x to hero.z, "$command")
+            assertEquals(listOf(50.0, 20.0, command.yaw), listOf(hero.x, hero.z, hero.yaw), "$command")
         }
         match.submit(moveTo(40.0, 20.0, elevation = 1.5)) // a jump
         assertEquals(49.6, assertNotNull(match.step().hero()).x, 1e-9)
+    }
+
+    @Test
+    fun `a command that holds no number, or no angle, changes nothing`() {
+        val match = siegeMatch(TestDefinitions.siege(calm), join)
+        match.play(2)
+
+        // What a forged packet could hold.
+        val forged = listOf(
+            moveTo(Double.NaN, 20.0),
+            moveTo(40.0, Double.NEGATIVE_INFINITY),
+            moveTo(40.0, 20.0, elevation = Double.NaN),
+            moveTo(40.0, 20.0, elevation = Double.NEGATIVE_INFINITY),
+            moveTo(40.0, 20.0, yaw = Double.NaN),
+            moveTo(40.0, 20.0, yaw = 3.2),
+        )
+        for (command in forged) {
+            match.submit(command)
+            val hero = assertNotNull(match.step().hero())
+            assertEquals(listOf(50.0, 20.0, PI), listOf(hero.x, hero.z, hero.yaw), "$command")
+        }
+    }
+
+    @Test
+    fun `a blow that throws the hero stops it, then it goes on`() {
+        val match = siegeMatch(arenaWide(attackers(entry("troll", 45.0)), TestDefinitions.hermit), join)
+        match.step()
+        match.submit(moveTo(30.0, 20.0)) // the troll is in the way
+
+        val outputs = match.play(300)
+
+        fun TickOutput.isThrown() = hero()?.state == UnitStateKind.KNOCKED_BACK
+        val fromTheBlow = outputs.dropWhile { !it.isThrown() }
+        val thrown = fromTheBlow.takeWhile { it.isThrown() }.mapNotNull { it.hero()?.x }
+        assertTrue(thrown.size > 1 && thrown.zipWithNext().all { (a, b) -> b >= a }, "$thrown") // away from the troll
+        val after = fromTheBlow.dropWhile { it.isThrown() }.take(4).mapNotNull { it.hero()?.x }
+        assertTrue(after.last() < after.first(), "$after")
     }
 
     @Test
@@ -153,11 +189,8 @@ class HeroTest {
     }
 
     @Test
-    fun `a fallen hero comes back after respawnTicks with a new unit, and a wave beaten heals the living`() {
-        val glass = TestDefinitions.champion.copy(hp = 1.0)
-        val definition = TestDefinitions.siege(attackers(entry("archer", 18.0)), respawnTicks = 40)
-            .let { siege -> siege.copy(unitTypes = siege.unitTypes.map { if (it.id == "champion") glass else it }) }
-        val match = siegeMatch(definition, join)
+    fun `a fallen hero comes back after respawnTicks with a new unit`() {
+        val match = siegeMatch(shotAtOnce(), join)
         match.submit(moveTo(30.0, 20.0))
 
         val outputs = match.play(400)
@@ -166,8 +199,30 @@ class HeroTest {
         val back = outputs.first { it.tick > fall.tick && it.hero()?.let { hero -> hero.hp > 0.0 } == true }
         assertEquals(fall.tick + 41, back.tick) // noticed at the next tick, which counts
         assertEquals(50.0, back.hero()?.x)
+        assertTrue(assertNotNull(back.hero()).id > fall.type("champion").single().id)
         val between = outputs.filter { it.tick in fall.tick + 1 until back.tick }
         assertTrue(between.all { it.siege?.heroes?.single()?.unitId == null })
+    }
+
+    @Test
+    fun `a strike still waiting when the hero falls is forgotten`() {
+        fun outputs(strikeAt: Set<Int>): List<TickOutput> {
+            val match = siegeMatch(shotAtOnce(), join)
+            match.submit(moveTo(30.0, 20.0))
+            return List(400) { tick ->
+                if (tick in strikeAt) match.submit(HeroStrike(7, 0))
+                match.step()
+            }
+        }
+        val fall = outputs(emptySet()).first { out -> out.type("champion").any { it.hp <= 0.0 } }.tick
+
+        // The first one starts at once; the second one waits for its cooldown, 10 ticks, until the fall.
+        val struck = outputs(strikeAt = setOf(fall - 5, fall - 1))
+
+        assertEquals(fall, struck.first { out -> out.type("champion").any { it.hp <= 0.0 } }.tick)
+        val heroIds = struck.flatMap { it.type("champion") }.map { it.id }.toSet()
+        val strikes = struck.flatMap { it.events }.filterIsInstance<AttackStarted>().filter { it.unitId in heroIds }
+        assertEquals(1, strikes.size)
     }
 
     @Test
@@ -196,7 +251,7 @@ class HeroTest {
     }
 
     @Test
-    fun `a hero knows no fear and walks through its allies`() {
+    fun `a hero knows no fear`() {
         val shouter = TestDefinitions.rider.copy(abilities = TestDefinitions.rider.abilities.takeLast(1))
         val definition = arenaWide(attackers(entry("rider", 46.0)), shouter, blue = listOf(entry("footman", 48.0)))
         val match = siegeMatch(definition, join)
@@ -206,10 +261,16 @@ class HeroTest {
         val scared = outputs.flatMap { it.events }.filterIsInstance<Frightened>().map { it.unitId }
         val heroId = assertNotNull(outputs.last().hero()).id
         assertTrue(scared.isNotEmpty() && heroId !in scared)
+    }
+
+    @Test
+    fun `a hero walks through its allies`() {
         val beside = TestDefinitions.siege(calm, listOf(entry("hermit", 46.0)), units = listOf(TestDefinitions.hermit))
         val crowded = siegeMatch(beside, join)
         crowded.step()
+
         crowded.submit(moveTo(46.0, 20.0))
+
         val hero = assertNotNull(crowded.play(20).last().hero())
         assertEquals(46.0 to 20.0, hero.x to hero.z)
     }
@@ -243,6 +304,13 @@ class HeroTest {
         val match = siegeMatch(TestDefinitions.duel(), join)
 
         assertNull(match.step().siege)
+    }
+
+    /** An archer shoots a hero of 1 hp as soon as it comes to (30, 20). */
+    private fun shotAtOnce(): MatchDefinition {
+        val glass = TestDefinitions.champion.copy(hp = 1.0)
+        val siege = TestDefinitions.siege(attackers(entry("archer", 18.0)), respawnTicks = 40)
+        return siege.copy(unitTypes = siege.unitTypes.map { if (it.id == "champion") glass else it })
     }
 
     /** Both armies may deploy anywhere; [unit] joins the unit types. */

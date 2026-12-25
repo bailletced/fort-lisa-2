@@ -3,6 +3,7 @@ package fortlisa.apps.server.siege
 import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.HeroView
 import fortlisa.battle.domain.api.MatchEnded
+import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.SiegeView
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.SiegeDef
@@ -15,7 +16,10 @@ import net.kyori.adventure.title.Title
 import net.minestom.server.entity.Player
 import net.minestom.server.sound.SoundEvent
 
-/** What the players of a siege read: the banner on top, the wave and their hero above the hotbar, titles at a turn. */
+/**
+ * What the players of a siege read: the banner on top, the wave and their hero above the hotbar, a title for each wave
+ * and for the end.
+ */
 internal class SiegeHud {
     private val bannerBar = BossBar.bossBar(
         Component.text("The banner"),
@@ -32,18 +36,29 @@ internal class SiegeHud {
     }
 
     fun show(output: TickOutput, view: SiegeView, siege: SiegeDef, heroPlayers: Collection<HeroPlayer>) {
-        val banner = output.units.firstOrNull { it.type == siege.banner }
-        bannerBar.progress(((banner?.hp ?: 0.0) / (banner?.maxHp ?: 1.0)).toFloat().coerceIn(0f, BossBar.MAX_PROGRESS))
         if (view.wave > wave) announceWave(view, heroPlayers)
         wave = view.wave
         output.events.filterIsInstance<MatchEnded>().forEach { announceEnd(it, heroPlayers) }
-        if (output.tick % REFRESH_TICKS != 0) return
+        updateBannerBar(output, siege)
+        if (output.tick % REFRESH_TICKS == 0) refreshLines(output, view, heroPlayers)
+    }
+
+    private fun updateBannerBar(output: TickOutput, siege: SiegeDef) {
+        val banner = output.units.firstOrNull { it.type == siege.banner }
+        val left = if (banner == null) 0.0 else banner.hp / banner.maxHp
+        bannerBar.progress(left.toFloat().coerceAtLeast(0f))
+    }
+
+    private fun refreshLines(output: TickOutput, view: SiegeView, heroPlayers: Collection<HeroPlayer>) {
         val enemies = output.units.count { it.team == SiegeDef.ATTACKERS && it.hp > 0.0 }
         for (heroPlayer in heroPlayers) {
             val hero = heroPlayer.hero ?: continue
             // Again at each refresh, for who arrives during the battle: showing a bar twice changes nothing.
             heroPlayer.player.showBossBar(bannerBar)
-            val line = "${waveLine(view, enemies)}  |  ${heroLine(view.order, hero)}"
+            val line = when (output.phase) {
+                MatchPhase.DEPLOY -> "Ring the bell (key 9, right click) to start"
+                else -> "${waveLine(view, enemies)}  |  ${heroLine(view.order, hero)}"
+            }
             heroPlayer.player.sendActionBar(Component.text(line))
         }
     }
@@ -55,8 +70,8 @@ internal class SiegeHud {
 
     private fun heroLine(order: ArmyOrder?, hero: HeroView): String {
         if (hero.unitId == null) return "You are back in ${seconds(hero.respawnTicks)} s"
-        val skill = hero.cooldowns.getOrNull(1) ?: 0
-        val shockwave = if (skill == 0) "ready" else "${seconds(skill)} s"
+        val cooldown = hero.cooldowns[HeroAbilities.SHOCKWAVE]
+        val shockwave = if (cooldown == 0) "ready" else "${seconds(cooldown)} s"
         return "Army: ${order?.name?.lowercase() ?: "no order"}  |  Shockwave: $shockwave"
     }
 
@@ -80,7 +95,7 @@ internal class SiegeHud {
         val event = if (hasWon) SoundEvent.UI_TOAST_CHALLENGE_COMPLETE else SoundEvent.ENTITY_WITHER_SPAWN
         val sound = Sound.sound(event, Sound.Source.MASTER, 1f, 1f)
         for (heroPlayer in heroPlayers) {
-            heroPlayer.player.showTitle(Title.title(outcome, Component.text("Ring the bell (key 9) to play again")))
+            heroPlayer.player.showTitle(Title.title(outcome, Component.empty()))
             heroPlayer.player.playSound(sound)
         }
     }

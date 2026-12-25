@@ -53,7 +53,7 @@ private fun World.steer(unit: UnitState, hero: Hero) {
         !isNear -> followPlayer(unit, hero, standsOn, paths)
     }
     if (unit.state == UnitStateKind.MOVING) {
-        switchClip(unit, if (left <= STILL) unit.waitingClip() else unit.movingClip())
+        switchClip(unit, if (left <= Tuning.HERO_STILL) unit.waitingClip() else unit.movingClip())
     }
 }
 
@@ -71,6 +71,3 @@ private fun endOfTheLadder(unit: UnitState, hero: Hero, ladder: Footing): Footin
 
 private fun isInSameCell(unit: UnitState, hero: Hero): Boolean =
     EngineMath.floor(unit.x) == EngineMath.floor(hero.x) && EngineMath.floor(unit.z) == EngineMath.floor(hero.z)
-
-/** Blocks: nearer than this to its player, a hero does not look like it walks. */
-private const val STILL = 0.05

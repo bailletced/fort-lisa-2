@@ -21,7 +21,7 @@ internal object CommandJson {
         val command = recorded.command
         put("tick", recorded.tick)
         put("playerId", command.playerId)
-        put("type", command::class.simpleName)
+        put("type", typeOf(command))
         when (command) {
             is StartBattle, is JoinSiege, is LeaveSiege -> Unit
 
@@ -36,6 +36,16 @@ internal object CommandJson {
 
             is OrderArmy -> put("order", command.order.name.lowercase())
         }
+    }
+
+    /** Literals, those that [command] reads: renaming a class does not change the format. */
+    private fun typeOf(command: Command): String = when (command) {
+        is StartBattle -> "StartBattle"
+        is JoinSiege -> "JoinSiege"
+        is LeaveSiege -> "LeaveSiege"
+        is MoveHero -> "MoveHero"
+        is HeroStrike -> "HeroStrike"
+        is OrderArmy -> "OrderArmy"
     }
 
     fun read(fields: JsonFields): RecordedCommand = RecordedCommand(fields.int("tick"), command(fields))

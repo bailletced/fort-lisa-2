@@ -328,12 +328,12 @@ Les seuils sont fixés dans l'[ADR 0013](decisions/0013-cible-100v100.md).
 
 ## 11. Siège
 
-Un scénario qui porte un `siege` ([ADR 0031](decisions/0031-siege-heros-et-ordres.md)) oppose les bleus, qui défendent leur bannière, aux rouges, qui arrivent par vagues. Sans lui, rien de ce paragraphe ne joue et le hash est inchangé. Constantes : `HERO_JUMP = 1.5`, `HERO_NEAR = 2.0`, `HERO_STRIKE_WAIT = 6`, `ORDER_ARRIVED = 5.0`, `ORDER_AGAIN = 8.0`.
+Un scénario qui porte un `siege` ([ADR 0031](decisions/0031-siege-heros-et-ordres.md)) oppose les bleus, qui défendent leur bannière, aux rouges, qui arrivent par vagues. Sans lui, rien de ce paragraphe ne joue et le hash est inchangé. Constantes : `HERO_JUMP = 1.5`, `HERO_NEAR = 2.0`, `HERO_STILL = 0.05`, `HERO_STRIKE_WAIT = 6`, `ORDER_ARRIVED = 5.0`, `ORDER_AGAIN = 8.0`.
 
 **`SiegeSystem`**, à la fin de la phase 1, dans cet ordre :
 1. **Héros**, dans l'ordre d'arrivée des joueurs : celui qui n'a pas d'unité apparaît à `hero.at` ; celui qui vient de tomber attend `respawnTicks`, puis réapparaît. C'est chaque fois une unité neuve, d'id neuf.
 2. **Ordre `RALLY`** : son lieu devient le centre du héros qui l'a donné ; il ne bouge plus tant que ce héros est tombé.
-3. **Vague suivante**, s'il en reste une et qu'aucun rouge n'est vivant : le repos `restTicks` de cette vague commence, et les héros vivants retrouvent tous leurs points de vie ; à 0, elle se déploie comme une armée (§4). Le premier repos part du début de la bataille.
+3. **Vague suivante**, s'il en reste une et qu'aucun rouge n'est vivant : le repos `restTicks` de cette vague commence, et les héros vivants retrouvent tous leurs points de vie ; à 0, elle se déploie comme une armée (§4). Le premier repos part du début de la bataille, ou de la mort des rouges présents au départ.
 
 Toute unité arrivée ainsi émet `UnitSpawned`. Les ids continuent la séquence du §4 et ne resservent jamais.
 
@@ -343,7 +343,7 @@ Toute unité arrivée ainsi émet `UnitSpawned`. Les ids continuent la séquence
 |---|---|
 | `JoinSiege` | le joueur aura un héros ; sans effet s'il en a déjà un, avant la bataille comme pendant |
 | `LeaveSiege` | son héros meurt et ne revient pas |
-| `MoveHero(x, z, elevation, yaw)` | où il se tient et où il regarde. Le regard est toujours pris. Le lieu ne l'est que dans l'arène et à `HERO_JUMP` au plus au-dessus de l'appui de la case ; sur un mur, à `HERO_JUMP` au plus au-dessous aussi. Un `yaw` hors de [−π, π] ou un nombre invalide annule tout |
+| `MoveHero(x, z, elevation, yaw)` | où il se tient et où il regarde. Le regard est toujours pris. Le lieu ne l'est que dans l'arène et à `HERO_JUMP` au plus au-dessus de l'appui de la case ; sur un mur, à `HERO_JUMP` au plus au-dessous aussi. Un `yaw` hors de [−π, π] ou un nombre non fini annule tout |
 | `HeroStrike(ability)` | demande cette capacité, si sa recharge ne dépasse pas `HERO_STRIKE_WAIT`. Une demande en attente n'est remplacée que par une capacité d'indice au moins égal |
 | `OrderArmy(order)` | donne un ordre à toute l'armée ; le dernier l'emporte, quel qu'en soit l'auteur |
 
@@ -351,10 +351,10 @@ Les trois dernières exigent un héros vivant.
 
 **Héros :** une unité comme une autre, mais son joueur décide à sa place, à chaque tick, après les étapes 0 et 1 du §5.4.
 - **Coup :** en `MOVING` et hors d'une échelle, la capacité demandée part dès qu'elle est prête. `AttackStarted` n'a pas de cible : l'arc s'ouvre devant le regard, qui peut tourner jusqu'à l'impact.
-- **Déplacement :** comportement `ADVANCE`, à sa vitesse et sans ralentir à l'arrivée, même en `WINDUP` et en `RECOVER` ; seul un recul l'arrête. Tout droit à moins de `HERO_NEAR` du lieu voulu et sur le même appui, sinon par le chemin que prendrait toute unité (§8). Sur l'échelle de son joueur, il monte ou descend selon l'élévation de celui-ci.
+- **Déplacement :** comportement `ADVANCE`, à sa vitesse et sans ralentir à l'arrivée, même en `WINDUP` et en `RECOVER` ; seul un recul l'arrête. Tout droit à moins de `HERO_NEAR` du lieu voulu et sur le même appui, sinon par le chemin que prendrait toute unité (§8). Sur l'échelle de son joueur, il monte ou descend selon l'élévation de celui-ci. À moins de `HERO_STILL` du lieu voulu, il joue son clip d'attente.
 - Il traverse ses alliés, ne leur cède jamais le passage, et ne connaît pas la peur. Les ennemis l'arrêtent et l'attaquent comme les autres.
 
-**Bannière :** une unité du type `banner`, chez les bleus. Rien ne la déplace : ni la foule, ni un recul, ni la peur.
+**Bannière :** une unité du type `banner`, chez les bleus. Rien ne la déplace : ni la foule, alliés compris (intent `HOLD`), ni un recul, ni la peur.
 
 **Ordres :** une unité bleue qui a `obey` dans sa liste (§5.1) le suit, à la priorité que lui donne cette liste.
 

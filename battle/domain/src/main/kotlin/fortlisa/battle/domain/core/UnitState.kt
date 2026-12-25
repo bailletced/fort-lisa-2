@@ -108,7 +108,7 @@ class UnitState(
     private fun givesWay(other: UnitState): Boolean =
         intent.givesWayAtALadder && other.isOnItsWay && !other.intent.givesWayAtALadder
 
-    /** Neither fear nor orders take it away from its post or from its player. */
+    /** Terror does not take it away from its post, or from its player (engine.md §6.5). */
     val isFearless: Boolean get() = hero != null || isBanner
 
     private val isOnItsWay: Boolean get() = state == UnitStateKind.MOVING && !waitsInRange

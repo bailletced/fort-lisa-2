@@ -27,7 +27,7 @@ data class SiegeView(
     /** Waves that have arrived, out of [waveCount]. */
     val wave: Int,
     val waveCount: Int,
-    /** Before the next wave; null while attackers live, or when no wave is left. */
+    /** Before the next wave; null before the battle, while attackers live, or when no wave is left. */
     val restTicks: Int?,
     /** The current one; null until the first. */
     val order: ArmyOrder?,
@@ -37,9 +37,9 @@ data class SiegeView(
 
 data class HeroView(
     val playerId: Int,
-    /** Null while it is fallen. */
+    /** Null until it first appears, and while it is fallen. */
     val unitId: Int?,
-    /** Before it comes back; 0 while it lives. */
+    /** Before a fallen hero comes back; 0 otherwise. */
     val respawnTicks: Int,
     /** In the order of its abilities; empty while it is fallen. */
     val cooldowns: List<Int>,

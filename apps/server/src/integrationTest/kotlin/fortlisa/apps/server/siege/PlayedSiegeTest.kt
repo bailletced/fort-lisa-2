@@ -1,5 +1,6 @@
 package fortlisa.apps.server.siege
 
+import fortlisa.apps.server.RecordingTraceFiles
 import fortlisa.apps.server.ServerHarness
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.GameMode
@@ -7,7 +8,9 @@ import net.minestom.server.entity.Player
 import net.minestom.server.entity.PlayerHand
 import net.minestom.server.event.EventDispatcher
 import net.minestom.server.event.player.PlayerChangeHeldSlotEvent
+import net.minestom.server.event.player.PlayerDisconnectEvent
 import net.minestom.server.event.player.PlayerHandAnimationEvent
+import net.minestom.server.event.player.PlayerSwapItemEvent
 import net.minestom.server.event.player.PlayerUseItemEvent
 import net.minestom.server.instance.block.Block
 import net.minestom.server.network.packet.server.play.ActionBarPacket
@@ -52,16 +55,19 @@ internal class PlayedSiegeTest {
     }
 
     @Test
-    fun `the bell starts the battle`(env: Env) {
+    fun `the bell starts the battle, as the player is told`(env: Env) {
         val harness = ServerHarness(env)
         harness.load("last-keep")
-        val actionBars = harness.connection.trackIncoming(ActionBarPacket::class.java)
+        val before = harness.connection.trackIncoming(ActionBarPacket::class.java)
+        harness.tick(8)
+        assertTrue("Ring the bell" in before.collect().last().toString())
 
+        val after = harness.connection.trackIncoming(ActionBarPacket::class.java)
         harness.ring()
         harness.tick(8)
 
         // 300 ticks before the first wave: 15 s.
-        assertTrue("Wave 1/3 in 15 s" in actionBars.collect().last().toString())
+        assertTrue("Wave 1/3 in 15 s" in after.collect().last().toString())
     }
 
     @Test
@@ -106,6 +112,53 @@ internal class PlayedSiegeTest {
         harness.tick(2)
 
         assertTrue(particles.collect().any { "sweep_attack" in it.particle().name() })
+    }
+
+    @Test
+    fun `a right click with the sword, or F, is the shockwave`(env: Env) {
+        val harness = ServerHarness(env)
+        for (gesture in listOf({ harness.rightClick() }, { harness.swapHands() })) {
+            harness.load("last-keep")
+            harness.ring()
+            harness.player.setHeldItemSlot(HeroOutfit.SWORD_SLOT.toByte())
+            harness.tick(3)
+            val particles = harness.connection.trackIncoming(ParticlePacket::class.java)
+
+            gesture()
+            harness.tick(2)
+
+            assertTrue(particles.collect().any { it.particle().name() == "minecraft:explosion" })
+        }
+    }
+
+    @Test
+    fun `the hero of a player who disconnects leaves the battle`(env: Env) {
+        val traceFiles = RecordingTraceFiles()
+        val harness = ServerHarness(env, traceFiles)
+        harness.load("last-keep")
+        val second = env.createConnection().connect(harness.server.instance, Pos(0.0, 100.0, 0.0))
+        harness.type("trace record on")
+        harness.ring()
+        harness.tick(3)
+
+        EventDispatcher.call(PlayerDisconnectEvent(second))
+        harness.tick(2)
+
+        val heroCounts = traceFiles.sinks.single().outputs.mapNotNull { it.siege?.heroes?.size }
+        assertEquals(listOf(2, 1), heroCounts.distinct().takeLast(2))
+    }
+
+    @Test
+    fun `a fallen player watches, then comes back on foot in the keep`(env: Env) {
+        val harness = ServerHarness(env)
+        harness.load("last-keep")
+        harness.ring()
+
+        harness.tickUntil { harness.player.gameMode == GameMode.SPECTATOR }
+        harness.tickUntil { harness.player.gameMode == GameMode.ADVENTURE }
+
+        assertTrue(harness.chatLines().none { it.startsWith("RESULT") }, "the battle ended before the hero came back")
+        assertTrue(harness.player.distanceTo(HERO_AT) < 1.0, "${harness.player.position}")
     }
 
     @Test
@@ -173,9 +226,15 @@ internal class PlayedSiegeTest {
 
     private fun ServerHarness.ring() {
         player.setHeldItemSlot(HeroOutfit.BELL_SLOT.toByte())
-        EventDispatcher.call(PlayerUseItemEvent(player, PlayerHand.MAIN, player.itemInMainHand, 0L))
+        rightClick()
         tick(2)
     }
+
+    private fun ServerHarness.rightClick() =
+        EventDispatcher.call(PlayerUseItemEvent(player, PlayerHand.MAIN, player.itemInMainHand, 0L))
+
+    private fun ServerHarness.swapHands() =
+        EventDispatcher.call(PlayerSwapItemEvent(player, player.itemInOffHand, player.itemInMainHand))
 
     private fun Player.distanceTo(other: Pos): Double = hypot(position.x() - other.x(), position.z() - other.z())
 

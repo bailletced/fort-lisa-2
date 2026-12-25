@@ -409,7 +409,7 @@ class YamlContentCatalogTest {
         assertEquals("armies.blue", error.key)
     }
 
-    /** The troll as banner and hero: what they are does not matter here. */
+    /** A troll as banner, a footman as hero: what they are does not matter here. */
     private val siege = """
         id: duel
         arena: flat-small

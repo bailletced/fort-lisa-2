@@ -70,9 +70,9 @@ data class TickOutput(
 )   // TickOutput et ses listes sont des objets neufs à chaque tick : le consommateur peut les conserver
 
 data class SiegeView(val wave: Int, val waveCount: Int,      // vagues arrivées, sur waveCount
-                     val restTicks: Int?,                    // avant la prochaine ; null si des attaquants vivent, ou s'il n'en reste pas
+                     val restTicks: Int?,                    // avant la prochaine ; null avant la bataille, si des attaquants vivent, ou s'il n'en reste pas
                      val order: ArmyOrder?, val heroes: List<HeroView>)       // heroes : dans l'ordre d'arrivée
-data class HeroView(val playerId: Int, val unitId: Int?,     // null : tombé
+data class HeroView(val playerId: Int, val unitId: Int?,     // null : tombé, ou pas encore apparu
                     val respawnTicks: Int, val cooldowns: List<Int>)          // cooldowns : ordre de def.abilities ; vide si tombé
 
 data class UnitView(

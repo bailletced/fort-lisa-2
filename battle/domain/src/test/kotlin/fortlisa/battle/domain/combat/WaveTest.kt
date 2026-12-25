@@ -13,9 +13,11 @@ import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.WaveDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
+import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /** engine.md §11: waves of attackers, and the banner whose loss ends the siege. */
 class WaveTest {
@@ -79,6 +81,44 @@ class WaveTest {
         assertEquals(setOf(Triple(55.0, 20.0, UnitStateKind.IDLE)), stands)
         val blows = outputs.flatMap { it.events }.filterIsInstance<AttackStarted>().map { it.abilityId }.toSet()
         assertEquals(setOf("sword_slash", "terror", "troll_smash"), blows)
+    }
+
+    @Test
+    fun `its own army does not push the banner either`() {
+        // 1.2 blocks from its centre, nearer than the two radii: 1.0 + 0.4.
+        val around = listOf(entry("hermit", 56.2), entry("hermit", 53.8), entry("hermit", 55.0, 21.2))
+        val calm = listOf(WaveDef(restTicks = 5000, army = listOf(entry("footman", 10.0))))
+        val siege = TestDefinitions.siege(calm, blue = around, units = listOf(TestDefinitions.hermit))
+
+        val outputs = siegeMatch(siege).play(100)
+
+        val stands = outputs.map { it.type("banner").single() }.map { Triple(it.x, it.z, it.yaw) }.toSet()
+        assertEquals(setOf(Triple(55.0, 20.0, PI)), stands)
+    }
+
+    @Test
+    fun `attackers who are there from the start delay the first rest until their death`() {
+        val waves = listOf(WaveDef(restTicks = 10, army = listOf(entry("footman", 18.0))))
+        val siege = TestDefinitions.siege(waves, blue = listOf(entry("troll", 46.0)))
+        val armies = siege.scenario.armies + (Team.RED to listOf(entry("footman", 18.0)))
+        val match = siegeMatch(siege.copy(scenario = siege.scenario.copy(armies = armies)))
+
+        val outputs = match.playToTheEnd()
+
+        val death = outputs.first { out -> out.units.none { it.team == Team.RED && it.hp > 0.0 } }
+        assertTrue(outputs.filter { it.tick <= death.tick }.all { it.siege?.restTicks == null })
+        assertEquals(listOf(0, death.tick + 11), outputs.arrivals().keys.toList())
+    }
+
+    @Test
+    fun `a wave may bring the first units that fly`() {
+        // The arena has walls: the top of a tower is closed to who flies, which the grid must know from the start.
+        val bird = TestDefinitions.footman.copy(id = "bird", altitude = 4.0, traversal = emptyMap())
+        val waves = listOf(WaveDef(restTicks = 5, army = listOf(entry("bird", 18.0))))
+
+        val output = siegeMatch(TestDefinitions.siege(waves, units = listOf(bird))).play(10).last()
+
+        assertEquals(69.0, output.type("bird").single().y, 1e-9)
     }
 
     @Test

@@ -21,7 +21,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Vague | `WaveDef`, `wave` | Assaillants qui arrivent ensemble, un répit (`restTicks`) après la mort des précédents | `Round`, `Level` |
 | Bannière | `banner` | Unité dont la perte fait perdre le siège | `Keep`, `Core`, `Nexus` |
 | Héros | `Hero`, `HeroDef`, `HeroView` | Unité pilotée par un joueur ; tombée, elle revient après `respawnTicks` | `Avatar`, `Champion` (c'est un type d'unité) |
-| Coup de héros | `HeroStrike` | Commande : la capacité voulue, dans la direction du regard | `Click`, `Skill` |
+| Coup de héros | `HeroStrike` | Commande : la capacité voulue, dans la direction du regard ; côté serveur, `HeroAbilities` : le coup de base (`BLOW`) et l'onde de choc (`SHOCKWAVE`) | `Click`, `Skill` |
 | Ordre | `ArmyOrder`, `OrderArmy`, `obey` | Ce que le héros commande à l'armée : `RALLY` (à moi), `STAND` (tenez ici), `ASSAULT` (à l'assaut) | `Stance`, `Command` (réservé aux entrées du moteur) |
 | Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
 | Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED` | `Trigger` (réservé à `UnitTrigger`) |
@@ -57,7 +57,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Élévation | `elevation` | Blocs montés par une unité depuis le pied des murs ; l'`altitude`, elle, est fixe et propre au vol | — |
 | Hauteur d'une unité | `UnitState.height` | Élévation + altitude : ce que compare la portée en hauteur | — |
 | Nage | `swim`, `isInWater`, `isDeep`, `SWIM_DEPTH` | Traversée de l'eau, où l'unité s'enfonce ; `isDeep` le dit d'une case, `isInWater` d'une unité | — |
-| Se pousser | `pushes` | Deux unités à la même hauteur qui s'écartent l'une de l'autre, sauf deux alliés à une échelle tant que l'un est en route | — |
+| Se pousser | `pushes` | Deux unités à la même hauteur qui s'écartent l'une de l'autre, sauf deux alliés à une échelle tant que l'un est en route, ou à son abord si l'un cède le passage, et un héros parmi ses alliés | — |
 | Montée | `Climbing`, `climb` | Monter ou descendre une échelle, à la verticale, sans quitter sa case | — |
 | Atteindre | `reaches`, `canReach` | Avoir une cible à portée et à une hauteur où la capacité porte ; `canReach` : un chemin mène là | — |
 | À la même hauteur | `isLevelWith` | Deux unités au sol dont les élévations diffèrent de moins d'un corps, ou deux unités volantes | — |
@@ -73,12 +73,12 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Zone de déploiement | `deployZones` | Rectangle de cases où une équipe place ses unités | `Spawn` |
 | Scénario | `ScenarioDef` | Arène, graine, armées et durée maximale | `Level`, `Preset` |
 | Formation | `Formation`, `rows`, `spacing` | Disposition en rangs d'une entrée d'armée ; chaque unité y reçoit une `Position` (`x`, `z`) | — |
-| Commande | `Command` | Seule entrée extérieure du moteur (J1 : `StartBattle`) | `Action`, `Input` |
+| Commande | `Command` | Seule entrée extérieure du moteur : `StartBattle`, et celles d'un siège (`SiegeCommand`) | `Action`, `Input` |
 | Tick | `tick` | Pas de simulation (1/20 s) ; seule unité de temps | `Frame` |
 | Graine effective | `seed` | Graine du scénario, ou valeur de `--seed` si elle est fournie | — |
 | Hash d'état | `stateHash`, `h`, `StateHash` | Empreinte de l'état complet à un tick | `Checksum` |
 | Monde | `World`, `WorldFactory` | État interne complet de la simulation, lu et écrit par les systèmes | `State`, `Context` |
-| Système | `…System`, `TickSystem` | Étape d'un tick qui fait évoluer le monde (une par phase 2 à 8) | `Handler`, `Processor` |
+| Système | `…System`, `TickSystem` | Étape d'un tick qui fait évoluer le monde (un par phase 2 à 8, et `SiegeSystem` à la fin de la phase 1) | `Handler`, `Processor` |
 | Collecteur de debug | `DebugCollector`, `RecordingDebugCollector` | Reçoit les traces de décision et de steering d'un tick, en mode debug | `Logger` |
 | Requête spatiale | `SpatialQuery`, `unitsNear` | Recherche des unités vivantes proches d'un point ; `unitsNear`, de celles qui sont peut-être à portée d'une unité, à filtrer avec `edge` | `Index`, `Lookup` |
 | Grille spatiale | `UniformGrid`, `GridSpatialQuery` | Unités rangées par cases carrées, reconstruite à chaque tick : accélère la requête spatiale sans en changer les résultats | `Quadtree` |
@@ -96,7 +96,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Statistiques d'équipe | `TeamStats`, `TeamStatsTally` | Survivants, dégâts infligés et victimes d'une équipe, écrits dans la ligne `end` de la trace ; `TeamStatsTally` les cumule depuis les événements | `Score` |
 | Lecture d'un replay | `ReplayPlayback` | Soumet chaque commande d'un replay juste avant le tick où elle s'applique | `Player` |
 | Accumulateur de verdict | `VerdictAccumulator` | Construit tick par tick le verdict de `VerifyReplay` après les empreintes ; le serveur s'en sert pendant `/replay play` | `Checker` |
-| Format de replay | `ReplayFormat` | Ce qui rend un replay jouable : version du format, types de commandes connus, commandes triées par tick, premier `StartBattle` atteignable | `Schema` |
+| Format de replay | `ReplayFormat` | Ce qui rend un replay jouable : version du format, commandes triées par tick, premier `StartBattle` atteignable | `Schema` |
 | Golden | `data/goldens/` | Replay de référence vérifié en CI | `Snapshot` |
 | Scénario résolu | `ResolvedScenario` | Définition de partie prête à jouer, avec ses empreintes | — |
 | Verdict | `Verdict`, `Diverged`, `FingerprintMismatch` | Résultat de la vérification d'un replay | `Result`, `Status` |
@@ -142,7 +142,12 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Scène de l'arène | `ArenaStage` | Ce que l'instance montre autour des unités : l'arène de la session, les particules de debug, les lignes du chat | `InstanceDisplay`, `WorldManager` |
 | Écouteur de la boucle | `MatchRunnerListener` | Ce que `MatchRunner` prévient depuis la tâche du tick : nouvelle session, tick joué, ligne de chat | `Observer` |
 | Joueurs du serveur | `ServerPlayers` | Arrivées, départs et gestes des joueurs, lus par la tâche du tick avant `MatchRunner` | `PlayerManager` |
-| Joueur d'un siège | `HeroPlayer`, `SiegeRoster` | Un joueur Minecraft et ce que le serveur sait de son héros ; `SiegeRoster` les tient tous, avec le siège en cours | — |
+| Joueur d'un siège | `HeroPlayer`, `SiegeRoster` | Un joueur Minecraft et ce que le serveur sait de son héros ; `SiegeRoster` les tient tous, avec le siège en cours (`LiveSiege`) | — |
+| Gestes d'un siège | `SiegeControls`, `Gesture` | Clics et touches des joueurs, traduits en commandes par la tâche du tick | `InputHandler` |
+| Scène d'un siège | `SiegeStage`, `SiegeHud`, `HeroBlows` | Ce que ses joueurs voient et entendent : textes et barre de la bannière, coups donnés et reçus | `SiegeView` (sortie du moteur) |
+| Corps et équipement du joueur | `HeroBody`, `HeroOutfit` | Garde le joueur sur son héros ; ce qu'il tient en main | — |
+| Héros joué | `PlayedHeroRenderer` | Renderer qui cache le modèle d'un héros : le corps de son joueur le montre | — |
+| Écouteurs groupés | `MatchRunnerListeners` | Plusieurs `MatchRunnerListener` en un, appelés dans l'ordre | — |
 | Parapet | `Parapets` | Barrières invisibles au bord des murs d'un siège : un joueur n'en tombe pas | — |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |
 | Trace tolérante | `FailSafeTraceSink` | `TraceSink` du serveur qui abandonne une trace devenue impossible à écrire, sans gêner la bataille | — |

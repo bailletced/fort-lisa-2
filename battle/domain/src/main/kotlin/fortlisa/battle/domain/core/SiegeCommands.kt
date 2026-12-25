@@ -17,38 +17,47 @@ import fortlisa.battle.domain.tuning.Tuning
 internal fun World.apply(command: SiegeCommand) {
     val siege = siege ?: return
     val hero = siege.heroOf(command.playerId)
-    when (command) {
-        is JoinSiege -> if (hero == null) siege.heroes += Hero(command.playerId)
-        is LeaveSiege -> if (hero != null) dismiss(siege, hero)
-        is MoveHero -> livingUnitOf(hero)?.let { move(checkNotNull(it.hero), it, command) }
-        is HeroStrike -> livingUnitOf(hero)?.let { ask(checkNotNull(it.hero), it, command.ability) }
-        is OrderArmy -> livingUnitOf(hero)?.let { siege.give(command.order, it, this) }
+    if (hero == null) {
+        if (command is JoinSiege) siege.heroes += Hero(command.playerId)
+        return
     }
+    val unit = hero.unitId?.let { unit(it) }?.takeIf { it.alive }
+    if (command is LeaveSiege) {
+        unit?.hp = 0.0
+        siege.heroes -= hero
+    }
+    if (unit != null) obey(command, siege, hero, unit)
 }
 
-private fun World.livingUnitOf(hero: Hero?): UnitState? = hero?.unitId?.let { unit(it) }?.takeIf { it.alive }
-
-private fun World.dismiss(siege: SiegeState, hero: Hero) {
-    livingUnitOf(hero)?.hp = 0.0
-    siege.heroes -= hero
+private fun World.obey(command: SiegeCommand, siege: SiegeState, hero: Hero, unit: UnitState) = when (command) {
+    is MoveHero -> move(hero, unit, command)
+    is HeroStrike -> ask(hero, unit, command.ability)
+    is OrderArmy -> siege.give(command.order, unit, this)
+    is JoinSiege, is LeaveSiege -> Unit
 }
 
-/**
- * The place counts only if the unit could stand there: a player in the middle of a jump from the wall is nowhere the
- * hero can follow.
- */
 private fun World.move(hero: Hero, unit: UnitState, command: MoveHero) {
-    val arena = definition.arena
-    val isInside = command.x >= 0.0 && command.x < arena.sizeX && command.z >= 0.0 && command.z < arena.sizeZ
+    val isPlace = command.x.isFinite() && command.z.isFinite() && command.elevation.isFinite()
     // Written so that a NaN is refused.
-    if (!isInside || !(EngineMath.abs(command.yaw) <= EngineMath.PI)) return
+    if (!isPlace || !(EngineMath.abs(command.yaw) <= EngineMath.PI)) return
     hero.yaw = command.yaw
-    val footing = nav.pathsOf(unit.def).grid.footingAt(command.x, command.z)
-    val isBelow = footing.isTop && command.elevation < footing.height - Tuning.HERO_JUMP
-    if (isBelow || !(command.elevation <= footing.height + Tuning.HERO_JUMP)) return
+    if (!standsSomewhere(unit, command)) return
     hero.x = command.x
     hero.z = command.z
     hero.elevation = command.elevation
+}
+
+/**
+ * At the height of the ground or of the wall there: a player in the middle of a jump from the
+ * wall is nowhere the hero can follow. It may still be too close to a wall for the unit, which then stops before it.
+ */
+private fun World.standsSomewhere(unit: UnitState, command: MoveHero): Boolean {
+    val arena = definition.arena
+    val isInside = command.x >= 0.0 && command.x < arena.sizeX && command.z >= 0.0 && command.z < arena.sizeZ
+    if (!isInside) return false
+    val footing = nav.pathsOf(unit.def).grid.footingAt(command.x, command.z)
+    val isBelow = footing.isTop && command.elevation < footing.height - Tuning.HERO_JUMP
+    return !isBelow && command.elevation <= footing.height + Tuning.HERO_JUMP
 }
 
 /** The later ability in the list wins over one still waiting: a click must not swallow the skill asked just before. */

@@ -31,16 +31,16 @@ class ArenaStage(private val instance: Instance, private val navDebugOverlay: Na
         val definition = plan.resolvedScenario.definition
         val next = definition.arena
         // A siege is played on foot.
-        val hasParapets = definition.scenario.siege != null
-        if (next == arena && hasParapets == this.hasParapets) return
+        val needsParapets = definition.scenario.siege != null
+        if (next == arena && needsParapets == hasParapets) return
         arena?.let {
             ArenaGenerator.clear(instance, it)
             Parapets.remove(instance, it)
         }
         ArenaGenerator.generate(instance, next)
-        if (hasParapets) Parapets.raise(instance, next)
+        if (needsParapets) Parapets.raise(instance, next)
         arena = next
-        this.hasParapets = hasParapets
+        hasParapets = needsParapets
         navDebugOverlay.show(next)
         // Players who join from now on appear in front of it; those already here fly where they are.
         spawnPosition = Pos(-SPAWN_BACK, next.floorY + SPAWN_HEIGHT, next.sizeZ / 2.0, FACING_PLUS_X, SPAWN_PITCH)

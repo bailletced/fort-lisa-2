@@ -21,6 +21,8 @@ import net.minestom.server.event.player.PlayerChangeHeldSlotEvent
 import net.minestom.server.event.player.PlayerHandAnimationEvent
 import net.minestom.server.event.player.PlayerSwapItemEvent
 import net.minestom.server.event.player.PlayerUseItemEvent
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
@@ -35,17 +37,17 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
             if (event.hand == PlayerHand.MAIN) leave(event.player, Gesture.STRIKE)
         }
         events.addListener(PlayerUseItemEvent::class.java) { event ->
-            val gesture = if (event.player.holdsTheBell) Gesture.RING else Gesture.SKILL
+            val gesture = if (event.player.holdsTheBell) Gesture.RING else Gesture.SHOCKWAVE
             if (event.hand == PlayerHand.MAIN) leave(event.player, gesture)
         }
         events.addListener(PlayerSwapItemEvent::class.java) { event ->
             if (event.player.isInASiege) event.isCancelled = true
-            leave(event.player, Gesture.SKILL)
+            leave(event.player, Gesture.SHOCKWAVE)
         }
         events.addListener(PlayerChangeHeldSlotEvent::class.java) { event ->
             val order = ORDER_SLOTS[event.newSlot.toInt()]
             if (order == null || !event.player.isInASiege) return@addListener
-            event.isCancelled = true // Minestom puts the sword back in their hand
+            event.isCancelled = true // Minestom puts them back on the slot they held
             leave(event.player, order)
         }
         events.addListener(ItemDropEvent::class.java) { event ->
@@ -113,8 +115,8 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
     }
 
     private fun commandOf(gesture: Gesture, playerId: Int): Command? = when (gesture) {
-        Gesture.STRIKE -> HeroStrike(playerId, BLOW)
-        Gesture.SKILL -> HeroStrike(playerId, SKILL)
+        Gesture.STRIKE -> HeroStrike(playerId, HeroAbilities.BLOW)
+        Gesture.SHOCKWAVE -> HeroStrike(playerId, HeroAbilities.SHOCKWAVE)
         Gesture.RALLY -> OrderArmy(playerId, ArmyOrder.RALLY)
         Gesture.STAND -> OrderArmy(playerId, ArmyOrder.STAND)
         Gesture.ASSAULT -> OrderArmy(playerId, ArmyOrder.ASSAULT)
@@ -124,18 +126,19 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
     /** One gesture to play, and to play again. During the battle it does nothing: `/battle reset` gives up. */
     private fun ring(siege: LiveSiege, playerId: Int) {
         if (siege.phase == MatchPhase.BATTLE) return
-        if (siege.phase == MatchPhase.ENDED) matchRunner.replaceSession(siege.plan.reset())
+        val isAgain = siege.phase == MatchPhase.ENDED
+        // Whether players play again unprompted is what the prototype is for (ADR 0031).
+        logger.info("siege started by player {}{}", playerId, if (isAgain) ", again" else "")
+        if (isAgain) matchRunner.replaceSession(siege.plan.reset())
         matchRunner.submit(StartBattle(playerId))
     }
 
     private data class PlayerGesture(val player: Player, val gesture: Gesture)
 
-    private enum class Gesture { STRIKE, SKILL, RING, RALLY, STAND, ASSAULT }
+    private enum class Gesture { STRIKE, SHOCKWAVE, RING, RALLY, STAND, ASSAULT }
 
     private companion object {
-        /** Indices in the abilities of the hero. */
-        const val BLOW = 0
-        const val SKILL = 1
+        val logger: Logger = LoggerFactory.getLogger(SiegeControls::class.java)
 
         val ORDER_SLOTS = mapOf(
             HeroOutfit.RALLY_SLOT to Gesture.RALLY,

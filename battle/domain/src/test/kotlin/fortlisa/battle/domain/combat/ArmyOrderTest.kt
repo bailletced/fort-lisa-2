@@ -76,26 +76,79 @@ class ArmyOrderTest {
     }
 
     @Test
-    fun `a rally pulls a unit out of its fight, an assault attacks who it meets on the way to the enemy base`() {
-        fun behaviors(order: ArmyOrder): List<BehaviorKind> {
-            val match = match(restTicks = 0, attacker = entry("troll", 17.0, z = 30.0))
-            match.step()
-            match.submit(MoveHero(7, 58.0, 5.0, elevation = 0.0, yaw = 0.0)) // out of the way of the troll
-            // The troll comes to the banner, and the guard beside it joins the fight.
-            while (match.step().guard().behavior != BehaviorKind.ENGAGE) check(match.tick < 1000)
-            match.submit(OrderArmy(7, order))
-            // Its blow, up to 14 ticks, ends first; then it decides within 5.
-            return match.play(20).map { it.guard().behavior }
-        }
+    fun `a unit that has obeyed stays there until the place is much further`() {
+        val match = match()
+        match.step()
+        match.submit(OrderArmy(7, ArmyOrder.RALLY))
+        val arrived = match.play(150).last().guard()
 
-        assertEquals(BehaviorKind.ADVANCE, behaviors(ArmyOrder.RALLY).last())
-        assertEquals(setOf(BehaviorKind.ENGAGE), behaviors(ArmyOrder.ASSAULT).toSet())
+        match.submit(MoveHero(7, 48.0, 19.0, elevation = 0.0, yaw = 0.0))
+        val output = match.play(60).last()
 
-        val calm = match()
-        calm.step()
-        calm.submit(OrderArmy(7, ArmyOrder.ASSAULT))
+        assertTrue(output.guardTo(48.0, 19.0) in 5.5..8.0) // beyond ORDER_ARRIVED, not beyond ORDER_AGAIN
+        assertEquals(arrived.x to arrived.z, output.guard().x to output.guard().z)
+    }
+
+    @Test
+    fun `a unit that has obeyed fights who comes near`() {
+        val match = match(restTicks = 200)
+        match.step()
+
+        match.submit(OrderArmy(7, ArmyOrder.STAND))
+        match.play(190)
+        assertEquals(BehaviorKind.HOLD, match.step().guard().behavior)
+
+        // The attacker comes for the hero, beside the guard.
+        while (match.step().guard().behavior != BehaviorKind.ENGAGE) check(match.tick < 1000)
+    }
+
+    @Test
+    fun `the last order wins whoever gave it, and an army stays where its hero was lost`() {
+        val match = match()
+        match.submit(JoinSiege(8))
+        match.step()
+        match.submit(MoveHero(8, 30.0, 20.0, elevation = 0.0, yaw = 0.0))
+        match.submit(OrderArmy(7, ArmyOrder.STAND))
+        match.submit(OrderArmy(8, ArmyOrder.RALLY))
+        assertHasObeyed(match.play(300).last().guardTo(30.0, 20.0))
+
+        match.submit(LeaveSiege(8))
+        match.submit(MoveHero(7, 58.0, 20.0, elevation = 0.0, yaw = 0.0))
+
+        assertHasObeyed(match.play(200).last().guardTo(30.0, 20.0))
+    }
+
+    /** What the guard does in the 20 ticks after [order], given while it fights a troll. */
+    private fun behaviorsInAFight(order: ArmyOrder): List<BehaviorKind> {
+        val match = match(restTicks = 0, attacker = entry("troll", 17.0, z = 30.0))
+        match.step()
+        match.submit(MoveHero(7, 58.0, 5.0, elevation = 0.0, yaw = 0.0)) // out of the way of the troll
+        // The troll comes to the banner, and the guard beside it joins the fight.
+        while (match.step().guard().behavior != BehaviorKind.ENGAGE) check(match.tick < 1000)
+        match.submit(OrderArmy(7, order))
+        // Its blow, up to 14 ticks, ends first; then it decides within 5.
+        return match.play(20).map { it.guard().behavior }
+    }
+
+    @Test
+    fun `a rally pulls a unit out of its fight`() {
+        assertEquals(BehaviorKind.ADVANCE, behaviorsInAFight(ArmyOrder.RALLY).last())
+    }
+
+    @Test
+    fun `an assault goes on with the fight`() {
+        assertEquals(setOf(BehaviorKind.ENGAGE), behaviorsInAFight(ArmyOrder.ASSAULT).toSet())
+    }
+
+    @Test
+    fun `an assault leads to the enemy base`() {
+        val match = match()
+        match.step()
+
+        match.submit(OrderArmy(7, ArmyOrder.ASSAULT))
+
         // The centre of the red zone: x in [2, 19), z in [2, 38).
-        assertHasObeyed(calm.play(400).last().guardTo(10.5, 20.0))
+        assertHasObeyed(match.play(400).last().guardTo(10.5, 20.0))
     }
 
     @Test

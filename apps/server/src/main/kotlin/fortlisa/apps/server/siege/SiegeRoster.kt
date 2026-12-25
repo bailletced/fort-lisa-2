@@ -19,8 +19,9 @@ class SiegeRoster {
     private var lastPlayerId = 0
 
     /** Id 0 is that of `/battle start`. */
-    fun admit(player: Player): HeroPlayer =
-        HeroPlayer(player, playerId = ++lastPlayerId).also { heroPlayers[player] = it }
+    fun admit(player: Player) {
+        heroPlayers[player] = HeroPlayer(player, playerId = ++lastPlayerId)
+    }
 
     /** The unit is shown by a player's own body. */
     fun isPlayed(unitType: String): Boolean = siege?.def?.hero?.unit == unitType
@@ -36,7 +37,7 @@ class LiveSiege(val plan: SessionPlan, val def: SiegeDef) {
 class HeroPlayer(val player: Player, val playerId: Int) {
     var hasJoined: Boolean = false
 
-    /** As last published; null before the battle. */
+    /** As last published; null until the session publishes it. */
     var hero: HeroView? = null
 
     /** The last one sent: the next is sent only if it differs. */

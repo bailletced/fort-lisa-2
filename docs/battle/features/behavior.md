@@ -18,12 +18,13 @@ le plus proche, où qu'il soit.
 - `ENGAGE` seul choisit une capacité et attaque. `AVOID` s'éloigne en ligne droite, même acculé.
 - `ADVANCE` cesse à `ADVANCE_ARRIVED` du lieu, une fois sur le même appui que lui, et ne reprend qu'au-delà d'`ADVANCE_AGAIN` : une unité arrivée puis bousculée,
   ou qui s'éloigne pour combattre, n'hésite pas (`BehaviorChoice`, §5.1).
+- `obey` suit l'ordre donné à l'armée d'un siège, avec ses propres distances d'arrivée ; sans ordre, ou une fois arrivée, la liste continue (`BehaviorChoice`, §5.1, §11, [siège](siege.md)).
 - L'agresseur est le premier à avoir frappé (`Damage`, §7), oublié s'il meurt ou sort de `leash` (`BehaviorChoice`, §5.2).
 - La peur force `FLEE`, puis l'unité revient à son dernier choix (`DecisionSystem`, §5.4 étape 1).
 - Sans `perception` ni `behaviors`, une unité perçoit toute l'arène et engage : les unités du J1 n'ont pas changé.
 - Un lieu inconnu de l'arène, ou où l'unité ne tient pas, est refusé au chargement (`BehaviorsLeadToAPlaceRule`).
 - Sans chemin vers l'ennemi ou le lieu, `ENGAGE` et `ADVANCE` ne sont pas valides ([traversée](traversal.md)).
-- Non traité : une foule trop large pour arriver, dont le bord pousse sans fin ; plusieurs `advance` dans une liste ; revenir
+- Non traité : une foule trop large pour arriver, dont le bord pousse sans fin ; plusieurs `advance` ou `obey` dans une liste (`UnitsAdvanceToOnePlaceRule`) ; revenir
   à son poste après un combat, car `HOLD` reste là où l'unité se trouve (un `advance` la ramène).
 
 ## Contrat observable
