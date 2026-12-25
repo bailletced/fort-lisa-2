@@ -97,6 +97,19 @@ class ModelValidatorTest {
     }
 
     @Test
+    fun `the climb and swim clips must exist in the model if the unit names them`() {
+        writeModel(allClips + ("climb" to 0.6))
+        val climber = footman.copy(animations = footman.animations.copy(climb = "climb"))
+        val swimmer = footman.copy(animations = footman.animations.copy(climb = "climb", swim = "swim"))
+        val validator = ModelValidator(models, requireModels = true, warn = {})
+
+        validator.validate("units/footman.yaml", climber)
+        val error = assertFailsWith<ContentException> { validator.validate("units/footman.yaml", swimmer) }
+
+        assertEquals("animations.swim", error.key)
+    }
+
+    @Test
     fun `a charge also needs its run and stop clips`() {
         val params = ChargeParams(
             minRange = 5.0,

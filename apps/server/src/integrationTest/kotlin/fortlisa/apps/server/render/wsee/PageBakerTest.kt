@@ -12,6 +12,7 @@ import java.nio.file.Path
 import kotlin.io.path.writeText
 import kotlin.math.sqrt
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /** The item model of a pose holds each cube where a display per bone would have shown it (ADR 0026). */
 internal class PageBakerTest {
@@ -72,6 +73,15 @@ internal class PageBakerTest {
 
         assertEquals(setOf("north", "south", "east", "west", "up"), body.faces())
         assertEquals(setOf("north", "south", "east", "west", "up"), post.faces())
+    }
+
+    @Test
+    fun `a cube too far from the unit for an item model is refused`() {
+        writeBone("arm", cube(from = "[4, 4, 4]", to = "[12, 12, 12]"))
+        fun raisedBy(blocks: Double) = BonePose(Vec(0.0, blocks, 0.0), Vec.ONE, noTurn)
+
+        bake(raisedBy(5.0)) // its top is 1 block above its centre: the 6 blocks a client accepts
+        assertFailsWith<IllegalStateException> { bake(raisedBy(5.1)) }
     }
 
     @Test

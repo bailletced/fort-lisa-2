@@ -30,6 +30,7 @@ class UnitState(
 
     /** Its centre is in the cell of a ladder, at any height. */
     var isAtALadder: Boolean = false
+    var isInWater: Boolean = false
     var yaw: Double = 0.0
     var vx: Double = 0.0
     var vz: Double = 0.0

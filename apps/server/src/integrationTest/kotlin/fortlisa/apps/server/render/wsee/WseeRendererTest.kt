@@ -377,15 +377,20 @@ internal class WseeRendererTest {
         // Each attack clip, from data/units; a `root` group holds every model's bones.
         val attackClips = mapOf(
             "archer" to "shoot",
+            "crow" to "swoop",
             "dread_rider" to "blow",
             "footman" to "slash",
+            "harpy" to "swoop",
             "pikeman" to "thrust",
             "troll" to "smash",
         )
-        val unitTypes = attackClips.mapValues { (model, clip) -> SpikeUnits.unitDef(model, attackClip = clip) }
+        val unitTypes = attackClips.mapValues { (model, clip) ->
+            SpikeUnits.unitDef(model, clip, flies = clip == "swoop")
+        }
         val scene = WseeScene(env, unitTypes = unitTypes)
         val units = attackClips.keys.mapIndexed { index, model ->
-            SpikeUnits.view(id = index + 1, x = index * 4.0, z = 0.5).copy(type = model)
+            SpikeUnits.view(id = index + 1, x = index * 4.0, z = 0.5)
+                .copy(type = model, animation = unitTypes.getValue(model).animations.move)
         }
         scene.play(0, units)
         val entitiesByModel = scene.instance.entities.filterIsInstance<BoneEntity>()
@@ -398,8 +403,10 @@ internal class WseeRendererTest {
         // cube, and the two rings of the dread rider's wave.
         val expected = mapOf(
             "archer" to 21 + 1,
+            "crow" to 11 + 1,
             "dread_rider" to 42 + 3,
             "footman" to 18 + 1,
+            "harpy" to 11 + 1,
             "pikeman" to 17 + 1,
             "troll" to 19 + 1,
         )

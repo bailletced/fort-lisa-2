@@ -209,6 +209,8 @@ Au J1, une unité à distance ne recule jamais : pas de *kiting*.
 | `RECOVER` | inchangé (le clip d'attaque continue) ; `charge.stop` pour un kind `charge`, même si la course n'a pas eu lieu | inchangé ; tick de l'entrée pour un kind `charge` |
 | `DEAD` | `animations.death` | tick de l'entrée |
 
+En `IDLE` et en `MOVING`, `animations.climb` remplace ce clip quand l'unité est entre les deux bouts d'une échelle, et `animations.swim` quand elle est dans l'eau, si l'unité a ce clip. L'étape 4 du §5.4 le revoit à chaque tick, d'après la place prise au tick précédent.
+
 ## 6. Kinds de capacité (stream A, `fortlisa.battle.domain.combat.kinds`)
 
 Une classe par kind : `MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`. En phase 4, les unités sont traitées par id.
@@ -289,6 +291,7 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
 - **Élévation** d'une unité : 0 au pied, la hauteur du mur en haut. Une unité qui suit une route dont la prochaine case est une échelle va vers l'appui de la case suivante : dès qu'elle est dans cette case, et sa position valide pour l'appui `LADDER`, l'élévation change à chaque tick d'au plus `speed / 20 / coût de l'échelle`. En phase 6, une fois les étapes 1 à 6 faites pour toutes les unités, avant les collisions. Une unité entre les deux qui ne suit plus de route redescend ; elle n'attaque pas.
 - **`y`**, après les collisions : `floorY` de la case + 1 + altitude + élévation si la case est une échelle + projection (étape 5). `floorY` de la case vaut celui de l'arène, plus la hauteur du mur pour `TOP`, moins `SWIM_DEPTH` dans l'eau, sauf en vol.
 - **À la même hauteur :** deux unités au sol dont les élévations diffèrent de moins de `BODY_HEIGHT`, ou deux unités volantes.
+- **Orientation :** entre les deux bouts de son échelle, une unité qui grimpe ou descend regarde le premier mur voisin, dans l'ordre −X, +X, −Z, +Z.
 - **Se poussent** (séparation, collisions) : deux unités à la même hauteur, sauf deux alliés dont l'un est sur la case d'une échelle et l'un est en `MOVING` : ils se laissent passer.
 - Perception et distances restent mesurées à plat.
 - `footing` et `elevation` ne sont pas dans le hash : `y`, qui y est, en découle.

@@ -24,6 +24,7 @@ import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.fixtures.asciiArena
 import fortlisa.battle.domain.movement.MovementSystem
 import fortlisa.battle.domain.nav.Footing
+import kotlin.math.PI
 import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -518,5 +519,115 @@ class ClimbingTest {
                 assertTrue(hypot(unit.x - other.x, unit.z - other.z) > 0.79, "${unit.id} in ${other.id}") // 2 radii
             }
         }
+    }
+
+    @Test
+    fun `a unit climbs with its climb clip, facing the wall, and walks in between`() {
+        val able = climber.copy(animations = climber.animations.copy(climb = "climb", swim = "swim"))
+        val views = play(able, sentinel, 11.5 to 4.5, ticks = 300).unit(1).filter { it.state == UnitStateKind.MOVING }
+
+        for (view in views) {
+            val onTheLadder = view.y > 65.0 && view.y < 69.0
+            if (view.animation == "climb") assertTrue(view.x.toInt() == 4 || view.x.toInt() == 8, "at ${view.x}")
+            if (!onTheLadder) continue
+            val yaw = if (view.x < 6.0) 0.0 else PI // the wall is to the east of the first ladder, west of the second
+            assertEquals(yaw, view.yaw, 1e-9)
+        }
+        val clips = views.map { it.animation }
+        val changes = clips.filterIndexed { i, clip -> i == 0 || clips[i - 1] != clip }
+        assertEquals(listOf("walk", "climb", "walk", "climb"), changes) // it arrives at the foot of the second ladder
+    }
+
+    @Test
+    fun `a unit swims with its swim clip, on its way and once arrived`() {
+        val lake = arena(
+            """
+            # # # # # # # # # # #
+            # . . . ~ ~ ~ ~ . . #
+            # . . . ~ ~ ~ ~ . . #
+            # # # # # # # # # # #
+            """,
+            PlaceDef(6.5, 1.5),
+        )
+        val able = climber.copy(
+            traversal = mapOf(Terrain.WATER to 2.0),
+            animations = climber.animations.copy(swim = "swim"),
+        )
+        val match = CombatWorlds.match(
+            red("climber", 1.5, 1.5),
+            blue("sentinel", 9.5, 2.5),
+            unitTypes = listOf(able, sentinel),
+            arena = lake,
+        )
+
+        val views = List(200) { match.step() }.unit(1)
+
+        val clips = views.map { it.animation }
+        assertEquals(listOf("walk", "swim"), clips.distinct())
+        assertEquals("swim", views.last { it.state == UnitStateKind.IDLE }.animation)
+        assertEquals(UnitStateKind.IDLE, views.last().state)
+    }
+
+    @Test
+    fun `a unit faces its wall to the north or to the south of the ladder`() {
+        val wide = arena(
+            """
+            # # # # # # # #
+            # . . . . . . #
+            # . . H . . . #
+            # # # # # # # #
+            # # # # # # # #
+            # . . H . . . #
+            # . . . . . . #
+            # # # # # # # #
+            """,
+            PlaceDef(6.5, 6.5),
+        )
+        val match = CombatWorlds.match(
+            red("climber", 1.5, 1.5),
+            blue("sentinel", 6.5, 1.5),
+            unitTypes = listOf(climber, sentinel),
+            arena = wide,
+        )
+
+        val onLadders = List(300) { match.step() }.unit(1).filter { it.y > 65.0 && it.y < 69.0 }
+
+        // Yaw: π/2 looks towards +Z. The wall is south of the first ladder, north of the second.
+        assertEquals(setOf(PI / 2, -PI / 2), onLadders.map { it.yaw }.toSet())
+        assertTrue(onLadders.all { (it.z < 4.0) == (it.yaw > 0.0) })
+    }
+
+    @Test
+    fun `a unit posted in the water swims without moving`() {
+        val pond = arena(
+            """
+            # # # # # # #
+            # ~ ~ . . . #
+            # # # # # # #
+            """,
+            PlaceDef(4.5, 1.5),
+        )
+        val diver = sentinel.copy(
+            id = "diver",
+            traversal = mapOf(Terrain.WATER to 2.0),
+            abilities = TestDefinitions.footman.abilities,
+            preferredRange = null,
+            animations = sentinel.animations.copy(swim = "swim"),
+        )
+        val match = CombatWorlds.match(
+            red("diver", 1.5, 1.5),
+            blue("footman", 5.5, 1.5),
+            unitTypes = listOf(diver, TestDefinitions.footman),
+            arena = pond,
+        )
+
+        assertEquals("swim", match.step().units[0].animation)
+    }
+
+    @Test
+    fun `without a climb clip, a unit climbs as it walks`() {
+        val views = play(climber, sentinel, 11.5 to 4.5, ticks = 300).unit(1)
+
+        assertEquals(setOf("walk"), views.filter { it.y > 65.0 && it.y < 69.0 }.map { it.animation }.toSet())
     }
 }

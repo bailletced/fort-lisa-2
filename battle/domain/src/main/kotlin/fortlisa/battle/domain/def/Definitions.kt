@@ -137,7 +137,15 @@ enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED }
 
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
 
-data class AnimationSet(val idle: String, val move: String, val death: String, val flee: String)
+/** [climb] and [swim]: null for a unit that does it with the clip it has on the ground. */
+data class AnimationSet(
+    val idle: String,
+    val move: String,
+    val death: String,
+    val flee: String,
+    val climb: String? = null,
+    val swim: String? = null,
+)
 
 data class AbilityDef(
     val id: String,

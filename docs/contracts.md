@@ -147,7 +147,8 @@ sealed interface BehaviorDef {
 }
 enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED }           // "enemy_perceived", "attacked"
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
-data class AnimationSet(val idle: String, val move: String, val death: String, val flee: String)
+data class AnimationSet(val idle: String, val move: String, val death: String, val flee: String,
+                        val climb: String? = null, val swim: String? = null)  // null : comme au sol (engine.md §5.6)
 data class AbilityDef(
     val id: String, val kind: String, val range: Double,
     val windupTicks: Int, val recoverTicks: Int, val cooldownTicks: Int,
@@ -204,6 +205,7 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: 
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
     val alive: Boolean get() = hp > 0.0
     var isAtALadder: Boolean                              // son centre est dans la case d'une échelle
+    var isInWater: Boolean                                // elle nage
     val height: Double                                    // elevation + altitude
     fun isLevelWith(other: UnitState): Boolean            // à la même hauteur
     fun pushes(other: UnitState): Boolean                 // séparation et collisions

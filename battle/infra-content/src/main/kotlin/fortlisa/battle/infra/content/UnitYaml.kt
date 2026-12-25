@@ -106,12 +106,14 @@ internal object UnitYaml {
     }
 
     private fun readAnimations(animations: YamlFields): AnimationSet {
-        animations.allowOnly(listOf("idle", "move", "death", "flee"))
+        animations.allowOnly(listOf("idle", "move", "death", "flee", "climb", "swim"))
         return AnimationSet(
             idle = animations.required("idle").string(),
             move = animations.required("move").string(),
             death = animations.required("death").string(),
             flee = animations.required("flee").string(),
+            climb = animations.optional("climb")?.string(),
+            swim = animations.optional("swim")?.string(),
         )
     }
 

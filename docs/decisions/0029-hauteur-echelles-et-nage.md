@@ -11,6 +11,7 @@ Avec l'ADR 0025, une échelle est une case du mur franchie à hauteur de sol, et
 - **Une case garde une seule surface.** Elle offre un appui (`Footing`) : sol, dessus de mur ou échelle, qui joint les deux. Tout le reste de la recherche de chemin est inchangé, et une montée coûte sa hauteur.
 - **Sur une échelle, deux alliés se laissent passer** tant que l'un des deux avance : dans une seule case, l'un qui monte et l'autre qui descend se bloqueraient pour toujours.
 - **À bout de bras, il faut être à peu près à la même hauteur** : épée, coup circulaire et charge n'atteignent pas une cible à plus de `BODY_HEIGHT` au-dessus ou au-dessous. L'[ADR 0030](0030-portee-en-hauteur.md) rend cette portée réglable.
+- **On voit l'unité grimper et nager** : `animations.climb` et `animations.swim`, facultatifs, remplacent le clip de marche. Sur l'échelle, l'unité regarde le mur.
 - **Un nageur s'enfonce** de `SWIM_DEPTH` : c'est de l'affichage, les règles ne changent pas dans l'eau.
 
 ## Conséquences

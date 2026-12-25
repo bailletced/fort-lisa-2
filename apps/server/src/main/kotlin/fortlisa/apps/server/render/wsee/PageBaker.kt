@@ -80,8 +80,10 @@ private class BakedBone(model: JsonObject) {
 private class Cube(val centre: Vec, val half: Vec, val turn: Turn, val faces: JsonObject) {
     fun toJson(others: List<Cube>): JsonObject = buildJsonObject {
         val euler = turn.toEuler()
-        put("from", centre.sub(half).json())
-        put("to", centre.add(half).json())
+        val (from, to) = centre.sub(half) to centre.add(half)
+        check(fits(from) && fits(to)) { "a cube is more than 6 blocks away from the feet of its unit: $from to $to" }
+        put("from", from.json())
+        put("to", to.json())
         putJsonObject("rotation") {
             put("x", euler.x())
             put("y", euler.y())
@@ -110,6 +112,11 @@ private class Cube(val centre: Vec, val half: Vec, val turn: Turn, val faces: Js
     }
 
     private companion object {
+        /** A client refuses an item model whose elements leave these bounds. */
+        val ELEMENT_BOUNDS = -16.0..32.0
+
+        fun fits(corner: Vec): Boolean = listOf(corner.x(), corner.y(), corner.z()).all { it in ELEMENT_BOUNDS }
+
         /** Within about 18° of straight down: from afar, such a face shows only under a raised club or a tall head. */
         const val DOWN = -0.95
 

@@ -64,7 +64,7 @@ class YamlContentCatalogTest {
                     params = CleaveParams(arcDegrees = 120.0, maxTargets = 5, knockback = KnockbackDef(3.0, 1.5, 8)),
                 ),
             ),
-            animations = AnimationSet(idle = "idle", move = "walk", death = "death", flee = "flee"), deathTicks = 40,
+            animations = AnimationSet("idle", "walk", "death", "flee", climb = "climb", swim = "swim"), deathTicks = 40,
         )
         assertEquals(expected, troll)
     }

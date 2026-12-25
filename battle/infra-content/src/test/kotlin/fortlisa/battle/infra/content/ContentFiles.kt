@@ -34,7 +34,7 @@ object ContentFiles {
         speed: 2.2
         armor: { hack: 0.3, pierce: 0.7, crush: 0.1 }
         deathTicks: 40
-        animations: { idle: idle, move: walk, death: death, flee: flee }
+        animations: { idle: idle, move: walk, death: death, flee: flee, climb: climb, swim: swim }
         abilities:
           - { id: troll_smash, kind: cleave_knockback, range: 1.5, windupTicks: 14, recoverTicks: 10,
               cooldownTicks: 50, damage: { type: crush, base: 30 }, animation: smash,

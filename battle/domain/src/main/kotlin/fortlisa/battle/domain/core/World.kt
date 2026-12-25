@@ -65,9 +65,11 @@ class World(
         u.state = to
         u.stateTicks = 0
         val clip = when (to) {
-            UnitStateKind.IDLE, UnitStateKind.KNOCKED_BACK -> u.def.animations.idle
+            UnitStateKind.IDLE -> u.waitingClip()
 
-            UnitStateKind.MOVING -> movingClip(u)
+            UnitStateKind.KNOCKED_BACK -> u.def.animations.idle
+
+            UnitStateKind.MOVING -> u.movingClip()
 
             UnitStateKind.WINDUP -> {
                 val ability = checkNotNull(u.pendingAbility) { "WINDUP without pendingAbility" }
@@ -88,7 +90,7 @@ class World(
     fun adopt(u: UnitState, behavior: BehaviorKind) {
         if (u.behavior == behavior) return
         u.behavior = behavior
-        if (u.state == UnitStateKind.MOVING) switchClip(u, movingClip(u))
+        if (u.state == UnitStateKind.MOVING) switchClip(u, u.movingClip())
     }
 
     /** Like [play], but a clip already playing goes on. */
@@ -100,11 +102,6 @@ class World(
     private fun play(u: UnitState, clip: String) {
         u.animation = clip
         u.animationStartTick = tick
-    }
-
-    private fun movingClip(u: UnitState): String = when (u.behavior) {
-        BehaviorKind.FLEE, BehaviorKind.AVOID -> u.def.animations.flee
-        BehaviorKind.ENGAGE, BehaviorKind.ADVANCE, BehaviorKind.HOLD -> u.def.animations.move
     }
 
     private fun chargeParams(u: UnitState): ChargeParams? =

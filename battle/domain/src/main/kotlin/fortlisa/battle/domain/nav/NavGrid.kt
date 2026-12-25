@@ -9,7 +9,14 @@ import fortlisa.battle.domain.tuning.Tuning
  * [cost]: tenths, per block; the ground costs 10. [floorY]: a unit there has its feet one block above, at the foot of
  * the ladder if it is one.
  */
-data class NavCell(val walkable: Boolean, val floorY: Double, val cost: Int, val footing: Footing = Footing.GROUND) {
+data class NavCell(
+    val walkable: Boolean,
+    val floorY: Double,
+    val cost: Int,
+    val footing: Footing = Footing.GROUND,
+    /** Whoever is there swims. */
+    val isDeep: Boolean = false,
+) {
     /** 1 on the ground. */
     val costPerBlock: Double get() = cost / COST_UNIT
 
@@ -177,9 +184,10 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
                 terrain == Terrain.WALL -> Footing.top(wallHeight.toDouble())
                 else -> Footing.GROUND
             }
+            val isDeep = terrain == Terrain.WATER && !flies
             val height = when {
                 footing.isTop -> footing.height
-                terrain == Terrain.WATER && !flies -> -Tuning.SWIM_DEPTH
+                isDeep -> -Tuning.SWIM_DEPTH
                 else -> 0.0
             }
             val isFree = terrain == Terrain.GROUND || (footing.isTop && Terrain.LADDER in crossings)
@@ -190,6 +198,7 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {
                 // Not walkable: the cost of the ground, so that a body touching a wall costs no more.
                 cost = if (cost == null) DEFAULT_COST else EngineMath.floor(cost * DEFAULT_COST + ROUND_HALF).toInt(),
                 footing = footing,
+                isDeep = isDeep,
             )
         }
     }

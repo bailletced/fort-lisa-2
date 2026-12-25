@@ -47,6 +47,7 @@ assets/
 | `targeting.preferTags` | map tag → double | blocs | `{}` | ≥ 0 |
 | `deathTicks` | int | ticks | `30` | ≥ 1 |
 | `animations.idle` / `.move` / `.death` / `.flee` | string | clip | requis | — |
+| `animations.climb` / `.swim` | string | clip | celui du sol | joué entre les deux bouts d'une échelle, ou dans l'eau |
 | `abilities` | liste | — | requis, au moins 1 | — |
 | `perception.radius`, `.leash` | double | blocs, bord à bord | sans `perception`, toute l'arène est perçue | > 0 ; ≥ `radius` |
 | `behaviors` | liste | — | `[{ do: engage, when: enemy_perceived }]` | voir *Comportements* |
@@ -174,7 +175,7 @@ Unité lourde ajoutée après le J1 : elle charge, sème la terreur et frappe à
 
 ### Les tempéraments (`raider`, `villager`, `hermit`)
 
-Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit. Trois autres s'en déduisent par leur seule `traversal` : `scout`, un `raider` qui grimpe et nage, `outrider`, à qui nager coûte si cher qu'il fait le détour, et `fisher`, un `villager` qui nage. Deux volent : `harpy`, un `raider`, et `crow`, un `villager`. `sentinel` a les valeurs d'`archer`, tient sa place, et peut être postée sur un mur.
+Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perception et leurs comportements. Leurs fichiers font foi ; `temperaments` les réunit. Trois autres s'en déduisent par leur seule `traversal` : `scout`, un `raider` qui grimpe et nage, `outrider`, à qui nager coûte si cher qu'il fait le détour, et `fisher`, un `villager` qui nage. Deux volent : `harpy`, un `raider`, et `crow`, un `villager`. Elles ont leur propre modèle. `sentinel` a les valeurs d'`archer`, tient sa place, et peut être postée sur un mur.
 
 | Unité | Tempérament | Comportements |
 |---|---|---|

@@ -28,8 +28,8 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 ## Contrat observable
 
 - Aucun événement : la traversée se voit aux positions. L'en-tête de trace porte `arena.terrain`.
-- Clés YAML : `traversal`, `altitude` et `abilities[].heightRange` d'une unité, `terrain` d'une arène.
-- En jeu : murs, tours, échelles et eau sont des blocs. L'unité monte le long de l'échelle, marche sur le mur, et nage enfoncée dans l'eau ; une unité volante est à son altitude.
+- Clés YAML : `traversal`, `altitude`, `animations.climb` et `.swim`, `abilities[].heightRange` d'une unité, `terrain` d'une arène.
+- En jeu : murs, tours, échelles et eau sont des blocs. L'unité monte le long de l'échelle face au mur (clip `climb`), marche sur le mur, et nage enfoncée dans l'eau (clip `swim`) ; une unité volante est à son altitude. Le clip est choisi par `movingClip` et `waitingClip` (engine.md §5.6).
 
 ## Points d'entrée
 
@@ -48,7 +48,7 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 
 - `TraversalTest` (Unit/Domain) : deux unités qui ne diffèrent que par un coût, nageur, grimpeur, marcheur, renoncement, file à l'échelle, angle d'un mur épais.
 - `FlightTest` (Unit/Domain) : survol, tours, renoncement, altitude, qui atteint une unité volante.
-- `ClimbingTest` (Unit/Domain) : montée, descente, combat et tir en hauteur, murs de deux hauteurs, croisement sur une échelle, projection sur un mur, nage.
+- `ClimbingTest` (Unit/Domain) : montée, descente, combat et tir en hauteur, murs de deux hauteurs, croisement sur une échelle, projection sur un mur, nage, clips.
 - `ClimbingRoutesTest` (Unit/Domain) : sur 200 arènes tirées au sort, un grimpeur arrive partout où un chemin mène.
 - `UnitPathsTest` (Unit/Domain) : routes ; sur 200 grilles tirées au sort, le chemin trouvé est le moins cher.
 - `CrossingsTest` (Acceptance) : quel type franchit quel terrain dans `crossings` ; golden du même nom.

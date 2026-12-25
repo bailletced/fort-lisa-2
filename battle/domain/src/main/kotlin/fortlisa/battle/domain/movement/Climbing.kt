@@ -3,9 +3,10 @@ package fortlisa.battle.domain.movement
 import fortlisa.battle.domain.core.MovementIntent
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
-import fortlisa.battle.domain.core.standingY
+import fortlisa.battle.domain.core.settleOn
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.nav.Footing
+import fortlisa.battle.domain.nav.NavGrid
 import fortlisa.battle.domain.nav.UnitPaths
 import fortlisa.battle.domain.tuning.Tuning
 
@@ -18,6 +19,15 @@ internal object Climbing {
         val stride = unit.def.speed / Tuning.TICKS_PER_SECOND / paths.grid.costAt(unit.x, unit.z)
         unit.elevation += EngineMath.clamp(towards.height - unit.elevation, -stride, stride)
         unit.footing = if (unit.elevation == towards.height) towards else paths.grid.footingAt(unit.x, unit.z)
+        if (unit.footing.isLadder) unit.yaw = paths.grid.yawToTheWall(unit)
+    }
+
+    /** Up or down, it faces the first wall beside its ladder: -X, +X, -Z, then +Z. */
+    private fun NavGrid.yawToTheWall(unit: UnitState): Double = when {
+        footingAt(unit.x - 1.0, unit.z).isTop -> EngineMath.PI
+        footingAt(unit.x + 1.0, unit.z).isTop -> 0.0
+        footingAt(unit.x, unit.z - 1.0).isTop -> -EngineMath.PI / 2
+        else -> EngineMath.PI / 2
     }
 
     /**
@@ -47,8 +57,8 @@ internal object Climbing {
             val unit = world.units[i]
             if (!unit.alive) continue
             val grid = world.nav.pathsOf(unit.def).grid
-            unit.isAtALadder = grid.footingAt(unit.x, unit.z).isLadder
-            unit.y = unit.standingY(grid) + arc(unit)
+            unit.settleOn(grid)
+            unit.y += arc(unit)
         }
     }
 

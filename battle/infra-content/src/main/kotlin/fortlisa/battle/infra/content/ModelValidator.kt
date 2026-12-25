@@ -50,6 +50,8 @@ class ModelValidator(
         clip("animations.move", unit.animations.move)
         clipLasting(unit.deathTicks, ticksKey = "deathTicks", clipKey = "animations.death", unit.animations.death)
         clip("animations.flee", unit.animations.flee)
+        unit.animations.climb?.let { clip("animations.climb", it) }
+        unit.animations.swim?.let { clip("animations.swim", it) }
         clip("model", HIT_CLIP)
         unit.abilities.forEachIndexed { index, ability ->
             val params = ability.params

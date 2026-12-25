@@ -20,7 +20,7 @@ internal class ShownUnit(
     private val animations = def.animations
 
     /** The clips of a unit on its way, to the enemy or through it. */
-    private val runs = setOf(animations.move) +
+    private val runs = setOfNotNull(animations.move, animations.climb, animations.swim) +
         def.abilities.mapNotNull { (it.params as? ChargeParams)?.runAnimation }
 
     /** The clips that go on until the next one: the states they play in have no fixed length. */
