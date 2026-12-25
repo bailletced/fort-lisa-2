@@ -6,16 +6,16 @@ import fortlisa.battle.domain.math.EngineMath
  * The [grid] as units of [radius] see it: the cells they fit in, and which of them a path joins (engine.md §8,
  * "Chemin").
  */
-internal class UnitCells(val grid: NavGrid, radius: Double, wallHeight: Int) {
+internal class UnitCells(val grid: NavGrid, radius: Double) {
     val count: Int = grid.sizeX * grid.sizeZ
     private val fits = BooleanArray(count) {
         val x = it % grid.sizeX + CENTRE
         val z = it / grid.sizeX + CENTRE
         grid.isValid(x, z, radius + MARGIN)
     }
-    val footings = Footings(grid, wallHeight)
+    val footings = Footings(grid)
 
-    /** Reused by [startAt]. */
+    /** Where a unit is, looked for as a goal is: reused by [startAt]. */
     private val start = Goal()
 
     /** Cells of the same region are joined by a path. */
@@ -103,12 +103,12 @@ internal class UnitCells(val grid: NavGrid, radius: Double, wallHeight: Int) {
 
     private fun cellIndex(position: Double): Int = EngineMath.floor(position).toInt()
 
-    /** A start may be a ladder that the unit is on; a goal may not, unless any footing will do. */
+    /** A unit may start from the ladder it is on; its goal is not on a ladder, unless any footing will do. */
     private fun isIn(region: Int, i: Int, j: Int, goal: Goal): Boolean {
         val cell = j * grid.sizeX + i
         return when {
             !fits(i, j) -> false
-            region == ANY_REGION -> goal.footing?.fits(footings[cell]) != false
+            region == ANY_REGION -> checkNotNull(goal.footing).fits(footings[cell])
             else -> regions[cell] == region && goal.accepts(footings[cell])
         }
     }

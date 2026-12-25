@@ -1,4 +1,5 @@
-# From west to east, a wall with a ladder on each side and a way round at its south end, then a river with a way round at its north.
+# From west to east, a wall with a ladder on each side and a way round at its south end, then a river with a way round
+# at its north end.
 id: crossing
 size: { x: 64, z: 40 }          # cells; the border ring is included
 floorY: 64                      # floor block at y=64, unit feet at y=65

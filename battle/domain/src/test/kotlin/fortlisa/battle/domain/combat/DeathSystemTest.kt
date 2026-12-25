@@ -4,9 +4,15 @@ import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.Died
 import fortlisa.battle.domain.api.Removed
 import fortlisa.battle.domain.api.StateChanged
+import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.KnockbackMotion
 import fortlisa.battle.domain.core.MovementIntent
+import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.fixtures.AsciiArena
+import fortlisa.battle.domain.fixtures.TestDefinitions
+import fortlisa.battle.domain.fixtures.asciiArena
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -109,5 +115,28 @@ class DeathSystemTest {
 
         assertTrue(world.events.isEmpty())
         assertEquals(2, world.units.size)
+    }
+
+    @Test
+    fun `a body lies on what was under the unit, wherever its height`() {
+        val arena = asciiArena("H # ~ .").arena.copy(borderHeight = 4)
+        val climber = TestDefinitions.footman.copy(id = "climber", traversal = mapOf(Terrain.LADDER to 1.0))
+        val swimmer = TestDefinitions.footman.copy(id = "swimmer", traversal = mapOf(Terrain.WATER to 1.0))
+        val flyer = TestDefinitions.footman.copy(id = "flyer", altitude = 6.0)
+        // The foot of the ladder, the top of the wall, SWIM_DEPTH below the ground, the ground.
+        val lying = listOf(climber to 65.0, climber to 69.0, swimmer to 63.8, flyer to 65.0)
+        val units = lying.mapIndexed { index, (def, _) ->
+            UnitState(index + 1, Team.RED, def).apply {
+                x = index + 0.5
+                z = 0.5
+                y = 67.0
+                elevation = 2.0
+                hp = 0.0
+            }
+        }
+
+        deaths.run(AsciiArena(arena).world(units))
+
+        assertEquals(lying.map { it.second }, units.map { it.y })
     }
 }

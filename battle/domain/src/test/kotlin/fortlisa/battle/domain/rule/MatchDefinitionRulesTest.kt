@@ -148,4 +148,20 @@ class MatchDefinitionRulesTest {
 
         assertEquals("UnitsStartOnValidPositionsRule", violation(definition))
     }
+
+    @Test
+    fun `a ladder leans on a wall beside it, on any side but not at a corner`() {
+        fun zone(terrain: Terrain, i: Int, j: Int) = TerrainZone(terrain, CellRect(i, i, j, j))
+        val base = redFootmanAt(10.0, 10.0)
+        fun ruleFor(vararg terrain: TerrainZone) =
+            violation(base.copy(arena = base.arena.copy(terrain = terrain.toList())))
+        val ladder = zone(Terrain.LADDER, 30, 20)
+
+        assertEquals("LaddersLeanOnAWallRule", ruleFor(ladder))
+        assertEquals("LaddersLeanOnAWallRule", ruleFor(ladder, zone(Terrain.WALL, 31, 21)))
+        for ((i, j) in listOf(29 to 20, 31 to 20, 30 to 19, 30 to 21)) {
+            assertEquals(null, ruleFor(ladder, zone(Terrain.WALL, i, j)), "wall at ($i, $j)")
+        }
+        assertEquals(null, ruleFor(ladder, zone(Terrain.GROUND, 30, 20)), "a later zone removes the ladder")
+    }
 }

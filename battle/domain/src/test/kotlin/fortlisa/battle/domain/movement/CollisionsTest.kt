@@ -59,6 +59,18 @@ class CollisionsTest {
     }
 
     @Test
+    fun `units push each other only if their bodies meet in height`() {
+        for ((elevation, z) in listOf(1.79 to 3.85, 1.8 to 4.0)) { // BODY_HEIGHT = 1.8
+            val below = unit(1, 5.0, 4.0)
+            val above = unit(2, 5.0, 4.5).apply { this.elevation = elevation }
+
+            collide(below, above)
+
+            assertEquals(z, below.z, 1e-12, "elevation $elevation")
+        }
+    }
+
+    @Test
     fun `the larger unit moves less, in proportion to the squared radii`() {
         val footman = unit(1, 5.0, 4.0)
         val troll = unit(2, 6.0, 4.0, def = TestDefinitions.troll)

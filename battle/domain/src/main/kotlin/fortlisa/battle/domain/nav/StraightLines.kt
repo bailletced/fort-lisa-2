@@ -7,7 +7,7 @@ import fortlisa.battle.domain.tuning.Tuning
 internal class StraightLines(private val cells: UnitCells, private val radius: Double) {
     private val grid = cells.grid
 
-    /** Between the centres of two cells. A line does not climb: at the ladder where it starts, the unit has climbed. */
+    /** Between the centres of two cells. A line stays at one height: from a ladder, that of the cell it leads to. */
     fun costBetween(from: Int, to: Int): Double {
         val footing = cells.footings[if (cells.footings[from] == Footing.LADDER) to else from]
         return cost(cells.centreX(from), cells.centreZ(from), cells.centreX(to), cells.centreZ(to), footing)

@@ -11,7 +11,7 @@ pardonne à une cible qui recule d'un pas pendant le windup.
 
 - L'impact a lieu en phase 4 à `stateTicks == windupTicks`, seulement si l'attaquant est vivant (`AbilitySystem`,
   engine.md §6).
-- Le coup touche si la cible est vivante et `edge ≤ range + MELEE_TOLERANCE` ; sinon il manque, sans événement
+- Le coup touche si la cible est vivante et `edge ≤ range + MELEE_TOLERANCE`, à la même hauteur (engine.md §8 « Hauteur ») ; sinon il manque, sans événement
   (`MeleeStrikeKind`, §6.1).
 - Dégâts selon §7 (`Damage`). Le kind ne compte aucune cible supplémentaire pour l'utilité (N = 0, §5.3).
 

@@ -3,16 +3,23 @@ package fortlisa.battle.domain.combat
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.Damaged
+import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.api.UnitView
+import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.BehaviorDef
+import fortlisa.battle.domain.def.EnemyCondition
 import fortlisa.battle.domain.def.PerceptionDef
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.UnitDef
+import fortlisa.battle.domain.fixtures.AsciiArena
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.fixtures.asciiArena
+import fortlisa.battle.domain.movement.MovementSystem
+import fortlisa.battle.domain.nav.Footing
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -142,7 +149,7 @@ class ClimbingTest {
     }
 
     @Test
-    fun `units climb one after the other`() {
+    fun `units that reach a ladder together all get over the wall`() {
         val match = CombatWorlds.match(
             red("climber", 3.5, 1.6),
             red("climber", 3.5, 2.5),
@@ -200,5 +207,100 @@ class ClimbingTest {
             assertEquals(if (swims) 65.0 - 1.2 else 65.0, view.y, 1e-9, "at ${view.x}")
         }
         assertTrue(views.last().x > 7.0)
+    }
+
+    private fun onTheLadder(id: Int, elevation: Double, def: UnitDef = climber) = UnitState(id, Team.RED, def).apply {
+        x = 4.5
+        z = 2.5
+        footing = Footing.LADDER
+        this.elevation = elevation
+    }
+
+    @Test
+    fun `a unit that stops climbing goes back down`() {
+        val unit = onTheLadder(1, elevation = 0.25)
+        val world = AsciiArena(rampart).world(listOf(unit))
+
+        val heights = List(4) {
+            MovementSystem().run(world)
+            unit.y
+        }
+
+        // 4 blocks per second / 20 / 2 = 0.1 per tick
+        for ((expected, y) in listOf(65.15, 65.05, 65.0, 65.0).zip(heights)) assertEquals(expected, y, 1e-9)
+        assertEquals(Footing.GROUND, unit.footing)
+    }
+
+    @Test
+    fun `nobody attacks from the middle of a ladder`() {
+        val shooter = sentinel.copy(behaviors = listOf(BehaviorDef.Engage(EnemyCondition.ENEMY_PERCEIVED)))
+        for ((footing, state) in listOf(
+            Footing.LADDER to UnitStateKind.MOVING,
+            Footing.GROUND to UnitStateKind.WINDUP,
+        )) {
+            val archer = onTheLadder(1, elevation = 1.0, shooter)
+            archer.footing = footing
+            archer.state = UnitStateKind.MOVING
+            archer.fights(targetId = 2)
+            val enemy = UnitState(2, Team.BLUE, TestDefinitions.footman).apply {
+                x = 2.5
+                z = 2.5
+            }
+
+            DecisionSystem().run(AsciiArena(rampart).world(listOf(archer, enemy)))
+
+            assertEquals(state, archer.state)
+        }
+    }
+
+    @Test
+    fun `whether two allies push each other does not depend on who climbs first`() {
+        for (climbingId in 1..2) {
+            // Level at the start of the tick, but no longer once it has climbed by 0.1.
+            val climbing = onTheLadder(climbingId, elevation = 1.75).apply {
+                intent.approach(5.5, 2.5, 0.0, 0.0)
+                intent.climb = Footing.TOP
+            }
+            val waiting = UnitState(3 - climbingId, Team.RED, climber).apply {
+                x = 3.7
+                z = 2.5
+                intent.separateOnly()
+            }
+
+            MovementSystem().run(AsciiArena(rampart).world(listOf(climbing, waiting).sortedBy { it.id }))
+
+            assertEquals(1.85, climbing.elevation, 1e-9)
+            assertTrue(waiting.vx < 0.0, "not pushed when the climber is unit $climbingId")
+        }
+    }
+
+    @Test
+    fun `on a wall lower than a body, swords reach from its top as from its foot`() {
+        val low = rampart.copy(borderHeight = 1)
+        val walker = hunter.copy(id = "walker", hp = 10_000.0, traversal = emptyMap())
+        for ((x, enemy) in listOf(6.5 to walker.copy(traversal = hunter.traversal), 3.5 to walker)) {
+            val match = CombatWorlds.match(
+                red("hunter", 6.5, 1.5),
+                blue("walker", x, 3.5),
+                unitTypes = listOf(hunter, enemy),
+                arena = low,
+            )
+
+            val outputs = List(60) { match.step() }
+
+            assertTrue(outputs.attacks(1), "enemy at $x")
+        }
+    }
+
+    @Test
+    fun `a unit starts at the foot of a ladder, even with its body beside it`() {
+        val match = CombatWorlds.match(
+            red("climber", 4.2, 2.5),
+            blue("sentinel", 6.5, 2.5),
+            unitTypes = listOf(climber, sentinel),
+            arena = rampart,
+        )
+
+        assertEquals(listOf(65.0, 69.0), match.step().units.map { it.y })
     }
 }

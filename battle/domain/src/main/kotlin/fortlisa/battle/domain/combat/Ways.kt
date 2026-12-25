@@ -7,16 +7,14 @@ import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.nav.Footing
+import fortlisa.battle.domain.nav.restingFootingAt
 import fortlisa.battle.domain.tuning.Tuning
 
-/** Where [unit] stands once at [place]: at the foot of the ladder, if it is one. */
-private fun World.footingAt(unit: UnitState, place: PlaceDef): Footing {
-    val footing = nav.pathsOf(unit.def).grid.footingAt(place.x, place.z)
-    return if (footing == Footing.TOP) Footing.TOP else Footing.GROUND
-}
+private fun World.footingAt(unit: UnitState, place: PlaceDef): Footing =
+    nav.pathsOf(unit.def).grid.restingFootingAt(place.x, place.z)
 
 /** [unit] has nothing left to climb or to go down to be at [place]. */
-internal fun World.isAsHighAs(unit: UnitState, place: PlaceDef): Boolean = footingAt(unit, place) == unit.footing
+internal fun World.hasFootingOf(unit: UnitState, place: PlaceDef): Boolean = footingAt(unit, place) == unit.footing
 
 /** engine.md §5.1: a path leads [unit] to [place]. */
 internal fun World.canGoTo(unit: UnitState, place: PlaceDef): Boolean {

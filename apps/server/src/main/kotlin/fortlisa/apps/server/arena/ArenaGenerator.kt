@@ -28,8 +28,7 @@ object ArenaGenerator {
     fun generate(instance: Instance, arena: ArenaDef) {
         val floor = blockOf(arena.floorBlock, arena)
         val wall = blockOf(arena.borderBlock, arena)
-        fill(instance, arena) { x, y, z ->
-            val terrain = terrainAt(arena, x, z)
+        fill(instance, arena) { terrain, x, y, z ->
             when {
                 y < arena.floorY - 1 -> floor
                 y <= arena.floorY -> if (terrain == Terrain.WATER) Block.WATER else floor
@@ -53,14 +52,19 @@ object ArenaGenerator {
     }
 
     /** Puts air back wherever [generate] placed a block of this arena. */
-    fun clear(instance: Instance, arena: ArenaDef) = fill(instance, arena) { _, _, _ -> Block.AIR }
+    fun clear(instance: Instance, arena: ArenaDef) = fill(instance, arena) { _, _, _, _ -> Block.AIR }
 
-    private fun fill(instance: Instance, arena: ArenaDef, blockFor: (x: Int, y: Int, z: Int) -> Block) {
+    private fun fill(
+        instance: Instance,
+        arena: ArenaDef,
+        blockFor: (terrain: Terrain, x: Int, y: Int, z: Int) -> Block,
+    ) {
         val lowest = if (arena.terrain.any { it.terrain == Terrain.WATER }) arena.floorY - BED_DEPTH else arena.floorY
         for (x in 0 until arena.sizeX) {
             for (z in 0 until arena.sizeZ) {
-                val height = if (terrainAt(arena, x, z) == Terrain.TOWER) arena.towerHeight else arena.borderHeight
-                for (y in lowest..arena.floorY + height) instance.setBlock(x, y, z, blockFor(x, y, z))
+                val terrain = terrainAt(arena, x, z)
+                val height = if (terrain == Terrain.TOWER) arena.towerHeight else arena.borderHeight
+                for (y in lowest..arena.floorY + height) instance.setBlock(x, y, z, blockFor(terrain, x, y, z))
             }
         }
     }

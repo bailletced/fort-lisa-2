@@ -8,13 +8,14 @@ import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.math.EngineMath
+import fortlisa.battle.domain.nav.UnitPaths
 import fortlisa.battle.domain.spatial.Photo
 import fortlisa.battle.domain.tuning.Tuning
 
 /**
  * Phase 6 (engine.md §8): for each living unit by id, steering (steps 1–3, read from the photo taken at the start
- * of the phase) then integration (step 4), or only knockback (step 5) or charge (step 6), as step 0 decides; then
- * [Collisions].
+ * of the phase) then integration (step 4), or only knockback (step 5) or charge (step 6), as step 0 decides. Then
+ * units climb, [Collisions] push them, and each one gets its height ([Climbing.settle]).
  */
 class MovementSystem : TickSystem {
     // One photo for steering and collisions: collisions retake it only after steering has finished reading it.
@@ -47,15 +48,28 @@ class MovementSystem : TickSystem {
 
                 else -> {
                     val paths = world.nav.pathsOf(u.def)
-                    val stride = u.def.speed / Tuning.TICKS_PER_SECOND / paths.grid.costAt(photo.x[p], photo.z[p])
-                    steer(world, p, u, stride)
+                    steer(world, p, u, stride(p, u, paths))
                     moveWithFallback(paths, u, u.vx, u.vz)
-                    if (!paths.isOpen) Climbing.climb(world, u, paths, stride)
                 }
             }
         }
+        climb(world)
         collisions.run(world)
         Climbing.settle(world)
+    }
+
+    /** In blocks per tick, on the terrain under the unit in the photo. */
+    private fun stride(p: Int, u: UnitState, paths: UnitPaths): Double =
+        u.def.speed / Tuning.TICKS_PER_SECOND / paths.grid.costAt(photo.x[p], photo.z[p])
+
+    /** Once every unit is steered: separation reads the heights of the start of the phase, like the photo. */
+    private fun climb(world: World) {
+        for (p in 0 until world.units.size) {
+            val u = world.units[p]
+            if (!photo.alive[p] || u.knockback != null || u.charge != null) continue
+            val paths = world.nav.pathsOf(u.def)
+            if (!paths.isOpen) Climbing.climb(world, u, paths, stride(p, u, paths))
+        }
     }
 
     /** Steps 1 to 3; [speed]: in blocks per tick, on the terrain under the unit. */

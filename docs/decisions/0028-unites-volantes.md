@@ -15,7 +15,7 @@ On veut des unités en l'air qui cherchent leur chemin, comme celles qui grimpen
 ## Conséquences
 - Les batailles existantes ne changent pas.
 - Une épée atteint une unité volante, et inversement : portées et perception se mesurent à plat. Dire quelle capacité touche l'air est une question d'équilibrage, à trancher à part.
-- Un cadavre tombe d'un coup au sol, parfois dans un mur.
+- Un cadavre tombe d'un coup sur ce que l'unité survolait : sol, dessus d'un mur ou eau.
 - `avoid` et la fuite vont droit devant, en l'air aussi.
 
 ## Alternatives écartées

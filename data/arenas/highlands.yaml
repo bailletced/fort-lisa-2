@@ -9,7 +9,7 @@ deployZones:                    # inclusive cell bounds
   red:  { minX: 2,   maxX: 30,  minZ: 2, maxZ: 77 }
   blue: { minX: 97,  maxX: 125, minZ: 2, maxZ: 77 }
 places:
-  centre: [64.0, 40.0]          # on the bridge
+  refuge: [64.0, 14.5]          # the north ford
 terrain:                        # inclusive cell bounds; where two zones overlap, the last one counts
   # The river, its fords and the bridge with a ladder at each corner.
   - { type: water,  minX: 60, maxX: 67, minZ: 1,  maxZ: 78 }

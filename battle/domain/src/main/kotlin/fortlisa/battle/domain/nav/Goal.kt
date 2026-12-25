@@ -1,6 +1,6 @@
 package fortlisa.battle.domain.nav
 
-/** Where a way must lead: within [arrivalDistance] of (x, z), between centres, in blocks. Reused, never kept. */
+/** Where a way must lead: within [arrivalDistance] of (x, z), between centres, in blocks. Mutated in place. */
 class Goal {
     var x = 0.0
         private set

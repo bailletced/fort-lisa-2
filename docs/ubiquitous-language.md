@@ -50,7 +50,8 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Appui | `Footing` | Ce qui porte une unité : sol, dessus d'un mur, ou échelle entre les deux | `Layer`, `Floor` |
 | Élévation | `elevation` | Hauteur d'une unité au-dessus du pied des murs ; l'`altitude`, elle, est fixe et propre au vol | `Height` |
 | À la même hauteur | `isLevelWith` | Deux unités dont les corps se touchent, se poussent et s'attendent | — |
-| À bout de bras | `isAtArmsLength` | Capacité dont la cible doit être à la même hauteur : épée, coup circulaire, charge | — |
+| À bout de bras | `isAtArmsLength`, `isAtArmsLengthInHeight` | Capacité dont la cible doit être à la même hauteur : épée, coup circulaire, charge ; une unité volante est à la hauteur de tous | — |
+| But d'un chemin | `Goal` | Où un chemin doit mener : un point, une distance d'arrivée et un appui ; ni un comportement, ni un intent | `Target` |
 | Région | `regions`, `RegionCells` | Cases qu'un chemin relie, pour un type d'unité | `Zone`, `Area` |
 | Distance d'arrivée | `arrivalDistance` | Distance, entre centres, à laquelle une unité est arrivée à son but | `Reach` |
 | Chemin, route | `UnitPaths`, `Route` | Cases qu'une unité suit pour contourner ou franchir un terrain | `Waypoints` |

@@ -1,6 +1,6 @@
 # Traversée
 
-> Contexte : battle · Statut : implémentée · Jalon : avancée du J3 ([ADR 0025](../../decisions/0025-terrain-et-chemins.md), [0028](../../decisions/0028-unites-volantes.md))
+> Contexte : battle · Statut : implémentée · Jalon : avancée du J3 ([ADR 0025](../../decisions/0025-terrain-et-chemins.md), [0028](../../decisions/0028-unites-volantes.md), [0029](../../decisions/0029-hauteur-echelles-et-nage.md))
 
 ## But
 
@@ -56,4 +56,5 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 
 - Un seul nombre par terrain : le choix d'une unité s'explique toujours par le temps qu'elle gagne.
 - `RegionCells` écarte d'un coup un ennemi hors d'atteinte : sinon, dans une arène coupée en deux, chaque unité relirait des centaines de cases par ennemi.
+- Une case garde une seule surface, le dessus du mur étant un sol pour qui grimpe : les chemins restent en deux dimensions ([ADR 0029](../../decisions/0029-hauteur-echelles-et-nage.md)).
 - Une route est gardée tant que son but a peu bougé, au regard de la distance restante : mesures dans l'[ADR 0025](../../decisions/0025-terrain-et-chemins.md).

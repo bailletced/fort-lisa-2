@@ -25,7 +25,7 @@ class NavDebugOverlay(private val instance: Instance) {
     @Volatile
     private var enabled = false
 
-    /** Above the blocks of each cell. */
+    /** One mark per blocked cell: above its tower, else at the height of the walls, water included. */
     private var blockedCells: List<Vec> = emptyList()
 
     /** Returns the new state. Synchronized: two players may toggle at once. */

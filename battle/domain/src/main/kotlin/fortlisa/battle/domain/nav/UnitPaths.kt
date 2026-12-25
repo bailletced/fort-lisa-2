@@ -4,8 +4,8 @@ import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.tuning.Tuning
 
 /** Where the units of one type can stand, and which way they take (engine.md §8, "Chemin"). */
-class UnitPaths(val grid: NavGrid, private val radius: Double, wallHeight: Int) {
-    private val cells = UnitCells(grid, radius, wallHeight)
+class UnitPaths(val grid: NavGrid, private val radius: Double) {
+    private val cells = UnitCells(grid, radius)
     private val lines = StraightLines(cells, radius)
 
     val isOpen: Boolean get() = finder == null
@@ -14,25 +14,20 @@ class UnitPaths(val grid: NavGrid, private val radius: Double, wallHeight: Int) 
     private val finder = if (grid.isOpenGround()) null else PathFinder(cells, lines)
 
     /** engine.md §1, "Position valide", for a unit of this type on [footing]. */
-    fun isValid(x: Double, z: Double, footing: Footing = grid.footingAt(x, z)): Boolean =
+    fun isValid(x: Double, z: Double, footing: Footing = grid.restingFootingAt(x, z)): Boolean =
         grid.isValid(x, z, radius, footing)
 
     /** A unit on [footing] can go straight from one position to the other, whatever the cost. */
-    fun isWayClear(
-        fromX: Double,
-        fromZ: Double,
-        toX: Double,
-        toZ: Double,
-        footing: Footing = Footing.GROUND,
-    ): Boolean = isOpen || lines.cost(fromX, fromZ, toX, toZ, footing) < Double.POSITIVE_INFINITY
+    fun isWayClear(fromX: Double, fromZ: Double, toX: Double, toZ: Double, footing: Footing): Boolean =
+        isOpen || lines.cost(fromX, fromZ, toX, toZ, footing) < Double.POSITIVE_INFINITY
 
     /** A unit at (x, z) on [footing] is at [goal], or a path leads there. */
-    fun leads(x: Double, z: Double, goal: Goal, footing: Footing = Footing.GROUND): Boolean = isOpen ||
+    fun leads(x: Double, z: Double, goal: Goal, footing: Footing): Boolean = isOpen ||
         (distance(x, z, goal.x, goal.z) <= goal.arrivalDistance && goal.accepts(footing)) ||
         cells.goalFor(cells.startAt(x, z, footing), goal) != UnitCells.NONE
 
     /** Updates the cells of [route] for a unit at (x, z) on [footing], and drops those it no longer needs. */
-    fun plan(route: Route, x: Double, z: Double, footing: Footing = Footing.GROUND) {
+    fun plan(route: Route, x: Double, z: Double, footing: Footing) {
         if (finder == null) return
         val start = cells.startAt(x, z, footing)
         val end = cells.goalFor(start, route.goal)
@@ -45,13 +40,7 @@ class UnitPaths(val grid: NavGrid, private val radius: Double, wallHeight: Int) 
     }
 
     /** The straight line crosses nothing but ground. As no terrain costs less, no way can beat it. */
-    fun isGroundOnly(
-        fromX: Double,
-        fromZ: Double,
-        toX: Double,
-        toZ: Double,
-        footing: Footing = Footing.GROUND,
-    ): Boolean = isOpen ||
+    fun isGroundOnly(fromX: Double, fromZ: Double, toX: Double, toZ: Double, footing: Footing): Boolean = isOpen ||
         lines.cost(fromX, fromZ, toX, toZ, footing) <= distance(fromX, fromZ, toX, toZ) + StraightLines.ROUNDING
 
     /**
@@ -87,7 +76,7 @@ class UnitPaths(val grid: NavGrid, private val radius: Double, wallHeight: Int) 
      * [Tuning.CELL_REACHED] if it is more. At a corner it must also see the following one: turning too early, it would
      * press against the wall. From a ladder, it sees the top of the wall only once it has climbed.
      */
-    fun follow(route: Route, x: Double, z: Double, stride: Double, footing: Footing = Footing.GROUND) {
+    fun follow(route: Route, x: Double, z: Double, stride: Double, footing: Footing) {
         val near = EngineMath.max(stride, Tuning.CELL_REACHED)
         while (route.isActive && distance(x, z, nextX(route), nextZ(route)) <= near) {
             val turns = route.hasFollowing &&

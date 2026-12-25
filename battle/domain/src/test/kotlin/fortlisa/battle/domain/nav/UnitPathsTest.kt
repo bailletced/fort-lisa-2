@@ -1,6 +1,7 @@
 package fortlisa.battle.domain.nav
 
 import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.fixtures.AsciiArena
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.fixtures.asciiArena
 import fortlisa.battle.domain.random.Rng
@@ -31,7 +32,7 @@ class UnitPathsTest {
         arrivalDistance: Double = 0.0,
     ) {
         route.goal.set(to.first, to.second, arrivalDistance)
-        plan(route, from.first, from.second)
+        plan(route, from.first, from.second, Footing.GROUND)
     }
 
     private fun Route.cells(paths: UnitPaths): List<Pair<Double, Double>> = buildList {
@@ -83,8 +84,8 @@ class UnitPathsTest {
     fun `a goal that a unit cannot stand on is replaced by the nearest cell within reach`() {
         val paths = paths(". . ~ ~ .")
 
-        assertFalse(paths.leads(0.5, 0.5, Goal().set(3.5, 0.5, 1.9))) // from (1.5, 0.5), 2 blocks
-        assertTrue(paths.leads(0.5, 0.5, Goal().set(3.5, 0.5, 2.0)))
+        assertFalse(paths.leads(0.5, 0.5, Goal().set(3.5, 0.5, 1.9), Footing.GROUND)) // from (1.5, 0.5), 2 blocks
+        assertTrue(paths.leads(0.5, 0.5, Goal().set(3.5, 0.5, 2.0), Footing.GROUND))
         val route = Route()
         paths.plan(route, 0.5 to 0.5, 3.5 to 0.5, arrivalDistance = 2.0)
         assertEquals(listOf(1.5 to 0.5), route.cells(paths))
@@ -124,7 +125,7 @@ class UnitPathsTest {
         assertEquals(0.5, paths.nextX(route))
 
         paths.plan(route, 3.5 to 0.5, 1.5 to 2.5)
-        assertTrue(paths.isWayClear(3.5, 0.5, paths.nextX(route), paths.nextZ(route)))
+        assertTrue(paths.isWayClear(3.5, 0.5, paths.nextX(route), paths.nextZ(route), Footing.GROUND))
 
         paths.plan(route, 4.5 to 1.5, 1.5 to 2.5) // the west side is behind the wall
         assertEquals(4.5 to 2.5, paths.nextX(route) to paths.nextZ(route))
@@ -142,10 +143,10 @@ class UnitPathsTest {
         )
         val route = Route()
         paths.plan(route, 0.5 to 1.5, 6.5 to 1.5)
-        paths.follow(route, 6.1, 1.5, stride = 0.1)
+        paths.follow(route, 6.1, 1.5, stride = 0.1, Footing.GROUND)
         assertTrue(route.isActive)
 
-        paths.follow(route, 6.25, 1.5, stride = 0.1)
+        paths.follow(route, 6.25, 1.5, stride = 0.1, Footing.GROUND)
 
         assertFalse(route.isActive)
     }
@@ -170,12 +171,37 @@ class UnitPathsTest {
         val route = Route()
         paths.plan(route, 0.5 to 0.5, 2.5 to 1.5)
         while (route.hasFollowing) route.pass()
-        paths.follow(route, 2.0, 1.5, stride = 0.4)
+        paths.follow(route, 2.0, 1.5, stride = 0.4, Footing.GROUND)
         assertTrue(route.isActive)
 
-        paths.follow(route, 2.0, 1.5, stride = 0.5)
+        paths.follow(route, 2.0, 1.5, stride = 0.5, Footing.GROUND)
 
         assertFalse(route.isActive)
+    }
+
+    @Test
+    fun `a wall is climbed as long as its height costs less than the way round`() {
+        val drawn = asciiArena(
+            """
+            . . H # H . .
+            . . . # . . .
+            . . . # . . .
+            . . . . . . .
+            """,
+        )
+        // From one side to the other: 4 blocks along, then up and down. The way round costs 4 × √2 + 2 + … = 8.8.
+        for ((height, ladder, climbs) in listOf(
+            Triple(2, 1.0, true), // 4 + 2 × 2 = 8
+            Triple(3, 1.0, false), // 4 + 2 × 3 = 10
+            Triple(2, 2.0, false), // 6 + 2 × 2 × 2 = 14
+        )) {
+            val arena = AsciiArena(drawn.arena.copy(borderHeight = height))
+            val unit = TestDefinitions.footman.copy(traversal = mapOf(Terrain.LADDER to ladder))
+
+            val route = arena.navigation.pathsOf(unit).route(1.5, 0.5, 5.5, 0.5)
+
+            assertEquals(climbs, route.all { (_, z) -> z == 0.5 }, "$height blocks, $ladder a block: $route")
+        }
     }
 
     @Test
@@ -198,15 +224,15 @@ class UnitPathsTest {
             . . .
             # . #
         """
-        assertFalse(paths(text, radius = 0.5).leads(0.5, 1.5, Goal().set(2.5, 1.5, 0.0)))
-        assertTrue(paths(text, radius = 0.49).leads(0.5, 1.5, Goal().set(2.5, 1.5, 0.0)))
+        assertFalse(paths(text, radius = 0.5).leads(0.5, 1.5, Goal().set(2.5, 1.5, 0.0), Footing.GROUND))
+        assertTrue(paths(text, radius = 0.49).leads(0.5, 1.5, Goal().set(2.5, 1.5, 0.0), Footing.GROUND))
     }
 
     @Test
     fun `types that cross the same terrains share their grid, others do not`() {
         val built = mutableListOf<Map<Terrain, Double>>()
         val arena = asciiArena(". H .")
-        val navigation = Navigation(wallHeight = 2) { traversal ->
+        val navigation = Navigation { traversal ->
             built += traversal
             NavGrid.of(arena.arena, traversal)
         }
@@ -238,7 +264,7 @@ class UnitPathsTest {
             val goal = open.last()
             val expected = cheapest(grid, start, goal)
 
-            val leads = paths.leads(start.x, start.z, Goal().set(goal.x, goal.z, 0.0))
+            val leads = paths.leads(start.x, start.z, Goal().set(goal.x, goal.z, 0.0), Footing.GROUND)
 
             assertEquals(expected != null, leads, "case $case\n$text")
             if (expected == null) return@repeat

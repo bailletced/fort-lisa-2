@@ -153,7 +153,7 @@ data class AbilityDef(
 )
 data class DamageDef(val type: DamageType, val base: Double)
 data class UtilityDef(val base: Double, val perExtraTarget: Double)
-sealed interface KindParams
+sealed interface KindParams { val isAtArmsLength: Boolean }     // faux pour RangedParams et TerrorParams (engine.md §5.3)
 data object MeleeParams : KindParams
 data class RangedParams(val projectileSpeed: Double) : KindParams
 data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
@@ -209,6 +209,7 @@ class MovementIntent(var mode: Mode = Mode.HOLD, var targetX: Double = 0.0, var 
                      var targetRadius: Double = 0.0, var stopDistance: Double = 0.0,
                      var facesTarget: Boolean = false) {                       // engine.md §8, étape 3
     enum class Mode { HOLD, SEPARATE_ONLY, APPROACH, FLEE }
+    var climb: Footing?                                   // où monter ou descendre par l'échelle visée ; null sinon
     fun hold() { mode = Mode.HOLD }
     fun separateOnly() { mode = Mode.SEPARATE_ONLY }
     fun flee(x: Double, z: Double) { mode = Mode.FLEE; targetX = x; targetZ = z }   // à l'opposé de (x, z)
@@ -288,17 +289,17 @@ class NavGrid(val sizeX: Int, val sizeZ: Int, cells: Array<NavCell>) {   // inde
         fun cellOf(terrain: Terrain, arena: ArenaDef, crossings: Map<Terrain, Double>): NavCell
     }
 }
-/** La grille et les chemins de chaque type d'unité (engine.md §8, « Chemin »). */
-class Goal {                                                                     // où un chemin doit mener ; réutilisé
+class Goal {                                                                     // où un chemin doit mener
     fun set(x: Double, z: Double, arrivalDistance: Double, footing: Footing? = null): Goal
 }
-class Navigation(wallHeight: Int, gridFor: (Map<Terrain, Double>) -> NavGrid) {
+/** La grille et les chemins de chaque type d'unité (engine.md §8, « Chemin »). */
+class Navigation(gridFor: (Map<Terrain, Double>) -> NavGrid) {
     fun pathsOf(unitDef: UnitDef): UnitPaths
-    val goal: Goal                                                       // pour les questions posées à leads
+    val goal: Goal                                                       // pour les questions posées à leads ; réutilisé
     companion object { fun of(arena: ArenaDef): Navigation }
 }
 /** Où tient un type d'unité, et par où il passe. */
-class UnitPaths(val grid: NavGrid, radius: Double, wallHeight: Int) {           // footing : celui de l'unité
+class UnitPaths(val grid: NavGrid, radius: Double) {                            // footing : celui de l'unité
     val isOpen: Boolean                                                  // aucun obstacle : toujours tout droit
     fun isValid(x: Double, z: Double, footing: Footing): Boolean
     fun isWayClear(fromX: Double, fromZ: Double, toX: Double, toZ: Double, footing: Footing): Boolean

@@ -44,10 +44,23 @@ internal class ArenaGenerationTest {
         assertEquals(listOf(floor, floor, floor, ladder, ladder, "minecraft:air"), blocks(4))
         val water = "minecraft:water"
         assertEquals(listOf(floor, water, water, "minecraft:air", "minecraft:air", "minecraft:air"), blocks(5))
-        assertEquals("east", instance.getBlock(4, 65, 3).getProperty("facing")) // it leans on the wall to its west
         // 8 blocks higher than the walls: no unit flies as high.
         val tower = (65..75).map { instance.getBlock(6, it, 3).name() }
         assertEquals(List(10) { wall } + "minecraft:air", tower)
+    }
+
+    @Test
+    fun `a ladder faces away from the wall it leans on`(env: Env) {
+        fun zone(terrain: Terrain, x: Int, z: Int) = TerrainZone(terrain, CellRect(x, x, z, z))
+        val instance = env.createEmptyInstance()
+        val walls = mapOf("east" to (4 to 5), "west" to (6 to 5), "south" to (5 to 4), "north" to (5 to 6))
+        for ((facing, wall) in walls) {
+            val terrain = listOf(zone(Terrain.LADDER, 5, 5), zone(Terrain.WALL, wall.first, wall.second))
+
+            ArenaGenerator.generate(instance, arena(sizeX = 12, sizeZ = 10).copy(terrain = terrain))
+
+            assertEquals(facing, instance.getBlock(5, 65, 5).getProperty("facing"), "wall at $wall")
+        }
     }
 
     @Test

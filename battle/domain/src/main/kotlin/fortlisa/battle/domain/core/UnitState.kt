@@ -25,7 +25,7 @@ class UnitState(
     /** What it stands on; the GROUND in the air too (engine.md §8, "Hauteur"). */
     var footing: Footing = Footing.GROUND
 
-    /** Of its feet above the foot of the walls, in blocks: 0 on the ground, their height on their top. */
+    /** Blocks climbed: 0 at the foot of a wall, its height on its top. Neither altitude nor swimming depth counts. */
     var elevation: Double = 0.0
     var yaw: Double = 0.0
     var vx: Double = 0.0

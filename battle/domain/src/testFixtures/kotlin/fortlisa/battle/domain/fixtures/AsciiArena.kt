@@ -19,7 +19,7 @@ import fortlisa.battle.domain.spatial.BruteForceSpatialQuery
 /** An arena drawn in text and its grid (docs/test-strategy.md §Arènes ASCII). */
 data class AsciiArena(val arena: ArenaDef) {
     /** Unlike the grid of a real arena, its outer ring is walkable. */
-    val navigation = Navigation(arena.borderHeight, ::gridFor)
+    val navigation = Navigation(::gridFor)
 
     /** For a unit that only walks. */
     val walkerGrid: NavGrid = gridFor(emptyMap())

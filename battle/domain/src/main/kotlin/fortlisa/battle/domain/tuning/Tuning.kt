@@ -56,7 +56,10 @@ object Tuning {
     /** engine.md §8: how near the centre of a cell of its route a unit passes, in blocks. */
     const val CELL_REACHED: Double = 0.3
 
-    /** engine.md §8: how much the blocks of a tower exceed the walls, and the highest altitude, in blocks. */
+    /**
+     * engine.md §8: how much the blocks of a tower exceed the walls, and the highest altitude, in blocks. Copied in
+     * the visualizer (model/arena.ts).
+     */
     const val TOWER_RISE: Int = 8
 
     /** engine.md §8: how deep the feet of a swimmer are below the ground, in blocks. */

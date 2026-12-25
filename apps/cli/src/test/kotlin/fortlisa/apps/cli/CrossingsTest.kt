@@ -29,7 +29,7 @@ class CrossingsTest {
         val expected = mapOf(
             "raider" to emptySet(),
             "scout" to setOf(Terrain.LADDER, Terrain.WALL, Terrain.WATER),
-            "outrider" to setOf(Terrain.LADDER, Terrain.WALL), // it could swim, but that costs it ten times more than a scout
+            "outrider" to setOf(Terrain.LADDER, Terrain.WALL), // swimming costs it ten times more than a scout
             "villager" to emptySet(),
             "fisher" to setOf(Terrain.WATER),
         )

@@ -15,3 +15,7 @@ enum class Footing {
     /** A unit that stands on this can be in a cell that offers [cell]. */
     fun fits(cell: Footing): Boolean = cell == LADDER || cell == this
 }
+
+/** What a unit that is not climbing stands on at (x, z): the top of a wall, else the ground, even beside a ladder. */
+internal fun NavGrid.restingFootingAt(x: Double, z: Double): Footing =
+    if (footingAt(x, z) == Footing.TOP) Footing.TOP else Footing.GROUND

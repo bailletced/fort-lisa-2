@@ -16,7 +16,7 @@ et projeté. Sans elle, un cavalier n'est qu'un fantassin plus gros.
   ne change plus : une cible qui s'écarte évite la charge (`ChargeKind`, §6.4).
 - Sans cible vivante à l'impact, ou centres confondus : pas de course, `RECOVER` directement, avec le clip d'arrêt
   (`ChargeKind`, §6.4, §5.6).
-- Chaque ennemi vivant touché à l'avant subit les dégâts puis, s'il survit, la projection, une seule fois par charge.
+- Chaque ennemi vivant touché à l'avant, à la même hauteur (engine.md §8 « Hauteur »), subit les dégâts puis, s'il survit, la projection, une seule fois par charge.
   Pas de tir ami (`ChargeKind`, §6.4).
 - La course finit à son terme ou contre un mur ; l'unité récupère alors avec son clip d'arrêt (`MovementSystem`, §8
   étape 6 ; `AbilitySystem`, §6.4).

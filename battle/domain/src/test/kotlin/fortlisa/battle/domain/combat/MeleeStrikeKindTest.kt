@@ -50,6 +50,18 @@ class MeleeStrikeKindTest {
         }
     }
 
+    @Test
+    fun `a strike misses a target that has climbed out of reach`() {
+        // BODY_HEIGHT = 1.8
+        for ((elevation, hits) in listOf(1.7 to 1, 1.8 to 0)) {
+            val world = duel(targetX = 11.0).apply { units[1].elevation = elevation }
+
+            MeleeStrikeKind().impact(world, world.units[0], abilityIndex = 0)
+
+            assertEquals(hits, world.events.size, "elevation $elevation")
+        }
+    }
+
     private fun duel(targetX: Double): World = CombatWorlds.world(
         red("duelist", 10.0, 10.0),
         blue("duelist", targetX, 10.0),

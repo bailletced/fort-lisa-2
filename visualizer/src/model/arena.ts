@@ -9,7 +9,7 @@ export interface Cell {
     readonly j: number;
 }
 
-/** How much a tower exceeds the border, in blocks (docs/engine.md §8, Vol). */
+/** How much a tower exceeds the border, in blocks (docs/engine.md §8, Vol): a copy of `Tuning.TOWER_RISE`. */
 const TOWER_RISE = 8;
 
 function terrainAt(arena: ArenaDef, i: number, j: number): Terrain {
@@ -19,7 +19,7 @@ function terrainAt(arena: ArenaDef, i: number, j: number): Terrain {
     return zone?.type ?? "ground";
 }
 
-/** The cells inside the ring made of `type`: a later zone may cover a part of a wall, such as a ladder. */
+/** The cells inside the ring made of `type`: a later zone may cover a part of a wall, such as a gate. */
 export function cellsOf(arena: ArenaDef, type: "wall" | "tower"): Cell[] {
     return unwalkableCells(arena).filter(
         ({ i, j }) => !isRing(arena, i, j) && terrainAt(arena, i, j) === type,

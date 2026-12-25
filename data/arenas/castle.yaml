@@ -1,5 +1,5 @@
-# A castle on the east side, behind a moat with a ford in the south, and a wall with a gate in the south. Ladders lead to
-# the top of the wall, from both sides.
+# A castle on the east side, behind a moat with a ford in the south, and a wall with a gate in the south. Ladders lead
+# to the top of the wall, from both sides.
 id: castle
 size: { x: 64, z: 40 }          # cells; the border ring is included
 floorY: 64                      # floor block at y=64, unit feet at y=65

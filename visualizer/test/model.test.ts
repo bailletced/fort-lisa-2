@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellsOf, heightAt, unwalkableCells } from "../src/model/arena";
+import { cellsOf, heightAt, laddersOf, unwalkableCells } from "../src/model/arena";
 import { topViewDistance } from "../src/model/camera";
 import { decisionOf, unitFields } from "../src/model/inspector";
 import { hashLabel, markerPercent, parseUnitFilter, traceSummary } from "../src/model/labels";
@@ -167,6 +167,27 @@ describe("arena", () => {
             { i: 1, j: 1 },
             { i: 3, j: 1 },
         ]);
+    });
+
+    it("leans each ladder on the wall beside it", () => {
+        const zone = (type: "wall" | "ladder", i: number, j: number) => ({
+            type,
+            minX: i,
+            maxX: i,
+            minZ: j,
+            maxZ: j,
+        });
+        for (const [i, j] of [
+            [4, 5],
+            [6, 5],
+            [5, 4],
+            [5, 6],
+        ] as const) {
+            const terrain = [zone("ladder", 5, 5), zone("wall", i, j)];
+            const arena = { ...index.header.arena, terrain };
+
+            expect(laddersOf(arena)).toEqual([{ cell: { i: 5, j: 5 }, wall: { i, j } }]);
+        }
     });
 
     it("tells the towers from the walls, and makes them higher", () => {

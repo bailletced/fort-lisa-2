@@ -23,9 +23,10 @@ import kotlin.test.assertEquals
 /**
  * `make stress` (docs/tooling.md §Stress test): how many units the server holds at 20 TPS. The battle of
  * stress-100v100 grows step by step, or the scenario asked for is played; each step prints a `STRESS` line, with the
- * ADR 0013 budget as its verdict. It reports and asserts no threshold: the figures are those of the machine. As in ServerPerfTest, one viewer. The test
- * connection keeps the packets as objects: their number, their size and the time to encode them are measured apart, on
- * [PACKET_SAMPLES] ticks spread over the battle, whose own duration is not counted. No network, no compression.
+ * ADR 0013 budget as its verdict. It reports and asserts no threshold: the figures are those of the machine. As in
+ * ServerPerfTest, one viewer. The test connection keeps the packets as objects: their number, their size and the time
+ * to encode them are measured apart, on [PACKET_SAMPLES] ticks spread over the battle, whose own duration is not
+ * counted. No network, no compression.
  */
 @EnvTest
 @Tag("stress")
@@ -63,10 +64,10 @@ internal class ServerStressTest {
         assertEquals(emptyList(), harness.chatLines().filter { it.startsWith("ERROR") })
     }
 
-    /** The scenario [id] of `data/` as it is, twice; without one, stress-100v100 grown to each of [unitCounts]. */
+    /** The scenario [id] of `data/` as it is; without one, stress-100v100 grown to each of [unitCounts]. */
     private fun battles(id: String?, unitCounts: List<Int>): List<ResolvedScenario> {
         val catalog = YamlContentCatalog(Path.of("data"))
-        if (id != null) return catalog.resolve(id).let { listOf(it, it) }
+        if (id != null) return listOf(catalog.resolve(id))
         val template = catalog.resolve("stress-100v100")
         return unitCounts.map { template.withUnits(it) }
     }

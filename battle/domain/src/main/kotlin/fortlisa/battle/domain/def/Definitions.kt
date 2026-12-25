@@ -84,7 +84,10 @@ data class UnitDef(
 ) {
     val flies: Boolean get() = altitude > 0.0
 
-    /** The terrains it crosses besides the ground, and their cost: [traversal], or all but the towers in the air. */
+    /**
+     * The terrains it crosses besides the ground, and their cost: [traversal], or all but the towers in the air. WALL
+     * is there only for a unit that flies: LADDER is what opens the top of the walls (engine.md §8, "Grille").
+     */
     val crossings: Map<Terrain, Double> get() = if (flies) IN_THE_AIR else traversal
 
     private companion object {

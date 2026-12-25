@@ -25,14 +25,18 @@ private fun World.canReach(unit: UnitState, enemy: UnitState, range: Double, foo
 }
 
 /** What [unit] must stand on to use [ability] on [enemy]; null if it does not matter. */
-internal fun footingFor(unit: UnitState, enemy: UnitState, ability: AbilityDef): Footing? =
+internal fun World.footingFor(unit: UnitState, enemy: UnitState, ability: AbilityDef): Footing? =
     if (ability.params.isAtArmsLength) footingToStrike(unit, enemy) else null
 
-/** An enemy on a ladder is struck from its foot, or from the top of the wall once it is too high. */
-private fun footingToStrike(unit: UnitState, enemy: UnitState): Footing? = when {
-    unit.def.flies || enemy.def.flies -> null
-    enemy.elevation < Tuning.BODY_HEIGHT -> Footing.GROUND
-    else -> Footing.TOP
+/** Where a blow reaches the height of [enemy], who may be on a ladder: from both ends of it if the wall is low. */
+private fun World.footingToStrike(unit: UnitState, enemy: UnitState): Footing? {
+    val fromGround = enemy.elevation < Tuning.BODY_HEIGHT
+    val fromTop = definition.arena.borderHeight - enemy.elevation < Tuning.BODY_HEIGHT
+    return when {
+        unit.def.flies || enemy.def.flies || (fromGround && fromTop) -> null
+        fromGround -> Footing.GROUND
+        else -> Footing.TOP
+    }
 }
 
 /** The unit attacks a living target, within the range of its pending ability and, for a charge, in a clear line. */
@@ -46,8 +50,8 @@ internal fun World.isInRange(unit: UnitState): Boolean {
 
 /** [target] is within the range of [ability], and in height too. Nobody attacks from the middle of a ladder. */
 internal fun reaches(unit: UnitState, target: UnitState, ability: AbilityDef): Boolean {
-    val isHighEnough = !ability.params.isAtArmsLength || unit.isAtArmsLengthInHeight(target)
-    return unit.footing != Footing.LADDER && isHighEnough && edge(unit, target) <= ability.range
+    val isWithinHeight = !ability.params.isAtArmsLength || unit.isAtArmsLengthInHeight(target)
+    return unit.footing != Footing.LADDER && isWithinHeight && edge(unit, target) <= ability.range
 }
 
 /** Nothing stops [unit] on the straight line to [target]. */
