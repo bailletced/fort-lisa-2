@@ -22,7 +22,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Bannière | `banner` | Unité dont la perte fait perdre le siège | `Keep`, `Core`, `Nexus` |
 | Héros | `Hero`, `HeroDef`, `HeroView` | Unité pilotée par un joueur ; tombée, elle revient après `respawnTicks`. L'unité est l'`UnitState` ; `Hero` est la part du joueur : le lieu et le regard voulus, le coup demandé | `Avatar`, `Champion` (c'est un type d'unité) |
 | Coup de héros | `HeroStrike` | Commande, dans la direction du regard : le coup de base (`HeroStrike.BLOW`), qu'une arme trouvée remplace, ou la compétence (`HeroStrike.SKILL`) | `Click` |
-| Enchaînement | `next`, `chained`, `isFinisher` | Suite de coups de base qu'un héros donne sans s'arrêter ; le dernier (`finisher`) est le plus fort | `Combo` |
+| Chaîne (de coups) | `next`, `chained`, `isFinisher` | Suite de coups de base qu'un héros donne sans s'arrêter ; le dernier (`finisher`) est le plus fort | `Combo` |
 | Feu | `Blaze`, `blaze`, `BlazeSystem`, `BlazeView` | Flammes qui courent droit au sol et frappent une fois qui elles franchissent | `Projectile` (vise une unité) ; `Wave` seul, qui est une vague d'assaut : la compétence du héros s'appelle « vague de feu » (`fire_wave`), jamais « vague » |
 | Inébranlable | `isSteady`, `steady` | Qu'aucun coup ne projette ni n'interrompt | `Boss`, `Immune` |
 | Alerte | `alarm`, `raiseAlarm`, `isAlerted` | Une unité qui frappe ou qu'on frappe réveille ses alliés proches, qui perçoivent alors toute l'arène | `Aggro` |
@@ -42,7 +42,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Guetteur | `lurkers` | Assaillant présent dès le départ : il ne compte pas dans une vague | `Ambusher`, `Sentinel` (un type d'unité) |
 | Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
 | Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED`, `BANNER` | `Trigger` (réservé à `UnitTrigger`) |
-| Perception | `PerceptionDef` | Distance à laquelle une unité remarque un ennemi (`radius`), et celle où elle l'abandonne (`leash`) | `Aggro`, `Vision` |
+| Perception | `PerceptionDef`, `limitedPerception` | Distance à laquelle une unité remarque un ennemi (`radius`), et celle où elle l'abandonne (`leash`) ; sans limite (`null`) une fois alertée | `Aggro`, `Vision` |
 | Agresseur | `attackerId` | Premier ennemi à avoir frappé l'unité, gardé tant qu'il vit et reste dans `leash` | `Killer` (réservé à la mort) |
 | Tempérament | — | Façon de nommer une liste : hostile, pacifique, neutre. Absent du code, sauf des tests | `Personality` |
 | Cible | `targetId` | Ennemi choisi par une décision, à attaquer (`ENGAGE`) ou à éviter (`AVOID`) | `Enemy`, `Focus` |
@@ -57,7 +57,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Dégâts | `Damaged`, `DamageType` | `HACK` (tranchant), `PIERCE` (perforant), `CRUSH` (contondant) | `Slash`, `Blunt` |
 | Armure | `armor` | Fraction de dégâts absorbée, par type | `Defense` |
 | Bonus | `bonus` | Multiplicateur de dégâts contre un tag | `Multiplier` |
-| Projection | `KnockedBack`, `KnockbackBlow`, `KnockbackMotion` | Déplacement imposé par un coup | `Push`, `Stun` |
+| Projection | `KnockedBack`, `KnockbackBlow`, `KnockbackMotion` | Déplacement imposé par un coup ; un gel (`isFreeze`) en est un, que rien n'interrompt | `Push`, `Stun` |
 | Charge | `ChargeMotion`, `ChargeKind` | Course en ligne droite qui frappe et projette ce qu'elle touche, une fois par ennemi | `Dash`, `Rush` |
 | Onde de terreur | `TerrorWaveKind` | Capacité sans dégâts qui effraie les ennemis à portée | `Scream`, `Fear aura` |
 | Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (comportement `FLEE`), sans décider ni attaquer. Un héros et une bannière l'ignorent (`isFearless`) | `Panic`, `Debuff` |

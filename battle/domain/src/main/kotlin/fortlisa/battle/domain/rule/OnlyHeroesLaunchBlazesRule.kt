@@ -13,13 +13,14 @@ import fortlisa.battle.domain.nav.Navigation
 class OnlyHeroesLaunchBlazesRule : MatchDefinitionRule {
     override fun check(definition: MatchDefinition, nav: Navigation) {
         val deployed = Team.entries.flatMap(definition.scenario::deployments).map { it.unit }
-        val soldiers = deployed - setOfNotNull(definition.scenario.siege?.hero?.unit)
+        // Once: the same type among the soldiers is refused.
+        val soldiers = definition.scenario.siege?.let { deployed - it.hero.unit } ?: deployed
         val launcher = definition.unitTypes.firstOrNull { unitDef ->
             unitDef.id in soldiers && unitDef.abilities.any { it.params is BlazeParams }
         } ?: return
         throw InvalidMatchDefinition(
             rule = "OnlyHeroesLaunchBlazesRule",
-            message = "'${launcher.id}' launches a fire, and is not the hero of a siege",
+            message = "'${launcher.id}' launches a fire, and is not only the hero of a siege",
         )
     }
 }

@@ -90,7 +90,8 @@ object StateHash {
 
     /** Without the ids already struck: they follow from past states, and their number tells two fires apart. */
     private fun mixBlazes(start: Long, world: World): Long {
-        var h = start
+        // Only when some burn: the hash of a siege without fire stays what it was.
+        var h = if (world.blazes.isEmpty()) start else mixInt(start, world.blazes.size)
         for (i in 0 until world.blazes.size) {
             val blaze = world.blazes[i]
             h = mixInt(h, blaze.owner.id)

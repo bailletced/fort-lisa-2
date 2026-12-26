@@ -51,7 +51,7 @@ internal object ScenarioYaml {
         )
     }
 
-    fun readHero(hero: YamlFields): HeroDef {
+    private fun readHero(hero: YamlFields): HeroDef {
         hero.allowOnly(listOf("unit", "at", "respawnTicks"))
         return HeroDef(
             unit = hero.required("unit").string(),

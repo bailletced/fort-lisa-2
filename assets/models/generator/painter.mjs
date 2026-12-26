@@ -1,4 +1,4 @@
-// Paints the texture of a model: one opaque atlas with one region per distinct face, drawn from a material (colour
+// Paints the texture of a model: one atlas with one region per distinct face, drawn from a material (colour
 // ramp, grain, pattern) and an optional decal. Mirrored and repeated cubes share their regions.
 import { deflateSync, crc32 } from 'node:zlib';
 import { clamp, noise } from './math.mjs';

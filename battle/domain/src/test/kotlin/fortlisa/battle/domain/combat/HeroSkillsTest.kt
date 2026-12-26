@@ -16,6 +16,7 @@ import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.BlazeParams
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.CleaveParams
+import fortlisa.battle.domain.def.HeroDef
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.PlaceDef
@@ -94,32 +95,74 @@ class HeroSkillsTest {
         assertEquals(listOf("sweep"), match.strikes(HeroStrike.BLOW, ticks = 2).blows())
     }
 
-    @Test
-    fun `a weapon found or a fall breaks the chain`() {
-        val lance = swordsman.abilities[3].copy(id = "lunge")
-        val base = definition(enemyX = 30.0, hero = swordsman.copy(abilities = swordsman.abilities + lance))
-        val siege = checkNotNull(base.scenario.siege)
-        val dwelling = checkNotNull(siege.dwelling).copy(weapons = listOf(WeaponDef("lunge", PlaceDef(50.0, 20.0))))
-        val armed = soloEscort(base.copy(scenario = base.scenario.copy(siege = siege.copy(dwelling = dwelling))))
-        armed.look()
-        armed.submit(HeroStrike(7, HeroStrike.BLOW))
-        armed.play(5)
-        armed.useHands()
-        assertEquals("lunge", armed.strikes(HeroStrike.BLOW, ticks = 20).blows().first())
-
-        // One blow of the hermit is enough for this hero, who comes back at once.
-        val frail = swordsman.copy(hp = 1.0)
-        val quick = definition(enemyX = 48.0, hero = frail).let {
-            val siegeDef = checkNotNull(it.scenario.siege)
-            val hero = siegeDef.hero.copy(respawnTicks = 0)
-            it.copy(scenario = it.scenario.copy(siege = siegeDef.copy(hero = hero)))
+    /** The same battle, whose hero and dwelling are changed. */
+    private fun MatchDefinition.with(hero: HeroDef.() -> HeroDef = { this }, weapons: List<WeaponDef> = emptyList()) =
+        checkNotNull(scenario.siege).let { siege ->
+            val dwelling = checkNotNull(siege.dwelling).copy(weapons = weapons)
+            copy(scenario = scenario.copy(siege = siege.copy(hero = siege.hero.hero(), dwelling = dwelling)))
         }
-        val fallen = soloEscort(quick)
-        fallen.look()
-        val first = fallen.step().heroView().unitId
-        fallen.submit(HeroStrike(7, HeroStrike.BLOW))
-        fallen.playUntil { it.heroView().unitId != first }
-        assertEquals("sweep", (fallen.strikes(HeroStrike.BLOW, ticks = 20).blows() - "sword_slash").first())
+
+    @Test
+    fun `a chain goes on until CHAIN_TICKS after the end of the blow`() {
+        val first = swordsman.abilities[0]
+        val window = first.windupTicks + first.recoverTicks + 14
+        for ((wait, next) in listOf(window to "second", window + 1 to "sweep")) {
+            val match = soloEscort(definition(enemyX = 30.0))
+            match.look()
+            match.strikes(HeroStrike.BLOW, ticks = 1)
+            match.play(wait - 1)
+
+            assertEquals(listOf(next), match.strikes(HeroStrike.BLOW, ticks = 1).blows(), "$wait ticks later")
+        }
+    }
+
+    @Test
+    fun `a weapon found breaks the chain`() {
+        val lance = swordsman.abilities[3].copy(id = "lunge")
+        val hero = swordsman.copy(abilities = swordsman.abilities + lance)
+        val match = soloEscort(
+            definition(enemyX = 30.0, hero = hero).with(weapons = listOf(WeaponDef("lunge", PlaceDef(50.0, 20.0)))),
+        )
+        match.look()
+        match.strikes(HeroStrike.BLOW, ticks = 1)
+        match.play(5)
+
+        match.useHands()
+
+        assertEquals("lunge", match.strikes(HeroStrike.BLOW, ticks = 20).blows().first())
+    }
+
+    @Test
+    fun `a fall breaks the chain`() {
+        // One blow of the hermit is enough for this hero, who comes back at once.
+        val base = definition(enemyX = 48.0, hero = swordsman.copy(hp = 1.0))
+        val match = soloEscort(base.with(hero = { copy(respawnTicks = 0) }))
+        match.look()
+        val fallenId = match.strikes(HeroStrike.BLOW, ticks = 1).last().heroView().unitId
+
+        match.playUntil { it.heroView().unitId != fallenId }
+
+        assertEquals("sweep", (match.strikes(HeroStrike.BLOW, ticks = 20).blows() - "sword_slash").first())
+    }
+
+    @Test
+    fun `a fire launched from the top of a wall stays there, and spares who is at its foot`() {
+        // A wall of 2 blocks across, 4 high; the hermit stands against its side, within the width of the fire.
+        val wall = TerrainZone(Terrain.WALL, CellRect(44, 52, 19, 20), height = 4)
+        val climber = swordsman.copy(traversal = mapOf(Terrain.LADDER to 1.0))
+        val base = definition(enemyX = 48.0, enemyZ = 21.05 + hermit.radius, hero = climber)
+        val high = base.copy(arena = base.arena.copy(terrain = listOf(wall)))
+            .with(hero = { copy(at = PlaceDef(50.0, 20.5)) })
+        val match = soloEscort(high)
+        match.submit(MoveHero(7, 50.0, 20.5, elevation = 4.0, yaw = PI))
+        match.step()
+
+        val outputs = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(30)
+
+        val fires = outputs.mapNotNull { it.siege?.blazes?.singleOrNull() }
+        assertEquals(setOf(high.arena.floorY + 5.0), fires.map { it.y }.toSet())
+        assertTrue(fires.minOf { it.x } in 44.0..45.5, "${fires.map { it.x }}")
+        assertTrue(outputs.flatMap { it.events }.none { it is Damaged })
     }
 
     @Test

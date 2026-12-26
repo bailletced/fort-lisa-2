@@ -73,7 +73,8 @@ class MovementSystem : TickSystem {
         desire(p, u, speed)
         separationX = 0.0
         separationZ = 0.0
-        if (u.intent.mode != MovementIntent.Mode.HOLD) separate(world, p, u, Tuning.SEP_WEIGHT * speed)
+        // No crowd moves a banner, even on its way (engine.md §11).
+        if (u.intent.mode != MovementIntent.Mode.HOLD && !u.isBanner) separate(world, p, u, Tuning.SEP_WEIGHT * speed)
         var vx = desiredX + separationX
         var vz = desiredZ + separationZ
         val magnitude = EngineMath.sqrt(vx * vx + vz * vz)

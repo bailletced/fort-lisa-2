@@ -19,7 +19,7 @@ Toutes sont dans engine.md §12, sauf mention contraire.
 - Une arme trouvée remplace le coup de base par une autre capacité du héros, et reste là pour les autres joueurs (`weaponAtHand`, `Hero.abilityOf`).
 - Les guetteurs, là dès le départ, ne comptent ni pour une vague ni pour la victoire (`hasLivingAttacker`).
 - Une vague battue que suit une autre rend de l'éclat à la lumière et offre deux dons de plus à chaque héros, tant qu'il lui en manque au moins deux ; la suivante attend que chacun ait choisi (`SiegeSystem`, `offerGifts`).
-- Un don change tous les coups du héros, arme trouvée comprise, et ceux de tous les soldats (`hasGift`) : `COURAGE` (souffre moins, frappe plus fort, projette plus loin ; le dernier coup lance un feu, la compétence trois), `JUSTICE` (marque : l'ennemi souffre plus et attire les coups, `TargetChoice` ; et l'éclair saute d'un ennemi à l'autre, `leapLightning`), `PATIENCE` (ralentit ; le dernier coup et le feu gèlent, sauf une unité inébranlable, et sans prolonger un gel en cours, pour qu'un ennemi puisse riposter ; la lumière posée regagne de l'éclat). Voir `afflict`, `sufferingFactor`, `strikingFactor`, `pushFactor`.
+- Un don change tous les coups du héros, arme trouvée comprise, et ceux de tous les soldats (`hasGift`) : `COURAGE` (souffre moins, frappe plus fort, projette plus loin ; le dernier coup lance un feu, la compétence trois, dont chacun frappe de son côté qui est assez près pour les recevoir tous), `JUSTICE` (marque : l'ennemi souffre plus et attire les coups, `TargetChoice` ; et l'éclair saute d'un ennemi à l'autre, `leapLightning`), `PATIENCE` (ralentit ; le dernier coup et le feu gèlent, sauf une unité inébranlable, et une unité gelée n'est ni projetée ni gelée plus longtemps avant son dégel, pour pouvoir riposter ; la lumière posée regagne de l'éclat). Voir `afflict`, `sufferingFactor`, `strikingFactor`, `pushFactor`.
 - Une demeure mal formée est refusée au chargement (`DwellingsAreCompleteRule`, `RuinsStayInsideTheBorderRule`, `WeaponsAreAbilitiesOfTheHeroRule`).
 - Non traité : les autres salles, le boss, les autres dons. Le visualiseur ne montre ni les ruines relevées ni les feux. Toute arme trouvée a l'aspect d'une lance.
 
@@ -31,8 +31,8 @@ Toutes sont dans engine.md §12, sauf mention contraire.
 
 | Geste | Effet |
 |---|---|
-| F, avec quelque chose à portée de main | `Interact` : ce qu'annonce la ligne au-dessus des objets |
-| Clic droit, ou F sans rien à portée | la vague de feu |
+| F, avec quelque chose d'utilisable à portée de main | `Interact` : ce qu'annonce la ligne au-dessus des objets |
+| Clic droit, ou F sans rien d'utilisable à portée | la vague de feu |
 
 - À l'écran : ce que F ferait (vert, ou rouge avec la raison du refus), sinon le but du moment, puis les éclats et les dons reçus à la place de l'ordre en cours ; le nom du foyer se lit de loin, à travers les murs, tant que la lumière n'y est pas ; un ennemi marqué porte de l'or, un ralenti de la neige, un gelé est pris dans la glace, un éclair relie ceux qu'il traverse ; un feu et l'arme en main ont l'aspect du dernier don reçu, et l'arme joue un geste pour chaque coup. La bataille finie, tous se tiennent au repos. La nuit règne, sauf autour de la lumière, puis dans toute la salle une fois arrivée. À la victoire, la porte, dont le nom se lit de loin, s'ouvre sur une petite chambre close.
 

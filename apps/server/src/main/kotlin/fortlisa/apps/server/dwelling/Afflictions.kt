@@ -21,7 +21,7 @@ import net.minestom.server.particle.Particle
  */
 internal class Afflictions(private val instance: Instance) {
     /** The tick each one ends, by unit and affliction. */
-    private val ends = mutableMapOf<Pair<Int, Affliction>, Int>()
+    private val endTickByAffliction = mutableMapOf<Pair<Int, Affliction>, Int>()
     private val iceByUnitId = mutableMapOf<Int, Entity>()
 
     fun show(output: TickOutput) {
@@ -29,18 +29,23 @@ internal class Afflictions(private val instance: Instance) {
             .partition { it.affliction == Affliction.SHOCKED }
         // One bolt per enemy: a blow among many would draw one from each to each.
         shocked.distinctBy { it.unitId }.forEach { leap(output, it) }
-        for (afflicted in lasting) ends[afflicted.unitId to afflicted.affliction] = output.tick + afflicted.ticks
-        if (ends.isEmpty() && iceByUnitId.isEmpty()) return
+        for (afflicted in lasting) {
+            endTickByAffliction[afflicted.unitId to afflicted.affliction] = output.tick + afflicted.ticks
+        }
+        if (endTickByAffliction.isEmpty() && iceByUnitId.isEmpty()) return
         val living = output.units.filter { it.hp > 0.0 }.associateBy { it.id }
-        ends.entries.removeIf { (key, end) -> end <= output.tick || key.first !in living }
-        freeze(living)
+        endTickByAffliction.entries.removeIf { (key, end) -> end <= output.tick || key.first !in living }
+        updateIce(living)
         if (output.tick % PERIOD != 0) return
-        for ((unitId, affliction) in ends.keys) {
+        for ((unitId, affliction) in endTickByAffliction.keys) {
             val unit = living.getValue(unitId)
-            if (affliction == Affliction.MARKED) {
-                burst(GOLD, Vec(unit.x, unit.y + OVER, unit.z), NARROW)
-            } else {
-                burst(Particle.SNOWFLAKE, Vec(unit.x, unit.y + CHEST, unit.z), WIDE)
+            when (affliction) {
+                Affliction.MARKED -> burst(GOLD, Vec(unit.x, unit.y + OVER, unit.z), NARROW)
+
+                Affliction.SLOWED, Affliction.FROZEN ->
+                    burst(Particle.SNOWFLAKE, Vec(unit.x, unit.y + CHEST, unit.z), WIDE)
+
+                Affliction.SHOCKED -> Unit // over at once
             }
         }
     }
@@ -68,8 +73,8 @@ internal class Afflictions(private val instance: Instance) {
         burst(Particle.FIREWORK, Vec(to.x, to.y + CHEST, to.z), NARROW)
     }
 
-    private fun freeze(living: Map<Int, UnitView>) {
-        val frozenIds = ends.keys.filter { it.second == Affliction.FROZEN }.map { it.first }
+    private fun updateIce(living: Map<Int, UnitView>) {
+        val frozenIds = endTickByAffliction.keys.filter { it.second == Affliction.FROZEN }.map { it.first }
         (iceByUnitId.keys - frozenIds.toSet()).forEach { iceByUnitId.remove(it)?.remove() }
         for (unitId in frozenIds) {
             val at = living.getValue(unitId).let { Pos(it.x, it.y, it.z) }

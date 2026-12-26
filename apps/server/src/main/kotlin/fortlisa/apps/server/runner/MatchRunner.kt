@@ -179,7 +179,7 @@ class MatchRunner(
     private enum class TraceRequest { START, STOP }
 }
 
-/** The living stand still: a client would play the walk of who stopped for ever. */
+/** The last tick, shown again after the end with the living at rest: a client would loop their walk on the spot. */
 private fun TickOutput.atRest(unitTypes: Map<String, UnitDef>): TickOutput = copy(
     events = emptyList(),
     units = units.map {

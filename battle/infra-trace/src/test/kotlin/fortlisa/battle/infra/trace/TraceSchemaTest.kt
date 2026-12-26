@@ -208,6 +208,9 @@ class TraceSchemaTest {
         val base = """{"type":"tick","t":0,"phase":"deploy","h":"0123456789abcdef","u":[],"p":[],"e":[]}"""
 
         assertEquals(emptyList(), errors(base))
+        for (afflicted in listOf("""["Afflicted",1,2,"shocked",0]""", """["Afflicted",1,2,"frozen",36]""")) {
+            assertEquals(emptyList(), errors(base.replace(EMPTY_EVENTS, """"e":[$afflicted]""")))
+        }
         assertTrue(errors(base.replace(EMPTY_EVENTS, """"e":[["Teleported",1]]""")).isNotEmpty())
         assertTrue(errors(base.replace(EMPTY_EVENTS, """"e":[],"extra":1""")).isNotEmpty())
         assertTrue(errors(base.replace("deploy", "paused")).isNotEmpty())

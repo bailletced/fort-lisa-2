@@ -27,7 +27,8 @@ internal class KnockbackBlow(
 /**
  * The knockback of engine.md §6.3, shared by the kinds that push their targets: throws a living [target] with
  * [blow]. KnockedBack, then KNOCKED_BACK. The banner of a siege stays where it is, and so does a steady unit;
- * a frozen one keeps its ice, neither thrown out of it nor frozen for longer.
+ * a frozen one keeps its ice, neither thrown out of it nor frozen for longer: blows without a pause
+ * cannot hold it for ever.
  */
 internal fun World.knockBack(attacker: UnitState, target: UnitState, blow: KnockbackBlow) {
     if (target.isBanner || target.def.isSteady || target.knockback?.isFreeze == true) return

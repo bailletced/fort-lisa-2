@@ -102,7 +102,12 @@ class HashTest {
             { units[1].isAlerted = true },
             { siege?.heroes?.get(0)?.chained = 0 },
             { siege?.heroes?.get(0)?.chained = 2 },
-            { siege?.heroes?.get(0)?.run { chained = 0 }.also { siege?.heroes?.get(0)?.chainTicks = 1 } },
+            {
+                siege?.heroes?.get(0)?.apply {
+                    chained = 0
+                    chainTicks = 1
+                }
+            },
             { burn() },
             { burn(x = 51.0) },
             { burn(z = 21.0) },

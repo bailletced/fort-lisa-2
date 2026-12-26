@@ -18,6 +18,7 @@ import fortlisa.battle.domain.api.DwellingView
 import fortlisa.battle.domain.api.EndReason
 import fortlisa.battle.domain.api.Gift
 import fortlisa.battle.domain.api.HeroView
+import fortlisa.battle.domain.api.KnockedBack
 import fortlisa.battle.domain.api.MatchEnded
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.SiegeView
@@ -45,6 +46,7 @@ import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
 import kotlin.math.ceil
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** docs/battle/features/dwelling.md: the first dwelling as its player lives it (its rules: LightTest, HandsTest). */
@@ -130,6 +132,43 @@ internal class PlayedDwellingTest {
         for (ability in wayfarer.abilities) {
             assertEquals(ability.windupTicks, HeroHands.clipOf(ability).strikeTick, ability.id)
         }
+    }
+
+    @Test
+    fun `an ability without a gesture of the hand is refused before the battle`(env: Env) {
+        val harness = ServerHarness(env)
+        val plan = harness.plan()
+        val definition = plan.resolvedScenario.definition
+        val unitTypes = definition.unitTypes.map { unit ->
+            unit.copy(abilities = unit.abilities.map { it.copy(animation = "juggle") })
+        }
+        val juggling = plan.resolvedScenario.copy(definition = definition.copy(unitTypes = unitTypes))
+        val stage = SiegeStage(harness.server.instance, SiegeRoster())
+
+        val error = assertFailsWith<IllegalStateException> {
+            stage.sessionStarted(plan.copy(resolvedScenario = juggling))
+        }
+
+        assertTrue("'juggle'" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun `a blow cut short by a knockback shows no strike`(env: Env) {
+        val harness = ServerHarness(env)
+        harness.load(ID)
+        val siegeRoster = SiegeRoster().apply { admit(harness.player) }
+        val stage = SiegeStage(harness.server.instance, siegeRoster).also { it.sessionStarted(harness.plan()) }
+        val playerId = siegeRoster.heroPlayers.getValue(harness.player).playerId
+        val hero = HeroView(playerId, unitId = 5, respawnTicks = 0, cooldowns = List(6) { 0 })
+        fun shown(tick: Int, event: BattleEvent) = output(event)
+            .let { it.copy(tick = tick, siege = it.siege?.copy(heroes = listOf(hero))) }
+        val sword = HeldWeapon(WeaponShape.SWORD, BladeLook.BARE)
+
+        stage.ticked(shown(1, AttackStarted(5, targetId = null, "smash")), emptyMap())
+        val thrown = KnockedBack(5, sourceId = 9, dirX = 1.0, dirZ = 0.0, distance = 2.0, ticks = 6)
+        stage.ticked(shown(3, thrown), emptyMap())
+
+        assertEquals(sword.idle, harness.player.inventory.getItemStack(HeroOutfit.SWORD_SLOT))
     }
 
     @Test

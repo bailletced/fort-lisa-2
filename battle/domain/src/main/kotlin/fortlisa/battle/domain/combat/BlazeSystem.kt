@@ -64,13 +64,13 @@ class BlazeSystem : TickSystem {
     }
 
     /** The front of the fire passed over [enemy] during this tick. It runs along what it was launched from. */
-    private fun isReached(blaze: Blaze, enemy: UnitState, width: Double, step: Double): Boolean {
+    private fun isReached(blaze: Blaze, enemy: UnitState, width: Double, length: Double): Boolean {
         val isLevel = EngineMath.abs(enemy.height - blaze.footing.height) < Tuning.BODY_HEIGHT
         if (!enemy.alive || enemy.team == blaze.owner.team || !isLevel) return false
         val dx = enemy.x - blaze.x
         val dz = enemy.z - blaze.z
         val ahead = dx * blaze.dirX + dz * blaze.dirZ
         val aside = EngineMath.abs(dx * blaze.dirZ - dz * blaze.dirX)
-        return ahead <= enemy.def.radius && ahead >= -step - enemy.def.radius && aside <= width / 2 + enemy.def.radius
+        return ahead <= enemy.def.radius && ahead >= -length - enemy.def.radius && aside <= width / 2 + enemy.def.radius
     }
 }

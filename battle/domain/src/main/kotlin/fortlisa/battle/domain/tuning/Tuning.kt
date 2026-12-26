@@ -113,7 +113,7 @@ object Tuning {
     /** engine.md §12: how much harder a defender with COURAGE strikes. */
     const val COURAGE_DAMAGE: Double = 1.5
 
-    /** engine.md §6.6: how near a wall a fire comes at least, in blocks, besides the size of who launched it. */
+    /** engine.md §6.6: the largest gap a fire leaves before the wall that stops it, in blocks. */
     const val BLAZE_CONTACT: Double = 0.1
 
     /** engine.md §12: how far apart the fires of a hero with COURAGE are, in radians. */
@@ -137,7 +137,10 @@ object Tuning {
     /** engine.md §12: the share of the blow that the lightning carries. */
     const val LIGHTNING_DAMAGE: Double = 0.4
 
-    /** engine.md §12: how long the last blow of a chain or a fire freezes, with PATIENCE. */
+    /**
+     * engine.md §12: how long the last blow of a chain or a fire freezes, with PATIENCE. Longer than a whole chain
+     * (32 ticks with the sword): the next last blow falls on ice, which it does not renew, so that the enemy thaws.
+     */
     const val FREEZE_TICKS: Int = 36
 
     /** engine.md §12: how long an enemy struck by a defender with PATIENCE is slowed. */

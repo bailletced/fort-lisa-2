@@ -5,7 +5,12 @@ import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.AbilityDef
+import fortlisa.battle.domain.def.BlazeParams
+import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
+import fortlisa.battle.domain.def.MeleeParams
+import fortlisa.battle.domain.def.RangedParams
+import fortlisa.battle.domain.def.TerrorParams
 import fortlisa.battle.domain.def.UnitDef
 import net.kyori.adventure.sound.Sound
 import net.minestom.server.coordinate.Vec
@@ -52,12 +57,11 @@ internal class HeroBlows(private val instance: Instance) {
     private fun burst(packet: ParticlePacket) = instance.sendGroupedPacket(packet)
 
     private fun startBlow(player: Player, ability: AbilityDef) {
-        val params = ability.params
-        when {
-            params !is CleaveParams -> play(player, SoundEvent.ITEM_FIRECHARGE_USE) // DwellingStage draws the fire
-            params.arcDegrees >= ALL_AROUND -> showShockwave(player, ability.range)
-            params.arcDegrees <= STRAIGHT -> showThrust(player, ability.range)
-            else -> showSweep(player)
+        when (val params = ability.params) {
+            is BlazeParams -> play(player, SoundEvent.ITEM_FIRECHARGE_USE) // DwellingStage draws the fire
+            is CleaveParams if params.arcDegrees >= ALL_AROUND -> showShockwave(player, ability.range)
+            is CleaveParams if params.arcDegrees <= STRAIGHT -> showThrust(player, ability.range)
+            is CleaveParams, MeleeParams, is RangedParams, is ChargeParams, is TerrorParams -> showSweep(player)
         }
     }
 

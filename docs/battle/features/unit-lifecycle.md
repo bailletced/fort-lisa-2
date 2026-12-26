@@ -29,7 +29,7 @@ battent dans un ordre illisible, et le replay diverge.
   recharge joue `idle`, hors de portée `move` ; sur une échelle ou dans l'eau, `climb` ou `swim` le remplace ([traversée](traversal.md)) ; seul un changement de clip le redémarre (`DecisionSystem`, §5.4 étape 4).
 - Phase 4 : les recharges des unités vivantes baissent d'abord toutes, puis les impacts ont lieu par id, à
   `stateTicks == windupTicks` ; un attaquant mort ne frappe pas mais passe quand même en `RECOVER` ; une charge lancée passe en `CHARGING` (`AbilitySystem`, §5.5, §6).
-- Dégâts : `base × (1 − armure) × Π bonus`, tags dans l'ordre de `UnitTag`, puis l'effet des dons dans une [demeure](dwelling.md), de qui frappe et de qui subit (`strikingFactor`, `sufferingFactor`, puis l'éclair, `arc`, §12) ; une cible déjà morte n'en reçoit plus ; le
+- Dégâts : `base × (1 − armure) × Π bonus`, tags dans l'ordre de `UnitTag`, puis l'effet des dons dans une [demeure](dwelling.md), de qui frappe et de qui subit (`strikingFactor`, `sufferingFactor`, puis l'éclair, `leapLightning`, §12) ; une cible déjà morte n'en reçoit plus ; le
   coup qui fait passer `hp` à ≤ 0 nomme le tueur (`Damage`, §7).
 - Phase 7, un seul passage par id : `hp ≤ 0` ⇒ `DEAD` (pieds au sol, sur le mur ou dans l'eau ; projection, charge et peur annulées) ; `DEAD` depuis `deathTicks`
   ⇒ retirée (`DeathSystem`, §5.5).

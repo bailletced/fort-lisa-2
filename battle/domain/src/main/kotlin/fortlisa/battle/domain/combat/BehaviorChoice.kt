@@ -57,7 +57,10 @@ internal class BehaviorChoice {
         return attacks || advance(world, unit, Tuning.ORDER_ARRIVED, Tuning.ORDER_AGAIN)
     }
 
-    /** engine.md §12: it waits for its followers, and stays with them while they fight. */
+    /**
+     * engine.md §12: it waits for its followers, and stays with them while they fight. One distance, not
+     * two: having waited just short of its place, it must still reach it, or the light would never be set.
+     */
     private fun lead(world: World, unit: UnitState): Boolean {
         val isThreatened = targetChoice.choose(world, unit, keepsTarget = false, approaches = false) != null
         return !isThreatened && world.isFollowed(unit) &&

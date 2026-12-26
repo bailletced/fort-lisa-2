@@ -13,10 +13,10 @@ ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'in
   confondus) (`CleaveKnockbackKind`, engine.md §6.3).
 - Cibles : ennemis vivants à `edge ≤ range`, dans la portée en hauteur (`reachesInHeight`, engine.md §5.3), dont l'angle avec la direction de frappe est ≤ `arc / 2` ; un ennemi sur le
   centre de l'attaquant est dans l'arc. Triées par `edge` puis id, au plus `maxTargets`. Pas de tir ami.
-- Pour chaque cible, dans cet ordre : dégâts (§7) ; si la capacité a un `knockback`, et que la cible survit, n'est ni la bannière d'un [siège](siege.md) ni inébranlable (`steady`), projection à `distance / ticks` par tick, la distance étant allongée par un don (`pushFactor`, [demeure](dwelling.md)), depuis
+- Pour chaque cible, dans cet ordre : dégâts (§7) ; si la capacité a un `knockback`, et que la cible survit, n'est ni la bannière d'un [siège](siege.md) ni inébranlable (`steady`), ni gelée ([demeure](dwelling.md)), projection à `distance / ticks` par tick, la distance étant allongée par un don (`pushFactor`, [demeure](dwelling.md)), depuis
   l'attaquant (ou selon la direction de frappe si les centres sont confondus), et passage en `KNOCKED_BACK`.
 - Le dernier coup d'une chaîne (`next`, [siège](siege.md)) peut aussi geler ou lancer un feu, selon les dons de qui frappe ([demeure](dwelling.md)).
-- La projection annule un windup ou une charge, sans impact ni remboursement de recharge, et redémarre une projection en cours
+- La projection annule un windup ou une charge, sans impact ni remboursement de recharge, et redémarre une projection en cours, sauf un gel
   (`AbilitySystem`, `DecisionSystem`, §5.5). Elle se termine quand `elapsed == totalTicks` (avancé par le mouvement) ; une unité
   effrayée fuit alors (voir [terror-wave](terror-wave.md)).
 - Utilité : N = ennemis autres que la cible que l'impact toucherait maintenant, plafonné à `maxTargets − 1`

@@ -89,7 +89,7 @@ seulement dans un siège (§11) :
   wavesSent:Int, restTicks:Int(−1), order.ordinal:Int(−1), orderPlace.x, orderPlace.z : Double(*) (0 sans ordre), heroes.size:Int,
   pour chaque héros, dans l'ordre d'arrivée : playerId:Int, unitId:Int(−1), respawnTicks:Int, x, z, elevation, yaw : Double(*), strike:Int(−1),
     seulement si une chaîne est en cours : chained:Int, chainTicks:Int
-  pour chaque feu (§6.6), dans l'ordre de lancement : owner.id:Int, ability:Int, x, z, dirX, dirZ, run : Double(*), hitIds.size:Int
+  seulement s'il y a des feux (§6.6) : blazes.size:Int, puis pour chacun, dans l'ordre de lancement : owner.id:Int, ability:Int, x, z, dirX, dirZ, run : Double(*), hitIds.size:Int
 seulement dans une demeure (§12) :
   isLightSet:Int(0 ou 1), shards:Int, puis par `hiddenShards` : encore là:Int(0 ou 1),
   pour chaque ruine de la définition : son rang parmi les relevées:Int(−1)
@@ -100,7 +100,7 @@ seulement dans une demeure (§12) :
 - (*) Un double est encodé par `toRawBits()`, après normalisation de `−0.0` en `0.0`.
 - **Forme texte :** 16 chiffres hexadécimaux en minuscules, valeur non signée, complétée par des zéros à gauche.
 
-La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états passés. De même, un feu n'y met que le nombre des ennemis déjà touchés.
+La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états passés. De même, un feu n'y met que le nombre des ennemis déjà touchés, et une projection ne dit pas si elle est un gel.
 
 ## 4. Création du match (constructeur de `Match`)
 
@@ -301,7 +301,7 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
    - `SEPARATE_ONLY` : 0, plus la séparation ;
    - `FLEE` : `normalize(centre − source) × speed/20`, plus la séparation ;
    - `APPROACH` : `d = dist − r − targetRadius` ; `v = min((speed/20) × clamp((d − stopDistance) / ARRIVE_ZONE, 0, 1), dist)`, pour ne jamais dépasser le centre visé ; vitesse = `normalize(cible − centre) × v`, plus la séparation.
-2. **Séparation :** en sommant les alliés par id croissant, pour chaque allié vivant qui la pousse (« Hauteur ») tel que `dist < r + rA + SEP_MARGIN`, on ajoute `normalize(p − pA) × (1 − dist / (r + rA + SEP_MARGIN))`. Si les centres sont confondus : `(+1, 0)` pour l'id le plus grand, `(−1, 0)` pour l'autre. La somme est multipliée par `SEP_WEIGHT × speed/20`.
+2. **Séparation :** en sommant les alliés par id croissant, pour chaque allié vivant qui la pousse (« Hauteur ») tel que `dist < r + rA + SEP_MARGIN`, on ajoute `normalize(p − pA) × (1 − dist / (r + rA + SEP_MARGIN))`. Si les centres sont confondus : `(+1, 0)` pour l'id le plus grand, `(−1, 0)` pour l'autre. La somme est multipliée par `SEP_WEIGHT × speed/20`. Une bannière (§11) n'en reçoit aucune.
 3. **Plafond :** `|vel| ≤ speed/20`. On stocke `vx`, `vz`. Le `yaw` : une unité d'intent `APPROACH` **à portée** de sa cible (§5.6) regarde cette cible, où que la séparation la pousse (centres confondus : `yaw` inchangé) ; un héros regarde où regarde son joueur ; pour les autres, si `|vel| > YAW_EPSILON` (constante, 1e-6) : `yaw = atan2(vz, vx)`. Si `world.debug` existe, on enregistre une `SteeringTrace` (`desired` = vitesse de l'étape 1 avant séparation et plafond ; `separation` = somme pondérée de l'étape 2).
 4. **Intégration :** on tente `p + vel`. Si la position n'est pas valide, on essaie `(x + vx, z)`, puis `(x, z + vz)`, puis on reste sur place.
 5. **Knockback actif :** on tente `p + dir × perTick` (même repli), puis `elapsed += 1`, et `y` gagne `4·height·t·(1 − t)`, avec `t = elapsed / totalTicks` (« Hauteur »).
@@ -374,7 +374,7 @@ Les trois dernières exigent un héros vivant.
 
 **Héros :** une unité comme une autre, mais son joueur décide à sa place, à chaque tick, après les étapes 0 et 1 du §5.4.
 - **Coup :** en `MOVING` et hors d'une échelle, la capacité demandée part dès qu'elle est prête. `AttackStarted` n'a pas de cible : l'arc s'ouvre devant le regard, qui peut tourner jusqu'à l'impact.
-- **Enchaînement :** une capacité qui a un `next` fait de celle-ci le prochain coup de base, tant que le joueur le demande dans les `CHAIN_TICKS` qui suivent la fin du coup ; ensuite la chaîne repart du début. Le dernier coup d'une chaîne n'a pas de `next`.
+- **Chaîne :** une capacité qui a un `next` fait de celle-ci le prochain coup de base, tant que le joueur le demande dans les `CHAIN_TICKS` qui suivent la fin du coup ; ensuite la chaîne repart du début. Le dernier coup d'une chaîne n'a pas de `next`.
 - **Déplacement :** comportement `ADVANCE`, à sa vitesse et sans ralentir à l'arrivée, même en `WINDUP` et en `RECOVER` ; seul un recul l'arrête. Tout droit à moins de `HERO_NEAR` du lieu voulu et sur le même appui, sinon par le chemin que prendrait toute unité (§8). Sur l'échelle de son joueur, il vise le centre de la case, seul endroit où il tient, et monte ou descend selon l'élévation de celui-ci ; il reste en haut si le joueur y est. À moins de `HERO_STILL` du lieu voulu, il joue son clip d'attente.
 - Il traverse ses alliés, ne leur cède jamais le passage, et ne connaît pas la peur. Les ennemis l'arrêtent et l'attaquent comme les autres.
 
@@ -417,7 +417,7 @@ Un siège qui porte une `dwelling` ([ADR 0032](decisions/0032-demeure-lumiere-ru
 
 | Don | Qui l'a | Qui il touche | Dernier coup d'une chaîne | Compétence `blaze` |
 |---|---|---|---|---|
-| `COURAGE` | subit `COURAGE_ARMOR` ×, inflige `COURAGE_DAMAGE` × | recule de `COURAGE_PUSH` × la distance | lance aussi un feu | trois feux, à `BLAZE_FAN` radians l'un de l'autre |
+| `COURAGE` | subit `COURAGE_ARMOR` ×, inflige `COURAGE_DAMAGE` × | recule de `COURAGE_PUSH` × la distance | lance aussi un feu | trois feux, à `BLAZE_FAN` radians l'un de l'autre ; chacun frappe de son côté, donc jusqu'à trois fois qui est tout près |
 | `JUSTICE` | — | est marqué `MARK_TICKS` : il subit `MARK_DAMAGE` × tous les dégâts, et ses ennemis le préfèrent de `MARK_PREFERENCE` (§5.2) ; l'éclair saute de lui à chaque ennemi à `LIGHTNING_REACH`, pour `LIGHTNING_DAMAGE` × le coup, `COURAGE_DAMAGE` compris | — | — |
 | `PATIENCE` | la lumière posée regagne `PATIENCE_MENDING` point de vie par tick et par héros qui l'a | est ralenti `SLOW_TICKS` : sa vitesse est multipliée par `SLOW_FACTOR` | gèle `FREEZE_TICKS` : le recul dure ce temps, sans hauteur ; une unité inébranlable ne gèle pas ; une unité gelée n'est ni projetée ni gelée plus longtemps avant son dégel | gèle de même |
 

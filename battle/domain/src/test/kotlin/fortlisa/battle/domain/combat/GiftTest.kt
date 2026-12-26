@@ -268,16 +268,17 @@ class GiftTest {
     }
 
     @Test
-    fun `the lightning carries a share of the blow that courage made harder`() {
+    fun `the lightning carries a share of the blow that courage made harder, and a mark adds to it`() {
         val world = world(Gift.JUSTICE, Gift.COURAGE)
         val (struck, near) = world.units.filter { it.team == Team.RED }
         near.x = struck.x + 5.0
+        near.markedTicks = 1 // it suffers half as much again
         val before = near.hp
 
         world.strike(struck)
 
         val blow = Damage.amount(world.hero.def.abilities[0], near.def)
-        assertEquals(0.4 * 1.5 * blow, before - near.hp, absoluteTolerance = 1e-9)
+        assertEquals(0.4 * 1.5 * 1.5 * blow, before - near.hp, absoluteTolerance = 1e-9)
     }
 
     @Test

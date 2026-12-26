@@ -8,6 +8,7 @@ import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MoveHero
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitSpawned
+import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.DwellingDef
 import fortlisa.battle.domain.def.WaveDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
@@ -36,6 +37,19 @@ class LightTest {
         match.walk(50.0, 14.0)
         assertTrue(match.step().escort.isLightFollowed)
         match.playUntil { it.escort.isLightSet }
+    }
+
+    @Test
+    fun `no crowd holds back nor deflects the light on its way`() {
+        fun pathOf(garrison: List<ArmyEntry>): List<Pair<Double, Double>> {
+            val dwelling = TestDefinitions.quietDwelling.copy(garrison = garrison)
+            return soloEscort(TestDefinitions.dwelling(waves, dwelling)).play(20).map { it.light.x to it.light.z }
+        }
+        val start = soloEscort(TestDefinitions.dwelling(waves)).play(1).last().light
+
+        val alone = pathOf(emptyList())
+
+        assertEquals(alone, pathOf(List(3) { entry("footman", start.x - 0.6 + 0.6 * it, start.z - 0.9) }))
     }
 
     @Test

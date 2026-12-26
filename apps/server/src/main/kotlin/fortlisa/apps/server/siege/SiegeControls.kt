@@ -123,8 +123,8 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
         return when (gesture) {
             Gesture.STRIKE -> HeroStrike(playerId, HeroStrike.BLOW)
 
-            // The hands come first (engine.md §12); with nothing to use, F spares a trackpad its right click.
-            Gesture.SWAP if heroPlayer.hero?.atHand != null -> Interact(playerId)
+            // The hands come first (engine.md §12); with nothing they can do, F spares a trackpad its right click.
+            Gesture.SWAP if heroPlayer.hero?.atHand?.isReady == true -> Interact(playerId)
 
             Gesture.SKILL, Gesture.SWAP -> HeroStrike(playerId, HeroStrike.SKILL)
 

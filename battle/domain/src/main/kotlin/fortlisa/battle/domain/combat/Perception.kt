@@ -21,7 +21,10 @@ internal fun World.hasValidAttacker(unit: UnitState): Boolean {
     return attacker != null && attacker.alive && unit.withinLeash(attacker)
 }
 
-/** engine.md §5.2: [unit] strikes or is struck, and those of its side near enough to notice are alerted with it. */
+/**
+ * engine.md §5.2: [unit] starts an attack or is struck, and those of its side near enough to notice are alerted with
+ * it.
+ */
 internal fun World.raiseAlarm(unit: UnitState) {
     val alarm = unit.def.perception?.alarm ?: return
     if (alarm <= 0.0) return

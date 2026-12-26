@@ -4,7 +4,7 @@ import fortlisa.apps.server.RecordingTraceFiles
 import fortlisa.apps.server.ServerHarness
 import fortlisa.apps.server.chat.ChatLines
 import fortlisa.apps.server.render.CLIENT_DELAY_TICKS
-import fortlisa.apps.server.render.PlaceholderProjectileRenderer
+import fortlisa.apps.server.render.RecordingProjectileRenderer
 import fortlisa.apps.server.render.RecordingRenderer
 import fortlisa.apps.server.render.RenderDriver
 import fortlisa.battle.application.fixtures.RecordingTraceSink
@@ -163,7 +163,7 @@ internal class MatchRunnerTest {
     fun `whoever still lives stands at rest after the end, and the dead lie where they fell`(env: Env) {
         val renderer = RecordingRenderer()
         val matchRunner = MatchRunner(
-            RenderDriver(renderer, PlaceholderProjectileRenderer(env.createFlatInstance())),
+            RenderDriver(renderer, RecordingProjectileRenderer()),
             engineVersion = "test",
             traceFiles = RecordingTraceFiles(),
             listener = MatchRunnerListeners(emptyList()),

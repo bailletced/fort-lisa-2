@@ -181,7 +181,7 @@ export function light() {
   const bones = skeleton();
   const rig = { bones, byName: Object.fromEntries(bones.map((bone) => [bone.name, bone])) };
   const turnsAt = (t) => t / seconds(LOOP);
-  // `flying`: the smoke rolls in the ground at its foot.
+  // `flying`: no contact with the ground to check, as the smoke at its foot dips into it.
   const clip = (name, ticks, options) => bake(rig, { name, ticks, flying: true, tolerance: LOOSE, ...options });
   const death = collapsing(seconds(deathTicks));
   return {

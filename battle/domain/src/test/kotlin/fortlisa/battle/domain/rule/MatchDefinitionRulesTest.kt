@@ -155,6 +155,24 @@ class MatchDefinitionRulesTest {
     }
 
     @Test
+    fun `the type of the hero may launch fires, but not among the soldiers too`() {
+        val base = TestDefinitions.dwelling(listOf(WaveDef(0, listOf(entry("footman", 10.0)))))
+        val siege = checkNotNull(base.scenario.siege)
+        val fire = BlazeParams(speed = 10.0, width = 2.0, KnockbackDef(distance = 2.0, height = 0.5, ticks = 6))
+        val burning = base.copy(
+            unitTypes = base.unitTypes.map { unit ->
+                val skill = unit.abilities.last().copy(kind = "blaze", params = fire)
+                if (unit.id == siege.hero.unit) unit.copy(abilities = unit.abilities.dropLast(1) + skill) else unit
+            },
+        )
+        val blue = burning.scenario.armies.getValue(Team.BLUE) + entry(siege.hero.unit, 50.0)
+        val soldiers = burning.scenario.copy(armies = burning.scenario.armies + (Team.BLUE to blue))
+
+        assertEquals(null, violation(burning))
+        assertEquals("OnlyHeroesLaunchBlazesRule", violation(burning.copy(scenario = soldiers)))
+    }
+
+    @Test
     fun `a chain that leads to no ability of the unit is refused`() {
         val slash = TestDefinitions.footman.abilities.first()
         val base = redFootmanAt(10.0, 10.0)

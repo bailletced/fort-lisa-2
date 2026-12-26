@@ -3,6 +3,7 @@ package fortlisa.apps.server.siege
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.Gift
 import fortlisa.battle.domain.api.HeroView
+import fortlisa.battle.domain.api.KnockedBack
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.AbilityDef
@@ -17,6 +18,9 @@ internal object HeroHands {
         output.events.filterIsInstance<AttackStarted>().firstOrNull { it.unitId == hero.unitId }?.let {
             heroPlayer.blow = HeroBlow(clipOf(heroDef.abilities[heroDef.indexOf(it.abilityId)]), output.tick)
         }
+        // A blow cut short in the engine never lands: neither does its gesture.
+        val isThrown = output.events.any { it is KnockedBack && it.unitId == hero.unitId }
+        heroPlayer.blow = heroPlayer.blow?.takeUnless { isThrown && output.tick - it.startTick < it.clip.strikeTick }
         val shape = if (hero.weapon == null) WeaponShape.SWORD else WeaponShape.LANCE
         val heldWeapon = HeldWeapon(shape, lookOf(hero.gifts.lastOrNull()))
         // The lance has no slash: one under way when it is found is dropped. Once the battle has ended, no tick comes

@@ -114,7 +114,10 @@ function rig() {
   });
 }
 
-/** The hero of a dwelling, as a replay shows it (in play, the body of the player does): a footman with a clip of its own for each of its blows. */
+/**
+ * The hero of a dwelling, as a replay shows it (in play, the body of the player does): a footman whose every blow is the
+ * same slash, at the timing of its ability.
+ */
 export function wayfarer() {
   return footman('wayfarer', ['slash_right', 'fire_wave', 'slash_left', 'smash', 'lance_thrust', 'lance_smash']);
 }

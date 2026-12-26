@@ -277,6 +277,10 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, var destination: 
 data class KnockbackMotion(val dirX: Double, val dirZ: Double, val perTick: Double,
                            val height: Double, val totalTicks: Int, var elapsed: Int,
                            val isFreeze: Boolean = false)                    // gelée : rien d'autre ne la projette (§12)
+/** Un feu (engine.md §6.6). */
+class Blaze(val owner: UnitState, val ability: Int, var x: Double, var z: Double, val dirX: Double, val dirZ: Double) {
+    val footing: Footing; var run: Double; val hitIds: MutableList<Int>
+}
 class ChargeMotion(val dirX: Double, val dirZ: Double, val perTick: Double, val totalTicks: Int) {
     var elapsed: Int; val hitIds: MutableList<Int>
 }
