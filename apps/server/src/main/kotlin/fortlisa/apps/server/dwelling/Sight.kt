@@ -35,7 +35,7 @@ internal class Sight private constructor(private val entities: List<Entity>) {
         fun thing(instance: Instance, at: Pos, material: Material, text: Component?): Sight {
             val thing = Entity(EntityType.ITEM_DISPLAY)
             thing.editEntityMeta(ItemDisplayMeta::class.java) { meta ->
-                meta.setItemStack(ItemStack.of(material))
+                meta.itemStack = ItemStack.of(material)
                 // A flat item would be a line, seen from its side.
                 meta.billboardRenderConstraints = BillboardConstraints.VERTICAL
                 meta.shine()
@@ -66,7 +66,7 @@ internal class Sight private constructor(private val entities: List<Entity>) {
         private fun words(instance: Instance, at: Pos, text: Component): Entity {
             val words = Entity(EntityType.TEXT_DISPLAY)
             words.editEntityMeta(TextDisplayMeta::class.java) { meta ->
-                meta.setText(text)
+                meta.text = text
                 meta.lineWidth = TEXT_WIDTH
                 meta.billboardRenderConstraints = BillboardConstraints.CENTER
                 meta.shine()

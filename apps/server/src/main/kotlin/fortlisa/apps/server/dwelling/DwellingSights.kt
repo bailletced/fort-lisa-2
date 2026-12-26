@@ -33,7 +33,10 @@ internal class DwellingSights(private val instance: Instance, private val arena:
     }
 
     fun remove() {
-        (ruins.values + shards.values + lasting + listOfNotNull(hearth)).forEach(Sight::remove)
+        ruins.values.forEach(Sight::remove)
+        shards.values.forEach(Sight::remove)
+        lasting.forEach(Sight::remove)
+        hearth?.remove()
     }
 
     private fun show(place: PlaceDef, material: Material, text: Component?): Sight =

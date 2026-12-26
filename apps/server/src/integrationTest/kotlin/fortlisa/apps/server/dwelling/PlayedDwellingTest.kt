@@ -76,12 +76,15 @@ internal class PlayedDwellingTest {
         harness.useHands()
         harness.tick(2)
 
+        val besideTheTop = Vec(21.0, 68.0, 36.0)
         assertEquals(Block.DEEPSLATE_BRICKS, instance.getBlock(inTheBreach))
+        assertEquals(Block.BARRIER, instance.getBlock(besideTheTop))
         assertTrue(harness.player.position.distance(Pos(26.0, 65.0, 36.5)) < 1.0, "${harness.player.position}")
 
         harness.type("battle reset")
         harness.tick(1)
         assertEquals(Block.AIR, instance.getBlock(inTheBreach))
+        assertEquals(Block.AIR, instance.getBlock(besideTheTop))
         assertTrue(harness.lightsAround(HEARTH).isEmpty(), "${harness.lightsAround(HEARTH)}")
     }
 
@@ -90,8 +93,13 @@ internal class PlayedDwellingTest {
         val harness = started(env)
         harness.escortTheLight()
         harness.walk(48.0, 9.5)
+        // Over the ladder to come, from the foot of a player on top of the wall: closed, then free.
+        val passage = listOf(Vec(49.0, 70.0, 9.0), Vec(49.0, 71.0, 9.0), Vec(49.0, 70.0, 10.0), Vec(49.0, 71.0, 10.0))
+        val instance = harness.server.instance
+        assertEquals(listOf(Block.BARRIER), passage.map(instance::getBlock).distinct())
         harness.useHands()
         harness.tick(3)
+        assertEquals(listOf(Block.AIR), passage.map(instance::getBlock).distinct())
         harness.walk(49.3, 9.9, speed = 0.2)
         harness.climb(to = 70.0)
         harness.walk(51.5, 9.9, y = 70.0)
