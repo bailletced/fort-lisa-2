@@ -25,6 +25,7 @@ class DecisionSystem : TickSystem {
             val unit = world.units[i]
             if (!unit.alive) continue
             unit.calmDown()
+            unit.recoverFromAfflictions()
             // engine.md §5.4: step 1, else step 2, else step 3; step 4 always.
             val resumed = timedTransition(world, unit)
             val hero = unit.hero

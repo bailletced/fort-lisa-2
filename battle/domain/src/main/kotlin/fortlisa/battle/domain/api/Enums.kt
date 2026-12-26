@@ -20,3 +20,12 @@ enum class EndReason { ELIMINATION, TIMEOUT, OBJECTIVE }
 
 /** What a hero orders its army: come to me, hold where I stand, march on the enemy base (engine.md §11). */
 enum class ArmyOrder { RALLY, STAND, ASSAULT }
+
+/** What a hero may receive between two waves; each changes all its blows (engine.md §12). */
+enum class Gift { COURAGE, JUSTICE, PATIENCE }
+
+/** What a gift does to an enemy struck: it suffers more, or it slows down (engine.md §12). */
+enum class Affliction { MARKED, SLOWED }
+
+/** What the hands of a hero can do; the first one within reach wins (engine.md §12). */
+enum class HandAction { CHOOSE_GIFT, SET_LIGHT, TAKE_LIGHT, TAKE_SHARD, TAKE_WEAPON, RAISE_RUIN, DROP_LIGHT }

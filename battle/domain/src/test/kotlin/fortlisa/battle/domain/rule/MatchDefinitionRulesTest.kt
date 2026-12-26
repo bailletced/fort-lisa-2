@@ -5,10 +5,14 @@ import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.DwellingDef
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.PlaceDef
+import fortlisa.battle.domain.def.RuinDef
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.TerrainZone
+import fortlisa.battle.domain.def.WaveDef
+import fortlisa.battle.domain.def.WeaponDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.nav.Navigation
 import kotlin.test.Test
@@ -196,5 +200,44 @@ class MatchDefinitionRulesTest {
     private fun ruleFor(vararg terrain: TerrainZone): String? {
         val base = redFootmanAt(10.0, 10.0)
         return violation(base.copy(arena = base.arena.copy(terrain = terrain.toList())))
+    }
+
+    private fun dwellingViolation(change: (DwellingDef) -> DwellingDef): String? {
+        val waves = listOf(WaveDef(restTicks = 0, army = listOf(ArmyEntry("footman", 10.0, 20.0, 1, 1, 1.0))))
+        return violation(TestDefinitions.dwelling(waves, change(TestDefinitions.quietDwelling)))
+    }
+
+    private fun ruin(cells: CellRect, terrain: Terrain = Terrain.WALL) = RuinDef(
+        id = "ruin",
+        at = PlaceDef(32.0, 20.0),
+        terrain = listOf(TerrainZone(terrain, cells)),
+        garrison = emptyList(),
+    )
+
+    @Test
+    fun `a dwelling needs a hearth, two altars, ruins inside its arena, and weapons that its hero can use`() {
+        val here = PlaceDef(50.0, 20.0)
+        val incomplete = listOf<(DwellingDef) -> DwellingDef>(
+            { it.copy(hearth = "nowhere") },
+            { it.copy(altars = listOf(here)) },
+            { it.copy(ruins = listOf(ruin(CellRect(30, 30, 0, 9)))) }, // on the border
+            { it.copy(ruins = listOf(ruin(CellRect(60, 63, 9, 9)))) },
+            { it.copy(weapons = listOf(WeaponDef("quake", here))) }, // already its shockwave
+            { it.copy(weapons = listOf(WeaponDef("unknown", here))) },
+        )
+
+        assertEquals(null, dwellingViolation { it.copy(weapons = listOf(WeaponDef("lunge", here))) })
+        for (change in incomplete) assertEquals("DwellingsAreCompleteRule", dwellingViolation(change))
+    }
+
+    @Test
+    fun `ruins may narrow the ways to the hearth, not close them`() {
+        fun raising(terrain: Terrain, minZ: Int): (DwellingDef) -> DwellingDef = { dwelling ->
+            dwelling.copy(ruins = listOf(ruin(CellRect(minX = 30, maxX = 30, minZ = minZ, maxZ = 38), terrain)))
+        }
+
+        assertEquals(null, dwellingViolation(raising(Terrain.WALL, minZ = 3)))
+        assertEquals("RuinsKeepTheWaysOpenRule", dwellingViolation(raising(Terrain.WALL, minZ = 1)))
+        assertEquals("LaddersLeanOnAWallRule", dwellingViolation(raising(Terrain.LADDER, minZ = 3)))
     }
 }

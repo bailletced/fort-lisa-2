@@ -95,6 +95,48 @@ object Tuning {
     /** engine.md §11: then it goes back only from this far, in blocks. */
     const val ORDER_AGAIN: Double = 8.0
 
+    /** engine.md §12: how far the hands of a hero reach, in blocks, sideways as in height. */
+    const val HAND_REACH: Double = 2.5
+
+    /** engine.md §12: what the light loses per tick on the ground, in hp. */
+    const val LIGHT_FADE: Double = 0.4
+
+    /** engine.md §12: what a shockwave of its bearer costs the light, in hp. */
+    const val LIGHT_FLASH_COST: Double = 30.0
+
+    /** engine.md §12: the share of its hp that a wave beaten gives back to the light. */
+    const val LIGHT_MENDING: Double = 0.25
+
+    /** engine.md §12: the companion follows its player from this far, in blocks. */
+    const val COMPANION_NEAR: Double = 2.0
+
+    /** engine.md §12: this near the hearth, the player leads the companion to it, in blocks. */
+    const val COMPANION_HEARTH: Double = 8.0
+
+    /** engine.md §12: what a hero with COURAGE suffers of the damage. */
+    const val COURAGE_ARMOR: Double = 0.6
+
+    /** engine.md §12: how much further its blows throw. */
+    const val COURAGE_PUSH: Double = 2.0
+
+    /** engine.md §12: how long an enemy struck by a hero with JUSTICE is marked. */
+    const val MARK_TICKS: Int = 120
+
+    /** engine.md §12: what a marked unit suffers of the damage. */
+    const val MARK_DAMAGE: Double = 1.5
+
+    /** engine.md §12: how much nearer a marked unit seems to its enemies, in blocks. */
+    const val MARK_PREFERENCE: Double = 8.0
+
+    /** engine.md §12: how long an enemy struck by a hero with PATIENCE is slowed. */
+    const val SLOW_TICKS: Int = 80
+
+    /** engine.md §12: the speed that a slowed unit keeps. */
+    const val SLOW_FACTOR: Double = 0.4
+
+    /** engine.md §12: what each hero with PATIENCE gives back to the light once set, in hp per tick. */
+    const val PATIENCE_MENDING: Double = 0.2
+
     /** engine.md §8: below this speed the yaw is kept. */
     const val YAW_EPSILON: Double = 1e-6
 }

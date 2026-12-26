@@ -2,10 +2,12 @@ package fortlisa.battle.domain.hash
 
 import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.BehaviorKind
+import fortlisa.battle.domain.api.Gift
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.ChargeMotion
+import fortlisa.battle.domain.core.DwellingState
 import fortlisa.battle.domain.core.Fear
 import fortlisa.battle.domain.core.Hero
 import fortlisa.battle.domain.core.KnockbackMotion
@@ -15,6 +17,7 @@ import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.PlaceDef
+import fortlisa.battle.domain.def.RuinDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.nav.Navigation
@@ -90,9 +93,45 @@ class HashTest {
     }
 
     @Test
+    fun `every part of an escort is part of the hash`() {
+        val changes: List<World.(DwellingState) -> Unit> = listOf(
+            { it.bearer = siege?.heroes?.first() },
+            { it.bearer = Hero(Hero.COMPANION_ID) },
+            { it.isLightSet = true },
+            { it.hasLightMoved = true },
+            { it.shards = 1 },
+            { it.shardsLeft.clear() },
+            { it.raisedRuins += "post" },
+            { it.raisedRuins += "fence" },
+            { siege?.heroes?.first()?.usesHands = true },
+            { siege?.heroes?.first()?.weapon = 2 },
+            { siege?.heroes?.first()?.let { hero -> hero.gifts += Gift.JUSTICE } },
+            { siege?.heroes?.first()?.let { hero -> hero.gifts += Gift.COURAGE } },
+            { siege?.heroes?.first()?.offer = listOf(Gift.JUSTICE) },
+            { units[1].markedTicks = 1 },
+            { units[1].slowedTicks = 1 },
+        )
+
+        val hashes = changes.map { change ->
+            StateHash.of(handBuiltEscort().apply { change(checkNotNull(siege?.dwelling)) })
+        }
+
+        assertEquals(changes.size + 1, (hashes + StateHash.of(handBuiltEscort())).toSet().size)
+    }
+
+    @Test
     fun `the text form is 16 lowercase hex digits, zero-padded and unsigned`() {
         assertEquals("000000000000000f", StateHash.toHex(15))
         assertEquals("ffffffffffffffff", StateHash.toHex(-1))
+    }
+
+    private fun handBuiltEscort(): World {
+        fun ruin(id: String) = RuinDef(id, at = PlaceDef(50.0, 20.0), terrain = emptyList(), garrison = emptyList())
+        val dwelling = TestDefinitions.quietDwelling
+            .copy(hiddenShards = listOf(PlaceDef(40.0, 34.0)), ruins = listOf(ruin("fence"), ruin("post")))
+        return handBuiltWorld(vz = 0.0, TestDefinitions.dwelling(emptyList(), dwelling)).apply {
+            checkNotNull(siege).heroes += Hero(playerId = 7)
+        }
     }
 
     private fun handBuiltSiege(): World = handBuiltWorld(vz = 0.0, TestDefinitions.siege(emptyList())).apply {

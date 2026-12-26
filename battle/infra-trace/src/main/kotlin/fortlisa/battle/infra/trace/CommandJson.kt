@@ -4,6 +4,7 @@ import fortlisa.battle.application.replay.RecordedCommand
 import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.Command
 import fortlisa.battle.domain.api.HeroStrike
+import fortlisa.battle.domain.api.Interact
 import fortlisa.battle.domain.api.JoinSiege
 import fortlisa.battle.domain.api.LeaveSiege
 import fortlisa.battle.domain.api.MoveHero
@@ -23,7 +24,7 @@ internal object CommandJson {
         put("playerId", command.playerId)
         put("type", typeOf(command))
         when (command) {
-            is StartBattle, is JoinSiege, is LeaveSiege -> Unit
+            is StartBattle, is JoinSiege, is LeaveSiege, is Interact -> Unit
 
             is MoveHero -> {
                 put("x", command.x)
@@ -46,6 +47,7 @@ internal object CommandJson {
         is MoveHero -> "MoveHero"
         is HeroStrike -> "HeroStrike"
         is OrderArmy -> "OrderArmy"
+        is Interact -> "Interact"
     }
 
     fun read(fields: JsonFields): RecordedCommand = RecordedCommand(fields.int("tick"), command(fields))
@@ -58,6 +60,8 @@ internal object CommandJson {
             "JoinSiege" -> JoinSiege(playerId).also { fields.allowOnly(COMMON) }
 
             "LeaveSiege" -> LeaveSiege(playerId).also { fields.allowOnly(COMMON) }
+
+            "Interact" -> Interact(playerId).also { fields.allowOnly(COMMON) }
 
             "MoveHero" -> {
                 fields.allowOnly(COMMON + setOf("x", "z", "elevation", "yaw"))

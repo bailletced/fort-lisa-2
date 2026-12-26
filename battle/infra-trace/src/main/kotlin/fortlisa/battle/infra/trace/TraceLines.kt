@@ -2,13 +2,16 @@ package fortlisa.battle.infra.trace
 
 import fortlisa.battle.application.port.TeamStats
 import fortlisa.battle.application.port.TraceHeader
+import fortlisa.battle.domain.api.Afflicted
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.DebugInfo
 import fortlisa.battle.domain.api.Died
+import fortlisa.battle.domain.api.DwellingEvent
 import fortlisa.battle.domain.api.Frightened
+import fortlisa.battle.domain.api.Interacted
 import fortlisa.battle.domain.api.KnockedBack
 import fortlisa.battle.domain.api.MatchEnded
 import fortlisa.battle.domain.api.MatchResult
@@ -234,10 +237,24 @@ internal object TraceLines {
 
         is Frightened -> tuple("Frightened", event.unitId, event.sourceId, event.ticks)
 
+        is DwellingEvent -> dwellingEvent(event)
+
         is Died -> tuple("Died", event.unitId, event.killerId)
 
         is Removed -> tuple("Removed", event.unitId)
 
         is MatchEnded -> tuple("MatchEnded", event.winner?.name?.lowercase(), event.reason.name.lowercase())
     }
+}
+
+private fun dwellingEvent(event: DwellingEvent): JsonArray = when (event) {
+    is Interacted -> tuple("Interacted", event.unitId, event.action.name.lowercase(), event.subject)
+
+    is Afflicted -> tuple(
+        "Afflicted",
+        event.unitId,
+        event.sourceId,
+        event.affliction.name.lowercase(),
+        event.ticks,
+    )
 }

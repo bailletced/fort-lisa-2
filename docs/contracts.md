@@ -26,6 +26,9 @@ enum class DamageType { HACK, PIERCE, CRUSH }       // "hack", "pierce", "crush"
 enum class UnitTag { INFANTRY, RANGED, LARGE }      // "infantry", "ranged", "large" — ensemble fermé
 enum class EndReason { ELIMINATION, TIMEOUT, OBJECTIVE }   // "elimination", "timeout", "objective" (siège, engine.md §11)
 enum class ArmyOrder { RALLY, STAND, ASSAULT }      // "rally", "stand", "assault"
+enum class Gift { COURAGE, JUSTICE, PATIENCE }              // engine.md §12
+enum class Affliction { MARKED, SLOWED }
+enum class HandAction { CHOOSE_GIFT, SET_LIGHT, TAKE_LIGHT, TAKE_SHARD, TAKE_WEAPON, RAISE_RUIN, DROP_LIGHT }
 // Égalité = winner null, écrit `null` en JSON ; le mot "draw" n'apparaît que dans la ligne RESULT du CLI.
 
 sealed interface Command { val playerId: Int }
@@ -36,8 +39,9 @@ data class JoinSiege(override val playerId: Int) : SiegeCommand
 data class LeaveSiege(override val playerId: Int) : SiegeCommand
 data class MoveHero(override val playerId: Int, val x: Double, val z: Double,
                     val elevation: Double, val yaw: Double) : SiegeCommand     // elevation : blocs au-dessus du sol de l'arène
-data class HeroStrike(override val playerId: Int, val ability: Int) : SiegeCommand   // index dans def.abilities
+data class HeroStrike(override val playerId: Int, val ability: Int) : SiegeCommand   // 0 : son coup, 1 : son onde de choc
 data class OrderArmy(override val playerId: Int, val order: ArmyOrder) : SiegeCommand
+data class Interact(override val playerId: Int) : SiegeCommand                     // ce que HeroView.atHand annonce (engine.md §12)
 
 /** Lecture seule d'une partie : ce que voient la couche application et les apps. */
 interface MatchView {
@@ -71,9 +75,15 @@ data class TickOutput(
 
 data class SiegeView(val wave: Int, val waveCount: Int,      // vagues arrivées, sur waveCount
                      val restTicks: Int?,                    // avant la prochaine ; null avant la bataille, si des attaquants vivent, ou s'il n'en reste pas
-                     val order: ArmyOrder?, val heroes: List<HeroView>)       // heroes : dans l'ordre d'arrivée
+                     val order: ArmyOrder?, val heroes: List<HeroView>,       // heroes : dans l'ordre d'arrivée
+                     val dwelling: DwellingView? = null)                      // non nul ssi le siège a une demeure (engine.md §12)
 data class HeroView(val playerId: Int, val unitId: Int?,     // null : tombé, ou pas encore apparu
-                    val respawnTicks: Int, val cooldowns: List<Int>)          // cooldowns : ordre de def.abilities ; vide si tombé
+                    val respawnTicks: Int, val cooldowns: List<Int>,          // cooldowns : ordre de def.abilities ; vide si tombé
+                    val atHand: AtHand? = null, val weapon: Int? = null,      // weapon : index de la capacité qui remplace le coup
+                    val gifts: List<Gift> = emptyList(), val offer: List<Gift> = emptyList())   // offer[k] est sur l'autel k
+data class AtHand(val action: HandAction, val subject: String?, val isReady: Boolean)
+data class DwellingView(val lightId: Int?, val bearerId: Int?, val isLightSet: Boolean, val shards: Int,
+                        val shardsLeft: List<PlaceDef>, val raisedRuins: List<String>)
 
 data class UnitView(
     val id: Int, val team: Team, val type: String,
@@ -98,6 +108,9 @@ data class Damaged(val sourceId: Int, val targetId: Int, val amount: Double,
 data class KnockedBack(val unitId: Int, val sourceId: Int, val dirX: Double, val dirZ: Double,
                        val distance: Double, val ticks: Int) : BattleEvent
 data class Frightened(val unitId: Int, val sourceId: Int, val ticks: Int) : BattleEvent
+sealed interface DwellingEvent : BattleEvent { val unitId: Int }        // engine.md §12
+data class Interacted(override val unitId: Int, val action: HandAction, val subject: String?) : DwellingEvent
+data class Afflicted(override val unitId: Int, val sourceId: Int, val affliction: Affliction, val ticks: Int) : DwellingEvent
 data class Died(val unitId: Int, val killerId: Int?) : BattleEvent
 data class Removed(val unitId: Int) : BattleEvent
 data class MatchEnded(val winner: Team?, val reason: EndReason) : BattleEvent
@@ -191,14 +204,22 @@ data class KnockbackDef(val distance: Double, val height: Double, val ticks: Int
 data class ScenarioDef(val id: String, val arenaId: String, val seed: Long, val maxTicks: Int,
                        val armies: Map<Team, List<ArmyEntry>>,
                        val siege: SiegeDef? = null) {
+    val lurkers: List<ArmyEntry>                                // ceux d'une demeure (engine.md §12)
+    fun firstUnits(team: Team): List<ArmyEntry>                   // l'armée, et les guetteurs chez les rouges
     fun deployments(team: Team): List<ArmyEntry>                  // l'armée, puis ce qui arrive pendant la bataille
 }
-data class SiegeDef(val banner: String, val hero: HeroDef, val waves: List<WaveDef>) {   // engine.md §11
+data class SiegeDef(val banner: String, val hero: HeroDef, val waves: List<WaveDef>,     // engine.md §11
+                    val dwelling: DwellingDef? = null) {
     fun reinforcements(team: Team): List<ArmyEntry>
     companion object { val DEFENDERS = Team.BLUE; val ATTACKERS = Team.RED }
 }
 data class HeroDef(val unit: String, val at: PlaceDef, val respawnTicks: Int) { val entry: ArmyEntry }
 data class WaveDef(val restTicks: Int, val army: List<ArmyEntry>)
+data class DwellingDef(val hearth: String, val companion: HeroDef, val shards: Int,       // engine.md §12
+                       val hiddenShards: List<PlaceDef>, val garrison: List<ArmyEntry>, val lurkers: List<ArmyEntry>,
+                       val ruins: List<RuinDef>, val weapons: List<WeaponDef>, val altars: List<PlaceDef>)
+data class RuinDef(val id: String, val at: PlaceDef, val terrain: List<TerrainZone>, val garrison: List<ArmyEntry>)
+data class WeaponDef(val ability: String, val at: PlaceDef)
 data class ArmyEntry(val unit: String, val atX: Double, val atZ: Double,
                      val count: Int, val rows: Int, val spacing: Double)
 ```
@@ -231,6 +252,9 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, var destination: 
     var animation: String; var animationStartTick: Int
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
     val alive: Boolean get() = hp > 0.0
+    var isSheltered: Boolean                              // la lumière portée : ni vue, ni touchée (engine.md §12)
+    var markedTicks: Int; var slowedTicks: Int            // afflictions, 0 sans (engine.md §12)
+    val speed: Double                                     // def.speed, réduite si ralentie
     var isAtALadder: Boolean                              // son centre est dans la case d'une échelle
     var isInWater: Boolean                                // elle nage
     val height: Double                                    // elevation + altitude
@@ -278,7 +302,7 @@ class World(
     val definition: MatchDefinition,
     val units: MutableList<UnitState>,          // triée par id
     val projectiles: MutableList<Projectile>,   // triée par id
-    val nav: Navigation,                        // fortlisa.battle.domain.nav (signatures ci-dessous, corps : B)
+    nav: Navigation,                            // fortlisa.battle.domain.nav (signatures ci-dessous, corps : B)
     var spatial: SpatialQuery,
     val rng: Rng,                               // fortlisa.battle.domain.random
     val events: MutableList<BattleEvent>,       // vidée en phase 0
@@ -286,6 +310,9 @@ class World(
     var tick: Int, var phase: MatchPhase, var battleStartTick: Int?,
     var result: MatchResult?,                   // posé par EndSystem (engine.md §9)
 ) {
+    var arena: ArenaDef; private set            // celle de la définition, puis les ruines relevées (engine.md §12)
+    var nav: Navigation; private set            // celle d'arena
+    fun reshape(terrain: List<TerrainZone>)     // ajoute ces zones, refait nav, efface toutes les routes
     val siege: SiegeState?                      // non nul ssi le scénario est un siège
     val hasFlyingUnits: Boolean                 // parmi les unités déployées ou à venir
     fun unit(id: Int): UnitState?
@@ -314,13 +341,24 @@ class SiegeState(val def: SiegeDef) {
     var wavesSent: Int; var restTicks: Int?
     val heroes: MutableList<Hero>                         // dans l'ordre d'arrivée
     var order: ArmyOrder?; var orderedBy: Hero?; var orderPlace: PlaceDef?
+    val dwelling: DwellingState?                          // non nul ssi le siège a une demeure
     fun heroOf(playerId: Int): Hero?
+}
+/** Où en est l'escorte (engine.md §12) ; dans le hash, sauf lastLurkerId, qui ne change plus. */
+class DwellingState(val def: DwellingDef) {
+    var bearer: Hero?; var isLightSet: Boolean; var hasLightMoved: Boolean
+    var shards: Int; val shardsLeft: MutableList<PlaceDef>; val raisedRuins: MutableList<String>
+    var lastLurkerId: Int                               // les rouges jusqu'à cet id ne sont pas d'une vague
 }
 /** Un joueur du siège, et ce qu'il demande à son unité. */
 class Hero(val playerId: Int) {
     var unitId: Int?; var respawnTicks: Int               // null : tombé
     var x: Double; var z: Double; var elevation: Double; var yaw: Double
-    var strike: Int?                                      // capacité demandée, jusqu'à ce qu'elle parte
+    var strike: Int?                                      // coup ou onde demandés, jusqu'à ce qu'ils partent
+    var usesHands: Boolean; var weapon: Int?              // engine.md §12
+    val gifts: MutableList<Gift>; var offer: List<Gift>
+    val isCompanion: Boolean                              // playerId == COMPANION_ID (−1)
+    fun abilityOf(strike: Int): Int                       // index dans def.abilities
 }
 
 /** Utilisée par Match, et par les tests qui dessinent leur propre grille. Applique engine.md §4 (validation comprise). */
@@ -391,7 +429,7 @@ class Route {
 
 | Phase | Classe | Stream |
 |---|---|---|
-| 1 (fin) | `fortlisa.battle.domain.combat.SiegeSystem` | — (engine.md §11) |
+| 1 (fin) | `fortlisa.battle.domain.combat.SiegeSystem` | — (engine.md §11 et §12) |
 | 2 | `fortlisa.battle.domain.spatial.SpatialSystem` | B |
 | 3 | `fortlisa.battle.domain.combat.DecisionSystem` | A |
 | 4 | `fortlisa.battle.domain.combat.AbilitySystem` | A |

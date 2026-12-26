@@ -7,8 +7,10 @@ import fortlisa.battle.domain.api.MatchResult
 import fortlisa.battle.domain.api.StateChanged
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.random.Rng
 
@@ -19,7 +21,7 @@ class World(
     val units: MutableList<UnitState>,
     /** Sorted by id. */
     val projectiles: MutableList<Projectile>,
-    val nav: Navigation,
+    nav: Navigation,
     var spatial: SpatialQuery,
     val rng: Rng,
     /** Cleared in phase 0. */
@@ -32,6 +34,14 @@ class World(
     /** Set by EndSystem (engine.md §9). */
     var result: MatchResult?,
 ) {
+    /** What the battle is fought on now: the arena of the definition, until a ruin is raised (engine.md §12). */
+    var arena: ArenaDef = definition.arena
+        private set
+
+    /** Of [arena]. */
+    var nav: Navigation = nav
+        private set
+
     private var lastProjectileId = 0
 
     /** The highest id ever given: ids are never reused. */
@@ -57,6 +67,13 @@ class World(
             }
         }
         return null
+    }
+
+    /** Adds [terrain] to the arena: every way may have changed. */
+    fun reshape(terrain: List<TerrainZone>) {
+        arena = arena.copy(terrain = arena.terrain + terrain)
+        nav = Navigation.of(arena)
+        for (i in 0 until units.size) units[i].route.clear()
     }
 
     fun nextUnitId(): Int = ++lastUnitId

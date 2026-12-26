@@ -1,5 +1,7 @@
 package fortlisa.battle.domain.hash
 
+import fortlisa.battle.domain.api.Gift
+import fortlisa.battle.domain.core.DwellingState
 import fortlisa.battle.domain.core.SiegeState
 import fortlisa.battle.domain.core.World
 
@@ -8,6 +10,9 @@ object StateHash {
     const val OFFSET_BASIS: Long = -0x340d631b7bdddcdbL // 0xcbf29ce484222325
     const val PRIME: Long = 0x100000001b3L
     private const val NONE = -1
+
+    /** NONE is the companion. */
+    private const val NO_PLAYER = -2
     private const val WORLD_RNG_WORDS = 4
 
     fun of(world: World): Long {
@@ -50,7 +55,9 @@ object StateHash {
             h = mixInt(h, p.ticksRemaining)
         }
         for (w in 0 until WORLD_RNG_WORDS) h = mixLong(h, world.rng.stateWord(w))
-        return world.siege?.let { mixSiege(h, it) } ?: h
+        val siege = world.siege ?: return h
+        h = mixSiege(h, siege)
+        return siege.dwelling?.let { mixDwelling(h, world, siege, it) } ?: h
     }
 
     /** Without orderedBy, whose effect shows in orderPlace as soon as that hero moves. */
@@ -72,6 +79,36 @@ object StateHash {
             h = mixDouble(h, hero.yaw)
             h = mixInt(h, hero.strike ?: NONE)
         }
+        return h
+    }
+
+    /** After the siege: what an escort adds to the world, to its heroes and to every unit. */
+    private fun mixDwelling(start: Long, world: World, siege: SiegeState, dwelling: DwellingState): Long {
+        var h = mixInt(start, dwelling.bearer?.playerId ?: NO_PLAYER)
+        h = mixInt(h, if (dwelling.isLightSet) 1 else 0)
+        h = mixInt(h, if (dwelling.hasLightMoved) 1 else 0)
+        h = mixInt(h, dwelling.shards)
+        h = mixInt(h, dwelling.shardsLeft.size)
+        for (i in 0 until dwelling.def.ruins.size) {
+            h = mixInt(h, dwelling.raisedRuins.indexOf(dwelling.def.ruins[i].id))
+        }
+        for (i in 0 until siege.heroes.size) {
+            val hero = siege.heroes[i]
+            h = mixInt(h, if (hero.usesHands) 1 else 0)
+            h = mixInt(h, hero.weapon ?: NONE)
+            h = mixGifts(h, hero.gifts)
+            h = mixGifts(h, hero.offer)
+        }
+        for (i in 0 until world.units.size) {
+            h = mixInt(h, world.units[i].markedTicks)
+            h = mixInt(h, world.units[i].slowedTicks)
+        }
+        return h
+    }
+
+    private fun mixGifts(start: Long, gifts: List<Gift>): Long {
+        var h = mixInt(start, gifts.size)
+        for (i in 0 until gifts.size) h = mixInt(h, gifts[i].ordinal)
         return h
     }
 

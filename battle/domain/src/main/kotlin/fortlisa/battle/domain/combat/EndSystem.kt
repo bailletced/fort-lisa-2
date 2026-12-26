@@ -12,7 +12,7 @@ import fortlisa.battle.domain.def.SiegeDef
 /** Phase 8: end of the match (engine.md §9). A lost banner wins over elimination, and elimination over timeout. */
 class EndSystem : TickSystem {
     override fun run(world: World) {
-        val redAlive = world.hasLivingUnit(Team.RED) || world.awaitsWave()
+        val redAlive = world.hasLivingAttacker() || world.awaitsWave()
         val blueAlive = world.hasLivingUnit(Team.BLUE)
         val battleStart = checkNotNull(world.battleStartTick) { "EndSystem runs only in BATTLE" }
         val (winner, reason) = when {

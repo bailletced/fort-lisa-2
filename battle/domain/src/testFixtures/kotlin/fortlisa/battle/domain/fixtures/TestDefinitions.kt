@@ -12,6 +12,7 @@ import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.DamageDef
+import fortlisa.battle.domain.def.DwellingDef
 import fortlisa.battle.domain.def.EnemyCondition
 import fortlisa.battle.domain.def.HeroDef
 import fortlisa.battle.domain.def.KnockbackDef
@@ -257,6 +258,49 @@ object TestDefinitions {
             scenario = base.scenario.copy(siege = SiegeDef("banner", hero, waves)),
         )
     }
+
+    /** A hero who may find a weapon: its third ability, narrow and long. */
+    val wayfarer = champion.copy(
+        id = "wayfarer",
+        abilities = champion.abilities + sweep("lunge", arcDegrees = 40.0, cooldownTicks = 10).copy(range = 5.0),
+    )
+
+    /** Carries the light of a dwelling. */
+    val acolyte = footman.copy(id = "acolyte", speed = 6.0, behaviors = listOf(BehaviorDef.Hold))
+
+    /**
+     * An escort: the banner of [siege] is a light at (55, 20), to set in the hearth at (50, 8). The hero appears at
+     * (50, 20), and the companion at (59, 34).
+     */
+    fun dwelling(
+        waves: List<WaveDef>,
+        dwelling: DwellingDef = quietDwelling,
+        maxTicks: Int = 6000,
+        units: List<UnitDef> = emptyList(),
+    ): MatchDefinition {
+        val base = siege(waves, maxTicks = maxTicks, units = listOf(wayfarer, acolyte) + units)
+        val scenario = base.scenario
+        val siege = checkNotNull(scenario.siege)
+        return base.copy(
+            arena = flatSmall.copy(places = mapOf("hearth" to PlaceDef(x = 50.0, z = 8.0))),
+            scenario = scenario.copy(
+                siege = siege.copy(hero = siege.hero.copy(unit = "wayfarer"), dwelling = dwelling),
+            ),
+        )
+    }
+
+    /** Two shards for the team, two altars on each side of (56, 8), and nothing to find. */
+    val quietDwelling = DwellingDef(
+        hearth = "hearth",
+        companion = HeroDef("acolyte", at = PlaceDef(59.0, 34.0), respawnTicks = 40),
+        shards = 2,
+        hiddenShards = emptyList(),
+        garrison = emptyList(),
+        lurkers = emptyList(),
+        ruins = emptyList(),
+        weapons = emptyList(),
+        altars = listOf(PlaceDef(56.0, 4.0), PlaceDef(56.0, 12.0)),
+    )
 
     fun definition(id: String, maxTicks: Int, red: List<ArmyEntry>, blue: List<ArmyEntry>) = MatchDefinition(
         arena = flatSmall,

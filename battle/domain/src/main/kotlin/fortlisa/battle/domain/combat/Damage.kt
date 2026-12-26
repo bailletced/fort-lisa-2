@@ -27,12 +27,13 @@ object Damage {
 
     /** Applies the damage and emits Damaged; a target already dead receives nothing. */
     fun deal(world: World, sourceId: Int, ability: AbilityDef, target: UnitState) {
-        if (!target.alive) return
-        val amount = amount(ability, target.def)
+        if (!target.alive || target.isSheltered) return
+        val amount = amount(ability, target.def) * target.sufferingFactor()
         target.hp -= amount
         world.events += Damaged(sourceId, target.id, amount, damageOf(ability).type, target.hp)
         if (!target.alive) target.killerId = sourceId
         // The first attacker is kept; otherwise a unit struck by many would keep changing target.
         if (!world.hasValidAttacker(target)) target.attackerId = sourceId
+        world.afflict(target, sourceId)
     }
 }

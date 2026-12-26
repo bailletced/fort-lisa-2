@@ -23,6 +23,18 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Héros | `Hero`, `HeroDef`, `HeroView` | Unité pilotée par un joueur ; tombée, elle revient après `respawnTicks`. L'unité est l'`UnitState` ; `Hero` est la part du joueur : le lieu et le regard voulus, le coup demandé | `Avatar`, `Champion` (c'est un type d'unité) |
 | Coup de héros | `HeroStrike` | Commande : la capacité voulue, dans la direction du regard ; côté serveur, `HeroAbilities` : le coup de base (`BLOW`) et l'onde de choc (`SHOCKWAVE`) | `Click`, `Skill` |
 | Ordre | `ArmyOrder`, `OrderArmy`, `obey` | Ce que le héros commande à l'armée : `RALLY` (à moi), `STAND` (tenez ici), `ASSAULT` (à l'assaut) | `Stance`, `Command` (réservé aux entrées du moteur) |
+| Demeure | `DwellingDef`, `DwellingState`, `DwellingView` | Salle où un siège commence par une escorte : la lumière à porter jusqu'au foyer, puis les assauts ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) | `Room`, `Level`, `Stage` |
+| Lumière | `light` | La bannière d'une demeure : portée, au sol où elle faiblit, ou posée. Ses points de vie sont son éclat | `Torch`, `Relic`, `Flag` |
+| Porteur | `bearer` | Le héros qui a la lumière en main | `Carrier`, `Holder` |
+| Foyer | `hearth` | Le lieu où la lumière se pose | `Goal`, `Beacon` |
+| Compagnon | `isCompanion`, `companion` | Héros conduit par le moteur, qui porte la lumière d'un joueur seul | `Bot`, `Pet` |
+| Mains | `Interact`, `Interacted`, `HandAction`, `atHand` | Ce qu'un héros fait de ce qui est à sa portée ; une seule touche, une seule commande | `Use`, `Click` |
+| Ruine | `RuinDef`, `raisedRuins` | Partie du château qu'un éclat relève : du terrain, des défenseurs, ou les deux | `Building`, `Upgrade` |
+| Éclat | `shards`, `hiddenShards` | Ce que coûte une ruine ; commun à l'équipe | `Gold`, `Coin` |
+| Don | `Gift`, `gifts`, `offer` | `COURAGE`, `JUSTICE` ou `PATIENCE` : change tous les coups du héros qui l'a choisi, entre deux vagues, sur un des deux autels (`altars`) | `Perk`, `Bonus`, `Talent` |
+| Affliction | `Affliction`, `Afflicted` | Ce qu'un don laisse sur l'ennemi touché : `MARKED` (marqué) ou `SLOWED` (ralenti) | `Debuff`, `Effect` |
+| Arme trouvée | `WeaponDef`, `Hero.weapon` | Remplace le coup de base par une autre capacité du héros | `Item`, `Loot` |
+| Guetteur | `lurkers` | Assaillant présent dès le départ : il ne compte pas dans une vague | `Ambusher`, `Sentinel` (un type d'unité) |
 | Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
 | Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED` | `Trigger` (réservé à `UnitTrigger`) |
 | Perception | `PerceptionDef` | Distance à laquelle une unité remarque un ennemi (`radius`), et celle où elle l'abandonne (`leash`) | `Aggro`, `Vision` |

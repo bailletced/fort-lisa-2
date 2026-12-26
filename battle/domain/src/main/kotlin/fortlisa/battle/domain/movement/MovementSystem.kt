@@ -48,7 +48,7 @@ class MovementSystem : TickSystem {
                 else -> {
                     val paths = world.nav.pathsOf(u.def)
                     val cost = paths.grid.costAt(photo.x[p], photo.z[p])
-                    steer(world, p, u, u.def.speed / Tuning.TICKS_PER_SECOND / cost)
+                    steer(world, p, u, u.speed / Tuning.TICKS_PER_SECOND / cost)
                     moveWithFallback(paths, u, u.vx, u.vz)
                 }
             }

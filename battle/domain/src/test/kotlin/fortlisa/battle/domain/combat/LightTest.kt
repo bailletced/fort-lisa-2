@@ -1,0 +1,231 @@
+package fortlisa.battle.domain.combat
+
+import fortlisa.battle.domain.api.ArmyOrder
+import fortlisa.battle.domain.api.AttackStarted
+import fortlisa.battle.domain.api.EndReason
+import fortlisa.battle.domain.api.HandAction
+import fortlisa.battle.domain.api.HeroStrike
+import fortlisa.battle.domain.api.Interacted
+import fortlisa.battle.domain.api.JoinSiege
+import fortlisa.battle.domain.api.LeaveSiege
+import fortlisa.battle.domain.api.Match
+import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.OrderArmy
+import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.api.UnitSpawned
+import fortlisa.battle.domain.def.WaveDef
+import fortlisa.battle.domain.fixtures.TestDefinitions
+import kotlin.math.hypot
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** engine.md §12: the light is carried, fades on the ground, and starts the waves once it is set. */
+class LightTest {
+    private val waves = listOf(WaveDef(restTicks = 30, army = listOf(entry("footman", 10.0))))
+
+    private fun Match.takeTheLight(playerId: Int = 7): TickOutput {
+        walk(53.0, 20.0, playerId)
+        return useHands(playerId)
+    }
+
+    @Test
+    fun `the light waits untouched, then follows who takes it`() {
+        val match = duoEscort(TestDefinitions.dwelling(waves))
+        assertEquals(1000.0, match.play(50).last().light.hp)
+
+        val taken = match.takeTheLight()
+        val walked = match.walk(40.0, 25.0)
+
+        val hero = assertNotNull(taken.hero())
+        assertEquals(listOf(Interacted(hero.id, HandAction.TAKE_LIGHT, subject = null)), taken.interactions())
+        assertEquals(hero.id, taken.escort.bearerId)
+        // It moves at the end of phase 1, before its bearer: one step of 0.4 block behind.
+        assertEquals(0.0, hypot(walked.light.x - 40.0, walked.light.z - 25.0), absoluteTolerance = 0.41)
+        assertEquals(1000.0, walked.light.hp)
+    }
+
+    @Test
+    fun `nothing touches a light that is carried, and its enemies strike the bearer`() {
+        val dwelling = TestDefinitions.quietDwelling.copy(lurkers = listOf(entry("footman", 30.0, 25.0)))
+        val match = duoEscort(TestDefinitions.dwelling(waves, dwelling))
+        match.takeTheLight()
+
+        val struck = match.playUntil { out -> out.hero()?.let { it.hp < it.maxHp } ?: false }
+
+        assertEquals(1000.0, struck.light.hp)
+        assertTrue(struck.type("footman").none { it.targetId == struck.light.id })
+    }
+
+    @Test
+    fun `dropped, the light fades and can be struck until it goes out, which loses the siege`() {
+        val match = duoEscort(TestDefinitions.dwelling(waves))
+        match.takeTheLight()
+
+        val dropped = match.useHands()
+        val later = match.play(10).last()
+
+        assertEquals(listOf(HandAction.DROP_LIGHT), dropped.interactions().map { it.action })
+        assertNull(dropped.escort.bearerId)
+        assertEquals(1000.0 - 11 * 0.4, later.light.hp, absoluteTolerance = 1e-9) // from the very tick it is dropped
+        while (match.phase != MatchPhase.ENDED) match.step()
+        val result = assertNotNull(match.result)
+        assertEquals(Team.RED to EndReason.OBJECTIVE, result.winner to result.reason)
+        // 1000 / 0.4 = 2500 ticks on the ground, give or take the rounding of so many subtractions.
+        assertEquals(2500.0, result.endTick - dropped.tick + 1.0, absoluteTolerance = 1.0)
+    }
+
+    @Test
+    fun `a bearer who falls or leaves lets the light down where they were`() {
+        val definition = TestDefinitions.dwelling(waves)
+        val match = duoEscort(definition)
+        match.takeTheLight()
+        match.walk(48.0, 30.0)
+
+        match.submit(LeaveSiege(7))
+        val left = match.play(3).last()
+
+        assertNull(left.escort.bearerId)
+        assertEquals(0.0, hypot(left.light.x - 48.0, left.light.z - 30.0), absoluteTolerance = 0.41)
+        assertTrue(left.light.hp < 1000.0)
+        assertEquals(HandAction.TAKE_LIGHT, match.walk(48.0, 30.0, playerId = 8).atHand(8)?.action)
+    }
+
+    @Test
+    fun `a bearer strikes no blow, but may spend the light for a shockwave`() {
+        val match = duoEscort(TestDefinitions.dwelling(waves))
+        match.takeTheLight()
+
+        match.submit(HeroStrike(7, ability = 0))
+        val afterBlow = match.play(20)
+        match.submit(HeroStrike(7, ability = 1))
+        val afterShockwave = match.play(20)
+
+        assertTrue(afterBlow.flatMap { it.events }.none { it is AttackStarted })
+        val strikes = afterShockwave.flatMap { it.events }.filterIsInstance<AttackStarted>()
+        assertEquals(listOf("quake"), strikes.map { it.abilityId })
+        assertEquals(1000.0 - 30.0, afterShockwave.last().light.hp)
+    }
+
+    @Test
+    fun `a light too weak is not spent`() {
+        val weak = TestDefinitions.banner.copy(hp = 30.0)
+        val definition = TestDefinitions.dwelling(waves)
+            .let { it.copy(unitTypes = it.unitTypes.map { def -> if (def.id == "banner") weak else def }) }
+        val match = duoEscort(definition)
+        match.takeTheLight()
+
+        match.submit(HeroStrike(7, ability = 1))
+        val outputs = match.play(5)
+
+        assertTrue(outputs.flatMap { it.events }.none { it is AttackStarted })
+        assertEquals(30.0, outputs.last().light.hp)
+    }
+
+    @Test
+    fun `once set, the light wakes the garrison, gives its shards and starts the first rest`() {
+        val dwelling = TestDefinitions.quietDwelling.copy(garrison = listOf(entry("pikeman", 60.0, 8.0)))
+        val match = duoEscort(TestDefinitions.dwelling(waves, dwelling))
+        val before = match.play(100).last()
+        assertNull(before.siege?.restTicks)
+
+        val set = match.setTheLight()
+
+        assertEquals(listOf(50.0, 8.0), listOf(set.light.x, set.light.z))
+        assertEquals(1, set.type("pikeman").size)
+        assertEquals(2, set.escort.shards)
+        assertEquals(29, set.siege?.restTicks)
+        val wave = match.playUntil { it.type("footman").isNotEmpty() }
+        assertEquals(set.tick + 30, wave.tick)
+        assertTrue(wave.events.any { it is UnitSpawned })
+        assertEquals(1000.0, wave.light.hp) // no longer fades
+        assertEquals(null, match.walk(50.0, 8.0).atHand()) // it stays there
+    }
+
+    @Test
+    fun `lurkers there from the start neither hold back the waves nor the victory`() {
+        val idle = TestDefinitions.hermit
+        val definition = TestDefinitions.dwelling(
+            waves = listOf(WaveDef(restTicks = 0, army = listOf(entry("footman", 10.0)))),
+            dwelling = TestDefinitions.quietDwelling
+                .copy(garrison = listOf(entry("troll", 46.0, 14.0)), lurkers = listOf(entry("hermit", 60.0, 35.0))),
+            units = listOf(idle),
+        )
+        val match = duoEscort(definition)
+        match.setTheLight()
+
+        while (match.phase != MatchPhase.ENDED) match.step()
+
+        assertEquals(Team.BLUE, match.result?.winner)
+    }
+
+    @Test
+    fun `alone, a companion takes the light to its player, and sets it when they lead it to the hearth`() {
+        val match = soloEscort(TestDefinitions.dwelling(waves))
+        match.walk(45.0, 30.0)
+
+        val taken = match.playUntil { it.escort.bearerId != null }
+        val near = match.play(80).last()
+        val acolyte = near.type("acolyte").single()
+
+        assertEquals(taken.type("acolyte").single().id, taken.escort.bearerId)
+        assertTrue(hypot(acolyte.x - 45.0, acolyte.z - 30.0) <= 2.0, "$acolyte")
+        assertFalse(near.escort.isLightSet)
+        match.walk(45.0, 10.0)
+        match.playUntil { it.escort.isLightSet }
+    }
+
+    @Test
+    fun `the player may take the light from the companion, and give it back`() {
+        val match = soloEscort(TestDefinitions.dwelling(waves))
+        match.playUntil { it.escort.bearerId != null }
+        val beside = match.playUntil { it.atHand()?.action == HandAction.TAKE_LIGHT }
+        val companionId = beside.escort.bearerId
+
+        val taken = match.useHands()
+        match.play(5)
+        match.useHands()
+        val given = match.play(2).last()
+
+        assertEquals(taken.hero()?.id, taken.escort.bearerId)
+        assertEquals(companionId, given.escort.bearerId)
+    }
+
+    @Test
+    fun `told to stand, the companion waits for its player there`() {
+        val match = soloEscort(TestDefinitions.dwelling(waves))
+        match.playUntil { it.escort.bearerId != null }
+        match.submit(OrderArmy(7, ArmyOrder.STAND))
+        match.walk(45.0, 36.0)
+
+        val acolyte = match.play(100).last().type("acolyte").single()
+
+        assertEquals(0.0, hypot(acolyte.x - 50.0, acolyte.z - 20.0), absoluteTolerance = 0.01)
+    }
+
+    @Test
+    fun `without a player, the companion brings the light to the hearth by itself`() {
+        val match = siegeMatch(TestDefinitions.dwelling(waves))
+
+        val set = match.playUntil { it.escort.isLightSet }
+
+        assertEquals(listOf(50.0, 8.0), listOf(set.light.x, set.light.z))
+    }
+
+    @Test
+    fun `a second player sends the companion away, and its light stays on the ground`() {
+        val match = soloEscort(TestDefinitions.dwelling(waves))
+        match.playUntil { it.escort.bearerId != null }
+
+        match.submit(JoinSiege(8))
+        val joined = match.play(2).last()
+
+        assertEquals(listOf(7, 8), joined.siege?.heroes?.map { it.playerId })
+        assertNull(joined.escort.bearerId)
+        assertTrue(joined.type("acolyte").all { it.hp <= 0.0 })
+    }
+}

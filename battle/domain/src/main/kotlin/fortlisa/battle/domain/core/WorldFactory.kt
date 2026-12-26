@@ -34,8 +34,9 @@ object WorldFactory {
             result = null,
         )
         for (team in Team.entries) { // red first, then blue (engine.md §4)
-            for (entry in definition.scenario.armies[team].orEmpty()) world.deploy(entry, team)
+            for (entry in definition.scenario.firstUnits(team)) world.deploy(entry, team)
         }
+        world.siege?.dwelling?.lastLurkerId = units.lastOrNull()?.id ?: 0
         return world
     }
 }

@@ -32,3 +32,6 @@ data class HeroStrike(override val playerId: Int, val ability: Int) : SiegeComma
 
 /** To every unit that obeys. The last order replaces the one before, whoever gave it. */
 data class OrderArmy(override val playerId: Int, val order: ArmyOrder) : SiegeCommand
+
+/** Uses the hands of the hero on what is within their reach ([HeroView.atHand]). */
+data class Interact(override val playerId: Int) : SiegeCommand

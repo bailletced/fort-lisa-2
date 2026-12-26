@@ -8,6 +8,7 @@ import fortlisa.battle.application.replay.Replay
 import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.EndReason
 import fortlisa.battle.domain.api.HeroStrike
+import fortlisa.battle.domain.api.Interact
 import fortlisa.battle.domain.api.JoinSiege
 import fortlisa.battle.domain.api.LeaveSiege
 import fortlisa.battle.domain.api.MoveHero
@@ -161,6 +162,7 @@ class JsonReplayTest {
             MoveHero(7, x = 0.1 + 0.2, z = 1e-7, elevation = -1.5, yaw = -3.0),
             HeroStrike(7, ability = 1),
             OrderArmy(7, ArmyOrder.RALLY),
+            Interact(7),
             LeaveSiege(7),
         ).map { RecordedCommand(3, it) }
         val played = replay.copy(commands = replay.commands + siege)

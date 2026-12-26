@@ -87,6 +87,11 @@ rng : 4 × Long
 seulement dans un siège (§11) :
   wavesSent:Int, restTicks:Int(−1), order.ordinal:Int(−1), orderPlace.x, orderPlace.z : Double(*) (0 sans ordre), heroes.size:Int,
   pour chaque héros, dans l'ordre d'arrivée : playerId:Int, unitId:Int(−1), respawnTicks:Int, x, z, elevation, yaw : Double(*), strike:Int(−1)
+seulement dans une demeure (§12) :
+  bearer.playerId:Int(−2), isLightSet:Int(0 ou 1), hasLightMoved:Int(0 ou 1), shards:Int, shardsLeft.size:Int,
+  pour chaque ruine de la définition : son rang parmi les relevées:Int(−1)
+  pour chaque héros : usesHands:Int(0 ou 1), weapon:Int(−1), gifts.size:Int, gifts[i].ordinal:Int, offer.size:Int, offer[i].ordinal:Int
+  pour chaque unité (par id) : markedTicks:Int, slowedTicks:Int
 ```
 
 - (*) Un double est encodé par `toRawBits()`, après normalisation de `−0.0` en `0.0`.
@@ -96,8 +101,8 @@ La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états
 
 ## 4. Création du match (constructeur de `Match`)
 
-- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule`, `SiegesDefendOneBannerRule`, `HeroesHaveTwoAbilitiesRule`. Pour une règle, les unités déployées comprennent les héros et les vagues à venir.
-  - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe ;
+- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule`, `SiegesDefendOneBannerRule`, `HeroesHaveTwoAbilitiesRule`, `DwellingsAreCompleteRule`, `RuinsKeepTheWaysOpenRule`. Pour une règle, les unités déployées comprennent les héros, le compagnon, les garnisons et les vagues à venir.
+  - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe, sauf pour les guetteurs d'une demeure (§12) ;
   - `UnitsStartOnValidPositionsRule` : chaque position doit être valide (§1) ;
   - `ScenarioUnitsExistRule` : chaque `unit` doit être dans `unitTypes` ;
   - `AbilitiesMatchAKnownKindRule` : chaque capacité de `unitTypes` a un `kind` connu (§6) et les paramètres de ce kind (`KindParams`), et des dégâts si et seulement si ce kind en inflige ;
@@ -106,8 +111,10 @@ La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états
   - `UnitsFlyAboveTheWallsRule` : une unité déployée qui vole a une `altitude` d'au moins la hauteur du mur le plus haut, bordure comprise ;
   - `LaddersLeanOnAWallRule` : chaque case d'échelle a une case de mur à l'ouest, à l'est, au nord ou au sud ;
   - `LaddersLeadToOneHeightRule` : les murs voisins d'une case d'échelle ont tous la même hauteur ;
-  - `SiegesDefendOneBannerRule` : dans un siège, l'armée bleue a exactement une bannière (§11).
-  - `HeroesHaveTwoAbilitiesRule` : le héros d'un siège a au moins deux capacités, le coup de base puis l'onde de choc (§11).
+  - `SiegesDefendOneBannerRule` : dans un siège, l'armée bleue a exactement une bannière (§11) ;
+  - `HeroesHaveTwoAbilitiesRule` : le héros d'un siège a au moins deux capacités, le coup de base puis l'onde de choc (§11) ;
+  - `DwellingsAreCompleteRule` : dans une demeure, le foyer est un lieu de l'arène, il y a deux autels, les ruines tiennent dans la bordure, et chaque arme est une capacité du héros autre que les deux premières (§12) ;
+  - `RuinsKeepTheWaysOpenRule` : toutes les ruines relevées, les deux règles des échelles tiennent, et chaque assaillant d'une vague peut toujours aller au foyer (§12).
 - **Ids :** à partir de 1 : l'armée rouge, entrée après entrée dans l'ordre du fichier, puis l'armée bleue. Dans une entrée, on suit l'ordre de formation. Les projectiles ont leur propre séquence, qui commence aussi à 1.
 - **Formation** d'une entrée (`at = [atX, atZ]`, `n`, `rows = r`, `spacing = s`) :
   - les rangs sont perpendiculaires à la direction de marche ; le rang 0 est le premier rang, face à l'ennemi ;
@@ -366,3 +373,44 @@ Les trois dernières exigent un héros vivant.
 | `ASSAULT` | la base ennemie | attaque qui elle perçoit, sinon y va |
 
 Arrivée à `ORDER_ARRIVED` du lieu, l'unité a obéi : la suite de sa liste reprend, et elle ne repart qu'au-delà de `ORDER_AGAIN`. Un lieu où ne mène aucun chemin est ignoré.
+
+## 12. Demeure
+
+Un siège qui porte une `dwelling` ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) commence par une escorte : la **lumière**, sa bannière (§11), doit être posée dans le **foyer** avant le premier assaut. Tout le §11 s'applique, sauf ce qui suit. Constantes : `HAND_REACH = 2.5`, `LIGHT_FADE = 0.4`, `LIGHT_FLASH_COST = 30.0`, `LIGHT_MENDING = 0.25`, `COMPANION_NEAR = 2.0`, `COMPANION_HEARTH = 8.0`, `COURAGE_ARMOR = 0.6`, `COURAGE_PUSH = 2.0`, `MARK_TICKS = 120`, `MARK_DAMAGE = 1.5`, `MARK_PREFERENCE = 8.0`, `SLOW_TICKS = 80`, `SLOW_FACTOR = 0.4`, `PATIENCE_MENDING = 0.2`.
+
+**Lumière.** Elle est, exclusivement :
+- **portée** par un héros : à la fin de la phase 1, elle est mise au centre de son porteur, sur le même appui. Elle est à l'abri : ni cible, ni touchée, ni poussée. Le porteur ne peut pas demander son coup de base ; son onde de choc coûte `LIGHT_FLASH_COST` points de vie à la lumière quand elle part, et n'est pas acceptée si la lumière n'y survivrait pas ;
+- **au sol**, au départ, déposée, ou là où son porteur est tombé ou parti : elle perd `LIGHT_FADE` point de vie par tick dès qu'elle a été prise une fois ;
+- **posée** au centre du foyer, pour de bon : la garnison (`garrison`) arrive, l'équipe reçoit `shards` éclats, et le premier repos commence.
+
+**Compagnon** : un héros que le moteur conduit (`playerId = -1`), présent tant qu'il y a au plus un joueur ; un second joueur le fait partir. À chaque tick, il va : vers la lumière si elle est au sol ; sinon au lieu de l'ordre `STAND` s'il est en cours et si la lumière n'est pas posée ; sinon, s'il porte la lumière, au foyer quand le joueur en est à `COMPANION_HEARTH` au plus, ou quand il n'y a pas de joueur ; sinon vers le héros du joueur s'il en est à plus de `COMPANION_NEAR` et que celui-ci est au sol. Il la ramasse et la pose de lui-même dès qu'elle ou le foyer est à portée de main. La lumière posée, il reste où il est.
+
+**Mains.** `Interact` fait faire au héros, à la fin de la phase 1, la première de ces actions qui est à sa portée : à `HAND_REACH` au plus de son centre, et à `HAND_REACH` au plus en élévation. Une action possible émet `Interacted(unitId, action, subject)`.
+
+| Ordre | Action | Quand | Effet |
+|---|---|---|---|
+| 1 | `CHOOSE_GIFT` | un don lui est offert sur cet autel | il reçoit ce don, l'offre disparaît |
+| 2 | `SET_LIGHT` | il la porte, au foyer | elle est posée |
+| 3 | `TAKE_LIGHT` | elle n'est pas posée, il ne la porte pas | il la porte, à la place d'un éventuel porteur |
+| 4 | `TAKE_SHARD` | un éclat est là | un éclat de plus pour l'équipe |
+| 5 | `TAKE_WEAPON` | une arme est là, il ne l'a pas en main | elle remplace son coup de base ; elle reste là pour les autres |
+| 6 | `RAISE_RUIN` | une ruine pas encore relevée | coûte un éclat ; voir plus bas |
+| 7 | `DROP_LIGHT` | il la porte | elle est au sol |
+
+`HeroView.atHand` donne cette action pour l'état de fin de tick, et `isReady` dit si elle réussirait : seule `RAISE_RUIN` peut échouer, sans éclat, ou si un vivant se tient sur une case qui va se fermer.
+
+**Ruine relevée** : ses zones de terrain s'ajoutent à la fin de celles de l'arène, la navigation est reconstruite, toutes les unités oublient leur chemin et en cherchent un autre à leur prochaine décision ; puis sa garnison arrive. Le lieu d'un `Advance` doit rester accessible quand toutes sont relevées (`RuinsKeepTheWaysOpenRule`).
+
+**Assauts** : seuls les rouges arrivés par une vague comptent, pour le repos comme pour la victoire ; ceux du départ (`armies.red`, puis `lurkers`, que rien n'oblige à être dans la zone rouge) sont des guetteurs. Une vague battue qu'une autre suit rend à la lumière `LIGHT_MENDING` de ses points de vie et **offre deux dons** à chaque héros de joueur, parmi ceux qu'il n'a pas, tirés de `world.rng` ; le repos n'avance pas tant qu'une offre attend. L'offre `k` est sur l'autel `k`.
+
+**Dons** d'un héros, qui valent pour tous ses coups :
+
+| Don | Lui | Qui il touche, s'il survit |
+|---|---|---|
+| `COURAGE` | subit `COURAGE_ARMOR` × les dégâts | recule de `COURAGE_PUSH` × la distance |
+| `JUSTICE` | — | est marqué `MARK_TICKS` : il subit `MARK_DAMAGE` × tous les dégâts, et ses ennemis le préfèrent de `MARK_PREFERENCE` (§5.2) |
+| `PATIENCE` | la lumière posée regagne `PATIENCE_MENDING` point de vie par tick | est ralenti `SLOW_TICKS` : sa vitesse est multipliée par `SLOW_FACTOR` |
+
+Une affliction émet `Afflicted(unitId, sourceId, affliction, ticks)`, `MARKED` ou `SLOWED`, après le `Damaged` ; un nouveau coup la renouvelle. Son compteur baisse à l'étape 0 du §5.4.
+
+**Ordre en fin de phase 1** : présence du compagnon, retour des héros, conduite du compagnon, mains des héros dans l'ordre d'arrivée, lumière, ordre `RALLY`, vague.

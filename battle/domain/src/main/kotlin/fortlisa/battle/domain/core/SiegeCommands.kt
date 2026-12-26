@@ -2,6 +2,7 @@ package fortlisa.battle.domain.core
 
 import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.HeroStrike
+import fortlisa.battle.domain.api.Interact
 import fortlisa.battle.domain.api.JoinSiege
 import fortlisa.battle.domain.api.LeaveSiege
 import fortlisa.battle.domain.api.MoveHero
@@ -15,27 +16,27 @@ import fortlisa.battle.domain.tuning.Tuning
 
 /** Phase 1 (engine.md §11): notes what the player asks; the systems act on it. */
 internal fun World.apply(command: SiegeCommand) {
-    val siege = siege ?: return
+    val siege = siege?.takeIf { command.playerId != Hero.COMPANION_ID } ?: return
     val hero = siege.heroOf(command.playerId)
     if (hero == null) {
         if (command is JoinSiege) siege.heroes += Hero(command.playerId)
         return
     }
     val unit = hero.unitId?.let { unit(it) }?.takeIf { it.alive }
-    when (command) {
-        is JoinSiege -> Unit
-
-        is LeaveSiege -> {
-            unit?.hp = 0.0
-            siege.heroes -= hero
-        }
-
-        is MoveHero -> unit?.let { move(hero, it, command) }
-
-        is HeroStrike -> unit?.let { ask(hero, it, command.ability) }
-
-        is OrderArmy -> unit?.let { siege.give(command.order, it, this) }
+    if (command is LeaveSiege) {
+        unit?.hp = 0.0
+        siege.heroes -= hero
+    } else if (unit != null) {
+        obey(command, siege, hero, unit)
     }
+}
+
+private fun World.obey(command: SiegeCommand, siege: SiegeState, hero: Hero, unit: UnitState) = when (command) {
+    is JoinSiege, is LeaveSiege -> Unit
+    is MoveHero -> move(hero, unit, command)
+    is HeroStrike -> ask(hero, unit, command.ability)
+    is Interact -> hero.usesHands = true
+    is OrderArmy -> siege.give(command.order, unit, this)
 }
 
 private fun World.move(hero: Hero, unit: UnitState, command: MoveHero) {
@@ -55,7 +56,6 @@ private fun World.move(hero: Hero, unit: UnitState, command: MoveHero) {
  * stops before it.
  */
 private fun World.standsSomewhere(unit: UnitState, command: MoveHero): Boolean {
-    val arena = definition.arena
     val isInside = command.x >= 0.0 && command.x < arena.sizeX && command.z >= 0.0 && command.z < arena.sizeZ
     if (!isInside) return false
     val footing = nav.pathsOf(unit.def).grid.footingAt(command.x, command.z)
@@ -64,12 +64,12 @@ private fun World.standsSomewhere(unit: UnitState, command: MoveHero): Boolean {
 }
 
 /**
- * The later ability in the list wins over one still waiting: a basic blow must not replace the shockwave asked just
- * before.
+ * The shockwave wins over a blow still waiting, and a basic blow does not replace the shockwave asked just before.
  */
-private fun ask(hero: Hero, unit: UnitState, ability: Int) {
-    if (ability !in unit.cooldowns.indices || unit.cooldowns[ability] > Tuning.HERO_STRIKE_WAIT) return
-    if (ability >= (hero.strike ?: 0)) hero.strike = ability
+private fun ask(hero: Hero, unit: UnitState, strike: Int) {
+    if (strike != Hero.BLOW && strike != Hero.SHOCKWAVE) return
+    if (unit.cooldowns[hero.abilityOf(strike)] > Tuning.HERO_STRIKE_WAIT) return
+    if (strike >= (hero.strike ?: Hero.BLOW)) hero.strike = strike
 }
 
 private fun SiegeState.give(order: ArmyOrder, unit: UnitState, world: World) {
@@ -77,6 +77,6 @@ private fun SiegeState.give(order: ArmyOrder, unit: UnitState, world: World) {
     orderedBy = unit.hero
     orderPlace = when (order) {
         ArmyOrder.RALLY, ArmyOrder.STAND -> PlaceDef(unit.x, unit.z)
-        ArmyOrder.ASSAULT -> Place.find(world.definition.arena, Place.ENEMY_BASE, SiegeDef.DEFENDERS)
+        ArmyOrder.ASSAULT -> Place.find(world.arena, Place.ENEMY_BASE, SiegeDef.DEFENDERS)
     }
 }

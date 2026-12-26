@@ -12,7 +12,7 @@ import fortlisa.battle.domain.spatial.Formation
 internal fun World.deploy(entry: ArmyEntry, team: Team, hero: Hero? = null) {
     val def = definition.unitTypes.first { it.id == entry.unit }
     val destination = def.behaviors.filterIsInstance<BehaviorDef.Advance>().firstOrNull()
-        ?.let { Place.find(definition.arena, it.to, team) }
+        ?.let { Place.find(arena, it.to, team) }
     val isBanner = team == SiegeDef.DEFENDERS && siege?.def?.banner == entry.unit
     for ((x, z) in Formation.positions(entry, team)) {
         units += UnitState(nextUnitId(), team, def, destination, hero, isBanner).apply {

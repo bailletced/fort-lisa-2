@@ -65,6 +65,15 @@ class UnitState(
     /** Non-null while frightened: the unit flees, or is KNOCKED_BACK and will flee after landing. */
     var fear: Fear? = null
 
+    /** The light while it is carried: no enemy sees it, and nothing touches it (engine.md §12). */
+    var isSheltered: Boolean = false
+
+    /** Left to suffer more from every blow; 0 when it is not marked (engine.md §12). */
+    var markedTicks: Int = 0
+
+    /** Left to walk slowly; 0 when nothing slows it (engine.md §12). */
+    var slowedTicks: Int = 0
+
     /** Mutated in place: no allocation per tick. */
     val intent: MovementIntent = MovementIntent()
 
@@ -81,6 +90,9 @@ class UnitState(
     var killerId: Int? = null
     val alive: Boolean get() = hp > 0.0
 
+    /** Blocks per second. */
+    val speed: Double get() = if (slowedTicks > 0) def.speed * Tuning.SLOW_FACTOR else def.speed
+
     /** Of its feet above the ground, in blocks: what the reach of an ability is measured from (engine.md §5.3). */
     val height: Double get() = elevation + def.altitude
 
@@ -96,7 +108,8 @@ class UnitState(
      * one coming down would block each other forever (engine.md §8, "Hauteur"). For the same reason, one that gives way
      * there lets pass who goes first. A hero goes through its allies.
      */
-    fun pushes(other: UnitState): Boolean = isLevelWith(other) && !(team == other.team && letsPass(other))
+    fun pushes(other: UnitState): Boolean =
+        isLevelWith(other) && !isSheltered && !other.isSheltered && !(team == other.team && letsPass(other))
 
     private fun letsPass(other: UnitState): Boolean =
         hero != null || other.hero != null || isCrossing(other) || givesWay(other) || other.givesWay(this)

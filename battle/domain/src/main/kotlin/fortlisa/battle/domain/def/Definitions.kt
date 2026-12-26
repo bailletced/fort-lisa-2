@@ -105,6 +105,9 @@ data class UnitDef(
 ) {
     val flies: Boolean get() = altitude > 0.0
 
+    /** Of the ability named [abilityId]; −1 if there is none. */
+    fun indexOf(abilityId: String): Int = abilities.indexOfFirst { it.id == abilityId }
+
     /**
      * The terrains it crosses besides the ground, and their cost: [traversal], or all but the towers in the air. WALL
      * is there only for a unit that flies: LADDER is what opens the top of the walls (engine.md §8, "Grille").
@@ -226,8 +229,14 @@ data class ScenarioDef(
     /** Null for a battle between two armies. */
     val siege: SiegeDef? = null,
 ) {
+    /** Those of [team] who are there from the start. */
+    fun firstUnits(team: Team): List<ArmyEntry> =
+        armies[team].orEmpty() + lurkers.takeIf { team == SiegeDef.ATTACKERS }.orEmpty()
+
     /** Every unit that [team] may bring, from the start or later. */
-    fun deployments(team: Team): List<ArmyEntry> = armies[team].orEmpty() + siege?.reinforcements(team).orEmpty()
+    fun deployments(team: Team): List<ArmyEntry> = firstUnits(team) + siege?.reinforcements(team).orEmpty()
+
+    val lurkers: List<ArmyEntry> get() = siege?.dwelling?.lurkers.orEmpty()
 }
 
 data class ArmyEntry(

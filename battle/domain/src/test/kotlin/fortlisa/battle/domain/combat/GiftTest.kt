@@ -1,0 +1,193 @@
+package fortlisa.battle.domain.combat
+
+import fortlisa.battle.domain.api.Afflicted
+import fortlisa.battle.domain.api.Affliction
+import fortlisa.battle.domain.api.Gift
+import fortlisa.battle.domain.api.HandAction
+import fortlisa.battle.domain.api.KnockedBack
+import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.core.Hero
+import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.core.WorldFactory
+import fortlisa.battle.domain.core.deploy
+import fortlisa.battle.domain.def.WaveDef
+import fortlisa.battle.domain.fixtures.TestDefinitions
+import fortlisa.battle.domain.movement.MovementSystem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** engine.md §12: gifts are offered between two waves, and change every blow of who receives them. */
+class GiftTest {
+    private val garrison = TestDefinitions.quietDwelling.copy(garrison = listOf(entry("troll", 46.0, 14.0)))
+    private val twoWaves = List(2) { WaveDef(restTicks = 10, army = listOf(entry("footman", 18.0, 14.0))) }
+
+    @Test
+    fun `a wave beaten offers two gifts, and the next one waits until each hero has chosen`() {
+        val match = duoEscort(TestDefinitions.dwelling(twoWaves, garrison))
+        match.setTheLight()
+
+        val beaten = match.playUntil { it.heroView().offer.isNotEmpty() }
+        val offer = beaten.heroView().offer
+        assertEquals(2, offer.distinct().size)
+        assertEquals(10, match.play(100).last().siege?.restTicks)
+
+        match.walk(56.0, 12.0) // the second altar
+        val chosen = match.useHands()
+        assertEquals(offer[1].name.lowercase(), chosen.interactions().single().subject)
+        assertEquals(listOf(offer[1]), chosen.heroView().gifts)
+        assertEquals(emptyList(), chosen.heroView().offer)
+        assertEquals(10, match.play(10).last().siege?.restTicks) // hero 8 has not chosen
+
+        assertEquals(HandAction.CHOOSE_GIFT, match.walk(56.0, 4.0, playerId = 8).atHand(8)?.action)
+        val last = match.useHands(playerId = 8)
+        assertEquals(9, last.siege?.restTicks)
+        while (match.phase != MatchPhase.ENDED) match.step()
+        assertEquals(Team.BLUE, match.result?.winner)
+    }
+
+    @Test
+    fun `a wave beaten mends a quarter of the light`() {
+        val hurt = duoEscort(TestDefinitions.dwelling(twoWaves, garrison))
+        hurt.walk(53.0, 20.0)
+        hurt.useHands()
+        hurt.useHands()
+        hurt.play(1000) // 1001 ticks on the ground: 400.4 hp lost
+        val set = hurt.setTheLight()
+
+        val beaten = hurt.playUntil { it.heroView().offer.isNotEmpty() }
+
+        assertEquals(set.light.hp + 250.0, beaten.light.hp, absoluteTolerance = 1e-9)
+    }
+
+    private val trolls = TestDefinitions.quietDwelling.copy(lurkers = List(2) { entry("troll", 12.0 + 4 * it) })
+
+    /** Hero 7 has [gifts], at (30, 20), and strikes the red trolls with its blow of 40, or is struck. */
+    private fun world(vararg gifts: Gift): World = WorldFactory
+        .create(TestDefinitions.dwelling(twoWaves, trolls), seed = 1, debug = false)
+        .apply {
+            phase = MatchPhase.BATTLE
+            val hero = Hero(7).also { it.gifts += gifts }
+            assertNotNull(siege).heroes += hero
+            deploy(entry("wayfarer", 30.0), Team.BLUE, hero)
+        }
+
+    private val World.hero: UnitState get() = units.last()
+
+    private fun World.strike(target: UnitState) = Damage.deal(this, hero.id, hero.def.abilities[0], target)
+
+    @Test
+    fun `without a gift, a blow leaves nothing`() {
+        val world = world()
+
+        world.strike(world.units[0])
+
+        assertEquals(0 to 0, world.units[0].run { markedTicks to slowedTicks })
+        assertTrue(world.events.none { it is Afflicted })
+    }
+
+    @Test
+    fun `courage suffers less`() {
+        val world = world(Gift.COURAGE)
+        val smash = world.units[0].def.abilities[0]
+
+        Damage.deal(world, world.units[0].id, smash, world.hero)
+
+        assertEquals(400.0 - 0.6 * Damage.amount(smash, world.hero.def), world.hero.hp, absoluteTolerance = 1e-9)
+    }
+
+    @Test
+    fun `courage throws twice as far`() {
+        val world = world(Gift.COURAGE)
+        val abilities = AbilitySystem()
+        val troll = world.units[1].apply { x = 28.0 }
+        world.hero.fights(troll.id)
+        world.hero.state = UnitStateKind.WINDUP
+        world.hero.stateTicks = 4
+
+        abilities.run(world)
+
+        // 2 blocks in 6 ticks without it.
+        val thrown = world.events.filterIsInstance<KnockedBack>().single()
+        assertEquals(4.0 to 6, thrown.distance to thrown.ticks)
+        assertEquals(4.0 / 6, troll.knockback?.perTick)
+    }
+
+    @Test
+    fun `justice marks who it strikes, who then suffers more from everyone`() {
+        val world = world(Gift.JUSTICE)
+        val troll = world.units[0]
+        world.strike(troll)
+        val hpMarked = troll.hp
+
+        world.strike(troll)
+
+        val blow = Damage.amount(world.hero.def.abilities[0], troll.def)
+        assertEquals(troll.def.hp - blow, hpMarked)
+        assertEquals(1.5 * blow, hpMarked - troll.hp, absoluteTolerance = 1e-9)
+        assertEquals(
+            List(2) { Afflicted(troll.id, world.hero.id, Affliction.MARKED, 120) },
+            world.events.filterIsInstance<Afflicted>(),
+        )
+    }
+
+    @Test
+    fun `its enemies prefer a marked unit, though it is further`() {
+        val world = world()
+        val (near, far) = world.units.filter { it.team == Team.RED }.sortedByDescending { it.x }
+        val choice = TargetChoice()
+        fun chosen() = choice.choose(world, world.hero, keepsTarget = false, approaches = false)
+        assertEquals(near.id, chosen()?.id)
+
+        far.markedTicks = 1
+
+        assertEquals(far.id, chosen()?.id) // 4 blocks further, 8 blocks preferred
+    }
+
+    @Test
+    fun `patience slows who it strikes for a while`() {
+        val world = world(Gift.PATIENCE)
+        val troll = world.units[0]
+
+        world.strike(troll)
+
+        assertEquals(80, troll.slowedTicks)
+        assertEquals(0.4 * troll.def.speed, troll.speed)
+        repeat(80) { troll.recoverFromAfflictions() }
+        assertEquals(troll.def.speed, troll.speed)
+        assertTrue(world.events.contains(Afflicted(troll.id, world.hero.id, Affliction.SLOWED, 80)))
+    }
+
+    @Test
+    fun `a slowed unit walks slowly`() {
+        val world = world()
+        val troll = world.units[0].apply { slowedTicks = 5 }
+        val startX = troll.x
+        troll.intent.approach(40.0, troll.z, radius = 0.0, stop = 0.0)
+
+        MovementSystem().run(world)
+
+        // 0.4 × 2.2 / 20
+        assertEquals(0.4 * troll.def.speed / 20, troll.x - startX, absoluteTolerance = 1e-9)
+    }
+
+    @Test
+    fun `patience mends the light once it is set, up to its brightness`() {
+        val world = world(Gift.PATIENCE)
+        val dwelling = assertNotNull(world.siege?.dwelling)
+        val light = assertNotNull(world.light()).apply { hp = 999.5 }
+
+        world.keepLight(dwelling)
+        assertEquals(999.5, light.hp)
+
+        dwelling.isLightSet = true
+        world.keepLight(dwelling)
+        assertEquals(999.7, light.hp, absoluteTolerance = 1e-9)
+        repeat(5) { world.keepLight(dwelling) }
+        assertEquals(1000.0, light.hp)
+    }
+}

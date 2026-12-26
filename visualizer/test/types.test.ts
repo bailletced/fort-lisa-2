@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
     ABILITY_KINDS,
+    AFFLICTIONS,
     BEHAVIORS,
     DAMAGE_TYPES,
     END_REASONS,
     EVENT_NAMES,
+    HAND_ACTIONS,
     PHASES,
     TAGS,
     TERRAINS,
@@ -41,9 +43,11 @@ describe("the names of types.ts are those of the schema", () => {
         );
         const listed = [
             ABILITY_KINDS,
+            AFFLICTIONS,
             BEHAVIORS,
             DAMAGE_TYPES,
             END_REASONS,
+            HAND_ACTIONS,
             PHASES,
             TAGS,
             TERRAINS,

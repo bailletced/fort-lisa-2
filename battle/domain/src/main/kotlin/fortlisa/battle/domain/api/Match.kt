@@ -6,6 +6,9 @@ import fortlisa.battle.domain.combat.DecisionSystem
 import fortlisa.battle.domain.combat.EndSystem
 import fortlisa.battle.domain.combat.ProjectileSystem
 import fortlisa.battle.domain.combat.SiegeSystem
+import fortlisa.battle.domain.combat.atHand
+import fortlisa.battle.domain.combat.light
+import fortlisa.battle.domain.core.DwellingState
 import fortlisa.battle.domain.core.SiegeState
 import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.World
@@ -117,7 +120,26 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
         order = siege.order,
         heroes = siege.heroes.map { hero ->
             val cooldowns = hero.unitId?.let { world.unit(it) }?.cooldowns?.toList().orEmpty()
-            HeroView(hero.playerId, hero.unitId, hero.respawnTicks, cooldowns)
+            HeroView(
+                playerId = hero.playerId,
+                unitId = hero.unitId,
+                respawnTicks = hero.respawnTicks,
+                cooldowns = cooldowns,
+                atHand = world.atHand(hero)?.view,
+                weapon = hero.weapon,
+                gifts = hero.gifts.toList(),
+                offer = hero.offer,
+            )
         },
+        dwelling = siege.dwelling?.let(::viewOf),
+    )
+
+    private fun viewOf(dwelling: DwellingState): DwellingView = DwellingView(
+        lightId = world.light()?.id,
+        bearerId = dwelling.bearer?.unitId,
+        isLightSet = dwelling.isLightSet,
+        shards = dwelling.shards,
+        shardsLeft = dwelling.shardsLeft.toList(),
+        raisedRuins = dwelling.raisedRuins.toList(),
     )
 }

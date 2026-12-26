@@ -8,10 +8,12 @@ data class SiegeDef(
     val banner: String,
     val hero: HeroDef,
     val waves: List<WaveDef>,
+    /** Null for a siege that starts at once. */
+    val dwelling: DwellingDef? = null,
 ) {
     /** The units of [team] that arrive during the battle. */
     fun reinforcements(team: Team): List<ArmyEntry> =
-        if (team == ATTACKERS) waves.flatMap { it.army } else listOf(hero.entry)
+        if (team == ATTACKERS) waves.flatMap { it.army } else listOf(hero.entry) + dwelling?.reinforcements.orEmpty()
 
     companion object {
         val DEFENDERS = Team.BLUE

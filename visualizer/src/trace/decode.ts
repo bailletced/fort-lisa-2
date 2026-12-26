@@ -6,10 +6,12 @@
 
 import {
     ABILITY_KINDS,
+    AFFLICTIONS,
     BEHAVIORS,
     DAMAGE_TYPES,
     END_REASONS,
     EVENT_NAMES,
+    HAND_ACTIONS,
     PHASES,
     TAGS,
     TEAMS,
@@ -358,6 +360,8 @@ const EVENT_ARITY: Readonly<Record<EventName, number>> = {
     Damaged: 6,
     KnockedBack: 7,
     Frightened: 4,
+    Interacted: 4,
+    Afflicted: 5,
     Died: 3,
     Removed: 2,
     MatchEnded: 3,
@@ -411,6 +415,21 @@ function event(value: unknown, path: string): TraceEvent {
             ];
         case "Frightened":
             return [name, id(v[1], p(1)), id(v[2], p(2)), int(v[3], p(3))];
+        case "Interacted":
+            return [
+                name,
+                id(v[1], p(1)),
+                oneOf(v[2], p(2), HAND_ACTIONS),
+                nullable(v[3], (subject) => str(subject, p(3))),
+            ];
+        case "Afflicted":
+            return [
+                name,
+                id(v[1], p(1)),
+                id(v[2], p(2)),
+                oneOf(v[3], p(3), AFFLICTIONS),
+                id(v[4], p(4)),
+            ];
         case "Died":
             return [name, id(v[1], p(1)), nullable(v[2], (killer) => int(killer, p(2)))];
         case "MatchEnded":

@@ -27,12 +27,21 @@ private fun World.act(unit: UnitState, hero: Hero) {
         unit.chosenBehavior = BehaviorKind.ADVANCE
         adopt(unit, BehaviorKind.ADVANCE)
         fire(unit, UnitTrigger.MOVE)
-        return
+    } else {
+        strike(unit, hero)
     }
-    val ability = hero.strike
+}
+
+private fun World.strike(unit: UnitState, hero: Hero) {
+    val strike = hero.strike ?: return
+    val ability = hero.abilityOf(strike)
     val canStrike = unit.state == UnitStateKind.MOVING && !unit.footing.isLadder
-    if (ability == null || !canStrike || unit.cooldowns[ability] > 0) return
+    if (!canStrike || unit.cooldowns[ability] > 0) return
     hero.strike = null
+    if (spendLight(hero, strike)) start(unit, ability)
+}
+
+private fun World.start(unit: UnitState, ability: Int) {
     unit.pendingAbility = ability
     unit.cooldowns[ability] = unit.def.abilities[ability].cooldownTicks
     fire(unit, UnitTrigger.START_ATTACK)

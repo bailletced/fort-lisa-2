@@ -1,5 +1,7 @@
 package fortlisa.battle.domain.api
 
+import fortlisa.battle.domain.def.PlaceDef
+
 /** rule = simple name of the rule class that failed (engine.md §4). */
 class InvalidMatchDefinition(val rule: String, message: String) : RuntimeException(message)
 
@@ -33,6 +35,32 @@ data class SiegeView(
     val order: ArmyOrder?,
     /** In the order the players joined. */
     val heroes: List<HeroView>,
+    /** Null for a siege that starts at once. */
+    val dwelling: DwellingView? = null,
+)
+
+/** Where the escort of the light is at (engine.md §12). */
+data class DwellingView(
+    /** The unit; null once it is lost. */
+    val lightId: Int?,
+    /** The unit that carries it, if any. */
+    val bearerId: Int?,
+    val isLightSet: Boolean,
+    /** Of the whole team. */
+    val shards: Int,
+    /** Where the hidden ones not found yet lie. */
+    val shardsLeft: List<PlaceDef>,
+    /** Ids, in the order they were raised. */
+    val raisedRuins: List<String>,
+)
+
+/** What [Interact] would do now. */
+data class AtHand(
+    val action: HandAction,
+    /** As in [Interacted]. */
+    val subject: String?,
+    /** False if it would fail: no shard, or someone where a wall would rise. */
+    val isReady: Boolean,
 )
 
 data class HeroView(
@@ -43,6 +71,14 @@ data class HeroView(
     val respawnTicks: Int,
     /** In the order of its abilities; empty while it is fallen. */
     val cooldowns: List<Int>,
+    /** Null when nothing is within reach. */
+    val atHand: AtHand? = null,
+    /** Index of the ability that replaces its basic blow; null with bare hands. */
+    val weapon: Int? = null,
+    /** In the order received. */
+    val gifts: List<Gift> = emptyList(),
+    /** The gifts to choose from, one per altar; empty without an offer. */
+    val offer: List<Gift> = emptyList(),
 )
 
 data class UnitView(

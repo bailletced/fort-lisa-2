@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.Died
+import fortlisa.battle.domain.api.DwellingEvent
 import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.KnockedBack
 import fortlisa.battle.domain.api.MatchEnded
@@ -65,6 +66,7 @@ internal val BattleEvent.subjectId: Int? get() = when (this) {
     is KnockedBack -> unitId
     is Frightened -> unitId
     is Died -> unitId
+    is DwellingEvent -> unitId
     is Removed -> unitId
     is BattleStarted, is ProjectileLaunched, is ProjectileExpired, is MatchEnded -> null
 }

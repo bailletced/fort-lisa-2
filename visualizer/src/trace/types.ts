@@ -37,6 +37,20 @@ type AbilityKind = (typeof ABILITY_KINDS)[number];
 export const DAMAGE_TYPES = ["hack", "pierce", "crush"] as const;
 type DamageType = (typeof DAMAGE_TYPES)[number];
 
+export const HAND_ACTIONS = [
+    "choose_gift",
+    "set_light",
+    "take_light",
+    "take_shard",
+    "take_weapon",
+    "raise_ruin",
+    "drop_light",
+] as const;
+type HandAction = (typeof HAND_ACTIONS)[number];
+
+export const AFFLICTIONS = ["marked", "slowed"] as const;
+type Affliction = (typeof AFFLICTIONS)[number];
+
 export const END_REASONS = ["elimination", "timeout", "objective"] as const;
 type EndReason = (typeof END_REASONS)[number];
 
@@ -110,6 +124,14 @@ export type TraceEvent =
           ticks: number,
       ]
     | readonly ["Frightened", unitId: number, sourceId: number, ticks: number]
+    | readonly ["Interacted", unitId: number, action: HandAction, subject: string | null]
+    | readonly [
+          "Afflicted",
+          unitId: number,
+          sourceId: number,
+          affliction: Affliction,
+          ticks: number,
+      ]
     | readonly ["Died", unitId: number, killerId: number | null]
     | readonly ["Removed", unitId: number]
     | readonly ["MatchEnded", winner: Team | null, reason: EndReason];
@@ -126,6 +148,8 @@ export const EVENT_NAMES: readonly EventName[] = [
     "Damaged",
     "KnockedBack",
     "Frightened",
+    "Interacted",
+    "Afflicted",
     "Died",
     "Removed",
     "MatchEnded",
