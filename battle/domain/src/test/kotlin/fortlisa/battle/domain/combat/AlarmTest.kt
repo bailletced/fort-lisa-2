@@ -39,6 +39,19 @@ class AlarmTest {
     }
 
     @Test
+    fun `one that attacks brings the others, before anybody strikes back`() {
+        // The first notices the hero at once, the second is too far to notice anybody.
+        val lurkers = listOf(entry("watcher", 48.5), entry("watcher", 42.0))
+        val dwelling = TestDefinitions.quietDwelling.copy(lurkers = lurkers)
+        val match = soloEscort(TestDefinitions.dwelling(waves, dwelling, units = listOf(watcher)))
+
+        val far = match.play(20).map { out -> out.type("watcher").minBy { it.x } }
+
+        assertEquals(BehaviorKind.HOLD, far.first().behavior)
+        assertEquals(BehaviorKind.ENGAGE, far.last().behavior)
+    }
+
+    @Test
     fun `who hunts the light goes past the hero who stands on its way`() {
         val hunter = TestDefinitions.footman
             .copy(id = "hunter", behaviors = listOf(BehaviorDef.Engage(EnemyCondition.BANNER), BehaviorDef.Hold))

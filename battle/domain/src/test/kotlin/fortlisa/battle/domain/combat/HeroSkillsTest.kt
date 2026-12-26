@@ -12,6 +12,7 @@ import fortlisa.battle.domain.api.Match
 import fortlisa.battle.domain.api.MoveHero
 import fortlisa.battle.domain.api.StartBattle
 import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.BlazeParams
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.CleaveParams
@@ -23,6 +24,7 @@ import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.WaveDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -95,6 +97,24 @@ class HeroSkillsTest {
         assertEquals(-0.5, fires[1].x - fires[0].x, absoluteTolerance = 1e-9)
         assertEquals(1, outputs.flatMap { it.events }.count { it is Damaged })
         assertEquals(1, outputs.flatMap { it.events }.count { it is KnockedBack })
+    }
+
+    @Test
+    fun `a fire launched askew strikes who is on its way, and not who is beside it`() {
+        val base = definition()
+        val siege = checkNotNull(base.scenario.siege)
+        // Along (−0.8, 0.6) from the hero at (50, 20): one 5 blocks ahead, one 3 blocks aside of it.
+        val lurkers = listOf(ArmyEntry("hermit", 46.0, 23.0, 1, 1, 1.0), ArmyEntry("hermit", 47.8, 25.4, 1, 1, 1.0))
+        val dwelling = checkNotNull(siege.dwelling).copy(lurkers = lurkers)
+        val match = soloEscort(base.copy(scenario = base.scenario.copy(siege = siege.copy(dwelling = dwelling))))
+        match.submit(MoveHero(7, 50.0, 20.0, elevation = 0.0, yaw = atan2(0.6, -0.8)))
+
+        val events = (match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(40)).flatMap { it.events }
+
+        val struck = events.filterIsInstance<KnockedBack>().single()
+        assertEquals(-0.8, struck.dirX, absoluteTolerance = 1e-6)
+        assertEquals(0.6, struck.dirZ, absoluteTolerance = 1e-6)
+        assertEquals(listOf(struck.unitId), events.filterIsInstance<Damaged>().map { it.targetId })
     }
 
     @Test
