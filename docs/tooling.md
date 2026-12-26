@@ -16,7 +16,7 @@ fort-lisa/
     infra-trace/     :battle:infra-trace     fortlisa.battle.infra.trace
   apps/
     cli/             :apps:cli               fortlisa.apps.cli
-    server/          :apps:server            fortlisa.apps.server, .arena, .chat, .command, .debug, .render, .render.wsee, .runner, .siege
+    server/          :apps:server            fortlisa.apps.server, .arena, .chat, .command, .debug, .render, .render.wsee, .runner, .siege, .dwelling
   architecture-tests/ :architecture-tests    fortlisa.architecture
   visualizer/        app Vite (hors Gradle)
   scripts/           dc, ci-run, preflight, qodana, refresh-verification, down-idle, bbview.mjs, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, lib/, hooks/

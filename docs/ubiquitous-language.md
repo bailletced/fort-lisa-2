@@ -28,7 +28,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Porteur | `bearer` | Le héros qui a la lumière en main | `Carrier`, `Holder` |
 | Foyer | `hearth` | Le lieu où la lumière se pose | `Goal`, `Beacon` |
 | Compagnon | `isCompanion`, `companion` | Héros conduit par le moteur, qui porte la lumière d'un joueur seul | `Bot`, `Pet` |
-| Mains | `Interact`, `Interacted`, `HandAction`, `atHand`, `HandGesture` | Ce qu'un héros fait de ce qui est à sa portée ; une seule touche, une seule commande | `Use`, `Click` |
+| Mains | `Interact`, `Interacted`, `HandAction`, `atHand`, `HandGesture`, `useHands`, `usesHands` | Ce qu'un héros fait de ce qui est à sa portée ; une seule touche, une seule commande | `UseItem`, `Click` |
 | Ruine | `RuinDef`, `raisedRuins` | Partie du château qu'un éclat relève : du terrain, des défenseurs, ou les deux | `Building`, `Upgrade` |
 | Éclat | `shards`, `hiddenShards` | Ce que coûte une ruine ; commun à l'équipe | `Gold`, `Coin` |
 | Don | `Gift`, `gifts`, `offer` | `COURAGE`, `JUSTICE` ou `PATIENCE` : change tous les coups du héros qui l'a choisi, entre deux vagues, sur un des deux autels (`altars`) | `Perk`, `Bonus`, `Talent` |
