@@ -260,6 +260,13 @@ internal class PlayedSiegeTest {
         harness.tick(8)
 
         assertTrue("Wave 1/3" in actionBars.collect().last().toString())
+        // Other draws than the first time, unlike /battle reset.
+        val scenarioLine = "SCENARIO last-keep seed="
+        fun seeds() = harness.chatLines().filter { it.startsWith(scenarioLine) }.map { it.removePrefix(scenarioLine) }
+        assertEquals(listOf("1", "2"), seeds())
+        harness.type("battle reset")
+        harness.tick(1)
+        assertEquals("2", seeds().last())
         // How the prototype measures whether players play again (ADR 0031).
         val starts = listOf(firstStart, secondStart).map { it.lines().single { line -> "siege started by" in line } }
         assertEquals(listOf(false, true), starts.map { it.endsWith(", again") }, "$starts")

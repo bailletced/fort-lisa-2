@@ -1,5 +1,6 @@
 package fortlisa.apps.server.dwelling
 
+import fortlisa.apps.server.siege.DwellingWords
 import fortlisa.battle.domain.api.DwellingView
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.DwellingDef
@@ -17,7 +18,7 @@ internal class DwellingSights(private val instance: Instance, private val arena:
     }
     private val shards = def.hiddenShards.associateWithTo(mutableMapOf()) { show(it, Material.AMETHYST_SHARD, null) }
     private val lasting =
-        def.weapons.map { show(it.at, Material.IRON_SPEAR, DwellingWords.WEAPON) } +
+        def.weapons.map { show(it.at, Material.IRON_SPEAR, DwellingWords.weapon(it)) } +
             def.altars.map { show(it, Material.LODESTONE, null) }
     private var hearth: Sight? = Place.find(arena, def.hearth, SiegeDef.DEFENDERS)
         ?.let { show(it, Material.CAMPFIRE, DwellingWords.HEARTH) }

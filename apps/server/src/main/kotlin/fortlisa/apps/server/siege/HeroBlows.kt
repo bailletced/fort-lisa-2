@@ -6,7 +6,6 @@ import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.UnitDef
 import net.kyori.adventure.sound.Sound
-import net.minestom.server.coordinate.Pos
 import net.minestom.server.coordinate.Vec
 import net.minestom.server.entity.Player
 import net.minestom.server.instance.Instance
@@ -15,8 +14,6 @@ import net.minestom.server.network.packet.server.play.ParticlePacket
 import net.minestom.server.network.packet.server.play.SetCooldownPacket
 import net.minestom.server.particle.Particle
 import net.minestom.server.sound.SoundEvent
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
  * How the blows of a hero, given and taken, are seen and heard: its model is hidden (PlayedHeroRenderer), and with it
@@ -32,13 +29,7 @@ internal class HeroBlows(private val instance: Instance) {
             val player = heroPlayer.player
             output.events.filterIsInstance<AttackStarted>()
                 .filter { it.unitId == unitId }
-                .forEach { event ->
-                    startBlow(
-                        player,
-                        heroDef,
-                        heroDef.abilities.indexOfFirst { it.id == event.abilityId },
-                    )
-                }
+                .forEach { startBlow(player, heroDef, heroDef.indexOf(it.abilityId)) }
             strikeThrough(output, unitId)
             // One sound for a blow, however many it hits.
             if (output.events.anyDamage { it.sourceId == unitId }) play(player, SoundEvent.ENTITY_PLAYER_ATTACK_STRONG)
@@ -46,50 +37,53 @@ internal class HeroBlows(private val instance: Instance) {
         }
     }
 
-    /** Each enemy hit bursts, away from the crumbs of its wounds: the player sees whom they hit. */
+    /** Each enemy hit bursts at once, before the crumbs of its wounds: the player sees whom they hit. */
     private fun strikeThrough(output: TickOutput, unitId: Int) {
         val hitIds = output.events.filterIsInstance<Damaged>().filter { it.sourceId == unitId }.map { it.targetId }
+        if (hitIds.isEmpty()) return
         for (target in output.units.filter { it.id in hitIds }) {
             val chest = Vec(target.x, target.y + CHEST, target.z)
-            instance.sendGroupedPacket(ParticlePacket(Particle.CRIT, chest, HIT_SPREAD, HIT_SPEED, HIT_PARTICLES))
-            if (target.hp <= 0.0) {
-                instance.sendGroupedPacket(
-                    ParticlePacket(Particle.POOF, chest, HIT_SPREAD, 0f, POOFS),
-                )
-            }
+            burst(ParticlePacket(Particle.CRIT, chest, HIT_SPREAD, HIT_SPEED, HIT_PARTICLES))
+            if (target.hp <= 0.0) burst(ParticlePacket(Particle.POOF, chest, HIT_SPREAD, 0f, POOFS))
         }
     }
 
-    private fun startBlow(player: Player, heroDef: UnitDef, ability: Int) {
+    private fun burst(packet: ParticlePacket) = instance.sendGroupedPacket(packet)
+
+    private fun startBlow(player: Player, heroDef: UnitDef, ability: Int) = when (ability) {
+        HeroAbilities.SHOCKWAVE -> showShockwave(player, heroDef.abilities[ability].cooldownTicks)
+        HeroAbilities.BLOW -> showSweep(player)
+        else -> showThrust(player)
+    }
+
+    private fun showShockwave(player: Player, cooldownTicks: Int) {
         val position = player.position
-        if (ability == HeroAbilities.SHOCKWAVE) {
-            shockRings += ShockRing(position)
-            // The item in hand greys out, and clears as the skill comes back.
-            val held = player.itemInMainHand.material().name()
-            player.sendPacket(SetCooldownPacket(held, heroDef.abilities[ability].cooldownTicks))
-            val feet = Vec(position.x(), position.y() + SHOCK_HEIGHT, position.z())
-            instance.sendGroupedPacket(ParticlePacket(Particle.EXPLOSION, feet, SHOCK_SPREAD, 0f, SHOCK_PARTICLES))
-            play(player, SoundEvent.ENTITY_GENERIC_EXPLODE)
-        } else {
-            val yaw = Math.toRadians(position.yaw().toDouble())
-            val ahead = Vec(position.x() - sin(yaw) * REACH, position.y() + CHEST, position.z() + cos(yaw) * REACH)
-            if (ability == HeroAbilities.BLOW) {
-                instance.sendGroupedPacket(ParticlePacket(Particle.SWEEP_ATTACK, ahead, Vec.ZERO, 0f, 1))
-            } else {
-                showThrust(player.position)
-            }
-            play(player, SoundEvent.ENTITY_PLAYER_ATTACK_SWEEP)
-        }
+        shockRings += ShockRing(position)
+        burst(
+            ParticlePacket(Particle.EXPLOSION, position.add(0.0, SHOCK_HEIGHT, 0.0), SHOCK_SPREAD, 0f, SHOCK_PARTICLES),
+        )
+        // The item in hand greys out, and clears as the skill comes back.
+        player.sendPacket(SetCooldownPacket(player.itemInMainHand.material().name(), cooldownTicks))
+        play(player, SoundEvent.ENTITY_GENERIC_EXPLODE)
+    }
+
+    private fun showSweep(player: Player) {
+        val ahead = player.position.add(0.0, CHEST, 0.0).add(ahead(player).mul(REACH))
+        burst(ParticlePacket(Particle.SWEEP_ATTACK, ahead, Vec.ZERO, 0f, 1))
+        play(player, SoundEvent.ENTITY_PLAYER_ATTACK_SWEEP)
     }
 
     /** A weapon found reaches further, straight ahead. */
-    private fun showThrust(from: Pos) {
-        val direction = from.withPitch(0f).direction()
+    private fun showThrust(player: Player) {
+        val chest = player.position.add(0.0, CHEST, 0.0)
         for (step in 1..THRUST_STEPS) {
-            val at = from.asVec().add(0.0, CHEST, 0.0).add(direction.mul(step * THRUST_STEP))
-            instance.sendGroupedPacket(ParticlePacket(Particle.ENCHANTED_HIT, at, THRUST_SPREAD, 0f, THRUST_PARTICLES))
+            val at = chest.add(ahead(player).mul(step * THRUST_STEP))
+            burst(ParticlePacket(Particle.ENCHANTED_HIT, at, THRUST_SPREAD, 0f, THRUST_PARTICLES))
         }
+        play(player, SoundEvent.ENTITY_PLAYER_ATTACK_SWEEP)
     }
+
+    private fun ahead(player: Player): Vec = player.position.withPitch(0f).direction()
 
     private fun suffer(player: Player) {
         player.sendPacket(HitAnimationPacket(player.entityId, 0f))

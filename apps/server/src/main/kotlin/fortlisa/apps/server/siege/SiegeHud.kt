@@ -1,6 +1,5 @@
 package fortlisa.apps.server.siege
 
-import fortlisa.apps.server.dwelling.DwellingWords
 import fortlisa.battle.domain.api.HeroView
 import fortlisa.battle.domain.api.MatchEnded
 import fortlisa.battle.domain.api.MatchPhase
@@ -36,15 +35,8 @@ internal class SiegeHud {
         siegeWords = if (siegeDef?.dwelling == null) SiegeWords.KEEP else SiegeWords.DWELLING
         bannerBar.name(Component.text(siegeWords.banner))
         bannerBar.progress(BossBar.MAX_PROGRESS)
-        if (siegeDef != null) {
-            players.forEach { it.showBossBar(bannerBar) }
-        } else {
-            players.forEach {
-                it.hideBossBar(
-                    bannerBar,
-                )
-            }
-        }
+        for (player in players) player.hideBossBar(bannerBar)
+        if (siegeDef != null) players.forEach { it.showBossBar(bannerBar) }
     }
 
     fun show(output: TickOutput, siegeView: SiegeView, siegeDef: SiegeDef, heroPlayers: Collection<HeroPlayer>) {
@@ -62,31 +54,31 @@ internal class SiegeHud {
     }
 
     private fun refreshLines(output: TickOutput, siegeView: SiegeView, heroPlayers: Collection<HeroPlayer>) {
-        val enemies = output.units.count { it.team == SiegeDef.ATTACKERS && it.hp > 0.0 }
         for (heroPlayer in heroPlayers) {
             val hero = heroPlayer.hero ?: continue
             // Again at each refresh, for who arrives during the battle: showing a bar twice changes nothing.
             heroPlayer.player.showBossBar(bannerBar)
             val line = when (output.phase) {
                 MatchPhase.DEPLOY -> Component.text("Ring the bell (key 9, right click) to start")
-                else -> battleLine(siegeView, hero, enemies)
+                else -> battleLine(siegeView, hero)
             }
             heroPlayer.player.sendActionBar(line)
         }
     }
 
     /** What the hands could do comes first: it is what the player stopped for. */
-    private fun battleLine(siegeView: SiegeView, hero: HeroView, enemies: Int): Component {
+    private fun battleLine(siegeView: SiegeView, hero: HeroView): Component {
         val dwelling = siegeView.dwelling
         val prompt = dwelling?.let { view -> hero.atHand?.let { DwellingWords.prompt(it, view) } }
         if (prompt != null) return prompt
-        val aim = dwelling?.let { DwellingWords.objective(hero, it) } ?: waveLine(siegeView, enemies)
+        val aim = dwelling?.let { DwellingWords.objective(hero, siegeView, it) } ?: waveLine(siegeView)
         return Component.text("$aim  |  ${heroLine(siegeView, hero)}")
     }
 
-    private fun waveLine(siegeView: SiegeView, enemies: Int): String {
-        val rest = siegeView.restTicks ?: return "Wave ${siegeView.wave}/${siegeView.waveCount}: $enemies enemies"
-        return "Wave ${siegeView.wave + 1}/${siegeView.waveCount} in ${seconds(rest)} s"
+    private fun waveLine(siegeView: SiegeView): String {
+        val waves = siegeView.waveCount
+        val rest = siegeView.restTicks ?: return "Wave ${siegeView.wave}/$waves: ${siegeView.enemies} enemies"
+        return "Wave ${siegeView.wave + 1}/$waves in ${seconds(rest)} s"
     }
 
     private fun heroLine(siegeView: SiegeView, hero: HeroView): String {
@@ -95,7 +87,7 @@ internal class SiegeHud {
         val shockwave = if (cooldown == 0) "ready" else "${seconds(cooldown)} s"
         val first = siegeView.dwelling?.let { "Shards: ${it.shards}" }
             ?: "Army: ${siegeView.order?.name?.lowercase() ?: "no order"}"
-        return "$first  |  Shockwave: $shockwave"
+        return listOfNotNull(first, DwellingWords.gifts(hero), "Shockwave: $shockwave").joinToString("  |  ")
     }
 
     private fun announceWave(siegeView: SiegeView, heroPlayers: Collection<HeroPlayer>) {

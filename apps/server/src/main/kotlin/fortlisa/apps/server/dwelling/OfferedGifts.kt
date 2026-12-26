@@ -1,5 +1,6 @@
 package fortlisa.apps.server.dwelling
 
+import fortlisa.apps.server.siege.DwellingWords
 import fortlisa.apps.server.siege.HeroPlayer
 import fortlisa.battle.domain.api.Gift
 import fortlisa.battle.domain.def.ArenaDef

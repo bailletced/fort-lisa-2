@@ -19,7 +19,7 @@ class SiegeRoster {
     /** As of the last tick, played or replayed; null when the scenario has no dwelling (engine.md §12). */
     internal var dwelling: DwellingView? = null
 
-    /** The unit type of the light of a dwelling. */
+    /** The unit type of the light; null when the scenario has no dwelling. */
     internal var lightType: String? = null
 
     /** By player, in the order they arrived. */

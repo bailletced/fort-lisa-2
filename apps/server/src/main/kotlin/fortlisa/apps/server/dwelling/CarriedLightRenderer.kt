@@ -3,6 +3,7 @@ package fortlisa.apps.server.dwelling
 import fortlisa.apps.server.render.UnitRenderer
 import fortlisa.apps.server.render.subjectId
 import fortlisa.apps.server.siege.SiegeRoster
+import fortlisa.apps.server.siege.carriesLight
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.UnitDef
@@ -28,10 +29,7 @@ internal class CarriedLightRenderer(private val unitRenderer: UnitRenderer, priv
         val dwelling = siegeRoster.dwelling
         if (unit.id == dwelling?.bearerId) bearerYaw = unit.yaw
         if (dwelling == null || unit.id != dwelling.lightId) return unitRenderer.update(unit)
-        val isInHand = siegeRoster.heroPlayers.values.any {
-            it.hero?.unitId != null &&
-                it.hero?.unitId == dwelling.bearerId
-        }
+        val isInHand = siegeRoster.heroPlayers.values.any { it.hero?.carriesLight(dwelling) == true }
         if (isInHand) return hide(unit.id)
         val shown = if (dwelling.bearerId == null) unit else unit.beforeTheChest()
         if (hiddenId != null) {

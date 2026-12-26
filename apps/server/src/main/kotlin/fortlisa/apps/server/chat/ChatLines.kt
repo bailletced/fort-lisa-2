@@ -36,7 +36,7 @@ object ChatLines {
     val DWELLING_HELP = listOf(
         "Bring the light to the hearth, then keep it burning.",
         "Left click strikes, right click is a shockwave. F uses what is within reach, as told above your items.",
-        "Alone, a companion takes the light and follows you: clear the way. Key 3 makes it wait.",
+        "Alone, a companion takes the light and follows you: clear the way. Key 3 makes it wait, key 2 calls it back.",
         "Take the bell (key 9) and right click to start.",
     )
 

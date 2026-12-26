@@ -34,6 +34,8 @@ internal class Sight private constructor(private val entities: List<Entity>) {
             val thing = Entity(EntityType.ITEM_DISPLAY)
             thing.editEntityMeta(ItemDisplayMeta::class.java) { meta ->
                 meta.setItemStack(ItemStack.of(material))
+                // A flat item would be a line, seen from its side.
+                meta.billboardRenderConstraints = BillboardConstraints.VERTICAL
                 meta.shine()
                 meta.scale = Vec(1.0)
             }

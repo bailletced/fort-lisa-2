@@ -7,6 +7,7 @@ import fortlisa.battle.domain.api.HandAction
 import fortlisa.battle.domain.api.Interacted
 import fortlisa.battle.domain.api.MatchEnded
 import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.api.UnitSpawned
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.DwellingDef
 import fortlisa.battle.domain.def.SiegeDef
@@ -84,16 +85,21 @@ class DwellingStage(private val instance: Instance, private val siegeRoster: Sie
                     tell("The castle stirs", "${def.shards} shards, ${def.ruins.size} ruins: raise what you choose")
                 }
 
-                HandAction.RAISE_RUIN -> def.ruins.first { it.id == interacted.subject }.terrain.forEach { zone ->
-                    val center = Vec(
-                        (zone.cells.minX + zone.cells.maxX + 1) / 2.0,
-                        arena.floorY + 2.0,
-                        (zone.cells.minZ + zone.cells.maxZ + 1) / 2.0,
-                    )
-                    instance.sendGroupedPacket(ParticlePacket(Particle.POOF, center, DUST_SPREAD, SPARK_SPEED, DUST))
-                }
+                HandAction.RAISE_RUIN -> raiseDust(checkNotNull(interacted.subject) { "a ruin has an id" }, output)
 
                 else -> Unit
+            }
+        }
+
+        /** Over what the ruin builds, and around who comes with it. */
+        private fun raiseDust(ruinId: String, output: TickOutput) {
+            val built = def.ruins.first { it.id == ruinId }.terrain.map { (_, cells) -> cells }.map {
+                Vec((it.minX + it.maxX + 1) / 2.0, arena.floorY + 2.0, (it.minZ + it.maxZ + 1) / 2.0)
+            }
+            val newcomerIds = output.events.filterIsInstance<UnitSpawned>().map { it.unitId }
+            val newcomers = output.units.filter { it.id in newcomerIds }.map { Vec(it.x, it.y + HANDS, it.z) }
+            for (at in built + newcomers) {
+                instance.sendGroupedPacket(ParticlePacket(Particle.POOF, at, DUST_SPREAD, SPARK_SPEED, DUST))
             }
         }
 

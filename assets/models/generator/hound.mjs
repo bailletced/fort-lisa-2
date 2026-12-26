@@ -68,7 +68,7 @@ function skeleton() {
   ];
 }
 
-/** Every leg, from an angle at the hip and one at the knee, `phase` of the cycle apart. */
+/** Every leg, from `angles(end, side)`: the angle at the hip, then the one at the knee. */
 const legs = (angles) => Object.fromEntries(['fore', 'hind'].flatMap((end) => ['right', 'left'].flatMap((side) => {
   const [thigh, shin] = angles(end, side);
   return [[`${end}_thigh_${side}`, { rot: [thigh, 0, 0] }], [`${end}_shin_${side}`, { rot: [shin, 0, 0] }]];

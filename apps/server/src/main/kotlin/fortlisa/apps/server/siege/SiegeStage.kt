@@ -39,7 +39,7 @@ class SiegeStage(instance: Instance, private val siegeRoster: SiegeRoster) : Mat
         if (output.phase == MatchPhase.ENDED) heroPlayers.forEach { it.player.gameMode = GameMode.ADVENTURE }
         view.dwelling?.let { dwelling ->
             heroPlayers.forEach { heroPlayer ->
-                heroPlayer.hero?.let { HeroHands.hold(heroPlayer, it, dwelling.bearerId) }
+                heroPlayer.hero?.let { HeroHands.hold(heroPlayer, it, dwelling) }
             }
         }
         heroBlows.show(output, siege.heroDef, heroPlayers)

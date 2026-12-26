@@ -1,7 +1,20 @@
 package fortlisa.apps.server.dwelling
 
 import fortlisa.apps.server.ServerHarness
+import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.apps.server.siege.HeroOutfit
+import fortlisa.apps.server.siege.SiegeRoster
+import fortlisa.battle.domain.api.BattleEvent
+import fortlisa.battle.domain.api.DwellingView
+import fortlisa.battle.domain.api.EndReason
+import fortlisa.battle.domain.api.Gift
+import fortlisa.battle.domain.api.HeroView
+import fortlisa.battle.domain.api.MatchEnded
+import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.SiegeView
+import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.def.PlaceDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.coordinate.Vec
 import net.minestom.server.entity.EntityType
@@ -100,6 +113,55 @@ internal class PlayedDwellingTest {
     }
 
     @Test
+    fun `each player reads their own gifts over the altars`(env: Env) {
+        val harness = ServerHarness(env)
+        harness.load(ID)
+        val siegeRoster = SiegeRoster().apply { admit(harness.player) }
+        val stage = staged(harness, siegeRoster)
+        val before = harness.texts().size
+        val other = env.createConnection().connect(harness.server.instance, Pos(40.0, 65.0, 20.0))
+
+        val heroPlayer = siegeRoster.heroPlayers.getValue(harness.player)
+        heroPlayer.hero = HeroView(
+            1,
+            unitId = 1,
+            respawnTicks = 0,
+            cooldowns = emptyList(),
+            offer = Gift.entries.take(2),
+        )
+        stage.ticked(output(), emptyMap())
+
+        val gifts = harness.texts().filter { !it.isAutoViewable }
+        assertEquals(before + 2, harness.texts().size)
+        assertTrue(gifts.all { harness.player in it.viewers && other !in it.viewers })
+
+        heroPlayer.hero = heroPlayer.hero?.copy(offer = emptyList())
+        stage.ticked(output(), emptyMap())
+        assertEquals(before, harness.texts().size)
+    }
+
+    @Test
+    fun `the next door opens on a closed chamber once the room is held, until the next session`(env: Env) {
+        val harness = ServerHarness(env)
+        harness.load(ID)
+        val stage = staged(harness, SiegeRoster())
+        val instance = harness.server.instance
+        val way = (0 downTo -4).map { z -> Vec(40.0, 65.0, z.toDouble()) }
+        assertEquals(Block.DEEPSLATE_BRICKS, instance.getBlock(way.first()))
+
+        stage.ticked(output(MatchEnded(Team.BLUE, EndReason.ELIMINATION)), emptyMap())
+
+        assertTrue(way.all { instance.getBlock(it) == Block.AIR })
+        val back = Vec(40.0, 65.0, -5.0)
+        val shell = way.flatMap { listOf(it.withY(64.0), it.withX(38.0), it.withX(42.0)) } + back
+        assertTrue(shell.all { instance.getBlock(it) == Block.DEEPSLATE_BRICKS })
+
+        stage.sessionStarted(harness.plan())
+        assertEquals(Block.DEEPSLATE_BRICKS, instance.getBlock(way.first()))
+        assertEquals(Block.AIR, instance.getBlock(Vec(40.0, 64.0, -2.0)))
+    }
+
+    @Test
     fun `another scenario leaves nothing of the dwelling`(env: Env) {
         val harness = started(env)
         harness.escortTheLight()
@@ -113,6 +175,40 @@ internal class PlayedDwellingTest {
         assertTrue(harness.lightsAround(HEARTH).isEmpty())
         assertTrue(harness.player.itemInOffHand.isAir)
     }
+
+    /** A stage of its own, on the arena of the harness, fed by hand. */
+    private fun staged(harness: ServerHarness, siegeRoster: SiegeRoster): DwellingStage =
+        DwellingStage(harness.server.instance, siegeRoster).also { it.sessionStarted(harness.plan()) }
+
+    private fun ServerHarness.plan() = SessionPlan(contentCatalog.resolve(ID), seed = 1L)
+
+    private fun ServerHarness.texts() = server.instance.entities.filter { it.entityType == EntityType.TEXT_DISPLAY }
+
+    private fun output(vararg events: BattleEvent): TickOutput = TickOutput(
+        tick = 1,
+        phase = MatchPhase.BATTLE,
+        units = emptyList(),
+        projectiles = emptyList(),
+        events = events.toList(),
+        stateHash = 0L,
+        debug = null,
+        siege = SiegeView(
+            wave = 1,
+            waveCount = 2,
+            enemies = 0,
+            restTicks = null,
+            order = null,
+            heroes = emptyList(),
+            dwelling = DwellingView(
+                lightId = null,
+                bearerId = null,
+                isLightSet = false,
+                shards = 0,
+                shardsLeft = listOf(PlaceDef(x = 59.5, z = 4.5)),
+                raisedRuins = emptyList(),
+            ),
+        ),
+    )
 
     private fun started(env: Env): ServerHarness {
         val harness = ServerHarness(env)

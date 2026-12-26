@@ -44,6 +44,7 @@ internal object HeroOutfit {
         if (!isWornBy(player)) helpOf(siege).forEach(player::sendMessage)
         player.setTag(IN_A_SIEGE, true)
         for ((slot, item) in ITEMS) player.inventory.setItemStack(slot, item)
+        player.itemInOffHand = ItemStack.AIR
         player.setHeldItemSlot(SWORD_SLOT.toByte())
         player.gameMode = GameMode.ADVENTURE
         player.health = MAX_HEALTH

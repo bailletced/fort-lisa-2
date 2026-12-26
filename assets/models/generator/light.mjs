@@ -1,4 +1,4 @@
-// The light of a dwelling: a flame in an open cage of brass, which burns whoever carries it, and gutters when it dies.
+// The light of a dwelling: a flame in an open cage of brass. It burns, carried or not, and gutters when it dies.
 import { bake } from './clips.mjs';
 import { cube } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
@@ -26,7 +26,10 @@ function skeleton() {
   ];
 }
 
-/** Two waves that never quite agree: a flame does not repeat itself. */
+/**
+ * Two waves, of 2 and 3 cycles per period, so that the loop goes unnoticed. The flame is square: a quarter turn per
+ * period brings it back to its start.
+ */
 function burning(t, period, strength = 1) {
   const a = Math.sin((t / period) * TURN * 2);
   const b = Math.sin((t / period) * TURN * 3 + 1);
@@ -50,7 +53,7 @@ export function light() {
         name: 'death', ticks: deathTicks, loop: 'hold',
         pose: (t) => {
           const gone = Math.min(1, t / seconds(deathTicks * 0.7));
-          return { ...burning(t, seconds(deathTicks), Math.max(0.02, 1 - gone)), cage: { rot: [0, 0, 0] } };
+          return burning(t, seconds(deathTicks), Math.max(0.02, 1 - gone));
         },
       }),
     ],
