@@ -4,6 +4,9 @@ import fortlisa.apps.server.RecordingTraceFiles
 import fortlisa.apps.server.ServerHarness
 import fortlisa.apps.server.chat.ChatLines
 import fortlisa.apps.server.render.CLIENT_DELAY_TICKS
+import fortlisa.apps.server.render.PlaceholderProjectileRenderer
+import fortlisa.apps.server.render.RecordingRenderer
+import fortlisa.apps.server.render.RenderDriver
 import fortlisa.battle.application.fixtures.RecordingTraceSink
 import fortlisa.battle.application.port.TeamStats
 import fortlisa.battle.application.port.TraceSink
@@ -11,6 +14,7 @@ import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MatchResult
+import fortlisa.battle.domain.api.StartBattle
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.hash.StateHash
 import fortlisa.battle.infra.trace.JsonReplayReader
@@ -153,6 +157,27 @@ internal class MatchRunnerTest {
         harness.tick(times = CLIENT_DELAY_TICKS)
 
         assertTrue(wounds.collect().isNotEmpty())
+    }
+
+    @Test
+    fun `whoever still lives stands at rest after the end`(env: Env) {
+        val renderer = RecordingRenderer()
+        val matchRunner = MatchRunner(
+            RenderDriver(renderer, PlaceholderProjectileRenderer(env.createFlatInstance())),
+            engineVersion = "test",
+            traceFiles = RecordingTraceFiles(),
+            listener = MatchRunnerListeners(emptyList()),
+        )
+        val scenario = withMaxTicks(ServerHarness(env).contentCatalog.resolve("mixed-20v20"), maxTicks = 40)
+        val plan = SessionPlan(scenario, seed = 1)
+        matchRunner.replaceSession(plan)
+        matchRunner.submit(StartBattle(0), plan)
+
+        repeat(40) { matchRunner.tick() }
+        assertTrue("walk" in renderer.animations.values)
+        matchRunner.tick()
+
+        assertEquals(setOf("idle"), renderer.animations.values.toSet())
     }
 
     @Test

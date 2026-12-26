@@ -25,14 +25,14 @@ data class MoveHero(override val playerId: Int, val x: Double, val z: Double, va
     SiegeCommand
 
 /**
- * Asks for [BLOW] or [SHOCKWAVE], where the hero looks; anything else is ignored. Dropped if its cooldown is too long
- * to wait for, or if the shockwave already waits (engine.md §11).
+ * Asks for [BLOW] or [SKILL], where the hero looks; anything else is ignored. Dropped if its cooldown is too long
+ * to wait for, or if the skill already waits (engine.md §11).
  */
 data class HeroStrike(override val playerId: Int, val ability: Int) : SiegeCommand {
     companion object {
         // The first two abilities of the unit; a weapon found replaces the first (engine.md §12).
         const val BLOW = 0
-        const val SHOCKWAVE = 1
+        const val SKILL = 1
     }
 }
 

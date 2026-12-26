@@ -29,31 +29,28 @@ internal object DwellingWords {
 
     fun gift(gift: Gift): Component {
         val effect = when (gift) {
-            Gift.COURAGE -> "Blows hurt you less, and yours throw twice as far"
-            Gift.JUSTICE -> "Who you strike is marked: your guards turn on it, and every blow hurts it more"
-            Gift.PATIENCE -> "Who you strike is slowed, and the light grows back"
+            Gift.COURAGE -> "Your army suffers half, strikes harder. Your third blow sends a fire, your skill three"
+            Gift.JUSTICE -> "Every blow of your army marks, and leaps like lightning to those around"
+            Gift.PATIENCE -> "Your army's blows slow, your third one and your fire freeze. The pillar mends"
         }
         return title(nameOf(gift.name), NamedTextColor.GOLD, effect)
     }
 
-    /** What F would do now; null when there is nothing worth a line. */
-    fun prompt(atHand: AtHand, view: DwellingView): Component? {
+    /** What F would do now. */
+    fun prompt(atHand: AtHand, view: DwellingView): Component {
         val subject = nameOf(atHand.subject.orEmpty())
         val text = when (atHand.action) {
             HandAction.CHOOSE_GIFT -> "[F] Receive $subject"
-            HandAction.SET_LIGHT -> "[F] Set the light"
-            HandAction.TAKE_LIGHT -> "[F] Take the light"
             HandAction.TAKE_SHARD -> "[F] Take the shard"
             HandAction.TAKE_WEAPON -> "[F] Take: $subject"
             HandAction.RAISE_RUIN -> ruinPrompt(subject, atHand.isReady, view)
-            HandAction.DROP_LIGHT -> null
         }
-        return text?.let { Component.text(it, if (atHand.isReady) NamedTextColor.GREEN else NamedTextColor.RED) }
+        return Component.text(text, if (atHand.isReady) NamedTextColor.GREEN else NamedTextColor.RED)
     }
 
     private fun ruinPrompt(ruin: String, isReady: Boolean, view: DwellingView): String = when {
         isReady -> "[F] Raise: $ruin (1 of your ${view.shards} shards)"
-        view.shards == 0 && !view.isLightSet -> "$ruin: the light, once set, gives shards"
+        view.shards == 0 && !view.isLightSet -> "$ruin: the fire, once in the hearth, gives shards"
         view.shards == 0 -> "$ruin: you have no shard left"
         else -> "$ruin: somebody stands in the way"
     }
@@ -62,12 +59,10 @@ internal object DwellingWords {
      * What is left to do, before the assaults and between them; null while one is on. Short: Minecraft cuts a line
      * wider than the screen, and this one shares it with others.
      */
-    fun objective(hero: HeroView, view: DwellingView, isCompanionWaiting: Boolean): String? = when {
+    fun objective(hero: HeroView, view: DwellingView, isAway: Boolean): String? = when {
         view.isLightSet -> "Receive a gift on an altar".takeIf { hero.offer.isNotEmpty() }
-        view.bearerId == null -> "Take the light"
-        hero.carriesLight(view) -> "To the hearth! [F] drops the light"
-        isCompanionWaiting -> "The light waits: key 2 calls it"
-        else -> "Lead the light to the hearth"
+        isAway -> "The fire waits for you: go back to it"
+        else -> "Follow the fire, and guard it"
     }
 
     private fun title(name: String, color: NamedTextColor, effect: String): Component =

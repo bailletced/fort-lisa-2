@@ -27,8 +27,8 @@ enum class UnitTag { INFANTRY, RANGED, LARGE }      // "infantry", "ranged", "la
 enum class EndReason { ELIMINATION, TIMEOUT, OBJECTIVE }   // "elimination", "timeout", "objective" (siège, engine.md §11)
 enum class ArmyOrder { RALLY, STAND, ASSAULT }      // "rally", "stand", "assault"
 enum class Gift { COURAGE, JUSTICE, PATIENCE }              // engine.md §12
-enum class Affliction { MARKED, SLOWED }
-enum class HandAction { CHOOSE_GIFT, SET_LIGHT, TAKE_SHARD, TAKE_WEAPON, TAKE_LIGHT, RAISE_RUIN, DROP_LIGHT }
+enum class Affliction { MARKED, SHOCKED, SLOWED, FROZEN }
+enum class HandAction { CHOOSE_GIFT, TAKE_SHARD, TAKE_WEAPON, RAISE_RUIN }
 // Égalité = winner null, écrit `null` en JSON ; le mot "draw" n'apparaît que dans la ligne RESULT du CLI.
 
 sealed interface Command { val playerId: Int }
@@ -39,7 +39,7 @@ data class JoinSiege(override val playerId: Int) : SiegeCommand
 data class LeaveSiege(override val playerId: Int) : SiegeCommand
 data class MoveHero(override val playerId: Int, val x: Double, val z: Double,
                     val elevation: Double, val yaw: Double) : SiegeCommand     // elevation : blocs au-dessus du sol de l'arène
-data class HeroStrike(override val playerId: Int, val ability: Int) : SiegeCommand   // BLOW = 0, SHOCKWAVE = 1
+data class HeroStrike(override val playerId: Int, val ability: Int) : SiegeCommand   // BLOW = 0, SKILL = 1
 data class OrderArmy(override val playerId: Int, val order: ArmyOrder) : SiegeCommand
 data class Interact(override val playerId: Int) : SiegeCommand                     // ce que HeroView.atHand annonce (engine.md §12)
 
@@ -76,13 +76,16 @@ data class TickOutput(
 data class SiegeView(val wave: Int, val waveCount: Int, val enemies: Int,      // vagues arrivées, sur waveCount
                      val restTicks: Int?,                    // avant la prochaine ; null avant la bataille, si des attaquants vivent, ou s'il n'en reste pas
                      val order: ArmyOrder?, val heroes: List<HeroView>,       // heroes : dans l'ordre d'arrivée
-                     val dwelling: DwellingView?)                      // non nul ssi le siège a une demeure (engine.md §12)
+                     val dwelling: DwellingView?,                      // non nul ssi le siège a une demeure (engine.md §12)
+                     val blazes: List<BlazeView> = emptyList())        // engine.md §6.6, ordre de lancement
+data class BlazeView(val ownerId: Int, val x: Double, val y: Double, val z: Double,
+                     val dirX: Double, val dirZ: Double, val width: Double)
 data class HeroView(val playerId: Int, val unitId: Int?,     // null : tombé, ou pas encore apparu
                     val respawnTicks: Int, val cooldowns: List<Int>,          // cooldowns : ordre de def.abilities ; vide si tombé
                     val atHand: AtHand? = null, val weapon: Int? = null,      // weapon : index de la capacité qui remplace le coup
                     val gifts: List<Gift> = emptyList(), val offer: List<Gift> = emptyList())   // offer[k] est sur l'autel k
 data class AtHand(val action: HandAction, val subject: String?, val isReady: Boolean)
-data class DwellingView(val lightId: Int?, val bearerId: Int?, val isLightSet: Boolean, val shards: Int,
+data class DwellingView(val lightId: Int?, val isLightSet: Boolean, val shards: Int,
                         val shardsLeft: List<PlaceDef>, val raisedRuins: List<String>)
 
 data class UnitView(
@@ -165,20 +168,24 @@ data class UnitDef(
     val behaviors: List<BehaviorDef> = BehaviorDef.DEFAULT,        // engage, enemy_perceived ; ordre significatif
     val traversal: Map<Terrain, Double> = emptyMap(),     // WATER, LADDER : coût d'un bloc, 1 au sol
     val altitude: Double = 0.0,                           // > 0 : l'unité vole, sans traversal
+    val isSteady: Boolean = false,                        // ni projetée ni interrompue (engine.md §6.3)
 ) {
     val flies: Boolean
     fun indexOf(abilityId: String): Int                   // -1 sans cette capacité
+    fun isFinisher(ability: Int): Boolean                 // dernier coup d'une chaîne (engine.md §11)
     val crossings: Map<Terrain, Double>                   // traversal ; en vol, tout à 1 sauf TOWER
 }
-data class PerceptionDef(val radius: Double, val leash: Double)   // blocs, bord à bord
+data class PerceptionDef(val radius: Double, val leash: Double, val alarm: Double = 0.0)   // blocs, bord à bord
 sealed interface BehaviorDef {
+    val placeId: String?                                          // de Advance et Lead
     data class Engage(val condition: EnemyCondition) : BehaviorDef
     data class Avoid(val condition: EnemyCondition) : BehaviorDef
     data class Advance(val to: String) : BehaviorDef              // un nom de Place
+    data class Lead(val to: String) : BehaviorDef                 // comme Advance, en attendant qui la suit (engine.md §5.1)
     data object Obey : BehaviorDef                                // l'ordre donné à l'armée (engine.md §11)
     data object Hold : BehaviorDef
 }
-enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED }           // "enemy_perceived", "attacked"
+enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED, BANNER }   // "enemy_perceived", "attacked", "banner"
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
 data class AnimationSet(val idle: String, val move: String, val death: String, val flee: String,
                         val climb: String? = null, val swim: String? = null)  // null : comme au sol (engine.md §5.6)
@@ -188,6 +195,7 @@ data class AbilityDef(
     val damage: DamageDef?, val bonus: Map<UnitTag, Double>, val animation: String,
     val utility: UtilityDef, val params: KindParams,
     val heightRange: HeightRange = params.defaultHeightRange,
+    val next: String? = null,                                     // id du coup qui suit (engine.md §11)
 )
 data class HeightRange(val up: Double, val down: Double)          // blocs, bornes incluses ; ARMS_LENGTH, UNLIMITED
 data class DamageDef(val type: DamageType, val base: Double)
@@ -197,7 +205,8 @@ sealed interface KindParams {                                     // engine.md �
 }
 data object MeleeParams : KindParams
 data class RangedParams(val projectileSpeed: Double) : KindParams
-data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
+data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef?) : KindParams
+data class BlazeParams(val speed: Double, val width: Double, val knockback: KnockbackDef) : KindParams   // engine.md §6.6
 data class ChargeParams(val minRange: Double, val speed: Double, val overrun: Double,
                         val runAnimation: String, val stopAnimation: String,
                         val knockback: KnockbackDef) : KindParams
@@ -216,7 +225,7 @@ data class SiegeDef(val banner: String, val hero: HeroDef, val waves: List<WaveD
 }
 data class HeroDef(val unit: String, val at: PlaceDef, val respawnTicks: Int) { val entry: ArmyEntry }
 data class WaveDef(val restTicks: Int, val army: List<ArmyEntry>)
-data class DwellingDef(val hearth: String, val companion: HeroDef, val shards: Int,       // engine.md §12
+data class DwellingDef(val hearth: String, val shards: Int,       // engine.md §12
                        val hiddenShards: List<PlaceDef>, val garrison: List<ArmyEntry>, val lurkers: List<ArmyEntry>,
                        val ruins: List<RuinDef>, val weapons: List<WeaponDef>, val altars: List<PlaceDef>)
 data class RuinDef(val id: String, val at: PlaceDef, val terrain: List<TerrainZone>, val garrison: List<ArmyEntry>)
@@ -253,7 +262,7 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, var destination: 
     var animation: String; var animationStartTick: Int
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
     val alive: Boolean get() = hp > 0.0
-    var isSheltered: Boolean                              // la lumière portée : ni vue, ni touchée (engine.md §12)
+    var isAlerted: Boolean                                // perçoit toute l'arène (engine.md §5.2)
     var markedTicks: Int; var slowedTicks: Int            // afflictions, 0 sans (engine.md §12)
     val speed: Double                                     // def.speed, réduite si ralentie
     var isAtALadder: Boolean                              // son centre est dans la case d'une échelle
@@ -314,6 +323,7 @@ class World(
     var arena: ArenaDef; private set            // celle de la définition, puis les ruines relevées (engine.md §12)
     var nav: Navigation; private set            // celle d'arena
     fun reshape(terrain: List<TerrainZone>)     // ajoute ces zones, refait nav, efface toutes les routes
+    val blazes: MutableList<Blaze>              // ordre de lancement (engine.md §6.6)
     val siege: SiegeState?                      // non nul ssi le scénario est un siège
     val hasFlyingUnits: Boolean                 // parmi les unités déployées ou à venir
     fun unit(id: Int): UnitState?
@@ -347,7 +357,7 @@ class SiegeState(val def: SiegeDef) {
 }
 /** Où en est l'escorte (engine.md §12) ; dans le hash, sauf lastLurkerId, qui ne change plus. */
 class DwellingState(val def: DwellingDef) {
-    var bearer: Hero?; var isLightSet: Boolean; var hasLightMoved: Boolean
+    var isLightSet: Boolean
     var shards: Int; val shardsLeft: MutableList<PlaceDef>; val raisedRuins: MutableList<String>
     var lastLurkerId: Int                               // les rouges jusqu'à cet id ne sont pas d'une vague
 }
@@ -355,10 +365,10 @@ class DwellingState(val def: DwellingDef) {
 class Hero(val playerId: Int) {
     var unitId: Int?; var respawnTicks: Int               // null : tombé
     var x: Double; var z: Double; var elevation: Double; var yaw: Double
-    var strike: Int?                                      // coup ou onde demandés, jusqu'à ce qu'ils partent
+    var chained: Int?; var chainTicks: Int                // coup qui suit dans la chaîne, et temps restant pour le demander
+    var strike: Int?                                      // coup ou compétence demandés, jusqu'à ce qu'ils partent
     var usesHands: Boolean; var weapon: Int?              // engine.md §12
     val gifts: MutableList<Gift>; var offer: List<Gift>
-    val isCompanion: Boolean                              // playerId == COMPANION_ID (−1)
     fun abilityOf(strike: Int): Int                       // index dans def.abilities
 }
 

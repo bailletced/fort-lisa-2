@@ -108,8 +108,7 @@ class UnitState(
      * one coming down would block each other forever (engine.md §8, "Hauteur"). For the same reason, one that gives way
      * there lets pass who goes first. A hero goes through its allies.
      */
-    fun pushes(other: UnitState): Boolean =
-        isLevelWith(other) && !(team == other.team && letsPass(other))
+    fun pushes(other: UnitState): Boolean = isLevelWith(other) && !(team == other.team && letsPass(other))
 
     private fun letsPass(other: UnitState): Boolean =
         hero != null || other.hero != null || isCrossing(other) || givesWay(other) || other.givesWay(this)

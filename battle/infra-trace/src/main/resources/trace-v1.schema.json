@@ -633,12 +633,9 @@
             {
               "enum": [
                 "choose_gift",
-                "set_light",
-                "take_light",
                 "take_shard",
                 "take_weapon",
-                "raise_ruin",
-                "drop_light"
+                "raise_ruin"
               ]
             },
             {
@@ -659,7 +656,7 @@
             },
             {
               "type": "integer",
-              "minimum": 1
+              "minimum": 0
             },
             {
               "type": "integer",
@@ -668,7 +665,9 @@
             {
               "enum": [
                 "marked",
-                "slowed"
+                "shocked",
+                "slowed",
+                "frozen"
               ]
             },
             {

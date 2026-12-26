@@ -51,6 +51,8 @@ assets/
 | `animations.climb` / `.swim` | string | clip | celui du sol | joué entre les deux bouts d'une échelle, ou dans l'eau |
 | `abilities` | liste | — | requis, au moins 1 | — |
 | `perception.radius`, `.leash` | double | blocs, bord à bord | sans `perception`, toute l'arène est perçue | > 0 ; ≥ `radius` |
+| `perception.alarm` | double | blocs, bord à bord | sans elle, l'unité n'alerte personne ([engine.md §5.2](engine.md#52-choix-de-cible)) | ≥ 0 |
+| `steady` | booléen | — | `false` | `true` : aucun coup ne la projette ni n'arrête le sien |
 | `behaviors` | liste | — | `[{ do: engage, when: enemy_perceived }]` | voir *Comportements* |
 | `traversal.water`, `.ladder` | double | fois le temps d'un bloc de sol, au dixième | `{}` : l'unité contourne, ou renonce | 1..20 |
 | `altitude` | double | blocs au-dessus du sol | sans elle, l'unité est au sol | ]0, 8], au moins la hauteur des murs de l'arène ; interdit avec `traversal` |
@@ -60,7 +62,7 @@ assets/
 | Clé | Type | Requis / défaut | Kinds concernés |
 |---|---|---|---|
 | `id` | string | requis, unique dans l'unité | tous |
-| `kind` | `melee_strike` \| `ranged_shot` \| `cleave_knockback` \| `charge` \| `terror_wave` | requis | — |
+| `kind` | `melee_strike` \| `ranged_shot` \| `cleave_knockback` \| `charge` \| `terror_wave` \| `blaze` | requis | — |
 | `range` | double, en blocs bord à bord | requis, > 0 | tous |
 | `heightRange.up`, `heightRange.down` | double ≥ 0, en blocs, des pieds de l'unité à ceux de la cible | `1.8` pour `melee_strike`, `cleave_knockback` et `charge` ; sans limite pour les autres | tous ; les deux clés ensemble |
 | `windupTicks`, `recoverTicks` | int | requis, ≥ 1 | tous |
@@ -71,7 +73,9 @@ assets/
 | `utility.base`, `utility.perExtraTarget` | double, sans borne | `1.0`, `0.0` | tous |
 | `projectile.speed` | double, en blocs/s, > 0 | requis pour `ranged_shot`, interdit sinon | `ranged_shot` |
 | `arc`, `maxTargets` | double (degrés, ]0, 360]), int ≥ 1 | requis pour `cleave_knockback`, interdit sinon | `cleave_knockback` |
-| `knockback.distance`, `.height`, `.ticks` | double > 0, double ≥ 0, int ≥ 1 | requis pour ces deux kinds, interdit sinon | `cleave_knockback`, `charge` |
+| `knockback.distance`, `.height`, `.ticks` | double > 0, double ≥ 0, int ≥ 1 | requis pour `charge` et `blaze`, facultatif pour `cleave_knockback` (sans lui, le coup ne projette pas), interdit sinon | `cleave_knockback`, `charge`, `blaze` |
+| `blaze.speed`, `.width` | double > 0, en blocs/s et en blocs | requis pour `blaze`, interdit sinon | `blaze` |
+| `next` | id d'une capacité de l'unité | absent | tous ; le coup qui suit, pour un héros ([engine.md §11](engine.md#11-siège)) |
 | `charge.minRange` | double, en blocs bord à bord, [0, `range`[ | requis pour `charge`, interdit sinon | `charge` |
 | `charge.speed`, `charge.overrun` | double en blocs/s, ]0, 20] ; double en blocs, ≥ 0 | requis pour `charge`, interdit sinon | `charge` |
 | `charge.run`, `charge.stop` | string (clips de la course, en boucle, et de l'arrêt) | requis pour `charge`, interdit sinon | `charge` |
@@ -86,6 +90,7 @@ Une liste **ordonnée** : à chaque décision, le premier comportement valide ga
 | `engage` | `when` | attaque l'ennemi que désigne la condition |
 | `avoid` | `when` | s'éloigne de cet ennemi, sans jamais attaquer |
 | `advance` | `to`, `[a-z_]+` | va vers un lieu : `own_base`, `enemy_base` ou un nom des `places` de l'arène ; un seul par unité |
+| `lead` | `to` | va à ce lieu en attendant les héros, et s'arrête devant un ennemi : la lumière d'une demeure ([engine.md §12](engine.md#12-demeure)) |
 | `obey` | — | suit l'ordre donné à son armée ([engine.md §11](engine.md#11-siège)) ; sans ordre, passe à la suite |
 | `hold` | — | reste sur place ; toujours valide, donc en dernier |
 
@@ -93,6 +98,7 @@ Une liste **ordonnée** : à chaque décision, le premier comportement valide ga
 |---|---|
 | `enemy_perceived` | la meilleure cible parmi les ennemis perçus |
 | `attacked` | le premier à avoir frappé l'unité, tant qu'il est vivant et dans `leash` |
+| `banner` | la bannière ennemie, où qu'elle soit |
 
 Sont refusés : `flee`, que la peur impose et qui ne se choisit pas ; un second `advance` ou `obey` ; ce qui ne serait jamais atteint, soit une entrée après `hold` ou une condition déjà utilisée plus haut.
 
@@ -191,7 +197,7 @@ Les unités de [last-keep](battle/features/siege.md) ; leurs fichiers font foi. 
 
 ### La demeure (`light`, `wayfarer`, `acolyte`, `hound`, `lurker`)
 
-Les unités de [first-dwelling](battle/features/dwelling.md) ; leurs fichiers font foi. `light` est la lumière à escorter, `wayfarer` le héros, dont les capacités après la deuxième sont celles des armes à trouver, `acolyte` le compagnon qui la porte pour un joueur seul, `hound` la bête des assauts, qui va au foyer, `lurker` la même bête à l'affût. `acolyte` est l'archer sans son arc (`unarmed`, dans `colours.mjs`).
+Les unités de [first-dwelling](battle/features/dwelling.md) ; leurs fichiers font foi. `light` est la lumière à escorter, `wayfarer` le héros, dont les capacités après la deuxième sont celles des armes à trouver, `hound` la bête des assauts, qui va au foyer, `lurker` la même bête à l'affût, `quencher` celle qui ne veut que la lumière, `brute` le géant inébranlable.
 
 ### Validation des modèles
 
@@ -263,12 +269,11 @@ armies:
 | entrée `spacing` | double | `1.0` | > 0 |
 | `siege` | table | absente | fait de la bataille un siège ([engine.md §11](engine.md#11-siège)) ; `armies.red` peut alors être vide |
 | `siege.banner` | id d'unité | requis | existe, et `armies.blue` en a exactement une |
-| `siege.hero.unit`, `siege.hero.at` | id d'unité, `[x, z]` | requis | existe, avec au moins deux capacités ; dans la zone bleue. Sa première capacité est le coup de base du joueur, la deuxième son onde de choc |
+| `siege.hero.unit`, `siege.hero.at` | id d'unité, `[x, z]` | requis | existe, avec au moins deux capacités ; dans la zone bleue. Sa première capacité est le coup de base du joueur, la deuxième sa compétence |
 | `siege.hero.respawnTicks` | int | requis | ≥ 0 |
 | `siege.waves` | liste de vagues | requis, au moins 1 | — |
 | `siege.dwelling` | table | absente | le siège commence par une escorte ([engine.md §12](engine.md#12-demeure)) ; `siege.banner` est alors la lumière |
 | `siege.dwelling.hearth` | nom de lieu | requis | un lieu de l'arène, le foyer |
-| `siege.dwelling.companion` | comme `siege.hero` | requis | porte la lumière d'un joueur seul |
 | `siege.dwelling.shards` | int | requis | ≥ 0 ; éclats donnés quand la lumière est posée |
 | `siege.dwelling.hiddenShards` | liste de `[x, z]` | `[]` | éclats à trouver |
 | `siege.dwelling.garrison`, `siege.dwelling.lurkers` | liste d'armées | `[]` | défenseurs qui arrivent quand la lumière est posée, dans la zone bleue ; assaillants présents dès le départ, n'importe où |
@@ -295,7 +300,7 @@ armies:
 
 **Ensuite :** `temperaments`, sur `village`, oppose 6 `raider` à 4 `villager` et 2 `hermit` (`maxTicks: 1200`, car rien n'oblige une bataille avec des pacifiques à finir) : perception, comportements, golden. `crossings`, sur `crossing`, mêle 4 `raider`, 4 `scout`, 2 `outrider`, 3 `villager` et 3 `fisher` : échelle, nage, détours, golden. `assault` et `exodus`, sur `stronghold`, mettent chaque type face à un mur, une ligne de tours à quatre portes et une rivière : 3 `raider`, 3 `scout`, 2 `outrider` et 3 `harpy` marchent sur 6 `hermit` ; 3 `villager`, 3 `fisher` et 3 `crow` courent au refuge. `siege`, sur `castle` : 9 `scout`, 6 `raider` et 2 `harpy` attaquent 6 `sentinel` postées sur le mur, 2 sur une terrasse plus basse et 4 `hermit`. `stress-highlands`, sur `highlands` : 500 unités par camp, de tous les comportements (`raider`, `scout`, `outrider`, `harpy`, `sentinel`, `hermit`, `villager`, `fisher`, `crow`), pour `make stress SCENARIO=stress-highlands`. `last-keep`, sur `last-keep` (96 × 56, un mur à porte et à échelles, une place, un donjon) : un siège de trois vagues, 100, 198 puis 264 assaillants, contre 48 `guard` et 24 `warden`. Le CLI le joue sans héros, et le château tombe à la deuxième vague.
 
-`first-dwelling`, sur `first-dwelling` (64 × 48, un mur à porte et à brèche, le foyer au centre) : une escorte puis deux assauts, 18 puis 22 assaillants, contre 6 `guard`. Le CLI le joue sans héros : le compagnon pose la lumière, et la salle tombe.
+`first-dwelling`, sur `first-dwelling` (64 × 48, un mur à porte et à brèche, le foyer au centre) : une escorte puis trois assauts, 12, 21 puis 28 assaillants, contre 4 `guard`. `quencher` ne veut que la lumière, `brute` est inébranlable. Le CLI le joue sans héros : la lumière va seule au foyer, et la salle tombe.
 
 **Graine effective :** `seed` du scénario, sauf si `--seed` est passé au CLI. C'est la graine effective qui est enregistrée dans le replay et passée à `Match`.
 
@@ -377,8 +382,8 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
 | Damaged | `["Damaged", sourceId, targetId, amount, type, hpAfter]` |
 | KnockedBack | `["KnockedBack", unitId, sourceId, dirX, dirZ, distance, ticks]` |
 | Frightened | `["Frightened", unitId, sourceId, ticks]` |
-| Interacted | `["Interacted", unitId, action, subject\|null]` ; `action` : `choose_gift`, `set_light`, `take_light`, `take_shard`, `take_weapon`, `raise_ruin` ou `drop_light` |
-| Afflicted | `["Afflicted", unitId, sourceId, "marked"\|"slowed", ticks]` |
+| Interacted | `["Interacted", unitId, action, subject\|null]` ; `action` : `choose_gift`, `take_shard`, `take_weapon` ou `raise_ruin` |
+| Afflicted | `["Afflicted", unitId, sourceId, "marked"\|"shocked"\|"slowed"\|"frozen", ticks]` |
 | Died | `["Died", unitId, killerId\|null]` |
 | Removed | `["Removed", unitId]` |
 | MatchEnded | `["MatchEnded", winner\|null, reason]` |

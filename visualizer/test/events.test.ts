@@ -66,7 +66,7 @@ describe("events", () => {
         ],
         [["Frightened", 2, 1, 80], [2, 1], "Frightened #2 by #1 for 80 ticks"],
         [["Interacted", 3, "raise_ruin", "breach"], [3], "Interacted #3 raise_ruin breach"],
-        [["Interacted", 3, "take_light", null], [3], "Interacted #3 take_light"],
+        [["Interacted", 3, "take_shard", null], [3], "Interacted #3 take_shard"],
         [["Afflicted", 2, 1, "marked", 120], [2, 1], "Afflicted #2 by #1 marked for 120 ticks"],
         [["Died", 2, 1], [2, 1], "Died #2 killed by #1"],
         [["Died", 2, null], [2], "Died #2"],

@@ -8,6 +8,7 @@ import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.HeroView
+import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.infra.content.YamlContentCatalog
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.network.packet.server.play.ParticlePacket
@@ -23,11 +24,20 @@ import kotlin.test.assertTrue
 /** docs/battle/features/siege.md: a blow is seen without the sound. */
 @EnvTest
 internal class HeroBlowsTest {
-    private val wayfarer = YamlContentCatalog(Path.of("data"))
-        .resolve("first-dwelling").definition.unitTypes.first { it.id == "wayfarer" }
+    private val wayfarer = heroOf("first-dwelling")
+
+    private fun heroOf(scenarioId: String): UnitDef {
+        val definition = YamlContentCatalog(Path.of("data")).resolve(scenarioId).definition
+        return definition.unitTypes.first { it.id == definition.scenario.siege?.hero?.unit }
+    }
 
     /** What the hero 5, at (10.5, 10.5) and looking to +Z, sees on each of [ticks] ticks; [event] is on the first. */
-    private fun seen(env: Env, event: BattleEvent, ticks: Int = 1): List<List<ParticlePacket>> {
+    private fun seen(
+        env: Env,
+        event: BattleEvent,
+        ticks: Int = 1,
+        heroDef: UnitDef = wayfarer,
+    ): List<List<ParticlePacket>> {
         val instance = arenaInstance(env)
         val connection = env.createConnection()
         val player = connection.connect(instance, Pos(10.5, 65.0, 10.5))
@@ -37,7 +47,7 @@ internal class HeroBlowsTest {
         val units = listOf(view(id = 1, x = 10.5, z = 12.5), view(id = 2, x = 14.5, z = 12.5))
         return List(ticks) { tick ->
             val particles = connection.trackIncoming(ParticlePacket::class.java)
-            heroBlows.show(output(tick, units, listOf(event).filter { tick == 0 }), wayfarer, listOf(heroPlayer))
+            heroBlows.show(output(tick, units, listOf(event).filter { tick == 0 }), heroDef, listOf(heroPlayer))
             particles.collect()
         }
     }
@@ -61,7 +71,8 @@ internal class HeroBlowsTest {
 
     @Test
     fun `the ring of a shockwave runs to its reach`(env: Env) {
-        val ticks = seen(env, AttackStarted(unitId = 5, targetId = null, abilityId = "shockwave"), ticks = 6)
+        val shockwave = AttackStarted(unitId = 5, targetId = null, abilityId = "shockwave")
+        val ticks = seen(env, shockwave, ticks = 6, heroDef = heroOf("last-keep"))
 
         val radii = ticks.map { tick ->
             tick.filter { it.particle().name() == "minecraft:small_gust" }

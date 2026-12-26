@@ -37,18 +37,10 @@ type AbilityKind = (typeof ABILITY_KINDS)[number];
 export const DAMAGE_TYPES = ["hack", "pierce", "crush"] as const;
 type DamageType = (typeof DAMAGE_TYPES)[number];
 
-export const HAND_ACTIONS = [
-    "choose_gift",
-    "set_light",
-    "take_shard",
-    "take_weapon",
-    "take_light",
-    "raise_ruin",
-    "drop_light",
-] as const;
+export const HAND_ACTIONS = ["choose_gift", "take_shard", "take_weapon", "raise_ruin"] as const;
 type HandAction = (typeof HAND_ACTIONS)[number];
 
-export const AFFLICTIONS = ["marked", "slowed"] as const;
+export const AFFLICTIONS = ["marked", "shocked", "slowed", "frozen"] as const;
 type Affliction = (typeof AFFLICTIONS)[number];
 
 export const END_REASONS = ["elimination", "timeout", "objective"] as const;

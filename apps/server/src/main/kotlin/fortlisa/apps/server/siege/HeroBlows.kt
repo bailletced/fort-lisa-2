@@ -3,8 +3,9 @@ package fortlisa.apps.server.siege
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.Damaged
-import fortlisa.battle.domain.api.HeroStrike
 import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.def.AbilityDef
+import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.UnitDef
 import net.kyori.adventure.sound.Sound
 import net.minestom.server.coordinate.Vec
@@ -29,7 +30,7 @@ internal class HeroBlows(private val instance: Instance) {
             val player = heroPlayer.player
             output.events.filterIsInstance<AttackStarted>()
                 .filter { it.unitId == unitId }
-                .forEach { startBlow(player, heroDef, heroDef.indexOf(it.abilityId)) }
+                .forEach { startBlow(player, heroDef.abilities[heroDef.indexOf(it.abilityId)]) }
             showHits(output, unitId)
             // One sound for a blow, however many it hits.
             if (output.events.anyDamage { it.sourceId == unitId }) play(player, SoundEvent.ENTITY_PLAYER_ATTACK_STRONG)
@@ -50,10 +51,14 @@ internal class HeroBlows(private val instance: Instance) {
 
     private fun burst(packet: ParticlePacket) = instance.sendGroupedPacket(packet)
 
-    private fun startBlow(player: Player, heroDef: UnitDef, ability: Int) = when (ability) {
-        HeroStrike.SHOCKWAVE -> showShockwave(player, heroDef.abilities[ability].range)
-        HeroStrike.BLOW -> showSweep(player)
-        else -> showThrust(player, heroDef.abilities[ability].range)
+    private fun startBlow(player: Player, ability: AbilityDef) {
+        val params = ability.params
+        when {
+            params !is CleaveParams -> play(player, SoundEvent.ITEM_FIRECHARGE_USE) // DwellingStage draws the fire
+            params.arcDegrees >= ALL_AROUND -> showShockwave(player, ability.range)
+            params.arcDegrees <= STRAIGHT -> showThrust(player, ability.range)
+            else -> showSweep(player)
+        }
     }
 
     private fun showShockwave(player: Player, range: Double) {
@@ -96,6 +101,11 @@ internal class HeroBlows(private val instance: Instance) {
 
     private companion object {
         const val VOLUME = 0.7f
+
+        // Degrees.
+        const val ALL_AROUND = 360.0
+        const val STRAIGHT = 45.0
+
         const val SHOCK_PARTICLES = 14
         const val HIT_PARTICLES = 14
         const val HIT_SPEED = 0.5f

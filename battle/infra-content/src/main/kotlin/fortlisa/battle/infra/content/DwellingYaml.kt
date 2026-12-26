@@ -12,7 +12,13 @@ internal object DwellingYaml {
     fun read(dwelling: YamlFields): DwellingDef {
         dwelling.allowOnly(
             listOf(
-                "hearth", "shards", "hiddenShards", "garrison", "lurkers", "ruins", "weapons",
+                "hearth",
+                "shards",
+                "hiddenShards",
+                "garrison",
+                "lurkers",
+                "ruins",
+                "weapons",
                 "altars",
             ),
         )

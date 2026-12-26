@@ -18,25 +18,26 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Déclencheur | `UnitTrigger`, `World.fire` | Ce qui fait changer une unité d'état : `MOVE`, `STAND_DOWN`, `START_ATTACK`, `STRIKE`, `START_CHARGE`, `END_CHARGE`, `INTERRUPT`, `KNOCK_BACK`, `DIE`. `STRIKE` est la fin du windup, que le coup porte ou non. `MOVE` : l'unité se met en route d'elle-même ; `INTERRUPT` : la peur coupe l'action en cours | `Event` (réservé à `BattleEvent`), `Action` |
 | Vivant | `alive` | `hp > 0` | — |
 | Siège | `SiegeDef`, `SiegeState`, `SiegeView` | Scénario où les bleus (`DEFENDERS`) défendent leur bannière contre des vagues rouges (`ATTACKERS`) ([ADR 0031](decisions/0031-siege-heros-et-ordres.md)) | `Raid`, `Horde mode` |
-| Vague | `WaveDef`, `wave` | Assaillants qui arrivent ensemble, un repos (`restTicks`) après la mort des précédents. Les renforts (`reinforcements`) sont tout ce qui arrive ensuite : vagues, héros, compagnon et garnisons ; les déploiements (`deployments`), les armées du départ, les guetteurs et les renforts | `Round`, `Level` |
+| Vague | `WaveDef`, `wave` | Assaillants qui arrivent ensemble, un repos (`restTicks`) après la mort des précédents. Les renforts (`reinforcements`) sont tout ce qui arrive ensuite : vagues, héros et garnisons ; les déploiements (`deployments`), les armées du départ, les guetteurs et les renforts | `Round`, `Level` |
 | Bannière | `banner` | Unité dont la perte fait perdre le siège | `Keep`, `Core`, `Nexus` |
 | Héros | `Hero`, `HeroDef`, `HeroView` | Unité pilotée par un joueur ; tombée, elle revient après `respawnTicks`. L'unité est l'`UnitState` ; `Hero` est la part du joueur : le lieu et le regard voulus, le coup demandé | `Avatar`, `Champion` (c'est un type d'unité) |
-| Coup de héros | `HeroStrike` | Commande, dans la direction du regard : le coup de base (`HeroStrike.BLOW`), qu'une arme trouvée remplace, ou l'onde de choc (`HeroStrike.SHOCKWAVE`) | `Click`, `Skill` |
+| Coup de héros | `HeroStrike` | Commande, dans la direction du regard : le coup de base (`HeroStrike.BLOW`), qu'une arme trouvée remplace, ou la compétence (`HeroStrike.SKILL`) | `Click` |
+| Enchaînement | `next`, `chained`, `isFinisher` | Suite de coups de base qu'un héros donne sans s'arrêter ; le dernier (`finisher`) est le plus fort | `Combo` |
+| Feu | `Blaze`, `blaze`, `BlazeSystem`, `BlazeView` | Flammes qui courent droit au sol et frappent une fois qui elles franchissent | `Projectile` (vise une unité), `Wave` (une vague) |
+| Inébranlable | `isSteady`, `steady` | Qu'aucun coup ne projette ni n'interrompt | `Boss`, `Immune` |
+| Alerte | `alarm`, `raiseAlarm`, `isAlerted` | Une unité qui frappe ou qu'on frappe réveille ses alliés proches, qui perçoivent alors toute l'arène | `Aggro` |
 | Ordre | `ArmyOrder`, `OrderArmy`, `obey` | Ce que le héros commande à l'armée : `RALLY` (à moi), `STAND` (tenez ici), `ASSAULT` (à l'assaut) | `Stance`, `Command` (réservé aux entrées du moteur) |
-| Demeure | `DwellingDef`, `DwellingState`, `DwellingView` | Salle où un siège commence par une escorte : la lumière à porter jusqu'au foyer, puis les assauts ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) | `Room`, `Level`, `Stage` |
-| Lumière | `light` | La bannière d'une demeure : portée, au sol où elle faiblit, ou posée. Ses points de vie sont son éclat | `Torch`, `Relic`, `Flag` |
-| Porteur | `bearer` | Le héros qui a la lumière en main | `Carrier`, `Holder` |
+| Demeure | `DwellingDef`, `DwellingState`, `DwellingView` | Salle où un siège commence par une escorte : la lumière à suivre et à garder jusqu'au foyer, puis les assauts ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) | `Room`, `Level`, `Stage` |
+| Lumière | `light` | La bannière d'une demeure, nuée de feu qui mène ses héros au foyer (`Lead`, `isFollowed`) et que personne ne porte. Ses points de vie sont son éclat | `Torch`, `Relic`, `Flag` |
 | Foyer | `hearth` | Le lieu où la lumière se pose | `Goal`, `Beacon` |
 | Porte suivante | `door`, `NextDoor` | Le lieu où la salle s'ouvre sur la suivante, une fois tenue | `Exit`, `Portal` |
-| Compagnon | `isCompanion`, `companion` | Héros conduit par le moteur, qui porte la lumière d'un joueur seul | `Bot`, `Pet` |
 | Mains | `Interact`, `Interacted`, `HandAction`, `atHand`, `HandGesture`, `useHands`, `usesHands` | Ce qu'un héros fait de ce qui est à sa portée ; une seule touche, une seule commande | `UseItem`, `Click` |
 | Ruine | `RuinDef`, `raisedRuins` | Partie du château qu'un éclat relève : du terrain, des défenseurs, ou les deux | `Building`, `Upgrade` |
 | Éclat | `shards`, `hiddenShards` | Ce que coûte une ruine ; commun à l'équipe | `Gold`, `Coin` |
-| Don | `Gift`, `gifts`, `offer` | `COURAGE`, `JUSTICE` ou `PATIENCE` : change tous les coups du héros qui l'a choisi, entre deux vagues, sur un des deux autels (`altars`) | `Perk`, `Bonus`, `Talent` |
-| Affliction | `Affliction`, `Afflicted` | Ce qu'un don laisse sur l'ennemi touché : `MARKED` (marqué) ou `SLOWED` (ralenti) | `Debuff`, `Effect` |
+| Don | `Gift`, `gifts`, `offer` | `COURAGE`, `JUSTICE` ou `PATIENCE` : change tous les coups du héros qui l'a choisi et de ses soldats ; reçu avant une vague, sur un des deux autels (`altars`) | `Perk`, `Bonus`, `Talent` |
+| Affliction | `Affliction`, `Afflicted` | Ce qu'un don laisse sur l'ennemi touché : `MARKED` (marqué), `SHOCKED` (l'éclair y a sauté), `SLOWED` (ralenti) ou `FROZEN` (gelé) | `Debuff`, `Effect` |
 | Arme trouvée | `WeaponDef`, `Hero.weapon` | Remplace le coup de base par une autre capacité du héros | `Item`, `Loot` |
 | Garnison | `garrison` | Défenseurs qui arrivent quand la lumière est posée, ou avec la ruine qui les loge | `Reinforcements` (tout ce qui arrive) |
-| À l'abri | `isSheltered` | La lumière portée : ni vue, ni touchée, ni poussée | `Invulnerable`, `Hidden` |
 | Guetteur | `lurkers` | Assaillant présent dès le départ : il ne compte pas dans une vague | `Ambusher`, `Sentinel` (un type d'unité) |
 | Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
 | Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED` | `Trigger` (réservé à `UnitTrigger`) |
@@ -55,7 +56,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Dégâts | `Damaged`, `DamageType` | `HACK` (tranchant), `PIERCE` (perforant), `CRUSH` (contondant) | `Slash`, `Blunt` |
 | Armure | `armor` | Fraction de dégâts absorbée, par type | `Defense` |
 | Bonus | `bonus` | Multiplicateur de dégâts contre un tag | `Multiplier` |
-| Projection | `KnockedBack`, `KnockbackMotion` | Déplacement imposé par un coup | `Push`, `Stun` |
+| Projection | `KnockedBack`, `Knockback`, `KnockbackMotion` | Déplacement imposé par un coup | `Push`, `Stun` |
 | Charge | `ChargeMotion`, `ChargeKind` | Course en ligne droite qui frappe et projette ce qu'elle touche, une fois par ennemi | `Dash`, `Rush` |
 | Onde de terreur | `TerrorWaveKind` | Capacité sans dégâts qui effraie les ennemis à portée | `Scream`, `Fear aura` |
 | Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (comportement `FLEE`), sans décider ni attaquer. Un héros et une bannière l'ignorent (`isFearless`) | `Panic`, `Debuff` |
@@ -123,7 +124,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Code de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
 | Calcul des dégâts | `Damage` | Formule d'engine.md §7 et son application à une cible | `DamageCalculator` |
 | Direction de frappe | `strikeX`, `strikeZ` | Direction d'un coup en arc : vers la cible principale vivante, sinon selon le `yaw` | — |
-| Cible vivante | `livingTargetOf` | Cible encore présente dans le monde, vivante et pas à l'abri, sinon aucune | — |
+| Cible vivante | `livingTargetOf` | Cible encore présente dans le monde, et vivante, sinon aucune | — |
 | Ordre des tags | `tagOrder` | Ordre de déclaration de `UnitTag`, dans lequel on multiplie les bonus et on somme les préférences | — |
 | Clip | `clip`, `animation`, `AnimationSet` | Animation nommée d'un modèle Blockbench (`idle`, `walk`, `slash`, `hit`, `death`…), jouée en boucle ou une fois | `Anim`, `Sequence` |
 | Modèle | `UnitModel`, `BlockbenchModel`, `blockbenchModel` | Ce qui montre une unité, dessiné un tick sur deux sans spectateur à moins de 32 blocs. Modèle complet : `BlockbenchModel`, un os par entité d'affichage | `Mesh`, `Skin` |
@@ -159,11 +160,11 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Joueurs du serveur | `ServerPlayers` | Arrivées, départs et gestes des joueurs, lus par la tâche du tick avant `MatchRunner` | `PlayerManager` |
 | Joueur d'un siège | `HeroPlayer`, `SiegeRoster` | Un joueur Minecraft et ce que le serveur sait de son héros ; `SiegeRoster` les tient tous, avec le siège en cours (`LiveSiege`) | — |
 | Gestes d'un siège | `SiegeControls`, `Gesture` | Clics et touches des joueurs, traduits en commandes par la tâche du tick | `InputHandler` |
-| Scène d'un siège | `SiegeStage`, `SiegeHud`, `SiegeWords`, `DwellingWords`, `HeroBlows`, `ShockRing`, `ShockwaveCooldown` | Ce que ses joueurs voient et entendent : textes et barre de la bannière, coups donnés et reçus, cercle et recharge de l'onde de choc | `SiegeView` (sortie du moteur) |
+| Scène d'un siège | `SiegeStage`, `SiegeHud`, `SiegeWords`, `DwellingWords`, `HeroBlows`, `ShockRing`, `SkillCooldown` | Ce que ses joueurs voient et entendent : textes et barre de la bannière, coups donnés et reçus, cercle de l'onde de choc, recharge de la compétence | `SiegeView` (sortie du moteur) |
 | Corps et équipement du joueur | `HeroBody`, `HeroOutfit` | Garde le joueur sur son héros ; ce qu'il tient en main | — |
 | Héros joué | `PlayedHeroRenderer` | Renderer qui cache le modèle d'un héros : le corps de son joueur le montre | — |
-| Scène d'une demeure | `DwellingStage`, `DwellingSights`, `Sight`, `DwellingLights`, `OfferedGifts`, `Afflictions`, `NextDoor` | Ce qu'une demeure montre, jouée ou rejouée : la nuit et ce que la lumière éclaire, les objets à portée de main, les dons offerts, la porte suivante | — |
-| Lumière portée | `CarriedLightRenderer`, `HeroHands` | Renderer qui met la lumière devant un compagnon, et la cache quand un joueur la tient en main | — |
+| Scène d'une demeure | `DwellingStage`, `DwellingSights`, `Sight`, `DwellingLights`, `OfferedGifts`, `Afflictions`, `Fires`, `NextDoor` | Ce qu'une demeure montre, jouée ou rejouée : la nuit et ce que la lumière éclaire, les objets à portée de main, les dons offerts, la porte suivante | — |
+| Arme en main | `HeroHands` | Ce que le héros tient : son épée, puis l'arme trouvée | — |
 | Écouteurs groupés | `MatchRunnerListeners` | Plusieurs `MatchRunnerListener` en un, appelés dans l'ordre | — |
 | Parapet | `Parapets` | Barrières invisibles au bord des murs d'un siège : un joueur n'en tombe pas | — |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |

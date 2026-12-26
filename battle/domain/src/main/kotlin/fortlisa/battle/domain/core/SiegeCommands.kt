@@ -70,7 +70,7 @@ private fun World.standsSomewhere(unit: UnitState, command: MoveHero): Boolean {
 
 /** The shockwave wins over a basic blow, whichever was asked first. */
 private fun SiegeState.ask(hero: Hero, unit: UnitState, strike: Int) {
-    if (strike != HeroStrike.SHOCKWAVE && strike != HeroStrike.BLOW) return
+    if (strike != HeroStrike.SKILL && strike != HeroStrike.BLOW) return
     if (unit.cooldowns[hero.abilityOf(strike)] > Tuning.HERO_STRIKE_WAIT) return
     if (strike >= (hero.strike ?: HeroStrike.BLOW)) hero.strike = strike
 }

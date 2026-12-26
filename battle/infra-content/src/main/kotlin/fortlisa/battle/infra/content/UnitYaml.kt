@@ -4,16 +4,8 @@ import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.UnitTag
 import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.AnimationSet
-import fortlisa.battle.domain.def.BlazeParams
-import fortlisa.battle.domain.def.ChargeParams
-import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.DamageDef
-import fortlisa.battle.domain.def.KindParams
-import fortlisa.battle.domain.def.KnockbackDef
-import fortlisa.battle.domain.def.MeleeParams
-import fortlisa.battle.domain.def.RangedParams
 import fortlisa.battle.domain.def.TargetingDef
-import fortlisa.battle.domain.def.TerrorParams
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.UtilityDef
 
@@ -22,16 +14,7 @@ internal object UnitYaml {
     private val ID = Regex("[a-z_]+")
     private const val DEFAULT_DEATH_TICKS = 30
     private const val MAX_RADIUS = 3.0
-    private const val MAX_SPEED = 20.0
-    private const val FULL_TURN = 360.0
     private const val DEFAULT_UTILITY_BASE = 1.0
-
-    private const val MELEE_STRIKE = "melee_strike"
-    private const val RANGED_SHOT = "ranged_shot"
-    private const val CLEAVE_KNOCKBACK = "cleave_knockback"
-    private const val CHARGE = "charge"
-    private const val TERROR_WAVE = "terror_wave"
-    private const val BLAZE = "blaze"
 
     private val UNIT_KEYS = listOf(
         "id", "model", "tags", "cost", "hp", "radius", "speed", "armor", "preferredRange",
@@ -51,16 +34,6 @@ internal object UnitYaml {
         "next",
     )
 
-    /** Keys of some kinds only, forbidden for the others. */
-    private val KIND_KEYS: Map<String, List<String>> = mapOf(
-        MELEE_STRIKE to listOf("damage", "bonus"),
-        RANGED_SHOT to listOf("damage", "bonus", "projectile"),
-        CLEAVE_KNOCKBACK to listOf("damage", "bonus", "arc", "maxTargets", "knockback"),
-        CHARGE to listOf("damage", "bonus", "charge", "knockback"),
-        TERROR_WAVE to listOf("fearTicks"),
-        BLAZE to listOf("damage", "bonus", "blaze", "knockback"),
-    )
-
     fun read(fields: YamlFields): UnitDef {
         fields.allowOnly(UNIT_KEYS)
         val id = fields.required("id").string(ID)
@@ -69,7 +42,7 @@ internal object UnitYaml {
         val cost = fields.required("cost").int(Bound.atLeast(1.0))
         val hp = fields.required("hp").double(Bound.above(0.0))
         val radius = fields.required("radius").double(Bound.aboveUpTo(0.0, MAX_RADIUS))
-        val speed = fields.required("speed").double(Bound.aboveUpTo(0.0, MAX_SPEED))
+        val speed = fields.required("speed").double(Bound.aboveUpTo(0.0, KindYaml.MAX_SPEED))
         val armor = fields.enumDoubles("armor", DamageType.entries, "damage type", Bound.atLeastBelow(0.0, 1.0))
         val targeting = readTargeting(fields)
         val deathTicks = fields.optional("deathTicks")?.int(Bound.atLeast(1.0)) ?: DEFAULT_DEATH_TICKS
@@ -138,20 +111,20 @@ internal object UnitYaml {
     }
 
     private fun readAbility(ability: YamlFields): AbilityDef {
-        ability.allowOnly(ABILITY_KEYS + KIND_KEYS.values.flatten())
+        ability.allowOnly(ABILITY_KEYS + KindYaml.KEYS.values.flatten())
         val id = ability.required("id").string()
         val kind = ability.required("kind").string()
-        if (kind !in KIND_KEYS) {
-            val expected = KIND_KEYS.keys.joinToString()
+        if (kind !in KindYaml.KEYS) {
+            val expected = KindYaml.KEYS.keys.joinToString()
             ability.fail(ability.keyPath("kind"), "unknown kind '$kind' (expected one of $expected)")
         }
-        val ownKeys = KIND_KEYS.getValue(kind)
-        val forbidden = KIND_KEYS.values.flatten().firstOrNull { it !in ownKeys && ability.contains(it) }
+        val ownKeys = KindYaml.KEYS.getValue(kind)
+        val forbidden = KindYaml.KEYS.values.flatten().firstOrNull { it !in ownKeys && ability.contains(it) }
         if (forbidden != null) {
-            val kinds = KIND_KEYS.filterValues { forbidden in it }.keys.joinToString()
+            val kinds = KindYaml.KEYS.filterValues { forbidden in it }.keys.joinToString()
             ability.fail(ability.keyPath(forbidden), "only allowed for kind $kinds")
         }
-        val params = readParams(ability, kind)
+        val params = KindYaml.read(ability, kind)
         val windupTicks = ability.required("windupTicks").int(Bound.atLeast(1.0))
         return AbilityDef(
             id = id,
@@ -186,66 +159,6 @@ internal object UnitYaml {
         return UtilityDef(
             base = utility.optional("base")?.double() ?: DEFAULT_UTILITY_BASE,
             perExtraTarget = utility.optional("perExtraTarget")?.double() ?: 0.0,
-        )
-    }
-
-    private fun readParams(ability: YamlFields, kind: String): KindParams = when (kind) {
-        MELEE_STRIKE -> MeleeParams
-
-        RANGED_SHOT -> {
-            val projectile = ability.required("projectile").fields()
-            projectile.allowOnly(listOf("speed"))
-            RangedParams(projectileSpeed = projectile.required("speed").double(Bound.above(0.0)))
-        }
-
-        CLEAVE_KNOCKBACK -> CleaveParams(
-            arcDegrees = ability.required("arc").double(Bound.aboveUpTo(0.0, FULL_TURN)),
-            maxTargets = ability.required("maxTargets").int(Bound.atLeast(1.0)),
-            knockback = if (ability.contains("knockback")) readKnockback(ability) else null,
-        )
-
-        CHARGE -> readCharge(ability)
-
-        TERROR_WAVE -> TerrorParams(fearTicks = ability.required("fearTicks").int(Bound.atLeast(1.0)))
-
-        BLAZE -> readBlaze(ability)
-
-        else -> error("kind '$kind' was checked by readAbility")
-    }
-
-    private fun readCharge(ability: YamlFields): ChargeParams {
-        val charge = ability.required("charge").fields()
-        charge.allowOnly(listOf("minRange", "speed", "overrun", "run", "stop"))
-        val range = ability.required("range").double()
-        return ChargeParams(
-            minRange = charge.required("minRange").double(
-                Bound("≥ 0 and < range (${Bound.format(range)})") { it in 0.0..<range },
-            ),
-            speed = charge.required("speed").double(Bound.aboveUpTo(0.0, MAX_SPEED)),
-            overrun = charge.required("overrun").double(Bound.atLeast(0.0)),
-            runAnimation = charge.required("run").string(),
-            stopAnimation = charge.required("stop").string(),
-            knockback = readKnockback(ability),
-        )
-    }
-
-    private fun readBlaze(ability: YamlFields): BlazeParams {
-        val blaze = ability.required("blaze").fields()
-        blaze.allowOnly(listOf("speed", "width"))
-        return BlazeParams(
-            speed = blaze.required("speed").double(Bound.above(0.0)),
-            width = blaze.required("width").double(Bound.above(0.0)),
-            knockback = readKnockback(ability),
-        )
-    }
-
-    private fun readKnockback(ability: YamlFields): KnockbackDef {
-        val knockback = ability.required("knockback").fields()
-        knockback.allowOnly(listOf("distance", "height", "ticks"))
-        return KnockbackDef(
-            distance = knockback.required("distance").double(Bound.above(0.0)),
-            height = knockback.required("height").double(Bound.atLeast(0.0)),
-            ticks = knockback.required("ticks").int(Bound.atLeast(1.0)),
         )
     }
 }

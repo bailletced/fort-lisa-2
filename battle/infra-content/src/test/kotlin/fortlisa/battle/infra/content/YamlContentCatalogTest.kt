@@ -8,6 +8,7 @@ import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.AnimationSet
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.BlazeParams
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
@@ -139,6 +140,27 @@ class YamlContentCatalogTest {
         assertEquals(9.0, read.preferredRange)
         assertEquals(mapOf(UnitTag.LARGE to 2.0), read.abilities.single().bonus)
         assertEquals(RangedParams(projectileSpeed = 20.0), read.abilities.single().params)
+    }
+
+    @Test
+    fun `a fire and a chain of blows are read, and a chain leads to a known ability`() {
+        fun hero(next: String) = ContentFiles.FOOTMAN.substringBefore("abilities:") + """
+            |abilities:
+            |  - { id: cut, kind: cleave_knockback, range: 2.0, windupTicks: 3, recoverTicks: 5, cooldownTicks: 8,
+            |      damage: { type: hack, base: 10 }, animation: slash, arc: 90, maxTargets: 2, next: $next }
+            |  - { id: fire, kind: blaze, range: 9.0, windupTicks: 4, recoverTicks: 5, cooldownTicks: 60,
+            |      damage: { type: crush, base: 20 }, animation: slash, blaze: { speed: 15, width: 2.5 },
+            |      knockback: { distance: 3, height: 1, ticks: 6 } }
+        """.trimMargin()
+
+        ContentFiles.write(root, "units/footman.yaml" to hero(next = "fire"))
+        val footman = catalog().resolve("duel").definition.unitTypes.single { it.id == "footman" }
+        val (cut, fire) = footman.abilities
+
+        assertEquals("fire" to null, cut.next to fire.next)
+        assertEquals(CleaveParams(arcDegrees = 90.0, maxTargets = 2, knockback = null), cut.params)
+        assertEquals(BlazeParams(speed = 15.0, width = 2.5, KnockbackDef(3.0, 1.0, 6)), fire.params)
+        assertEquals("abilities[0].next", failure("units/footman.yaml" to hero(next = "stab")).key)
     }
 
     @Test

@@ -14,7 +14,7 @@ Un joueur, ou plusieurs, défend une bannière contre des vagues d'assaillants :
 - Une unité qui a `obey` dans son YAML suit le dernier ordre donné, qui que soit son auteur, à la priorité de cette ligne : un `guard` obéit, un `warden` reste sur son mur (`BehaviorChoice`, engine.md §11). « À moi » et « tenez ici » font venir sans combattre en chemin, puis l'unité arrivée suit le reste de sa liste et se bat de nouveau ; « à l'assaut » attaque qui l'unité perçoit.
 - Un siège a une seule bannière (`SiegesDefendOneBannerRule`) et son héros a au moins deux capacités (`HeroesHaveTwoAbilitiesRule`) ; ses vagues et son héros sont contrôlés comme une armée (`UnitsDeployInsideTheirZoneRule`, `ScenarioUnitsExistRule`, engine.md §4).
 - **Joueur et héros restent ensemble** (`HeroBody`) : le joueur marche librement, le héros le suit ; trop loin et trop longtemps, le joueur est ramené sur son héros. Une projection du héros pousse aussi le joueur.
-- Un geste peut rester sans effet : pas de coup sur une échelle, ni quand la recharge est encore longue ; un coup de base ne remplace pas une onde de choc en attente ; d'un lieu où l'on ne tient pas debout, seul le regard compte (`HeroStrike`, `MoveHero`, engine.md §11).
+- Un geste peut rester sans effet : pas de coup sur une échelle, ni quand la recharge est encore longue ; un coup de base ne remplace pas une compétence en attente ; d'un lieu où l'on ne tient pas debout, seul le regard compte (`HeroStrike`, `MoveHero`, engine.md §11).
 - Des barrières invisibles bordent le haut des murs, et ferment le vide devant une échelle sans fermer l'échelle (`Parapets`) : le moteur ne laisse personne en tomber.
 - Pendant un replay, personne ne joue : les présents regardent, et le corps des héros se voit (`PlayedHeroRenderer`).
 - Non traité : le joueur tombé ne commande plus ; la molette passe par les touches d'ordre et en donne donc un.
@@ -29,7 +29,7 @@ Un joueur, ou plusieurs, défend une bannière contre des vagues d'assaillants :
 |---|---|
 | Se déplacer, regarder | `MoveHero` |
 | Clic gauche | `HeroStrike`, le coup de base |
-| Clic droit (hors cloche), ou F | `HeroStrike`, l'onde de choc |
+| Clic droit (hors cloche), ou F | `HeroStrike`, la compétence : ici une onde de choc |
 | Touches 2, 3, 4 | `OrderArmy` : à moi, tenez ici, à l'assaut ; l'objet en main ne change pas |
 | Touche 9, puis clic droit (cloche) | `StartBattle`, et l'épée revient en main ; après la fin, un nouveau siège qui commence aussitôt, avec la graine suivante (`SessionPlan.again`, quand `/battle reset` garde la sienne) ; sans effet pendant la bataille (`/battle reset` pour abandonner) |
 
@@ -45,7 +45,7 @@ Un joueur, ou plusieurs, défend une bannière contre des vagues d'assaillants :
 | Conduite du héros, ordres | `DecisionSystem`, `BehaviorChoice` |
 | Fin du siège | `EndSystem` |
 | Gestes du joueur, qui joue | `SiegeControls`, `SiegeRoster` |
-| Ce que le joueur voit | `SiegeStage`, `SiegeHud`, `HeroBlows`, `ShockRing`, `ShockwaveCooldown`, `PlayedHeroRenderer` |
+| Ce que le joueur voit | `SiegeStage`, `SiegeHud`, `HeroBlows`, `ShockRing`, `SkillCooldown`, `PlayedHeroRenderer` |
 | Joueur et héros ensemble | `HeroBody` |
 | Équipement | `HeroOutfit` |
 | Données | scénario et arène `last-keep` |

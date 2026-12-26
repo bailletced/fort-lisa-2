@@ -5,6 +5,7 @@ import fortlisa.apps.server.arena.ArenaGenerator
 import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.apps.server.siege.HeroOutfit
 import fortlisa.apps.server.siege.SiegeRoster
+import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.DwellingView
 import fortlisa.battle.domain.api.EndReason
@@ -27,9 +28,10 @@ import net.minestom.server.event.EventDispatcher
 import net.minestom.server.event.player.PlayerSwapItemEvent
 import net.minestom.server.event.player.PlayerUseItemEvent
 import net.minestom.server.instance.block.Block
-import net.minestom.server.item.Material
 import net.minestom.server.network.packet.server.play.ActionBarPacket
+import net.minestom.server.network.packet.server.play.ParticlePacket
 import net.minestom.server.network.packet.server.play.SetCooldownPacket
+import net.minestom.server.particle.Particle
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
@@ -41,25 +43,33 @@ import kotlin.test.assertTrue
 @EnvTest
 internal class PlayedDwellingTest {
     @Test
-    fun `the light a player takes is a lantern in their hand, and lights their way`(env: Env) {
+    fun `the fire lights the way, and calls back who leaves it`(env: Env) {
         val harness = started(env)
-        harness.walk(LIGHT.x(), LIGHT.z())
+        assertTrue(harness.lightsAround(LIGHT).isNotEmpty())
         val actionBars = harness.connection.trackIncoming(ActionBarPacket::class.java)
         harness.tick(5)
-        // The companion has it already: F takes it from them all the same, and the aim stays in sight.
-        val line = actionBars.collect().last().toString()
-        assertTrue("[F] Take the light" in line && "Lead the light to the hearth" in line, line)
+        assertTrue("Follow the fire" in actionBars.collect().last().toString())
+
+        val awayActionBars = harness.connection.trackIncoming(ActionBarPacket::class.java)
+        harness.walk(44.0, 37.0)
+        harness.walk(44.0, 26.0)
+        harness.walk(42.0, 20.0)
+        harness.tick(5)
+
+        assertTrue("The fire waits for you" in awayActionBars.collect().last().toString())
+    }
+
+    @Test
+    fun `with nothing to use, the hands send a wave of fire`(env: Env) {
+        val harness = started(env)
+        harness.tick(5)
+        val particles = harness.connection.trackIncoming(ParticlePacket::class.java)
 
         harness.useHands()
-        harness.tick(7)
+        harness.tick(12)
 
-        assertEquals(Material.LANTERN, harness.player.itemInOffHand.material())
-        assertTrue(harness.lightsAround(harness.player.position).isNotEmpty())
-
-        harness.useHands()
-        harness.tick(3)
-
-        assertTrue(harness.player.itemInOffHand.isAir)
+        val flames = particles.collect().filter { it.particle() == Particle.FLAME }
+        assertTrue(flames.map { it.x() }.distinct().size > 5, "${flames.size}")
     }
 
     @Test
@@ -89,20 +99,11 @@ internal class PlayedDwellingTest {
     }
 
     @Test
-    fun `the lance found at the top of the stair replaces the sword`(env: Env) {
+    fun `the lance found on the way replaces the sword`(env: Env) {
         val harness = started(env)
-        harness.escortTheLight()
-        harness.walk(48.0, 9.5)
-        // Over the ladder to come, from the foot of a player on top of the wall: closed, then free.
-        val passage = listOf(Vec(49.0, 70.0, 9.0), Vec(49.0, 71.0, 9.0), Vec(49.0, 70.0, 10.0), Vec(49.0, 71.0, 10.0))
-        val instance = harness.server.instance
-        assertEquals(listOf(Block.BARRIER), passage.map(instance::getBlock).distinct())
-        harness.useHands()
-        harness.tick(3)
-        assertEquals(listOf(Block.AIR), passage.map(instance::getBlock).distinct())
-        harness.walk(49.3, 9.9, speed = 0.2)
-        harness.climb(to = 70.0)
-        harness.walk(51.5, 9.9, y = 70.0)
+        harness.walk(44.0, 37.0)
+        harness.walk(44.0, 30.0)
+        harness.walk(47.5, 24.5)
 
         harness.useHands()
         harness.tick(3)
@@ -111,7 +112,7 @@ internal class PlayedDwellingTest {
     }
 
     @Test
-    fun `the shockwave greys out the weapon until it is ready again, or a new session`(env: Env) {
+    fun `the skill greys out the weapon until it is ready again, or a new session`(env: Env) {
         val harness = started(env)
         val cooldowns = harness.connection.trackIncoming(SetCooldownPacket::class.java)
         EventDispatcher.call(PlayerUseItemEvent(harness.player, PlayerHand.MAIN, harness.player.itemInMainHand, 0L))
@@ -122,9 +123,9 @@ internal class PlayedDwellingTest {
         harness.tick(3)
 
         val wayfarer = harness.contentCatalog.resolve(ID).definition.unitTypes.first { it.id == "wayfarer" }
-        val (shockwave, reset) = cooldowns.collect()
-        assertTrue(listOf(shockwave, reset).all { it.cooldownGroup() == "minecraft:iron_sword" })
-        assertTrue(shockwave.cooldownTicks() in wayfarer.abilities[1].cooldownTicks.let { it - 1..it })
+        val (skill, reset) = cooldowns.collect()
+        assertTrue(listOf(skill, reset).all { it.cooldownGroup() == "minecraft:iron_sword" })
+        assertTrue(skill.cooldownTicks() in wayfarer.abilities[1].cooldownTicks.let { it - 1..it })
         assertEquals(0, reset.cooldownTicks())
     }
 
@@ -205,7 +206,6 @@ internal class PlayedDwellingTest {
         }
         assertTrue(left.isEmpty(), "$left")
         assertTrue(harness.lightsAround(HEARTH).isEmpty())
-        assertTrue(harness.player.itemInOffHand.isAir)
     }
 
     /** A stage of its own, on the arena of the harness, fed by hand. */
@@ -233,7 +233,6 @@ internal class PlayedDwellingTest {
             heroes = emptyList(),
             dwelling = DwellingView(
                 lightId = null,
-                bearerId = null,
                 isLightSet = false,
                 shards = 0,
                 shardsLeft = listOf(PlaceDef(x = 59.5, z = 4.5)),
@@ -242,12 +241,22 @@ internal class PlayedDwellingTest {
         ),
     )
 
+    /** Without its lurkers, who would stop who does not fight. */
     private fun started(env: Env): ServerHarness {
         val harness = ServerHarness(env)
         harness.load(ID)
+        harness.server.matchRunner.replaceSession(harness.plan().let { it.copy(it.resolvedScenario.atPeace()) })
+        harness.tick(2)
         harness.ring()
         harness.tick(3)
         return harness
+    }
+
+    private fun ResolvedScenario.atPeace(): ResolvedScenario {
+        val scenario = definition.scenario
+        val siege = checkNotNull(scenario.siege)
+        val dwelling = checkNotNull(siege.dwelling).copy(lurkers = emptyList())
+        return copy(definition = definition.copy(scenario = scenario.copy(siege = siege.copy(dwelling = dwelling))))
     }
 
     private fun ServerHarness.ring() {
@@ -261,15 +270,12 @@ internal class PlayedDwellingTest {
         tick(2)
     }
 
-    /** By the gap in the fallen wall; the lurkers there may bite, not stop. */
+    /** By the gap in the fallen wall, as slowly as the fire: nobody is there to stop it (see [started]). */
     private fun ServerHarness.escortTheLight() {
-        walk(LIGHT.x(), LIGHT.z())
-        useHands()
-        tick(2)
-        walk(44.0, 35.0)
-        walk(44.0, 30.0)
-        walk(HEARTH.x(), HEARTH.z())
-        useHands()
+        for ((x, z) in listOf(44.0 to 37.0, 44.0 to 30.0, 42.0 to 23.0)) {
+            walk(x, z, speed = 0.1)
+        }
+        tickUntil { player.position.distance(HEARTH) < 6.0 && lightsAround(HEARTH).size > 6 }
         tick(60) // the whole room: 48 blocks from the hearth at most, one a tick
     }
 
@@ -283,8 +289,6 @@ internal class PlayedDwellingTest {
         }
         tick(3) // the hero follows a little behind
     }
-
-    private fun ServerHarness.climb(to: Double) = walk(player.position.x(), player.position.z(), y = to, speed = 0.118)
 
     private fun ServerHarness.useHands() =
         EventDispatcher.call(PlayerSwapItemEvent(player, player.itemInOffHand, player.itemInMainHand))

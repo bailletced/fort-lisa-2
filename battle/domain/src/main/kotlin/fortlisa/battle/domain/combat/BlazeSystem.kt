@@ -1,6 +1,7 @@
 package fortlisa.battle.domain.combat
 
 import fortlisa.battle.domain.api.Gift
+import fortlisa.battle.domain.combat.kinds.Knockback
 import fortlisa.battle.domain.combat.kinds.knockBack
 import fortlisa.battle.domain.core.Blaze
 import fortlisa.battle.domain.core.TickSystem
@@ -32,14 +33,13 @@ class BlazeSystem : TickSystem {
         blaze.z += blaze.dirZ * step
         if (blaze.run > ability.range || !world.nav.pathsOf(blaze.owner.def).isValid(blaze.x, blaze.z)) return false
         val freezes = world.hasGift(blaze.owner, Gift.PATIENCE)
+        val knockback = Knockback(params.knockback, blaze.dirX, blaze.dirZ, freezes)
         for (i in 0 until world.units.size) {
             val enemy = world.units[i]
             if (!isReached(blaze, enemy, params.width, step) || enemy.id in blaze.hitIds) continue
             blaze.hitIds += enemy.id
             Damage.deal(world, blaze.owner.id, ability, enemy)
-            if (enemy.alive) {
-                world.knockBack(blaze.owner, enemy, params.knockback, blaze.dirX, blaze.dirZ, freezes)
-            }
+            if (enemy.alive) world.knockBack(blaze.owner, enemy, knockback)
         }
         return true
     }

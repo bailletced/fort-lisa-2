@@ -19,10 +19,10 @@ internal object HeroOutfit {
     const val ASSAULT_SLOT = 3
     const val BELL_SLOT = 8
 
-    val SWORD: ItemStack = item(Material.IRON_SWORD, "Left click: strike. Right click: shockwave")
+    val SWORD: ItemStack = item(Material.IRON_SWORD, "Left click: strike. Right click: skill")
 
     /** Without what Minecraft does with a spear: the engine alone decides what a click does. */
-    val LANCE: ItemStack = item(Material.IRON_SPEAR, "Left click: thrust. Right click: shockwave")
+    val LANCE: ItemStack = item(Material.IRON_SPEAR, "Left click: thrust. Right click: skill")
         .without(DataComponents.PIERCING_WEAPON)
         .without(DataComponents.KINETIC_WEAPON)
 

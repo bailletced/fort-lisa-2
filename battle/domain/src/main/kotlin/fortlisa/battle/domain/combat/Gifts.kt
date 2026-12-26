@@ -40,9 +40,9 @@ internal fun World.pushFactor(unit: UnitState): Double = if (hasGift(unit, Gift.
 
 /** JUSTICE: a share of the blow leaps from [struck] to every enemy around it. */
 internal fun World.arc(sourceId: Int, struck: UnitState, ability: AbilityDef) {
-    val source = unit(sourceId) ?: return
-    val type = ability.damage?.type ?: return
-    if (!hasGift(source, Gift.JUSTICE)) return
+    val source = unit(sourceId)
+    val type = ability.damage?.type
+    if (source == null || type == null || !hasGift(source, Gift.JUSTICE)) return
     for (i in 0 until units.size) {
         val other = units[i]
         val isNear = other !== struck && other.alive && edge(struck, other) <= Tuning.ARC_REACH

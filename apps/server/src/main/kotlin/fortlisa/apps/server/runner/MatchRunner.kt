@@ -118,7 +118,7 @@ class MatchRunner(
         val lastOutput = active.lastOutput ?: return
         if (active.ticksShownAfterEnd == CLIENT_DELAY_TICKS) return
         active.ticksShownAfterEnd++
-        renderDriver.apply(lastOutput.copy(events = emptyList()), active.unitTypes)
+        renderDriver.apply(lastOutput.atRest(active.unitTypes), active.unitTypes)
     }
 
     private fun clearRequests() {
@@ -178,3 +178,15 @@ class MatchRunner(
     /** Left by `/trace record on|off` for the tick task: `TraceRequest` in the glossary. */
     private enum class TraceRequest { START, STOP }
 }
+
+/** The living stand still: a client would play the walk of who stopped for ever. */
+private fun TickOutput.atRest(unitTypes: Map<String, UnitDef>): TickOutput = copy(
+    events = emptyList(),
+    units = units.map {
+        if (it.hp > 0.0) {
+            it.copy(animation = unitTypes.getValue(it.type).animations.idle, animationStartTick = tick)
+        } else {
+            it
+        }
+    },
+)

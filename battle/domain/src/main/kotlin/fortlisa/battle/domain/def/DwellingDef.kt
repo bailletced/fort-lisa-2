@@ -1,6 +1,6 @@
 package fortlisa.battle.domain.def
 
-/** The room where a siege starts by an escort: its banner is a light that leads to the hearth (engine.md §12, ADR 0032). */
+/** The room where a siege starts by an escort: its banner is a light that leads to the hearth (engine.md §12). */
 data class DwellingDef(
     /** A place of the arena. */
     val hearth: String,

@@ -33,14 +33,11 @@ class DwellingStage(private val instance: Instance, private val siegeRoster: Sie
         val definition = plan.resolvedScenario.definition
         val siege = definition.scenario.siege
         val dwelling = siege?.dwelling
-        siegeRoster.dwelling = null
-        siegeRoster.lightType = dwelling?.let { siege.banner }
         if (scene != null && dwelling == null) instance.time = DAY
         scene = dwelling?.let { Scene(definition.arena, it) }
     }
 
     override fun ticked(output: TickOutput, unitTypes: Map<String, UnitDef>) {
-        siegeRoster.dwelling = output.siege?.dwelling
         scene?.show(output)
     }
 
@@ -52,11 +49,14 @@ class DwellingStage(private val instance: Instance, private val siegeRoster: Sie
         private val lights = DwellingLights(instance, arena)
         private val nextDoor = NextDoor(instance, arena)
         private val afflictions = Afflictions(instance)
+        private val fires = Fires(instance)
         private var hasOffer = false
+        private var isAwake = false
 
         fun remove() {
             sights.remove()
             offeredGifts.remove()
+            afflictions.remove()
             lights.remove()
             nextDoor.close()
         }
@@ -68,7 +68,9 @@ class DwellingStage(private val instance: Instance, private val siegeRoster: Sie
             offeredGifts.update(siegeRoster.heroPlayers.values)
             afflictions.show(output)
             output.units.firstOrNull { it.id == view.lightId }?.let { lights.follow(Pos(it.x, it.y, it.z)) }
+            if (view.isLightSet && !isAwake) wake()
             lights.tick()
+            output.siege?.let(fires::show)
             output.events.filterIsInstance<Interacted>().forEach { answer(it, output) }
             announceOffer()
             if (output.events.any { it is MatchEnded && it.winner == SiegeDef.DEFENDERS }) nextDoor.open()
@@ -79,16 +81,16 @@ class DwellingStage(private val instance: Instance, private val siegeRoster: Sie
             val unit = output.units.firstOrNull { it.id == interacted.unitId } ?: return
             val hands = Vec(unit.x, unit.y + HANDS, unit.z)
             instance.sendGroupedPacket(ParticlePacket(Particle.END_ROD, hands, SPREAD, SPARK_SPEED, SPARKS))
-            when (interacted.action) {
-                HandAction.SET_LIGHT -> {
-                    lights.wake(hands)
-                    tell("The castle stirs", "${def.shards} shards for ${def.ruins.size} ruins")
-                }
-
-                HandAction.RAISE_RUIN -> raiseDust(checkNotNull(interacted.subject) { "a ruin has an id" }, output)
-
-                else -> Unit
+            if (interacted.action == HandAction.RAISE_RUIN) {
+                raiseDust(checkNotNull(interacted.subject) { "a ruin has an id" }, output)
             }
+        }
+
+        private fun wake() {
+            isAwake = true
+            val hearth = arena.places.getValue(def.hearth)
+            lights.wake(Vec(hearth.x, arena.floorY + 1.0, hearth.z))
+            tell("The castle stirs", "${def.shards} shards for ${def.ruins.size} ruins")
         }
 
         /** Over what the ruin builds, and around who comes with it. */

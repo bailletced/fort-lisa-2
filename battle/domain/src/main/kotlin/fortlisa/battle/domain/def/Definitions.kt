@@ -129,8 +129,8 @@ data class UnitDef(
 }
 
 /**
- * Edge to edge, in blocks: an enemy is noticed within [radius], and given up beyond [leash]. When the unit strikes or is
- * struck, its allies within [alarm] are alerted: they then perceive the whole arena, for good.
+ * Edge to edge, in blocks: an enemy is noticed within [radius], and given up beyond [leash]. When the unit strikes or
+ * is struck, its allies within [alarm] are alerted: they then perceive the whole arena, for good.
  */
 data class PerceptionDef(val radius: Double, val leash: Double, val alarm: Double = 0.0)
 

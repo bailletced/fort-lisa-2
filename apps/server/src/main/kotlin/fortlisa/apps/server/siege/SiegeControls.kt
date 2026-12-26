@@ -41,7 +41,7 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
             if (event.hand == PlayerHand.MAIN) leave(event.player, Gesture.STRIKE)
         }
         events.addListener(PlayerUseItemEvent::class.java) { event ->
-            val gesture = if (event.player.holdsTheBell) Gesture.RING else Gesture.SHOCKWAVE
+            val gesture = if (event.player.holdsTheBell) Gesture.RING else Gesture.SKILL
             if (event.hand == PlayerHand.MAIN) leave(event.player, gesture)
         }
         events.addListener(PlayerSwapItemEvent::class.java) { event ->
@@ -87,13 +87,13 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
         }
         while (isCurrent(siege)) {
             val (player, gesture) = gestures.poll() ?: break
-            siegeRoster.heroPlayers[player]?.let { answer(siege, it.playerId, gesture) }
+            siegeRoster.heroPlayers[player]?.let { answer(siege, it, gesture) }
         }
     }
 
-    private fun answer(siege: LiveSiege, playerId: Int, gesture: Gesture) {
-        if (gesture == Gesture.RING) return ring(siege, playerId)
-        if (isOpen(siege)) commandOf(siege, gesture, playerId)?.let { matchRunner.submit(it, siege.plan) }
+    private fun answer(siege: LiveSiege, heroPlayer: HeroPlayer, gesture: Gesture) {
+        if (gesture == Gesture.RING) return ring(siege, heroPlayer.playerId)
+        if (isOpen(siege)) commandOf(gesture, heroPlayer)?.let { matchRunner.submit(it, siege.plan) }
     }
 
     /** False once another session was asked for: the gestures left are for that one. */
@@ -118,21 +118,24 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
         matchRunner.submit(move, siege.plan)
     }
 
-    private fun commandOf(siege: LiveSiege, gesture: Gesture, playerId: Int): Command? = when (gesture) {
-        Gesture.STRIKE -> HeroStrike(playerId, HeroStrike.BLOW)
+    private fun commandOf(gesture: Gesture, heroPlayer: HeroPlayer): Command? {
+        val playerId = heroPlayer.playerId
+        return when (gesture) {
+            Gesture.STRIKE -> HeroStrike(playerId, HeroStrike.BLOW)
 
-        // The hands have something to use there (engine.md §12).
-        Gesture.SWAP if siege.def.dwelling != null -> Interact(playerId)
+            // The hands come first (engine.md §12); with nothing to use, F spares a trackpad its right click.
+            Gesture.SWAP if heroPlayer.hero?.atHand != null -> Interact(playerId)
 
-        Gesture.SHOCKWAVE, Gesture.SWAP -> HeroStrike(playerId, HeroStrike.SHOCKWAVE)
+            Gesture.SKILL, Gesture.SWAP -> HeroStrike(playerId, HeroStrike.SKILL)
 
-        Gesture.RALLY -> OrderArmy(playerId, ArmyOrder.RALLY)
+            Gesture.RALLY -> OrderArmy(playerId, ArmyOrder.RALLY)
 
-        Gesture.STAND -> OrderArmy(playerId, ArmyOrder.STAND)
+            Gesture.STAND -> OrderArmy(playerId, ArmyOrder.STAND)
 
-        Gesture.ASSAULT -> OrderArmy(playerId, ArmyOrder.ASSAULT)
+            Gesture.ASSAULT -> OrderArmy(playerId, ArmyOrder.ASSAULT)
 
-        Gesture.RING -> null
+            Gesture.RING -> null
+        }
     }
 
     /** One gesture to play, and to play again. During the battle it does nothing: `/battle reset` gives up. */
@@ -150,7 +153,7 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
 
     private data class PlayerGesture(val player: Player, val gesture: Gesture)
 
-    private enum class Gesture { STRIKE, SHOCKWAVE, SWAP, RING, RALLY, STAND, ASSAULT }
+    private enum class Gesture { STRIKE, SKILL, SWAP, RING, RALLY, STAND, ASSAULT }
 
     private companion object {
         val logger: Logger = LoggerFactory.getLogger(SiegeControls::class.java)

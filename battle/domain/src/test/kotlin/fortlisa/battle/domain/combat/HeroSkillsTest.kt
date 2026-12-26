@@ -33,7 +33,9 @@ class HeroSkillsTest {
     private val swordsman: UnitDef = TestDefinitions.wayfarer.let { hero ->
         val (first, skill) = hero.abilities
         val light = first.copy(
-            cooldownTicks = 6, next = "second", params = (first.params as CleaveParams).copy(knockback = null),
+            cooldownTicks = 6,
+            next = "second",
+            params = (first.params as CleaveParams).copy(knockback = null),
         )
         val throwing = KnockbackDef(distance = 2.0, height = 0.5, ticks = 6)
         val fire = skill.copy(id = "fire", kind = "blaze", range = 10.0, params = BlazeParams(10.0, 2.0, throwing))
@@ -86,7 +88,7 @@ class HeroSkillsTest {
         val match = soloEscort(definition())
         match.look()
 
-        val outputs = match.strikes(HeroStrike.SHOCKWAVE, ticks = 1) + match.play(40)
+        val outputs = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(40)
 
         val fires = outputs.mapNotNull { it.siege?.blazes?.singleOrNull() }
         assertEquals(20, fires.size) // 10 blocks, half a block per tick
@@ -101,7 +103,7 @@ class HeroSkillsTest {
         val match = soloEscort(definition().let { it.copy(arena = it.arena.copy(terrain = listOf(wall))) })
         match.look()
 
-        val outputs = match.strikes(HeroStrike.SHOCKWAVE, ticks = 1) + match.play(40)
+        val outputs = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(40)
 
         assertTrue(outputs.flatMap { it.events }.none { it is Damaged })
         assertTrue(outputs.mapNotNull { it.siege?.blazes?.singleOrNull() }.all { it.x > 48.0 })
@@ -112,7 +114,7 @@ class HeroSkillsTest {
         val match = soloEscort(definition(enemyX = 48.0, isSteady = true))
         match.look()
 
-        val outputs = match.strikes(HeroStrike.BLOW, ticks = 60) + match.strikes(HeroStrike.SHOCKWAVE, ticks = 20)
+        val outputs = match.strikes(HeroStrike.BLOW, ticks = 60) + match.strikes(HeroStrike.SKILL, ticks = 20)
 
         assertTrue(outputs.flatMap { it.events }.count { it is Damaged } >= 4)
         assertTrue(outputs.flatMap { it.events }.none { it is KnockedBack })
@@ -149,7 +151,7 @@ class HeroSkillsTest {
         val chain = match.strikes(HeroStrike.BLOW, ticks = 60)
         assertTrue(chain.any { it.siege?.blazes?.size == 1 })
         match.play(40)
-        val skill = match.strikes(HeroStrike.SHOCKWAVE, ticks = 1) + match.play(20)
+        val skill = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(20)
 
         assertEquals(3, skill.maxOf { it.siege?.blazes.orEmpty().size })
     }
@@ -158,7 +160,7 @@ class HeroSkillsTest {
     fun `with patience, a fire freezes who it reaches`() {
         val match = gifted(Gift.PATIENCE, enemyX = 45.0)
 
-        val outputs = match.strikes(HeroStrike.SHOCKWAVE, ticks = 1) + match.play(20)
+        val outputs = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(20)
 
         val frozen = outputs.flatMap { it.events }.filterIsInstance<Afflicted>()
             .filter { it.affliction == Affliction.FROZEN }

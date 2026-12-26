@@ -28,7 +28,7 @@ class AlarmTest {
         val lurkers = listOf(entry("watcher", 47.0), entry("watcher", 40.0), entry("watcher", 30.0))
         val dwelling = TestDefinitions.quietDwelling.copy(lurkers = lurkers)
         val match = soloEscort(TestDefinitions.dwelling(waves, dwelling, units = listOf(watcher)))
-        match.submit(HeroStrike(7, HeroStrike.SHOCKWAVE))
+        match.submit(HeroStrike(7, HeroStrike.SKILL))
 
         val watchers: List<UnitView> = match.play(12).last().type("watcher")
 

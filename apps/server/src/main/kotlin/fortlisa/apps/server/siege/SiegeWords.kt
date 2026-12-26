@@ -4,6 +4,6 @@ package fortlisa.apps.server.siege
 internal data class SiegeWords(val banner: String, val won: String, val lost: String) {
     companion object {
         val KEEP = SiegeWords("The banner", won = "The castle holds", lost = "The banner has fallen")
-        val DWELLING = SiegeWords("The light", won = "The next door opens", lost = "The light is out")
+        val DWELLING = SiegeWords("The pillar of fire", won = "The next door opens", lost = "The fire is out")
     }
 }

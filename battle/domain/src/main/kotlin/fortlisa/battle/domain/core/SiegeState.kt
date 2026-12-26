@@ -46,7 +46,7 @@ class Hero(val playerId: Int) {
     /** Where the player looks. */
     var yaw: Double = 0.0
 
-    /** [HeroStrike.BLOW] or [HeroStrike.SHOCKWAVE], asked for until it starts or is given up. */
+    /** [HeroStrike.BLOW] or [HeroStrike.SKILL], asked for until it starts or is given up. */
     var strike: Int? = null
 
     /** Asked for by its player. */

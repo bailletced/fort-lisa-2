@@ -6,6 +6,7 @@ import fortlisa.battle.domain.api.Gift
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.core.Blaze
 import fortlisa.battle.domain.core.ChargeMotion
 import fortlisa.battle.domain.core.DwellingState
 import fortlisa.battle.domain.core.Fear
@@ -107,6 +108,12 @@ class HashTest {
             { siege?.heroes?.first()?.offer = listOf(Gift.JUSTICE) },
             { units[1].markedTicks = 1 },
             { units[1].slowedTicks = 1 },
+            { units[1].isAlerted = true },
+            { siege?.heroes?.get(0)?.chained = 0 },
+            { siege?.heroes?.get(0)?.chainTicks = 1 },
+            { blazes += Blaze(units[1], ability = 0, x = 50.0, z = 20.0, dirX = 1.0, dirZ = 0.0) },
+            { blazes += Blaze(units[1], ability = 0, x = 51.0, z = 20.0, dirX = 1.0, dirZ = 0.0) },
+            { blazes += Blaze(units[1], ability = 0, x = 50.0, z = 21.0, dirX = 1.0, dirZ = 0.0) },
         )
 
         val hashes = changes.map { change ->

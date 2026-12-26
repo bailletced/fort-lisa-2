@@ -71,7 +71,7 @@ internal class BehaviorChoice {
         val enemy = when (condition) {
             EnemyCondition.ENEMY_PERCEIVED -> perceivedEnemy(world, unit, kind)
             EnemyCondition.ATTACKED -> attacker(world, unit, kind)
-            EnemyCondition.BANNER -> banner(world, unit, kind)
+            EnemyCondition.BANNER -> world.bannerAgainst(unit)?.takeIf { it.canBeMet(world, unit, kind) }
         }
         return enemy != null && keep(kind, enemy)
     }
@@ -93,12 +93,7 @@ internal class BehaviorChoice {
 
     private fun attacker(world: World, unit: UnitState, kind: BehaviorKind): UnitState? = unit.attackerId
         ?.let { world.unit(it) }
-        ?.takeIf { kind != BehaviorKind.ENGAGE || world.canApproach(unit, it) }
-
-    /** Wherever it is: who hunts it knows the way. */
-    private fun banner(world: World, unit: UnitState, kind: BehaviorKind): UnitState? = world.units
-        .firstOrNull { it.isBanner && it.alive && it.team != unit.team }
-        ?.takeIf { kind != BehaviorKind.ENGAGE || world.canApproach(unit, it) }
+        ?.takeIf { it.canBeMet(world, unit, kind) }
 
     /** At every decision, even if no condition reads it: otherwise an attacker that comes back would still count. */
     private fun forgetLostAttacker(world: World, unit: UnitState) {
@@ -115,3 +110,10 @@ internal class BehaviorChoice {
         return !isThere && world.canGoTo(unit, place)
     }
 }
+
+/** Wherever it is: who hunts it knows the way. */
+private fun World.bannerAgainst(unit: UnitState): UnitState? =
+    units.firstOrNull { it.isBanner && it.alive && it.team != unit.team }
+
+private fun UnitState.canBeMet(world: World, unit: UnitState, kind: BehaviorKind): Boolean =
+    kind != BehaviorKind.ENGAGE || world.canApproach(unit, this)
