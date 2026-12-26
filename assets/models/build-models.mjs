@@ -29,10 +29,10 @@ import { fileURLToPath } from 'node:url';
 import { archer } from './generator/archer.mjs';
 import { arrow } from './generator/arrow.mjs';
 import { banner } from './generator/banner.mjs';
-import { inColours, unarmed } from './generator/colours.mjs';
+import { inColours } from './generator/colours.mjs';
 import { dreadRider } from './generator/dread_rider.mjs';
 import { farVersion } from './generator/far.mjs';
-import { footman } from './generator/footman.mjs';
+import { footman, wayfarer } from './generator/footman.mjs';
 import { hound } from './generator/hound.mjs';
 import { light } from './generator/light.mjs';
 import { paintAtlas } from './generator/painter.mjs';
@@ -46,7 +46,7 @@ const BBVIEW = join(HERE, '..', '..', 'scripts', 'bbview.mjs');
 const MODELS = {
   footman, archer, pikeman, troll, dread_rider: dreadRider, harpy, crow, banner, arrow,
   guard: inColours(footman, 'azure'), warden: inColours(archer, 'azure'), marauder: inColours(pikeman, 'crimson'),
-  hound, light, acolyte: unarmed(inColours(archer, 'linen'), ['bow', 'bowstring', 'bowstring_lower', 'arrow_nocked', 'quiver']),
+  hound, light, wayfarer: inColours(wayfarer, 'azure'),
 };
 
 /** Runs inside Blockbench (serialised with toString): builds the project from the spec. */

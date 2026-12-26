@@ -3,7 +3,7 @@
 id: light
 model: light
 cost: 1
-hp: 900
+hp: 1200
 radius: 0.4
 speed: 2.4
 armor: {}

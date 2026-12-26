@@ -2,7 +2,7 @@
 # skill, and lance_thrust opens the chain of the weapon it may find. Only the last blow of a chain throws: until then,
 # who is struck strikes back.
 id: wayfarer
-model: guard
+model: wayfarer
 tags: [infantry]
 cost: 200
 hp: 260
@@ -12,22 +12,22 @@ armor: { hack: 0.2, pierce: 0.2, crush: 0.2 }
 animations: { idle: idle, move: walk, death: death, flee: flee, climb: climb, swim: swim }
 abilities:
   - { id: slash_right, kind: cleave_knockback, range: 2.8, windupTicks: 3, recoverTicks: 5,
-      cooldownTicks: 8, damage: { type: hack, base: 40 }, animation: slash,
+      cooldownTicks: 8, damage: { type: hack, base: 40 }, animation: slash_right,
       arc: 110, maxTargets: 3, next: slash_left }
   - { id: fire_wave, kind: blaze, range: 14.0, windupTicks: 6, recoverTicks: 8,
-      cooldownTicks: 120, damage: { type: crush, base: 70 }, animation: slash,
+      cooldownTicks: 120, damage: { type: crush, base: 70 }, animation: fire_wave,
       blaze: { speed: 22.0, width: 3.0 }, knockback: { distance: 4.0, height: 1.6, ticks: 10 } }
   - { id: slash_left, kind: cleave_knockback, range: 2.8, windupTicks: 3, recoverTicks: 5,
-      cooldownTicks: 8, damage: { type: hack, base: 40 }, animation: slash,
+      cooldownTicks: 8, damage: { type: hack, base: 40 }, animation: slash_left,
       arc: 110, maxTargets: 3, next: smash }
   - { id: smash, kind: cleave_knockback, range: 3.4, windupTicks: 7, recoverTicks: 9,
-      cooldownTicks: 16, damage: { type: hack, base: 95 }, animation: slash,
+      cooldownTicks: 16, damage: { type: hack, base: 85 }, animation: smash,
       arc: 120, maxTargets: 6, knockback: { distance: 3.0, height: 0.8, ticks: 8 } }
   - { id: lance_thrust, kind: cleave_knockback, range: 5.0, windupTicks: 4, recoverTicks: 6,
-      cooldownTicks: 10, damage: { type: pierce, base: 65 }, animation: slash,
+      cooldownTicks: 10, damage: { type: pierce, base: 50 }, animation: lance_thrust,
       arc: 24, maxTargets: 4, next: lance_smash }
   - { id: lance_smash, kind: cleave_knockback, range: 4.2, windupTicks: 7, recoverTicks: 9,
-      cooldownTicks: 16, damage: { type: pierce, base: 110 }, animation: slash,
+      cooldownTicks: 16, damage: { type: pierce, base: 85 }, animation: lance_smash,
       arc: 360, maxTargets: 10, knockback: { distance: 3.5, height: 0.9, ticks: 8 } }
 behaviors:
   - { do: hold }

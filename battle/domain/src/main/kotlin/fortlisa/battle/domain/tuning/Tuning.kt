@@ -132,7 +132,7 @@ object Tuning {
     const val ARC_REACH: Double = 4.0
 
     /** engine.md §12: the share of the blow that an arc carries. */
-    const val ARC_DAMAGE: Double = 0.6
+    const val ARC_DAMAGE: Double = 0.4
 
     /** engine.md §12: how long the last blow of a chain or a fire freezes, with PATIENCE. */
     const val FREEZE_TICKS: Int = 45

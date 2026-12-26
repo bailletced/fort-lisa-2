@@ -19,16 +19,16 @@ siege:
         - { unit: quencher, at: [5.0, 28.0], count: 2, rows: 1, spacing: 3.0 }
     - restTicks: 400
       army:
-        - { unit: hound, at: [8.0, 20.0], count: 6, rows: 2, spacing: 2.0 }
+        - { unit: hound, at: [8.0, 20.0], count: 8, rows: 2, spacing: 2.0 }
         - { unit: hound, at: [8.0, 36.0], count: 6, rows: 2, spacing: 2.0 }
-        - { unit: quencher, at: [5.0, 28.0], count: 4, rows: 2, spacing: 3.0 }
-        - { unit: brute, at: [11.0, 28.0], count: 1, rows: 1, spacing: 6.0 }
+        - { unit: quencher, at: [5.0, 28.0], count: 5, rows: 1, spacing: 3.0 }
+        - { unit: brute, at: [11.0, 28.0], count: 2, rows: 1, spacing: 6.0 }
     - restTicks: 300
       army:
-        - { unit: hound, at: [8.0, 20.0], count: 5, rows: 1, spacing: 2.0 }
-        - { unit: hound, at: [8.0, 36.0], count: 5, rows: 1, spacing: 2.0 }
-        - { unit: quencher, at: [5.0, 28.0], count: 6, rows: 2, spacing: 3.0 }
-        - { unit: brute, at: [11.0, 28.0], count: 3, rows: 1, spacing: 6.0 }
+        - { unit: hound, at: [8.0, 20.0], count: 8, rows: 2, spacing: 2.0 }
+        - { unit: hound, at: [8.0, 36.0], count: 8, rows: 2, spacing: 2.0 }
+        - { unit: quencher, at: [5.0, 28.0], count: 8, rows: 2, spacing: 3.0 }
+        - { unit: brute, at: [11.0, 28.0], count: 4, rows: 1, spacing: 6.0 }
   dwelling:
     hearth: hearth
     shards: 2

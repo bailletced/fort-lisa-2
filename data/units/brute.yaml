@@ -3,9 +3,9 @@ id: brute
 model: troll
 tags: [large]
 cost: 60
-hp: 700
+hp: 1500
 radius: 1.2
-speed: 2.8
+speed: 3.6
 armor: { hack: 0.1, pierce: 0.2, crush: 0.1 }
 deathTicks: 40
 animations: { idle: idle, move: walk, death: death, flee: flee }

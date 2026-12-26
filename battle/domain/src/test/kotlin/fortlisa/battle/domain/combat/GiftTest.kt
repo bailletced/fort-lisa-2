@@ -242,7 +242,7 @@ class GiftTest {
         world.strike(struck)
 
         val blow = Damage.amount(world.hero.def.abilities[0], near.def)
-        assertEquals(0.6 * blow, before - near.hp, absoluteTolerance = 1e-9)
+        assertEquals(0.4 * blow, before - near.hp, absoluteTolerance = 1e-9)
         near.x += 0.1
         world.strike(struck)
         val arcs = world.events.filterIsInstance<Afflicted>().filter { it.affliction == Affliction.SHOCKED }

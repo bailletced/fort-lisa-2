@@ -4,14 +4,14 @@ id: hound
 model: hound
 tags: [infantry]
 cost: 12
-hp: 130
+hp: 190
 radius: 0.5
-speed: 4.4
+speed: 5.4
 armor: { hack: 0.0, pierce: 0.1, crush: 0.0 }
 animations: { idle: idle, move: run, death: death, flee: run }
 abilities:
   - { id: bite, kind: melee_strike, range: 0.8, windupTicks: 9, recoverTicks: 7,
-      cooldownTicks: 26, damage: { type: pierce, base: 24 }, animation: bite }
+      cooldownTicks: 26, damage: { type: pierce, base: 34 }, animation: bite }
 perception: { radius: 12.0, leash: 24.0, alarm: 14.0 }
 behaviors:
   - { do: engage, when: enemy_perceived }
