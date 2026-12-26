@@ -26,10 +26,11 @@ private fun World.isOccupied(ruin: RuinDef): Boolean = ruin.terrain.any { zone -
     units.any { it.alive && it.overlaps(zone.cells) && it.isStoppedBy(zone.terrain) }
 }
 
+/** Who is on a wall loses what they stand on, whatever comes; who flies is stopped by a tower only. */
 private fun UnitState.isStoppedBy(terrain: Terrain): Boolean = when (terrain) {
-    Terrain.GROUND -> false
-    Terrain.WALL, Terrain.TOWER -> true
-    Terrain.LADDER, Terrain.WATER -> terrain !in def.crossings
+    Terrain.GROUND -> footing.isTop
+    Terrain.WALL -> !def.flies
+    Terrain.LADDER, Terrain.WATER, Terrain.TOWER -> footing.isTop || terrain !in def.crossings
 }
 
 private fun UnitState.overlaps(cells: CellRect): Boolean {

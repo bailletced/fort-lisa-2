@@ -2,6 +2,7 @@ package fortlisa.battle.domain.core
 
 import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.Gift
+import fortlisa.battle.domain.api.HeroStrike
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.SiegeDef
 
@@ -45,13 +46,13 @@ class Hero(val playerId: Int) {
     /** Where the player looks. */
     var yaw: Double = 0.0
 
-    /** [BLOW] or [SHOCKWAVE], asked for until it starts or is given up. */
+    /** [HeroStrike.BLOW] or [HeroStrike.SHOCKWAVE], asked for until it starts or is given up. */
     var strike: Int? = null
 
-    /** The player asked to use their hands. */
+    /** Asked for by its player, or by the engine for the companion. */
     var usesHands: Boolean = false
 
-    /** Index of the ability that a weapon gives in place of the basic blow; null with bare hands. */
+    /** Index of the ability that a weapon gives in place of the basic blow; null until it finds one. */
     var weapon: Int? = null
 
     /** In the order received. */
@@ -64,13 +65,9 @@ class Hero(val playerId: Int) {
     val isCompanion: Boolean get() = playerId == COMPANION_ID
 
     /** Index of the ability behind a strike. */
-    fun abilityOf(strike: Int): Int = if (strike == BLOW) weapon ?: BLOW else strike
+    fun abilityOf(strike: Int): Int = if (strike == HeroStrike.BLOW) weapon ?: strike else strike
 
     companion object {
         const val COMPANION_ID = -1
-
-        // What a player may strike with: the first two abilities of the unit.
-        const val BLOW = 0
-        const val SHOCKWAVE = 1
     }
 }

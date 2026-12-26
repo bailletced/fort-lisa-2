@@ -282,7 +282,9 @@ object TestDefinitions {
         val scenario = base.scenario
         val siege = checkNotNull(scenario.siege)
         return base.copy(
-            arena = flatSmall.copy(places = mapOf("hearth" to PlaceDef(x = 50.0, z = 8.0))),
+            arena = flatSmall.copy(
+                places = mapOf("hearth" to PlaceDef(x = 50.0, z = 8.0), "door" to PlaceDef(x = 50.0, z = 1.5)),
+            ),
             scenario = scenario.copy(
                 siege = siege.copy(hero = siege.hero.copy(unit = "wayfarer"), dwelling = dwelling),
             ),

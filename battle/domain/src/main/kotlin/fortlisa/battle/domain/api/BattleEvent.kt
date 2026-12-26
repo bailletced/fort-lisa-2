@@ -36,7 +36,7 @@ data class KnockedBack(
 /** [ticks]: how long the fear lasts, time in the air included, unless a new wave renews it. */
 data class Frightened(val unitId: Int, val sourceId: Int, val ticks: Int) : BattleEvent
 
-/** Of a dwelling (engine.md §12). */
+/** What happens only in a dwelling (engine.md §12), to [unitId] or by its hands. */
 sealed interface DwellingEvent : BattleEvent {
     val unitId: Int
 }

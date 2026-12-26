@@ -1,19 +1,16 @@
 package fortlisa.battle.domain.combat
 
 import fortlisa.battle.domain.api.ArmyOrder
-import fortlisa.battle.domain.api.HandAction
 import fortlisa.battle.domain.core.DwellingState
 import fortlisa.battle.domain.core.Hero
 import fortlisa.battle.domain.core.SiegeState
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.core.unitOf
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.math.EngineMath
 import fortlisa.battle.domain.nav.distance
 import fortlisa.battle.domain.tuning.Tuning
-
-/** It leaves everything else to its player, above all the shards. */
-private val COMPANION_ACTIONS = listOf(HandAction.TAKE_LIGHT, HandAction.SET_LIGHT)
 
 /** The companion is there while at most one player is (engine.md §12). */
 internal fun World.keepCompanion(siege: SiegeState) {
@@ -44,7 +41,7 @@ internal fun World.driveCompanion(siege: SiegeState, dwelling: DwellingState) {
     }
     companion.goTo(goal ?: PlaceDef(unit.x, unit.z), unit)
     // Not to take the light back from its player.
-    companion.usesHands = work != null && atHand(companion)?.view?.action in COMPANION_ACTIONS
+    companion.usesHands = work != null && atHand(companion) != null
 }
 
 /** Where it would use its hands: on the light that lies there, or on the hearth if it carries it. */

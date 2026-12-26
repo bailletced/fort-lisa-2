@@ -495,7 +495,13 @@ class YamlContentCatalogTest {
 
     @Test
     fun `a dwelling is read, with all that it holds`() {
-        ContentFiles.write(root, "units/knight.yaml" to armedKnight, "scenarios/duel.yaml" to dwelling)
+        val arena = ContentFiles.FLAT_SMALL.trimEnd() + "\nplaces: { door: [50.0, 1.5] }\n"
+        ContentFiles.write(
+            root,
+            "arenas/flat-small.yaml" to arena,
+            "units/knight.yaml" to armedKnight,
+            "scenarios/duel.yaml" to dwelling,
+        )
 
         val read = catalog().resolve("duel").definition.scenario.siege?.dwelling
 

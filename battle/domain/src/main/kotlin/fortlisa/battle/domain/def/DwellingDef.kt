@@ -23,6 +23,9 @@ data class DwellingDef(
     val reinforcements: List<ArmyEntry> get() = listOf(companion.entry) + garrison + ruins.flatMap { it.garrison }
 
     companion object {
+        /** The place of the arena where the next door opens, once the room is held. */
+        const val DOOR = "door"
+
         const val ALTARS = 2
     }
 }

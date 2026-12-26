@@ -40,9 +40,9 @@ type DamageType = (typeof DAMAGE_TYPES)[number];
 export const HAND_ACTIONS = [
     "choose_gift",
     "set_light",
-    "take_light",
     "take_shard",
     "take_weapon",
+    "take_light",
     "raise_ruin",
     "drop_light",
 ] as const;

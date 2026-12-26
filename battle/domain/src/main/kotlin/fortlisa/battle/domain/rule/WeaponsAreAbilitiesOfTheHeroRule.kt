@@ -1,7 +1,7 @@
 package fortlisa.battle.domain.rule
 
+import fortlisa.battle.domain.api.HeroStrike
 import fortlisa.battle.domain.api.InvalidMatchDefinition
-import fortlisa.battle.domain.core.Hero
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.nav.Navigation
 
@@ -11,7 +11,7 @@ class WeaponsAreAbilitiesOfTheHeroRule : MatchDefinitionRule {
         val siege = definition.scenario.siege ?: return
         val hero = definition.unitTypes.first { it.id == siege.hero.unit }
         val weapons = siege.dwelling?.weapons.orEmpty()
-        val unusable = weapons.firstOrNull { hero.indexOf(it.ability) <= Hero.SHOCKWAVE } ?: return
+        val unusable = weapons.firstOrNull { hero.indexOf(it.ability) <= HeroStrike.SHOCKWAVE } ?: return
         throw InvalidMatchDefinition(
             rule = "WeaponsAreAbilitiesOfTheHeroRule",
             message = "the weapon '${unusable.ability}' is not an ability of '${hero.id}' after its first two",

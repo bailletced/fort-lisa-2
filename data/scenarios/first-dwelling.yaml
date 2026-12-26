@@ -36,9 +36,11 @@ siege:
         at: [26.0, 36.5]
         terrain:
           - { type: wall, minX: 22, maxX: 23, minZ: 35, maxZ: 38, height: 3 }
-      - id: post                # more defenders
+      - id: post                # more defenders, on two raised stretches of the wall
         at: [26.0, 14.5]
-        terrain: []
+        terrain:
+          - { type: wall, minX: 22, maxX: 23, minZ: 11, maxZ: 16, height: 6 }
+          - { type: wall, minX: 22, maxX: 23, minZ: 24, maxZ: 29, height: 6 }
         garrison:
           - { unit: warden, at: [23.0, 14.0], count: 3, rows: 1, spacing: 2.0 }
           - { unit: warden, at: [23.0, 26.5], count: 3, rows: 1, spacing: 2.0 }

@@ -10,6 +10,7 @@ import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.core.deploy
+import fortlisa.battle.domain.core.unitOf
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.HeroDef
 import fortlisa.battle.domain.def.PlaceDef
@@ -118,18 +119,14 @@ internal fun World.hasLivingUnit(team: Team): Boolean {
     return false
 }
 
-/** One that must die for the wave to be beaten: in a dwelling, those there from the start do not count. */
+/** The wave is not beaten yet. */
 internal fun World.hasLivingAttacker(): Boolean {
-    val lastLurkerId = siege?.dwelling?.lastLurkerId ?: 0
-    for (i in 0 until units.size) {
-        val unit = units[i]
-        if (unit.id > lastLurkerId && unit.alive && unit.team == SiegeDef.ATTACKERS) return true
-    }
+    for (i in 0 until units.size) if (isAttacking(units[i])) return true
     return false
 }
 
-/** Those of the current wave still alive. */
-internal fun World.livingAttackers(): Int {
-    val lastLurkerId = siege?.dwelling?.lastLurkerId ?: 0
-    return units.count { it.id > lastLurkerId && it.alive && it.team == SiegeDef.ATTACKERS }
-}
+internal fun World.livingAttackers(): Int = units.count { isAttacking(it) }
+
+/** One that must die for its wave to be beaten: in a dwelling, those there from the start do not count. */
+private fun World.isAttacking(unit: UnitState): Boolean =
+    unit.alive && unit.team == SiegeDef.ATTACKERS && unit.id > (siege?.dwelling?.lastLurkerId ?: 0)

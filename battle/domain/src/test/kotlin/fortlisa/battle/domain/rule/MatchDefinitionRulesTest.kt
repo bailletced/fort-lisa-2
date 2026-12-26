@@ -2,6 +2,7 @@ package fortlisa.battle.domain.rule
 
 import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.combat.entry
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.CellRect
@@ -215,8 +216,12 @@ class MatchDefinitionRulesTest {
     )
 
     @Test
-    fun `a dwelling needs a hearth and two altars`() {
+    fun `a dwelling needs a hearth, a next door and two altars`() {
         assertEquals("DwellingsAreCompleteRule", dwellingViolation { it.copy(hearth = "nowhere") })
+        val doorless = TestDefinitions.dwelling(emptyList()).let {
+            it.copy(arena = it.arena.copy(places = it.arena.places - "door"))
+        }
+        assertEquals("DwellingsAreCompleteRule", violation(doorless))
         assertEquals("DwellingsAreCompleteRule", dwellingViolation { it.copy(altars = listOf(PlaceDef(50.0, 20.0))) })
     }
 
@@ -226,7 +231,9 @@ class MatchDefinitionRulesTest {
 
         assertEquals("RuinsStayInsideTheBorderRule", raisedOn(CellRect(30, 30, 0, 9)))
         assertEquals("RuinsStayInsideTheBorderRule", raisedOn(CellRect(60, 63, 9, 9)))
+        assertEquals("RuinsStayInsideTheBorderRule", raisedOn(CellRect(60, 60, 38, 39)))
         assertEquals(null, raisedOn(CellRect(60, 62, 1, 1)))
+        assertEquals(null, raisedOn(CellRect(60, 62, 38, 38)))
     }
 
     @Test
@@ -237,6 +244,27 @@ class MatchDefinitionRulesTest {
         assertEquals("WeaponsAreAbilitiesOfTheHeroRule", finding("quake")) // already its shockwave
         assertEquals("WeaponsAreAbilitiesOfTheHeroRule", finding("unknown"))
         assertEquals(null, finding("lunge"))
+    }
+
+    @Test
+    fun `a ruin may not close the last way, even if another would open one`() {
+        fun wall(minZ: Int, maxZ: Int) = CellRect(minX = 30, maxX = 30, minZ = minZ, maxZ = maxZ)
+        val base = TestDefinitions.dwelling(listOf(WaveDef(0, listOf(entry("footman", 10.0)))))
+        fun raising(vararg ruins: RuinDef): String? {
+            val siege = checkNotNull(base.scenario.siege)
+            val dwelling = checkNotNull(siege.dwelling).copy(ruins = ruins.toList())
+            return violation(
+                base.copy(
+                    arena = base.arena.copy(terrain = listOf(TerrainZone(Terrain.WALL, wall(1, 30), height = 3))),
+                    scenario = base.scenario.copy(siege = siege.copy(dwelling = dwelling)),
+                ),
+            )
+        }
+        val gate = ruin(wall(31, 38))
+        val breach = ruin(wall(5, 10), Terrain.GROUND)
+
+        assertEquals(null, raising(breach))
+        assertEquals("RuinsKeepTheWaysOpenRule", raising(gate, breach))
     }
 
     @Test

@@ -28,7 +28,7 @@ enum class EndReason { ELIMINATION, TIMEOUT, OBJECTIVE }   // "elimination", "ti
 enum class ArmyOrder { RALLY, STAND, ASSAULT }      // "rally", "stand", "assault"
 enum class Gift { COURAGE, JUSTICE, PATIENCE }              // engine.md §12
 enum class Affliction { MARKED, SLOWED }
-enum class HandAction { CHOOSE_GIFT, SET_LIGHT, TAKE_LIGHT, TAKE_SHARD, TAKE_WEAPON, RAISE_RUIN, DROP_LIGHT }
+enum class HandAction { CHOOSE_GIFT, SET_LIGHT, TAKE_SHARD, TAKE_WEAPON, TAKE_LIGHT, RAISE_RUIN, DROP_LIGHT }
 // Égalité = winner null, écrit `null` en JSON ; le mot "draw" n'apparaît que dans la ligne RESULT du CLI.
 
 sealed interface Command { val playerId: Int }
@@ -39,7 +39,7 @@ data class JoinSiege(override val playerId: Int) : SiegeCommand
 data class LeaveSiege(override val playerId: Int) : SiegeCommand
 data class MoveHero(override val playerId: Int, val x: Double, val z: Double,
                     val elevation: Double, val yaw: Double) : SiegeCommand     // elevation : blocs au-dessus du sol de l'arène
-data class HeroStrike(override val playerId: Int, val ability: Int) : SiegeCommand   // 0 : son coup, 1 : son onde de choc
+data class HeroStrike(override val playerId: Int, val ability: Int) : SiegeCommand   // BLOW = 0, SHOCKWAVE = 1
 data class OrderArmy(override val playerId: Int, val order: ArmyOrder) : SiegeCommand
 data class Interact(override val playerId: Int) : SiegeCommand                     // ce que HeroView.atHand annonce (engine.md §12)
 
@@ -138,6 +138,7 @@ data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: 
                     val deployZones: Map<Team, CellRect>,
                     val places: Map<String, PlaceDef> = emptyMap(),
                     val terrain: List<TerrainZone> = emptyList()) {   // la dernière zone l'emporte
+    fun with(zones: List<TerrainZone>): ArenaDef                       // ces zones par-dessus
     fun terrainAt(i: Int, j: Int): Terrain                             // GROUND hors de toute zone
     fun wallHeightAt(i: Int, j: Int): Int                              // du mur, ou de celui de l'échelle ; 0 sinon
     val highestWall: Int                                               // bordure comprise
@@ -166,6 +167,7 @@ data class UnitDef(
     val altitude: Double = 0.0,                           // > 0 : l'unité vole, sans traversal
 ) {
     val flies: Boolean
+    fun indexOf(abilityId: String): Int                   // -1 sans cette capacité
     val crossings: Map<Terrain, Double>                   // traversal ; en vol, tout à 1 sauf TOWER
 }
 data class PerceptionDef(val radius: Double, val leash: Double)   // blocs, bord à bord

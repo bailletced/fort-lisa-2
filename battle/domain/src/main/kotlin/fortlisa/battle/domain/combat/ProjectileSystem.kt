@@ -21,7 +21,7 @@ class ProjectileSystem : TickSystem {
     /** One tick of flight; false when the projectile is gone (expired or arrived). */
     private fun fly(world: World, projectile: Projectile): Boolean {
         val target = world.unit(projectile.targetId)
-        if (target == null || !target.alive) {
+        if (target == null || !target.alive || target.isSheltered) {
             world.events += ProjectileExpired(projectile.id)
             return false
         }

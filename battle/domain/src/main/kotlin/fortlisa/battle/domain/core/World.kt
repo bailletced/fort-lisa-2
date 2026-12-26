@@ -71,7 +71,7 @@ class World(
 
     /** Adds [terrain] to the arena: every way may have changed. */
     fun reshape(terrain: List<TerrainZone>) {
-        arena = arena.copy(terrain = arena.terrain + terrain)
+        arena = arena.with(terrain)
         nav = Navigation.of(arena)
         for (i in 0 until units.size) units[i].route.clear()
     }

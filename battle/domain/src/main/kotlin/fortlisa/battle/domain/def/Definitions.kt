@@ -28,6 +28,9 @@ data class ArenaDef(
     /** What is not plain ground; where two zones overlap, the last one counts. */
     val terrain: List<TerrainZone> = emptyList(),
 ) {
+    /** With [zones] over what is there. */
+    fun with(zones: List<TerrainZone>): ArenaDef = copy(terrain = terrain + zones)
+
     fun terrainAt(i: Int, j: Int): Terrain = terrain.lastOrNull { it.cells.contains(i, j) }?.terrain ?: Terrain.GROUND
 
     /** The cells of wall that touch (i, j): to the west, the east, the north then the south. */
@@ -231,12 +234,10 @@ data class ScenarioDef(
 ) {
     /** Those of [team] who are there from the start. */
     fun firstUnits(team: Team): List<ArmyEntry> =
-        armies[team].orEmpty() + lurkers.takeIf { team == SiegeDef.ATTACKERS }.orEmpty()
+        armies[team].orEmpty() + siege?.dwelling?.lurkers?.takeIf { team == SiegeDef.ATTACKERS }.orEmpty()
 
     /** Every unit that [team] may bring, from the start or later. */
     fun deployments(team: Team): List<ArmyEntry> = firstUnits(team) + siege?.reinforcements(team).orEmpty()
-
-    val lurkers: List<ArmyEntry> get() = siege?.dwelling?.lurkers.orEmpty()
 }
 
 data class ArmyEntry(

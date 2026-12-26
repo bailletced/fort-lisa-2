@@ -75,7 +75,7 @@ data class HeroView(
     val cooldowns: List<Int>,
     /** Null when nothing is within reach. */
     val atHand: AtHand? = null,
-    /** Index of the ability that replaces its basic blow; null with bare hands. */
+    /** Index of the ability that replaces its basic blow; null until it finds one. */
     val weapon: Int? = null,
     /** In the order received. */
     val gifts: List<Gift> = emptyList(),

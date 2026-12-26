@@ -4,6 +4,7 @@ import fortlisa.battle.domain.api.AtHand
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.HandAction
 import fortlisa.battle.domain.api.HeroStrike
+import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.DwellingDef
 import fortlisa.battle.domain.def.MatchDefinition
@@ -92,7 +93,7 @@ class HandsTest {
 
     @Test
     fun `a ruin is not raised without a shard, nor over someone`() {
-        val fence = RuinDef("fence", at = PlaceDef(47.0, 20.0), listOf(wall(46, 18..22)), garrison = emptyList())
+        val fence = RuinDef("fence", at = PlaceDef(47.0, 20.0), listOf(wall(46, 18..20)), garrison = emptyList())
         val poor = duoEscort(escort(dwelling(listOf(fence))))
         assertEquals(AtHand(HandAction.RAISE_RUIN, "fence", isReady = false), poor.walk(48.0, 20.0).atHand())
         assertEquals(emptyList(), poor.useHands().interactions())
@@ -108,6 +109,8 @@ class HandsTest {
         assertEquals(false, match.walk(46.5, 17.7).atHand()?.isReady)
         assertEquals(true, match.walk(45.6, 20.0).atHand()?.isReady)
         assertEquals(false, match.walk(45.7, 20.0).atHand()?.isReady)
+        assertEquals(true, match.walk(46.5, 21.4).atHand()?.isReady)
+        assertEquals(false, match.walk(46.5, 21.3).atHand()?.isReady)
     }
 
     @Test
@@ -171,6 +174,47 @@ class HandsTest {
         val passed = match.walk(52.0, 20.0, playerId = 8).let { match.useHands(playerId = 8) }
 
         assertEquals(passed.hero(8)?.id, passed.escort.bearerId)
-        assertNull(passed.atHand(8)?.takeIf { it.action != HandAction.DROP_LIGHT })
+        assertEquals(HandAction.DROP_LIGHT, passed.atHand(8)?.action)
+    }
+
+    @Test
+    fun `what lies there comes before the light in the hands of another`() {
+        val hidden = TestDefinitions.quietDwelling.copy(hiddenShards = listOf(PlaceDef(47.0, 20.0)))
+        val match = duoEscort(escort(hidden))
+        match.walk(53.0, 20.0, playerId = 8)
+        match.useHands(playerId = 8)
+        match.walk(47.0, 20.0, playerId = 8)
+        assertEquals(HandAction.TAKE_SHARD, match.walk(46.0, 20.0).atHand()?.action)
+
+        assertEquals(HandAction.TAKE_LIGHT, match.useHands().atHand()?.action)
+    }
+
+    @Test
+    fun `a ruin takes nothing away from under who stands on a wall, nor stops who flies`() {
+        val tower = TerrainZone(Terrain.WALL, CellRect(49, 51, 35, 37), height = 4)
+        val ladder = TerrainZone(Terrain.LADDER, CellRect(50, 50, 34, 34))
+        fun isReady(terrain: Terrain, unit: String, x: Double, z: Double): Boolean? {
+            val ruin = RuinDef(
+                id = "ruin",
+                at = PlaceDef(53.0, 36.0),
+                terrain = listOf(TerrainZone(terrain, CellRect(51, 51, 36, 36))),
+                garrison = emptyList(),
+            )
+            val base = escort(dwelling(listOf(ruin)).copy(garrison = listOf(entry(unit, x, z))))
+            val post = TestDefinitions.archer.copy(behaviors = listOf(BehaviorDef.Hold))
+            val climbs = post.copy(id = "climber", traversal = mapOf(Terrain.LADDER to 1.0))
+            val flyer = post.copy(id = "flyer", altitude = 6.0)
+            val units = (base.unitTypes + climbs + flyer).sortedBy { it.id }
+            val match = duoEscort(
+                base.copy(unitTypes = units, arena = base.arena.copy(terrain = listOf(tower, ladder))),
+            )
+            match.setTheLight()
+            return match.walk(53.5, 36.0).atHand()?.isReady
+        }
+
+        assertEquals(false, isReady(Terrain.GROUND, "climber", 51.5, 36.5))
+        assertEquals(true, isReady(Terrain.GROUND, "climber", 49.5, 36.5)) // on the same wall, beside
+        assertEquals(true, isReady(Terrain.WALL, "flyer", 51.5, 36.5))
+        assertEquals(false, isReady(Terrain.TOWER, "flyer", 51.5, 36.5))
     }
 }

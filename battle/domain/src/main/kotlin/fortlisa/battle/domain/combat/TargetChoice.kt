@@ -86,9 +86,9 @@ internal class TargetChoice {
      * current target may be missing beyond the radius: it is already the best.
      */
     private fun contenders(world: World, unit: UnitState, scoreToBeat: Double): List<UnitState> {
-        // An enemy further than this scores higher.
         // Only a dwelling marks units: elsewhere, the search stays as narrow as without marks.
         val markPreference = if (world.siege?.dwelling == null) 0.0 else Tuning.MARK_PREFERENCE
+        // An enemy further than this scores higher.
         val contending = scoreToBeat + largestPreference(world, unit.def) + markPreference
         val perception = unit.def.perception
         val reach = if (perception == null) contending else minOf(contending, perception.radius)

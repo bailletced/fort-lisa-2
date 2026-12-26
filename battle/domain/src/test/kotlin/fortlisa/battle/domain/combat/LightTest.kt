@@ -11,11 +11,15 @@ import fortlisa.battle.domain.api.JoinSiege
 import fortlisa.battle.domain.api.LeaveSiege
 import fortlisa.battle.domain.api.Match
 import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.MoveHero
 import fortlisa.battle.domain.api.OrderArmy
+import fortlisa.battle.domain.api.ProjectileExpired
+import fortlisa.battle.domain.api.ProjectileLaunched
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitSpawned
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.TerrainZone
@@ -101,25 +105,68 @@ class LightTest {
 
     @Test
     fun `carried up a wall, the light is left there, out of reach from below`() {
-        val definition = TestDefinitions.dwelling(waves).let { base ->
-            val climbs = base.unitTypes.map { def ->
-                if (def.id == "wayfarer") def.copy(traversal = mapOf(Terrain.LADDER to 1.0)) else def
-            }
-            val terrain = listOf(
-                TerrainZone(Terrain.WALL, CellRect(49, 51, 35, 37), height = 4),
-                TerrainZone(Terrain.LADDER, CellRect(50, 50, 34, 34)),
-            )
-            base.copy(unitTypes = climbs, arena = base.arena.copy(terrain = terrain))
-        }
-        val match = duoEscort(definition)
+        val match = duoEscort(withStair())
         val groundY = match.takeTheLight().light.y
         match.walk(50.5, 34.5)
         match.walk(50.5, 35.5, elevation = 4.0)
+        assertEquals(groundY + 4.0, match.step().light.y)
 
         val left = match.useHands()
 
         assertEquals(groundY + 4.0, left.light.y)
         assertNull(match.walk(52.5, 34.0, playerId = 8).atHand(8))
+    }
+
+    @Test
+    fun `let go halfway up a ladder, the light is at its foot`() {
+        val match = duoEscort(withStair())
+        val groundY = match.takeTheLight().light.y
+        match.walk(50.5, 34.5)
+        match.submit(MoveHero(7, 50.5, 34.5, elevation = 2.0, yaw = 0.0))
+        val halfway = match.play(40).last()
+        assertEquals(groundY + 2.0, halfway.light.y, absoluteTolerance = 1e-9)
+
+        assertEquals(groundY, match.useHands().light.y)
+    }
+
+    /** A wall 4 blocks high, with a ladder on its north side that the hero climbs. */
+    private fun withStair(): MatchDefinition = TestDefinitions.dwelling(waves).let { base ->
+        val climbs = base.unitTypes.map { def ->
+            if (def.id == "wayfarer") def.copy(traversal = mapOf(Terrain.LADDER to 1.0)) else def
+        }
+        val terrain = listOf(
+            TerrainZone(Terrain.WALL, CellRect(49, 51, 35, 37), height = 4),
+            TerrainZone(Terrain.LADDER, CellRect(50, 50, 34, 34)),
+        )
+        base.copy(unitTypes = climbs, arena = base.arena.copy(terrain = terrain))
+    }
+
+    @Test
+    fun `alone, a player who climbs a wall leaves the companion at its foot`() {
+        val match = soloEscort(withStair())
+        match.playUntil { it.escort.bearerId != null }
+        match.walk(50.5, 34.5)
+        match.play(40)
+        match.walk(50.5, 36.5, elevation = 4.0)
+        val before = match.step().type("acolyte").single()
+
+        val after = match.play(40).last().type("acolyte").single()
+
+        assertEquals(before.x to before.z, after.x to after.z)
+    }
+
+    @Test
+    fun `an arrow shot at the light is lost once a hero takes it`() {
+        val archer = TestDefinitions.quietDwelling.copy(lurkers = listOf(entry("archer", 55.0, 11.0)))
+        val match = duoEscort(TestDefinitions.dwelling(waves, archer))
+        match.submit(MoveHero(7, 55.0, 22.0, elevation = 0.0, yaw = 0.0))
+        match.walk(60.0, 35.0, playerId = 8)
+        val shot = match.playUntil { out -> out.events.any { it is ProjectileLaunched && it.targetId == out.light.id } }
+
+        val taken = listOf(match.useHands()) + match.play(3)
+
+        assertEquals(1, taken.flatMap { it.events }.filterIsInstance<ProjectileExpired>().size)
+        assertEquals(shot.light.hp, taken.last().light.hp)
     }
 
     @Test
@@ -273,13 +320,13 @@ class LightTest {
 
     @Test
     fun `the companion leaves the shards to its player`() {
-        val near = TestDefinitions.quietDwelling.copy(hiddenShards = listOf(PlaceDef(50.0, 9.0)))
+        val near = TestDefinitions.quietDwelling.copy(hiddenShards = listOf(PlaceDef(55.0, 21.0), PlaceDef(50.0, 9.0)))
         val match = siegeMatch(TestDefinitions.dwelling(waves, near))
 
         val set = match.playUntil { it.escort.isLightSet }
 
-        assertEquals(1, set.escort.shardsLeft.size)
-        assertEquals(1, match.play(20).last().escort.shardsLeft.size)
+        assertEquals(2, set.escort.shardsLeft.size)
+        assertEquals(2, match.play(20).last().escort.shardsLeft.size)
     }
 
     @Test

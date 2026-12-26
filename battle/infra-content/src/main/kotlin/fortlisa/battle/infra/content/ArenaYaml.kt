@@ -72,7 +72,7 @@ internal object ArenaYaml {
         }
     }
 
-    /** The size is that of the arena, when it is known. */
+    /** The terrain of a ruin is read without its arena: RuinsStayInsideTheBorderRule then checks that it fits. */
     fun readTerrain(fields: YamlFields, sizeX: Int = MAX_SIZE, sizeZ: Int = MAX_SIZE): List<TerrainZone> =
         fields.optional("terrain")?.items().orEmpty().map { item ->
             val zone = item.fields()

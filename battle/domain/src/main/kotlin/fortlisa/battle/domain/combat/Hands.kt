@@ -6,8 +6,9 @@ import fortlisa.battle.domain.core.DwellingState
 import fortlisa.battle.domain.core.Hero
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.core.unitOf
 
-/** For the player who asked, at most once per tick. */
+/** Does what was asked of the hands of [hero], at most once per tick. */
 internal fun World.useHands(hero: Hero) {
     if (!hero.usesHands) return
     hero.usesHands = false
@@ -17,18 +18,26 @@ internal fun World.useHands(hero: Hero) {
     gesture.act()
 }
 
-/** The first action within the reach of [hero], in the order of [HandAction]; null without any, or while it is down. */
+/** The first action within the reach of [hero], in the order of [HandAction]; null without any, or while down. */
 internal fun World.atHand(hero: Hero): HandGesture? {
     val dwelling = siege?.dwelling
     val unit = unitOf(hero)
-    return if (dwelling == null || unit == null) null else firstAtHand(dwelling, hero, unit)
+    return when {
+        dwelling == null || unit == null -> null
+
+        // It leaves everything else to its player, above all the shards.
+        hero.isCompanion -> hearthAtHand(dwelling, hero, unit) ?: lightAtHand(dwelling, hero, unit)
+
+        else -> firstAtHand(dwelling, hero, unit)
+    }
 }
 
 private fun World.firstAtHand(dwelling: DwellingState, hero: Hero, unit: UnitState): HandGesture? =
     giftAtHand(dwelling, hero, unit)
-        ?: lightAtHand(dwelling, hero, unit)
+        ?: hearthAtHand(dwelling, hero, unit)
         ?: shardAtHand(dwelling, unit)
         ?: weaponAtHand(dwelling, hero, unit)
+        ?: lightAtHand(dwelling, hero, unit)
         ?: ruinAtHand(dwelling, unit)
         ?: handGesture(HandAction.DROP_LIGHT) { dropLight(dwelling) }.takeIf { dwelling.bearer === hero }
 
@@ -41,18 +50,16 @@ private fun World.giftAtHand(dwelling: DwellingState, hero: Hero, unit: UnitStat
     }
 }
 
+private fun World.hearthAtHand(dwelling: DwellingState, hero: Hero, unit: UnitState): HandGesture? {
+    val light = light()?.takeIf { dwelling.bearer === hero && reaches(unit, hearth(dwelling)) } ?: return null
+    return handGesture(HandAction.SET_LIGHT) { setLight(dwelling, light) }
+}
+
+/** After what lies there for good: a bearer who follows a player would otherwise hide it from them. */
 private fun World.lightAtHand(dwelling: DwellingState, hero: Hero, unit: UnitState): HandGesture? {
-    val light = light()?.takeIf { !dwelling.isLightSet } ?: return null
-    val isBearer = dwelling.bearer === hero
-    return when {
-        isBearer && reaches(unit, hearth(dwelling)) ->
-            handGesture(HandAction.SET_LIGHT) { setLight(dwelling, light) }
-
-        !isBearer && reaches(unit, light.x, light.z, light.elevation) ->
-            handGesture(HandAction.TAKE_LIGHT) { dwelling.takeLight(hero, light) }
-
-        else -> null
-    }
+    val isTakeable = !dwelling.isLightSet && dwelling.bearer !== hero
+    val light = light()?.takeIf { isTakeable && reaches(unit, it.x, it.z, it.elevation) } ?: return null
+    return handGesture(HandAction.TAKE_LIGHT) { dwelling.takeLight(hero, light) }
 }
 
 private fun World.shardAtHand(dwelling: DwellingState, unit: UnitState): HandGesture? {

@@ -1,12 +1,14 @@
 package fortlisa.battle.domain.combat
 
 import fortlisa.battle.domain.api.Gift
+import fortlisa.battle.domain.api.HeroStrike
 import fortlisa.battle.domain.core.DwellingState
 import fortlisa.battle.domain.core.Hero
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.core.settleOn
 import fortlisa.battle.domain.core.standAt
+import fortlisa.battle.domain.core.unitOf
 import fortlisa.battle.domain.def.Place
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.SiegeDef
@@ -19,8 +21,6 @@ internal fun World.light(): UnitState? = units.firstOrNull { it.isBanner && it.a
 /** DwellingsAreCompleteRule guarantees that the place exists. */
 internal fun World.hearth(dwelling: DwellingState): PlaceDef =
     checkNotNull(Place.find(arena, dwelling.def.hearth, SiegeDef.DEFENDERS)) { "no hearth in ${arena.id}" }
-
-internal fun World.unitOf(hero: Hero): UnitState? = hero.unitId?.let { unit(it) }?.takeIf { it.alive }
 
 /** At every tick: it follows its bearer, else fades on the ground, else shines in the hearth. */
 internal fun World.keepLight(dwelling: DwellingState) {
@@ -81,7 +81,7 @@ internal fun World.setLight(dwelling: DwellingState, light: UnitState) {
  */
 internal fun World.spendLight(hero: Hero, strike: Int): Boolean {
     if (siege?.dwelling?.bearer !== hero) return true
-    val light = light()?.takeIf { strike == Hero.SHOCKWAVE && it.hp > Tuning.LIGHT_FLASH_COST }
+    val light = light()?.takeIf { strike == HeroStrike.SHOCKWAVE && it.hp > Tuning.LIGHT_FLASH_COST }
     if (light != null) light.hp -= Tuning.LIGHT_FLASH_COST
     return light != null
 }

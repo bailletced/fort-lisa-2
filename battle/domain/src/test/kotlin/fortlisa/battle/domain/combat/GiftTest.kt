@@ -95,6 +95,19 @@ class GiftTest {
     private fun World.strike(target: UnitState) = Damage.deal(this, hero.id, hero.def.abilities[0], target)
 
     @Test
+    fun `a hero is offered the gifts that they do not have`() {
+        for (received in Gift.entries) {
+            val world = world(received)
+
+            val hero = assertNotNull(world.siege).heroes.single()
+
+            world.offerGifts(hero)
+
+            assertEquals(Gift.entries.toSet() - received, hero.offer.toSet())
+        }
+    }
+
+    @Test
     fun `without a gift, a blow leaves nothing`() {
         val world = world()
 

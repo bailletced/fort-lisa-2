@@ -113,10 +113,10 @@ La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états
   - `LaddersLeadToOneHeightRule` : les murs voisins d'une case d'échelle ont tous la même hauteur ;
   - `SiegesDefendOneBannerRule` : dans un siège, l'armée bleue a exactement une bannière (§11) ;
   - `HeroesHaveTwoAbilitiesRule` : le héros d'un siège a au moins deux capacités, le coup de base puis l'onde de choc (§11) ;
-  - `DwellingsAreCompleteRule` : dans une demeure, le foyer est un lieu de l'arène et il y a deux autels (§12) ;
+  - `DwellingsAreCompleteRule` : dans une demeure, le foyer et `door` sont des lieux de l'arène et il y a deux autels (§12) ;
   - `RuinsStayInsideTheBorderRule` : les zones des ruines tiennent dans la bordure (§12) ;
   - `WeaponsAreAbilitiesOfTheHeroRule` : chaque arme est une capacité du héros autre que les deux premières (§12) ;
-  - `RuinsKeepTheWaysOpenRule` : toutes les ruines relevées, les deux règles des échelles tiennent, et chaque assaillant d'une vague peut toujours aller au foyer (§12).
+  - `RuinsKeepTheWaysOpenRule` : quelles que soient les ruines relevées, les deux règles des échelles tiennent, et chaque assaillant d'une vague peut toujours aller au foyer (§12).
 - **Ids :** à partir de 1 : l'armée rouge, entrée après entrée dans l'ordre du fichier, puis l'armée bleue. Dans une entrée, on suit l'ordre de formation. Les projectiles ont leur propre séquence, qui commence aussi à 1.
 - **Formation** d'une entrée (`at = [atX, atZ]`, `n`, `rows = r`, `spacing = s`) :
   - les rangs sont perpendiculaires à la direction de marche ; le rang 0 est le premier rang, face à l'ennemi ;
@@ -245,7 +245,7 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 ### 6.2 `ranged_shot`
 - **À l'impact**, si la cible est vivante : projectile créé en `(x, y + SHOT_HEIGHT, z)` (constante, 1.2), avec `ticksRemaining = max(1, ceil(edge / projectileSpeed × 20))`, et émission de `ProjectileLaunched`.
 - **En phase 5**, pour chaque projectile par id :
-  - si la cible n'est plus vivante : on le retire et on émet `ProjectileExpired` ;
+  - si la cible n'est plus vivante, ou est à l'abri (§12) : on le retire et on émet `ProjectileExpired` ;
   - sinon, il avance de la fraction `1 / ticksRemaining` vers `(cible.x, cible.y + HIT_HEIGHT, cible.z)` (constante, 1.0), puis `ticksRemaining −= 1` ;
   - à 0 : on applique les dégâts, avec `sourceId = ownerId`, puis on le retire.
 
@@ -354,7 +354,7 @@ Toute unité arrivée ainsi émet `UnitSpawned`. Les ids continuent la séquence
 | `JoinSiege` | le joueur aura un héros ; sans effet s'il en a déjà un, avant la bataille comme pendant |
 | `LeaveSiege` | son héros meurt et ne revient pas |
 | `MoveHero(x, z, elevation, yaw)` | où il se tient et où il regarde. Le regard est toujours pris. Le lieu ne l'est que dans l'arène et à `HERO_JUMP` au plus au-dessus de l'appui de la case ; sur un mur, à `HERO_JUMP` au plus au-dessous aussi. Un `yaw` hors de [−π, π] ou un nombre non fini annule tout |
-| `HeroStrike(ability)` | demande cette capacité, si sa recharge ne dépasse pas `HERO_STRIKE_WAIT`. Une demande en attente n'est remplacée que par une capacité d'indice au moins égal |
+| `HeroStrike(ability)` | demande son coup de base (0) ou son onde de choc (1), les deux premières capacités de l'unité, si la recharge ne dépasse pas `HERO_STRIKE_WAIT` ; tout autre indice est ignoré. L'onde de choc remplace un coup de base en attente, jamais l'inverse |
 | `OrderArmy(order)` | donne un ordre à toute l'armée ; le dernier l'emporte, quel qu'en soit l'auteur |
 
 Les trois dernières exigent un héros vivant.
@@ -381,11 +381,11 @@ Arrivée à `ORDER_ARRIVED` du lieu, l'unité a obéi : la suite de sa liste rep
 Un siège qui porte une `dwelling` ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) commence par une escorte : la **lumière**, sa bannière (§11), doit être posée dans le **foyer** avant le premier assaut. Tout le §11 s'applique, sauf ce qui suit. Constantes : `HAND_REACH = 2.5`, `LIGHT_FADE = 0.4`, `LIGHT_FLASH_COST = 30.0`, `LIGHT_MENDING = 0.25`, `COMPANION_NEAR = 2.0`, `COMPANION_HEARTH = 8.0`, `COURAGE_ARMOR = 0.6`, `COURAGE_PUSH = 2.0`, `MARK_TICKS = 120`, `MARK_DAMAGE = 1.5`, `MARK_PREFERENCE = 8.0`, `SLOW_TICKS = 80`, `SLOW_FACTOR = 0.4`, `PATIENCE_MENDING = 0.2`.
 
 **Lumière.** Elle est, exclusivement :
-- **portée** par un héros : à la fin de la phase 1, elle est mise au centre de son porteur, sur le même appui. Elle est à l'abri : ni cible, ni touchée, ni poussée. Le porteur ne peut pas demander son coup de base ; son onde de choc coûte `LIGHT_FLASH_COST` points de vie à la lumière quand elle part, et ne part pas si la lumière n'y survivrait pas ;
+- **portée** par un héros : à la fin de la phase 1, elle est mise au centre de son porteur, sur le même appui. Elle est à l'abri : ni cible, ni touchée, ni poussée, et un projectile en vol vers elle expire (§6.2). Le porteur ne peut pas demander son coup de base ; son onde de choc coûte `LIGHT_FLASH_COST` points de vie à la lumière quand elle part, et ne part pas si la lumière n'y survivrait pas ;
 - **au sol**, au départ, déposée, ou là où son porteur est tombé ou parti : elle perd `LIGHT_FADE` point de vie par tick dès qu'elle a été prise une fois ;
 - **posée** au centre du foyer, pour de bon : la garnison (`garrison`) arrive, l'équipe reçoit `shards` éclats, et le premier repos commence.
 
-**Compagnon** : un héros que le moteur conduit (`playerId = -1`), présent tant qu'il y a au plus un joueur ; un second joueur le fait partir. À chaque tick, il va : vers la lumière si elle est au sol ; sinon au lieu de l'ordre `STAND` s'il est en cours et si la lumière n'est pas posée ; sinon, s'il porte la lumière, au foyer quand le joueur en est à `COMPANION_HEARTH` au plus, ou quand il n'y a pas de joueur ; sinon vers le héros du joueur s'il en est à plus de `COMPANION_NEAR` et que celui-ci est au sol. Il la ramasse et la pose de lui-même dès qu'elle ou le foyer est à portée de main. Il ne fait rien d'autre de ses mains. La lumière posée, il reste où il est.
+**Compagnon** : un héros que le moteur conduit (`playerId = -1`), présent tant qu'il y a au plus un joueur ; un second joueur le fait partir. À chaque tick, il va : vers la lumière si elle est au sol ; sinon au lieu de l'ordre `STAND` s'il est en cours et si la lumière n'est pas posée ; sinon, s'il porte la lumière, au foyer quand le joueur en est à `COMPANION_HEARTH` au plus, ou quand il n'y a pas de joueur ; sinon vers le héros du joueur s'il en est à plus de `COMPANION_NEAR` et que celui-ci est au sol. Il la ramasse et la pose de lui-même dès qu'elle ou le foyer est à portée de main. De ses mains, il ne fait que `SET_LIGHT` et `TAKE_LIGHT`. La lumière posée, il reste où il est.
 
 **Mains.** `Interact` fait faire au héros, à la fin de la phase 1, la première de ces actions qui est à sa portée : à `HAND_REACH` au plus de son centre, et à `HAND_REACH` au plus en élévation. Une action possible émet `Interacted(unitId, action, subject)`.
 
@@ -393,15 +393,15 @@ Un siège qui porte une `dwelling` ([ADR 0032](decisions/0032-demeure-lumiere-ru
 |---|---|---|---|
 | 1 | `CHOOSE_GIFT` | un don lui est offert sur cet autel | il reçoit ce don, l'offre disparaît |
 | 2 | `SET_LIGHT` | il la porte, au foyer | elle est posée |
-| 3 | `TAKE_LIGHT` | elle n'est pas posée, il ne la porte pas | il la porte, à la place d'un éventuel porteur |
-| 4 | `TAKE_SHARD` | un éclat est là | un éclat de plus pour l'équipe |
-| 5 | `TAKE_WEAPON` | une arme est là, il ne l'a pas en main | elle remplace son coup de base ; elle reste là pour les autres |
+| 3 | `TAKE_SHARD` | un éclat est là | un éclat de plus pour l'équipe |
+| 4 | `TAKE_WEAPON` | une arme est là, il ne l'a pas en main | elle remplace son coup de base ; elle reste là pour les autres |
+| 5 | `TAKE_LIGHT` | elle n'est pas posée, il ne la porte pas | il la porte, à la place d'un éventuel porteur |
 | 6 | `RAISE_RUIN` | une ruine pas encore relevée | coûte un éclat ; voir plus bas |
 | 7 | `DROP_LIGHT` | il la porte | elle est au sol |
 
-`HeroView.atHand` donne cette action pour l'état de fin de tick, et `isReady` dit si elle réussirait : seule `RAISE_RUIN` peut échouer, sans éclat, ou si un vivant se tient sur une case qui va se fermer pour lui (une échelle ferme la sienne à qui ne grimpe pas).
+`HeroView.atHand` donne cette action pour l'état de fin de tick, et `isReady` dit si elle réussirait : seule `RAISE_RUIN` peut échouer, sans éclat, ou si un vivant se tient sur une case qui va se fermer pour lui (une échelle ferme la sienne à qui ne grimpe pas ; qui se tient sur un mur perd son appui quoi qu'il vienne ; seule une tour gêne qui vole).
 
-**Ruine relevée** : ses zones de terrain s'ajoutent à la fin de celles de l'arène, la navigation est reconstruite, toutes les unités oublient leur chemin et en cherchent un autre à leur prochaine décision ; puis sa garnison arrive. Le foyer doit rester accessible aux vagues quand toutes sont relevées (`RuinsKeepTheWaysOpenRule`).
+**Ruine relevée** : ses zones de terrain s'ajoutent à la fin de celles de l'arène, la navigation est reconstruite, toutes les unités oublient leur chemin et en cherchent un autre à leur prochaine décision ; puis sa garnison arrive. Le foyer doit rester accessible aux vagues quelles que soient les ruines relevées (`RuinsKeepTheWaysOpenRule`). Les positions d'une garnison ne sont vérifiées que sur l'arène du départ : ne pas les placer là où une ruine construit au sol.
 
 **Assauts** : seuls les rouges arrivés par une vague comptent, pour le repos comme pour la victoire ; ceux du départ (`armies.red`, puis `lurkers`, que rien n'oblige à être dans la zone rouge) sont des guetteurs. Une vague battue qu'une autre suit rend à la lumière `LIGHT_MENDING` de ses points de vie et **offre deux dons** à chaque héros de joueur, parmi ceux qu'il n'a pas, tirés de `world.rng` ; le repos n'avance pas tant qu'une offre attend. L'offre `k` est sur l'autel `k`.
 

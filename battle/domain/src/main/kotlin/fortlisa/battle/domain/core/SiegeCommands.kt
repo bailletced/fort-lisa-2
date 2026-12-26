@@ -22,24 +22,23 @@ internal fun World.apply(command: SiegeCommand) {
         if (command is JoinSiege) siege.heroes += Hero(command.playerId)
         return
     }
-    val unit = hero.unitId?.let { unit(it) }?.takeIf { it.alive }
-    when {
-        command is LeaveSiege -> {
-            unit?.hp = 0.0
-            siege.heroes -= hero
-        }
-
-        unit != null -> obey(command, siege, hero, unit)
+    val unit = unitOf(hero)
+    if (command is LeaveSiege) {
+        unit?.hp = 0.0
+        siege.heroes -= hero
     }
+    if (unit != null) obey(command, siege, hero, unit)
 }
 
-/** Joining twice changes nothing, and [apply] has dealt with who leaves. */
+/** Null while the hero is fallen. */
+internal fun World.unitOf(hero: Hero): UnitState? = hero.unitId?.let { unit(it) }?.takeIf { it.alive }
+
 private fun World.obey(command: SiegeCommand, siege: SiegeState, hero: Hero, unit: UnitState) = when (command) {
-    is JoinSiege, is LeaveSiege -> Unit
     is MoveHero -> move(hero, unit, command)
     is HeroStrike -> siege.ask(hero, unit, command.ability)
     is Interact -> hero.usesHands = true
     is OrderArmy -> siege.give(command.order, unit, this)
+    is JoinSiege, is LeaveSiege -> Unit // about who plays, not about their unit
 }
 
 private fun World.move(hero: Hero, unit: UnitState, command: MoveHero) {
@@ -68,10 +67,10 @@ private fun World.standsSomewhere(unit: UnitState, command: MoveHero): Boolean {
 
 /** The shockwave wins over a basic blow, whichever was asked first. Who carries the light has no hand for a blow. */
 private fun SiegeState.ask(hero: Hero, unit: UnitState, strike: Int) {
-    val isPossible = strike == Hero.SHOCKWAVE || (strike == Hero.BLOW && dwelling?.bearer !== hero)
+    val isPossible = strike == HeroStrike.SHOCKWAVE || (strike == HeroStrike.BLOW && dwelling?.bearer !== hero)
     if (!isPossible) return
     if (unit.cooldowns[hero.abilityOf(strike)] > Tuning.HERO_STRIKE_WAIT) return
-    if (strike >= (hero.strike ?: Hero.BLOW)) hero.strike = strike
+    if (strike >= (hero.strike ?: HeroStrike.BLOW)) hero.strike = strike
 }
 
 private fun SiegeState.give(order: ArmyOrder, unit: UnitState, world: World) {
