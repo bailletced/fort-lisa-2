@@ -88,6 +88,11 @@ class YamlContentCatalog(private val dataRoot: Path, private val modelValidator:
         add("siege.banner" to siege.banner)
         add("siege.hero.unit" to siege.hero.unit)
         siege.waves.forEachIndexed { index, wave -> addArmy("siege.waves[$index].army", wave.army) }
+        val dwelling = siege.dwelling ?: return@buildList
+        add("siege.dwelling.companion.unit" to dwelling.companion.unit)
+        addArmy("siege.dwelling.garrison", dwelling.garrison)
+        addArmy("siege.dwelling.lurkers", dwelling.lurkers)
+        dwelling.ruins.forEachIndexed { index, ruin -> addArmy("siege.dwelling.ruins[$index].garrison", ruin.garrison) }
     }
 
     /** data-formats.md §Règles communes: the Match constructor validates the definition (engine.md §4). */

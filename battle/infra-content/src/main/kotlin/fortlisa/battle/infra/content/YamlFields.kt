@@ -51,6 +51,8 @@ internal class YamlFields(val file: String, private val path: String, map: YamlM
 
 /** A non-null value of a content file, at [keyPath]. */
 internal class YamlValue(private val file: String, val keyPath: String, private val node: YamlNode) {
+    fun fail(message: String): Nothing = failIn(file, keyPath, message)
+
     fun fields(): YamlFields = (node as? YamlMap)
         ?.let { YamlFields(file, keyPath, it) }
         ?: failIn(file, keyPath, "expected a mapping")

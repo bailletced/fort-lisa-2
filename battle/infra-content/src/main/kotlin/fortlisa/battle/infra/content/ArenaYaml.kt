@@ -19,7 +19,7 @@ internal object ArenaYaml {
     private const val BLOCK_TEXT = "a block id without namespace ([a-z0-9_]+)"
     private val CELL_KEYS = listOf("minX", "maxX", "minZ", "maxZ")
     private const val MIN_SIZE = 8.0
-    private const val MAX_SIZE = 512.0
+    private const val MAX_SIZE = 512
     private const val MIN_FLOOR_Y = -64.0
     private const val MAX_FLOOR_Y = 300.0
     private const val DEFAULT_BORDER_HEIGHT = 2
@@ -30,8 +30,8 @@ internal object ArenaYaml {
         val id = fields.required("id").string(ID)
         val size = fields.required("size").fields()
         size.allowOnly(listOf("x", "z"))
-        val sizeX = size.required("x").int(Bound.between(MIN_SIZE, MAX_SIZE))
-        val sizeZ = size.required("z").int(Bound.between(MIN_SIZE, MAX_SIZE))
+        val sizeX = size.required("x").int(Bound.between(MIN_SIZE, MAX_SIZE.toDouble()))
+        val sizeZ = size.required("z").int(Bound.between(MIN_SIZE, MAX_SIZE.toDouble()))
         val floorY = fields.required("floorY").int(Bound.between(MIN_FLOOR_Y, MAX_FLOOR_Y))
         val floorBlock = fields.required("floorBlock").string(BLOCK, BLOCK_TEXT)
         val border = fields.required("border").fields()
@@ -72,7 +72,8 @@ internal object ArenaYaml {
         }
     }
 
-    private fun readTerrain(fields: YamlFields, sizeX: Int, sizeZ: Int): List<TerrainZone> =
+    /** The size is that of the arena, when it is known. */
+    fun readTerrain(fields: YamlFields, sizeX: Int = MAX_SIZE, sizeZ: Int = MAX_SIZE): List<TerrainZone> =
         fields.optional("terrain")?.items().orEmpty().map { item ->
             val zone = item.fields()
             zone.allowOnly(CELL_KEYS + listOf("type", "height"))

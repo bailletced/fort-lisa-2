@@ -7,11 +7,11 @@ data/
                scout.yaml  outrider.yaml  fisher.yaml  harpy.yaml  crow.yaml  sentinel.yaml
                banner.yaml  champion.yaml  guard.yaml  warden.yaml  marauder.yaml
   arenas/      flat-small.yaml  flat-large.yaml  village.yaml  crossing.yaml  stronghold.yaml
-               castle.yaml  highlands.yaml  last-keep.yaml
+               castle.yaml  highlands.yaml  last-keep.yaml  first-dwelling.yaml
   scenarios/   mirror-10v10.yaml  pikemen-vs-troll.yaml  archers-vs-troll.yaml
                mixed-20v20.yaml  stress-100v100.yaml  dread-rider-vs-army.yaml
                temperaments.yaml  crossings.yaml  assault.yaml  exodus.yaml
-               siege.yaml  stress-highlands.yaml  last-keep.yaml
+               siege.yaml  stress-highlands.yaml  last-keep.yaml  first-dwelling.yaml
   goldens/     <scenario-id>.replay.json    (un par scénario)
 assets/
   models/      <model>.bbmodel
@@ -189,6 +189,10 @@ Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perceptio
 
 Les unités de [last-keep](battle/features/siege.md) ; leurs fichiers font foi. `banner` est ce qu'on défend, `champion` le héros, `guard` l'armée qui obéit, `warden` l'archer qui tient le mur quels que soient les ordres, `marauder` la horde, faible seule. Un modèle ne se teinte pas : `guard` et `warden`, en bleu, et `marauder`, en rouge, sont donc des modèles à part, tirés de `footman`, `archer` et `pikeman` par `assets/models/generator/colours.mjs`.
 
+### La demeure (`light`, `wayfarer`, `acolyte`, `hound`, `lurker`)
+
+Les unités de [first-dwelling](battle/features/dwelling.md) ; leurs fichiers font foi. `light` est la lumière à escorter, `wayfarer` le héros, dont les capacités après la deuxième sont celles des armes à trouver, `acolyte` le compagnon qui la porte pour un joueur seul, `hound` la bête des assauts, qui va au foyer, `lurker` la même bête à l'affût. `acolyte` est l'archer sans son arc (`unarmed`, dans `colours.mjs`).
+
 ### Validation des modèles
 
 Elle est faite par `fortlisa.battle.infra.content.ModelValidator`, qui lit le `.bbmodel` comme du JSON (champ `animations[].name` et `length` en secondes).
@@ -262,6 +266,15 @@ armies:
 | `siege.hero.unit`, `siege.hero.at` | id d'unité, `[x, z]` | requis | existe, avec au moins deux capacités ; dans la zone bleue. Sa première capacité est le coup de base du joueur, la deuxième son onde de choc |
 | `siege.hero.respawnTicks` | int | requis | ≥ 0 |
 | `siege.waves` | liste de vagues | requis, au moins 1 | — |
+| `siege.dwelling` | table | absente | le siège commence par une escorte ([engine.md §12](engine.md#12-demeure)) ; `siege.banner` est alors la lumière |
+| `siege.dwelling.hearth` | nom de lieu | requis | un lieu de l'arène, le foyer |
+| `siege.dwelling.companion` | comme `siege.hero` | requis | porte la lumière d'un joueur seul |
+| `siege.dwelling.shards` | int | requis | ≥ 0 ; éclats donnés quand la lumière est posée |
+| `siege.dwelling.hiddenShards` | liste de `[x, z]` | `[]` | éclats à trouver |
+| `siege.dwelling.garrison`, `siege.dwelling.lurkers` | liste d'armées | `[]` | défenseurs qui arrivent quand la lumière est posée, dans la zone bleue ; assaillants présents dès le départ, n'importe où |
+| `siege.dwelling.ruins[]` | `id`, `at`, `terrain`, `garrison` | `[]` | `id` : `[a-z_]+`, unique ; `terrain` comme celui d'une arène, ajouté quand elle est relevée ; `garrison`, facultative, dans la zone bleue |
+| `siege.dwelling.weapons[]` | `ability`, `at` | `[]` | une capacité du héros, sauf les deux premières |
+| `siege.dwelling.altars` | deux `[x, z]` | requis | où apparaissent les dons offerts |
 | vague `restTicks` | int | requis | ≥ 0 |
 | vague `army` | liste d'entrées | requis, au moins 1 | comme `armies.red` |
 
@@ -362,6 +375,8 @@ Fichier JSON Lines, `.jsonl` ou `.jsonl.gz`, avec un objet JSON par ligne. Le sc
 | Damaged | `["Damaged", sourceId, targetId, amount, type, hpAfter]` |
 | KnockedBack | `["KnockedBack", unitId, sourceId, dirX, dirZ, distance, ticks]` |
 | Frightened | `["Frightened", unitId, sourceId, ticks]` |
+| Interacted | `["Interacted", unitId, action, subject\|null]` ; `action` : `choose_gift`, `set_light`, `take_light`, `take_shard`, `take_weapon`, `raise_ruin` ou `drop_light` |
+| Afflicted | `["Afflicted", unitId, sourceId, "marked"\|"slowed", ticks]` |
 | Died | `["Died", unitId, killerId\|null]` |
 | Removed | `["Removed", unitId]` |
 | MatchEnded | `["MatchEnded", winner\|null, reason]` |

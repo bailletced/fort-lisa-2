@@ -40,19 +40,23 @@ internal object ScenarioYaml {
     }
 
     private fun readSiege(siege: YamlFields): SiegeDef {
-        siege.allowOnly(listOf("banner", "hero", "waves"))
-        val hero = siege.required("hero").fields()
-        hero.allowOnly(listOf("unit", "at", "respawnTicks"))
+        siege.allowOnly(listOf("banner", "hero", "waves", "dwelling"))
         val waves = siege.required("waves").items()
         if (waves.isEmpty()) siege.fail(siege.keyPath("waves"), "at least one wave is required")
         return SiegeDef(
             banner = siege.required("banner").string(),
-            hero = HeroDef(
-                unit = hero.required("unit").string(),
-                at = readPlace(hero),
-                respawnTicks = hero.required("respawnTicks").int(Bound.atLeast(0.0)),
-            ),
+            hero = readHero(siege.required("hero").fields()),
             waves = waves.map { readWave(it.fields()) },
+            dwelling = siege.optional("dwelling")?.fields()?.let(DwellingYaml::read),
+        )
+    }
+
+    fun readHero(hero: YamlFields): HeroDef {
+        hero.allowOnly(listOf("unit", "at", "respawnTicks"))
+        return HeroDef(
+            unit = hero.required("unit").string(),
+            at = readPlace(hero.required("at")),
+            respawnTicks = hero.required("respawnTicks").int(Bound.atLeast(0.0)),
         )
     }
 
@@ -61,22 +65,23 @@ internal object ScenarioYaml {
         return WaveDef(wave.required("restTicks").int(Bound.atLeast(0.0)), readArmy(wave, "army", mayBeEmpty = false))
     }
 
-    private fun readArmy(parent: YamlFields, key: String, mayBeEmpty: Boolean): List<ArmyEntry> {
+    fun readArmy(parent: YamlFields, key: String, mayBeEmpty: Boolean): List<ArmyEntry> {
         val items = parent.required(key).items()
         if (items.isEmpty() && !mayBeEmpty) parent.fail(parent.keyPath(key), "at least one army entry is required")
         return items.map { readEntry(it.fields()) }
     }
 
-    private fun readPlace(fields: YamlFields): PlaceDef {
-        val at = fields.required("at").items()
-        if (at.size != AT_ARITY) fields.fail(fields.keyPath("at"), "expected [x, z], got ${at.size} values")
-        return PlaceDef(at[0].double(), at[1].double())
+    /** `[x, z]`. */
+    fun readPlace(at: YamlValue): PlaceDef {
+        val numbers = at.items()
+        if (numbers.size != AT_ARITY) at.fail("expected [x, z], got ${numbers.size} values")
+        return PlaceDef(numbers[0].double(), numbers[1].double())
     }
 
     private fun readEntry(entry: YamlFields): ArmyEntry {
         entry.allowOnly(listOf("unit", "at", "count", "rows", "spacing"))
         val unit = entry.required("unit").string()
-        val at = readPlace(entry)
+        val at = readPlace(entry.required("at"))
         val count = entry.optional("count")?.int(Bound.atLeast(1.0)) ?: 1
         return ArmyEntry(
             unit = unit,
