@@ -38,7 +38,7 @@ internal fun World.unitOf(hero: Hero): UnitState? = hero.unitId?.let { unit(it) 
 
 private fun World.obey(command: SiegeCommand, siege: SiegeState, hero: Hero, unit: UnitState) = when (command) {
     is MoveHero -> move(hero, unit, command)
-    is HeroStrike -> siege.ask(hero, unit, command.ability)
+    is HeroStrike -> ask(hero, unit, command.ability)
     is Interact -> hero.usesHands = true
     is OrderArmy -> siege.give(command.order, unit, this)
     is JoinSiege, is LeaveSiege -> Unit // about who plays, not about their unit
@@ -68,8 +68,8 @@ private fun World.standsSomewhere(unit: UnitState, command: MoveHero): Boolean {
     return !isBelow && command.elevation <= footing.height + Tuning.HERO_JUMP
 }
 
-/** The shockwave wins over a basic blow, whichever was asked first. */
-private fun SiegeState.ask(hero: Hero, unit: UnitState, strike: Int) {
+/** The skill wins over a basic blow, whichever was asked first. */
+private fun ask(hero: Hero, unit: UnitState, strike: Int) {
     if (strike != HeroStrike.SKILL && strike != HeroStrike.BLOW) return
     if (unit.cooldowns[hero.abilityOf(strike)] > Tuning.HERO_STRIKE_WAIT) return
     if (strike >= (hero.strike ?: HeroStrike.BLOW)) hero.strike = strike

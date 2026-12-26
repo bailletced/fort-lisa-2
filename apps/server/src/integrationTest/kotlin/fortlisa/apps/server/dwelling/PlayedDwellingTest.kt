@@ -268,7 +268,8 @@ internal class PlayedDwellingTest {
     private fun started(env: Env): ServerHarness {
         val harness = ServerHarness(env)
         harness.load(ID)
-        harness.server.matchRunner.replaceSession(harness.plan().let { it.copy(it.resolvedScenario.atPeace()) })
+        val plan = harness.plan()
+        harness.server.matchRunner.replaceSession(plan.copy(resolvedScenario = plan.resolvedScenario.atPeace()))
         harness.tick(2)
         harness.ring()
         harness.tick(3)
