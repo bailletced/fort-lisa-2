@@ -75,7 +75,7 @@ object WseeModelPack {
     private fun itemOf(page: String): JsonObject = buildJsonObject {
         putJsonObject("model") {
             put("type", "minecraft:model")
-            put("model", "${NAMESPACE}:$page")
+            put("model", "$NAMESPACE:$page")
         }
     }
 
