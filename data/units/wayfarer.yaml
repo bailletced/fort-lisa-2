@@ -1,0 +1,24 @@
+# The hero of a dwelling (engine.md §12). Its first ability is the blow of its bare sword, the second its skill, and
+# the others come with the weapons it finds. Few targets, but thrown far enough to see it.
+id: wayfarer
+model: guard
+tags: [infantry]
+cost: 200
+hp: 420
+radius: 0.4
+speed: 8.0
+armor: { hack: 0.2, pierce: 0.2, crush: 0.2 }
+animations: { idle: idle, move: walk, death: death, flee: flee, climb: climb, swim: swim }
+abilities:
+  - { id: blade_sweep, kind: cleave_knockback, range: 2.8, windupTicks: 3, recoverTicks: 11,
+      cooldownTicks: 14, damage: { type: hack, base: 50 }, animation: slash,
+      arc: 110, maxTargets: 3, knockback: { distance: 1.6, height: 0.5, ticks: 6 } }
+  - { id: shockwave, kind: cleave_knockback, range: 5.0, windupTicks: 4, recoverTicks: 10,
+      cooldownTicks: 140, damage: { type: crush, base: 60 }, animation: slash,
+      arc: 360, maxTargets: 20, knockback: { distance: 5.0, height: 1.8, ticks: 12 } }
+  - { id: lance_thrust, kind: cleave_knockback, range: 5.0, windupTicks: 4, recoverTicks: 10,
+      cooldownTicks: 20, damage: { type: pierce, base: 100 }, animation: slash,
+      arc: 24, maxTargets: 4, knockback: { distance: 2.4, height: 0.5, ticks: 6 } }
+behaviors:
+  - { do: hold }
+traversal: { ladder: 1.0, water: 1.0 }

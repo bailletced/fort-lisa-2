@@ -50,6 +50,8 @@ const MATERIALS = {
   blackIron: { ramp: ramp('#0d0f13', '#1b1f26', '#2c323b', '#434b56', '#626c78', '#8d98a4'), noise: 0.08, gradient: 0.25, bevel: 0.25 },
   paleSteel: { ramp: ramp('#2c3a42', '#50666f', '#7d989f', '#a9c3c6', '#d2e4e3', '#f4fffc'), noise: 0.05, gradient: 0.1, bevel: 0.2 },
   glint: { ramp: ramp('#3fb3b8', '#6fd6d4', '#9beee6', '#c4fbf2', '#e4fffa', '#ffffff'), noise: 0.02, gradient: 0 },
+  gloom: { ramp: ramp('#0a0b10', '#151720', '#222633', '#333949', '#4a5265', '#6a7389'), noise: 0.09, gradient: 0.25, pattern: strands },
+  flame: { ramp: ramp('#e8862a', '#f5a63c', '#fcc458', '#ffdf80', '#fff1b4', '#fffbe6'), noise: 0.05, gradient: -0.6 },
   dread: { ramp: ramp('#07060b', '#120f1c', '#211b33', '#372e55', '#5a4f86', '#8f86bd'), noise: 0.12, gradient: -0.5, pattern: strands },
   mouth: { ramp: ramp('#1d0808', '#300f0e', '#481917', '#612522', '#7c3732', '#964e47'), noise: 0.05, gradient: 0.2 },
 };

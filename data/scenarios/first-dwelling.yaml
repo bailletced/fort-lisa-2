@@ -1,0 +1,51 @@
+# An escort, then two assaults (engine.md §12). Played without a hero, as the CLI does, the companion brings the light
+# to the hearth by itself.
+id: first-dwelling
+arena: first-dwelling
+seed: 1
+maxTicks: 14400                 # 12 minutes
+armies:
+  red: []
+  blue:
+    - { unit: light, at: [55.5, 41.5] }
+siege:
+  banner: light
+  hero: { unit: wayfarer, at: [58.5, 42.5], respawnTicks: 120 }
+  waves:
+    - restTicks: 700            # 35 s to look around and raise a ruin
+      army:
+        - { unit: hound, at: [8.0, 20.0], count: 9, rows: 3, spacing: 2.0 }
+        - { unit: hound, at: [8.0, 36.0], count: 9, rows: 3, spacing: 2.0 }
+    - restTicks: 400
+      army:
+        - { unit: hound, at: [9.0, 20.0], count: 10, rows: 2, spacing: 2.0 }
+        - { unit: hound, at: [9.0, 36.0], count: 10, rows: 2, spacing: 2.0 }
+        - { unit: troll, at: [4.5, 28.0], count: 2, rows: 1, spacing: 6.0 }
+  dwelling:
+    hearth: hearth
+    companion: { unit: acolyte, at: [57.0, 44.0], respawnTicks: 100 }
+    shards: 2
+    hiddenShards: [[59.5, 4.5]]
+    garrison:
+      - { unit: guard, at: [34.0, 20.5], count: 6, rows: 2, spacing: 1.8 }
+    lurkers:
+      - { unit: lurker, at: [44.0, 28.5], count: 2, rows: 1, spacing: 3.0 }
+      - { unit: lurker, at: [58.0, 7.0], count: 2, rows: 1, spacing: 2.0 }
+    ruins:
+      - id: breach              # fewer ways in
+        at: [26.0, 36.5]
+        terrain:
+          - { type: wall, minX: 22, maxX: 23, minZ: 35, maxZ: 38, height: 3 }
+      - id: post                # more defenders
+        at: [26.0, 14.5]
+        terrain: []
+        garrison:
+          - { unit: warden, at: [23.0, 14.0], count: 3, rows: 1, spacing: 2.0 }
+          - { unit: warden, at: [23.0, 26.5], count: 3, rows: 1, spacing: 2.0 }
+      - id: stair               # the way to the lance
+        at: [48.5, 9.5]
+        terrain:
+          - { type: ladder, minX: 49, maxX: 49, minZ: 9, maxZ: 10 }
+    weapons:
+      - { ability: lance_thrust, at: [52.0, 10.0] }
+    altars: [[38.0, 15.5], [43.0, 15.5]]

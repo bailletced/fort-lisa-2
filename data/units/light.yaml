@@ -1,0 +1,17 @@
+# What the players of a dwelling carry to its hearth (engine.md §12): the banner of the siege. Its hp are its
+# brightness. It never strikes: its only ability is there because a unit needs one.
+id: light
+model: light
+cost: 1
+hp: 700
+radius: 0.4
+speed: 0.1
+armor: {}
+deathTicks: 40
+animations: { idle: burn, move: burn, death: death, flee: burn }
+abilities:
+  - { id: flicker, kind: melee_strike, range: 0.1, windupTicks: 10, recoverTicks: 10,
+      cooldownTicks: 20, damage: { type: crush, base: 1 }, animation: flicker }
+behaviors:
+  - { do: hold }
+traversal: { ladder: 1.0 }

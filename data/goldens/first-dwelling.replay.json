@@ -1,0 +1,55 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "first-dwelling",
+        "sha256": "08e7413575f9a687c568db18a0cebb693be5e39db833c76280818f3f0123de5b"
+    },
+    "scenario": {
+        "id": "first-dwelling",
+        "sha256": "9681118a8e5a3b2256a50f0164042221b773e6fb89768b7785ac6589178e0f82"
+    },
+    "content": {
+        "sha256": "5caeb9cef8744b11831d2cb352eb2340b7565c384d1f26f4dc91fb80a31a18fa"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 2350,
+        "winner": "red",
+        "reason": "objective",
+        "finalHash": "7b56b600bee0a6e8",
+        "hashes": {
+            "0": "40b7361914cf71c1",
+            "100": "f84213ca27a7f299",
+            "200": "ac4db1a3bf2bbbdb",
+            "300": "790ba176a7cabfbf",
+            "400": "3ad4c5a18e832293",
+            "500": "7d9f58e2cf159233",
+            "600": "95126e914bd8bf79",
+            "700": "03537b3bfffe6759",
+            "800": "c8663af8002839ee",
+            "900": "c0c5caa23781d4e1",
+            "1000": "9531401d77be19ab",
+            "1100": "1febbaec9e1f2cf0",
+            "1200": "3dc328748e46a293",
+            "1300": "251489e79580eacf",
+            "1400": "903da0d15cc8d9fb",
+            "1500": "33cac74d8c6817d3",
+            "1600": "60a23e4733355544",
+            "1700": "c9af7d32a4046542",
+            "1800": "8407755482c31547",
+            "1900": "a4a35f5618559e27",
+            "2000": "74bd73403a116d7e",
+            "2100": "9c4b538174a35848",
+            "2200": "59d41fa15c1bd97f",
+            "2300": "88cf9ba7e23b1377"
+        }
+    }
+}

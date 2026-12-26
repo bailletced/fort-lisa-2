@@ -1,0 +1,15 @@
+# Carries the light for a player who is alone (engine.md §12). The engine drives it, and it never strikes.
+id: acolyte
+model: acolyte
+tags: [infantry]
+cost: 1
+hp: 260
+radius: 0.35
+speed: 6.0
+armor: { hack: 0.2, pierce: 0.2, crush: 0.2 }
+animations: { idle: idle, move: walk, death: death, flee: flee }
+abilities:
+  - { id: wave_hand, kind: melee_strike, range: 0.1, windupTicks: 12, recoverTicks: 8,
+      cooldownTicks: 40, damage: { type: crush, base: 1 }, animation: shoot }
+behaviors:
+  - { do: hold }
