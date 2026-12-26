@@ -4,12 +4,16 @@ import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.StateChanged
 import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class WorldTest {
     // A fresh world per test (JUnit): unit 1 is a red footman (ability clip "slash"), the clock reads tick 12.
@@ -146,5 +150,16 @@ class WorldTest {
         assertEquals(MovementIntent.Mode.SEPARATE_ONLY, intent.mode)
         intent.hold()
         assertEquals(MovementIntent.Mode.HOLD, intent.mode)
+    }
+
+    @Test
+    fun `once the arena changes, every unit forgets its way`() {
+        val world = WorldFactory.create(TestDefinitions.mixed(), seed = 1, debug = false)
+        for (unit in world.units) unit.route.add(cell = 5)
+
+        world.reshape(listOf(TerrainZone(Terrain.WALL, CellRect(30, 30, 5, 10), height = 3)))
+
+        assertEquals(Terrain.WALL, world.arena.terrainAt(30, 7))
+        assertTrue(world.units.none { it.route.isActive })
     }
 }

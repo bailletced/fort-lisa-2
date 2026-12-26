@@ -65,7 +65,7 @@ class Hero(val playerId: Int) {
     val isCompanion: Boolean get() = playerId == COMPANION_ID
 
     /** Index of the ability behind a strike. */
-    fun abilityOf(strike: Int): Int = if (strike == HeroStrike.BLOW) weapon ?: strike else strike
+    fun abilityOf(strike: Int): Int = if (strike == HeroStrike.BLOW) weapon ?: HeroStrike.BLOW else strike
 
     companion object {
         const val COMPANION_ID = -1

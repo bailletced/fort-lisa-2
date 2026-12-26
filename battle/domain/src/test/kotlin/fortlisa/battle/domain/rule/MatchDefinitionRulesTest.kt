@@ -235,6 +235,8 @@ class MatchDefinitionRulesTest {
         assertEquals("RuinsStayInsideTheBorderRule", raisedOn(CellRect(30, 30, 0, 9)))
         assertEquals("RuinsStayInsideTheBorderRule", raisedOn(CellRect(60, 63, 9, 9)))
         assertEquals("RuinsStayInsideTheBorderRule", raisedOn(CellRect(60, 60, 38, 39)))
+        assertEquals("RuinsStayInsideTheBorderRule", raisedOn(CellRect(0, 1, 1, 1)))
+        assertEquals(null, raisedOn(CellRect(1, 1, 1, 1)))
         assertEquals(null, raisedOn(CellRect(60, 62, 1, 1)))
         assertEquals(null, raisedOn(CellRect(60, 62, 38, 38)))
     }

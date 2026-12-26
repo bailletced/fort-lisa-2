@@ -20,7 +20,12 @@ data class DwellingDef(
     val altars: List<PlaceDef>,
 ) {
     /** Every defender that may arrive during the battle, besides the heroes. */
-    val reinforcements: List<ArmyEntry> get() = listOf(companion.entry) + garrison + ruins.flatMap { it.garrison }
+    val reinforcements: List<ArmyEntry>
+        get() = buildList {
+            add(companion.entry)
+            addAll(garrison)
+            for (ruin in ruins) addAll(ruin.garrison)
+        }
 
     companion object {
         /** The place of the arena where the next door opens, once the room is held. */

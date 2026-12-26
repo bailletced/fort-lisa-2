@@ -90,7 +90,7 @@ class GiftTest {
             deploy(entry("wayfarer", 30.0), Team.BLUE, hero)
         }
 
-    private val World.hero: UnitState get() = units.last()
+    private val World.hero: UnitState get() = units.first { it.hero != null }
 
     private fun World.strike(target: UnitState) = Damage.deal(this, hero.id, hero.def.abilities[0], target)
 
@@ -151,13 +151,16 @@ class GiftTest {
         world.strike(troll)
         val hpMarked = troll.hp
 
-        world.strike(troll)
+        world.deploy(entry("footman", 40.0), Team.BLUE)
+        val guard = world.units.last()
+        Damage.deal(world, guard.id, guard.def.abilities[0], troll)
 
         val blow = Damage.amount(world.hero.def.abilities[0], troll.def)
+        val guardBlow = Damage.amount(guard.def.abilities[0], troll.def)
         assertEquals(troll.def.hp - blow, hpMarked)
-        assertEquals(1.5 * blow, hpMarked - troll.hp, absoluteTolerance = 1e-9)
+        assertEquals(1.5 * guardBlow, hpMarked - troll.hp, absoluteTolerance = 1e-9)
         assertEquals(
-            List(2) { Afflicted(troll.id, world.hero.id, Affliction.MARKED, 120) },
+            listOf(Afflicted(troll.id, world.hero.id, Affliction.MARKED, 120)), // the guard has no gift
             world.events.filterIsInstance<Afflicted>(),
         )
     }

@@ -363,5 +363,20 @@ class LightTest {
         assertEquals(listOf(7, 8), joined.siege?.heroes?.map { it.playerId })
         assertNull(joined.escort.bearerId)
         assertTrue(joined.type("acolyte").all { it.hp <= 0.0 })
+
+        match.submit(LeaveSiege(8))
+        match.playUntil { out -> out.type("acolyte").any { it.hp > 0.0 } }
+    }
+
+    @Test
+    fun `once the light is set, the companion stays there`() {
+        val match = soloEscort(TestDefinitions.dwelling(waves.map { it.copy(restTicks = 1000) }))
+        match.walk(50.0, 12.0)
+        val set = match.playUntil { it.escort.isLightSet }.type("acolyte").single()
+
+        match.walk(30.0, 30.0)
+        val later = match.play(20).last().type("acolyte").single()
+
+        assertEquals(0.0, hypot(later.x - set.x, later.z - set.z), absoluteTolerance = 0.5) // where its last step ends
     }
 }
