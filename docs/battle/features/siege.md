@@ -45,7 +45,7 @@ Un joueur, ou plusieurs, défend une bannière contre des vagues d'assaillants :
 | Conduite du héros, ordres | `DecisionSystem`, `BehaviorChoice` |
 | Fin du siège | `EndSystem` |
 | Gestes du joueur, qui joue | `SiegeControls`, `SiegeRoster` |
-| Ce que le joueur voit | `SiegeStage`, `SiegeHud`, `HeroBlows`, `ShockRing`, `PlayedHeroRenderer` |
+| Ce que le joueur voit | `SiegeStage`, `SiegeHud`, `HeroBlows`, `ShockRing`, `ShockwaveCooldown`, `PlayedHeroRenderer` |
 | Joueur et héros ensemble | `HeroBody` |
 | Équipement | `HeroOutfit` |
 | Données | scénario et arène `last-keep` |
@@ -53,7 +53,7 @@ Un joueur, ou plusieurs, défend une bannière contre des vagues d'assaillants :
 ## Tests de référence
 
 - Unit/Domain : `WaveTest`, `HeroTest`, `ArmyOrderTest`.
-- Integration/Server : `PlayedSiegeTest`, `PlayedHeroRendererTest`.
+- Integration/Server : `PlayedSiegeTest`, `HeroBlowsTest`, `PlayedHeroRendererTest`.
 - Acceptance : le golden `last-keep`, où le château tombe sans héros.
 
 ## Décisions

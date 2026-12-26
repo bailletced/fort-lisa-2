@@ -13,7 +13,7 @@ ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'in
   confondus) (`CleaveKnockbackKind`, engine.md §6.3).
 - Cibles : ennemis vivants à `edge ≤ range`, dans la portée en hauteur (`reachesInHeight`, engine.md §5.3), dont l'angle avec la direction de frappe est ≤ `arc / 2` ; un ennemi sur le
   centre de l'attaquant est dans l'arc. Triées par `edge` puis id, au plus `maxTargets`. Pas de tir ami.
-- Pour chaque cible, dans cet ordre : dégâts (§7) ; si elle survit et n'est pas la bannière d'un [siège](siege.md), projection à `distance / ticks` par tick, depuis
+- Pour chaque cible, dans cet ordre : dégâts (§7) ; si elle survit et n'est pas la bannière d'un [siège](siege.md), projection à `distance / ticks` par tick, la distance étant allongée par un don du héros (`pushFactor`, [demeure](dwelling.md)), depuis
   l'attaquant (ou selon la direction de frappe si les centres sont confondus), et passage en `KNOCKED_BACK`.
 - La projection annule un windup ou une charge, sans impact ni remboursement de recharge, et redémarre une projection en cours
   (`AbilitySystem`, `DecisionSystem`, §5.5). Elle se termine quand `elapsed == totalTicks` (avancé par le mouvement) ; une unité

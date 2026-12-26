@@ -24,7 +24,7 @@ Toutes sont dans engine.md §12.
 
 ## Contrat observable
 
-- Événements, aussi dans la trace : `Interacted` quand les mains ont fait quelque chose, `Afflicted` après le `Damaged` d'un ennemi qui survit à un don. Vue : `SiegeView.dwelling`, et `atHand`, `weapon`, `gifts`, `offer` de `HeroView`.
+- Événements, aussi dans la trace : `Interacted` quand les mains ont fait quelque chose, `Afflicted` après le `Damaged` d'un ennemi qui survit au coup d'un héros doté de `JUSTICE` ou de `PATIENCE`. Vue : `SiegeView.dwelling`, et `atHand`, `weapon`, `gifts`, `offer` de `HeroView`.
 - YAML : `siege.dwelling`, et le lieu `door` d'une arène (data-formats.md §Scénario, §Arène).
 - Gestes, en plus ou à la place de ceux du siège :
 
@@ -33,14 +33,15 @@ Toutes sont dans engine.md §12.
 | F | `Interact` : ce qu'annonce la ligne au-dessus des objets |
 | Clic droit | l'onde de choc, que F ne donne plus |
 
-- À l'écran : ce que F ferait (vert, ou rouge avec la raison du refus), sinon le but du moment, puis les éclats et les dons reçus à la place de l'ordre en cours ; le nom du foyer se lit de loin, à travers les murs, tant que la lumière n'est pas posée ; la lumière portée par un joueur est une lanterne dans sa main ; un ennemi marqué porte de l'or, un ralenti du givre. La nuit règne, sauf autour de la lumière, puis dans toute la salle une fois posée. À la victoire, la porte s'ouvre sur une petite chambre close.
+- À l'écran : ce que F ferait (vert, ou rouge avec la raison du refus), sinon le but du moment, puis les éclats et les dons reçus à la place de l'ordre en cours ; le nom du foyer se lit de loin, à travers les murs, tant que la lumière n'est pas posée ; la lumière portée par un joueur est une lanterne dans sa main ; un ennemi marqué porte de l'or, un ralenti du givre. La nuit règne, sauf autour de la lumière, puis dans toute la salle une fois posée. À la victoire, la porte, dont le nom se lit de loin, s'ouvre sur une petite chambre close.
 
 ## Points d'entrée
 
 | Rôle | Classe |
 |---|---|
 | Déroulement | `SiegeSystem`, `DwellingState` |
-| Lumière, mains, ruines, dons, compagnon | fichiers `Light.kt`, `Hands.kt`, `Ruins.kt`, `Gifts.kt`, `Companion.kt` du paquet `combat` |
+| Lumière, mains, ruines, dons, compagnon | `keepLight`, `useHands`, `ruinAtHand`, `offerGifts`, `driveCompanion`, chacune dans son fichier de `combat` |
+| Gestes | `SiegeControls` |
 | Lecture du YAML | `DwellingYaml` |
 | Ce que le joueur voit | `DwellingStage`, `DwellingSights`, `OfferedGifts`, `DwellingLights`, `CarriedLightRenderer`, `Afflictions`, `NextDoor`, `HeroHands` |
 | Ce que le joueur lit | `DwellingWords`, `SiegeHud` |

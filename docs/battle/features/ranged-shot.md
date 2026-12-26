@@ -13,7 +13,7 @@ flèche voler ; un tir déjà parti touche même si l'archer meurt entre-temps.
   ticks de vol (`RangedShotKind`, engine.md §6.2). Pas de contrôle de portée à l'impact, ni à plat ni en hauteur.
 - La portée en hauteur d'un tir est sans limite par défaut : du sol, avec les portées par défaut, seuls lui
   et l'onde de terreur atteignent une unité qui vole à plus de `BODY_HEIGHT` (`reachesInHeight`, §5.3).
-- Phase 5, par id : cible morte ou retirée ⇒ le projectile disparaît ; sinon il parcourt `1 / ticksRemaining` du chemin
+- Phase 5, par id : cible morte, retirée ou à l'abri (la lumière portée d'une [demeure](dwelling.md)) ⇒ le projectile disparaît ; sinon il parcourt `1 / ticksRemaining` du chemin
   vers la poitrine de la cible (`HIT_HEIGHT`) ; à 0, dégâts au nom du tireur (`ProjectileSystem`, §6.2).
 - Le projectile garde l'équipe et la définition du tireur : il survit à sa mort et à son retrait (`Projectile`,
   `ProjectileSystem`, §6).
