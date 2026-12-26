@@ -295,6 +295,8 @@ armies:
 
 **Ensuite :** `temperaments`, sur `village`, oppose 6 `raider` à 4 `villager` et 2 `hermit` (`maxTicks: 1200`, car rien n'oblige une bataille avec des pacifiques à finir) : perception, comportements, golden. `crossings`, sur `crossing`, mêle 4 `raider`, 4 `scout`, 2 `outrider`, 3 `villager` et 3 `fisher` : échelle, nage, détours, golden. `assault` et `exodus`, sur `stronghold`, mettent chaque type face à un mur, une ligne de tours à quatre portes et une rivière : 3 `raider`, 3 `scout`, 2 `outrider` et 3 `harpy` marchent sur 6 `hermit` ; 3 `villager`, 3 `fisher` et 3 `crow` courent au refuge. `siege`, sur `castle` : 9 `scout`, 6 `raider` et 2 `harpy` attaquent 6 `sentinel` postées sur le mur, 2 sur une terrasse plus basse et 4 `hermit`. `stress-highlands`, sur `highlands` : 500 unités par camp, de tous les comportements (`raider`, `scout`, `outrider`, `harpy`, `sentinel`, `hermit`, `villager`, `fisher`, `crow`), pour `make stress SCENARIO=stress-highlands`. `last-keep`, sur `last-keep` (96 × 56, un mur à porte et à échelles, une place, un donjon) : un siège de trois vagues, 100, 198 puis 264 assaillants, contre 48 `guard` et 24 `warden`. Le CLI le joue sans héros, et le château tombe à la deuxième vague.
 
+`first-dwelling`, sur `first-dwelling` (64 × 48, un mur à porte et à brèche, le foyer au centre) : une escorte puis deux assauts, 18 puis 22 assaillants, contre 6 `guard`. Le CLI le joue sans héros : le compagnon pose la lumière, et la salle tombe.
+
 **Graine effective :** `seed` du scénario, sauf si `--seed` est passé au CLI. C'est la graine effective qui est enregistrée dans le replay et passée à `Match`.
 
 ## Empreintes

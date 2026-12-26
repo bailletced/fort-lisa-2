@@ -159,6 +159,8 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Scène d'un siège | `SiegeStage`, `SiegeHud`, `HeroBlows` | Ce que ses joueurs voient et entendent : textes et barre de la bannière, coups donnés et reçus | `SiegeView` (sortie du moteur) |
 | Corps et équipement du joueur | `HeroBody`, `HeroOutfit` | Garde le joueur sur son héros ; ce qu'il tient en main | — |
 | Héros joué | `PlayedHeroRenderer` | Renderer qui cache le modèle d'un héros : le corps de son joueur le montre | — |
+| Scène d'une demeure | `DwellingStage`, `DwellingSights`, `DwellingLights`, `OfferedGifts`, `NextDoor` | Ce qu'une demeure montre, jouée ou rejouée : la nuit et ce que la lumière éclaire, les objets à portée de main, les dons offerts, la porte suivante | — |
+| Lumière portée | `CarriedLightRenderer`, `HeroHands` | Renderer qui met la lumière devant un compagnon, et la cache quand un joueur la tient en main | — |
 | Écouteurs groupés | `MatchRunnerListeners` | Plusieurs `MatchRunnerListener` en un, appelés dans l'ordre | — |
 | Parapet | `Parapets` | Barrières invisibles au bord des murs d'un siège : un joueur n'en tombe pas | — |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |
