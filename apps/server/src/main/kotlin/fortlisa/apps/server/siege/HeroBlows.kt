@@ -56,7 +56,7 @@ internal class HeroBlows(private val instance: Instance) {
         when {
             params !is CleaveParams -> play(player, SoundEvent.ITEM_FIRECHARGE_USE) // DwellingStage draws the fire
             params.arcDegrees >= ALL_AROUND -> showShockwave(player, ability.range)
-            params.arcDegrees <= STRAIGHT -> showThrust(player, ability.range)
+            params.isStraight -> showThrust(player, ability.range)
             else -> showSweep(player)
         }
     }
@@ -102,9 +102,8 @@ internal class HeroBlows(private val instance: Instance) {
     private companion object {
         const val VOLUME = 0.7f
 
-        // Degrees.
+        /** Degrees. */
         const val ALL_AROUND = 360.0
-        const val STRAIGHT = 45.0
 
         const val SHOCK_PARTICLES = 14
         const val HIT_PARTICLES = 14

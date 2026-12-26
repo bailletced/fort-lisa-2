@@ -38,7 +38,7 @@ class SiegeStage(instance: Instance, private val siegeRoster: SiegeRoster) : Mat
         // The fallen too: a spectator could not ring the bell.
         if (output.phase == MatchPhase.ENDED) heroPlayers.forEach { it.player.gameMode = GameMode.ADVENTURE }
         if (view.dwelling != null) {
-            heroPlayers.forEach { heroPlayer -> heroPlayer.hero?.let { HeroHands.hold(heroPlayer, it) } }
+            heroPlayers.forEach { heroPlayer -> heroPlayer.hero?.let { HeroHands.show(heroPlayer, it, output, siege.heroDef) } }
         }
         heroPlayers.forEach { heroPlayer -> heroPlayer.hero?.let { SkillCooldown.show(heroPlayer, it) } }
         heroBlows.show(output, siege.heroDef, heroPlayers)

@@ -1,5 +1,6 @@
 # The pillar of cloud and fire that leads the players of a dwelling to its hearth (engine.md §12): the banner of the
-# siege. It waits for them, and nobody carries it. Its hp are its brightness. It never strikes: its only ability is there because a unit needs one.
+# siege. It waits for them, and nobody carries it. Its hp are its brightness.
+# It never strikes: its only ability is there because a unit needs one.
 id: light
 model: light
 cost: 1
@@ -8,7 +9,7 @@ radius: 0.4
 speed: 2.4
 armor: {}
 deathTicks: 40
-animations: { idle: burn, move: burn, death: death, flee: burn }
+animations: { idle: burn, move: drift, death: death, flee: burn }
 abilities:
   - { id: flicker, kind: melee_strike, range: 0.1, windupTicks: 10, recoverTicks: 10,
       cooldownTicks: 20, damage: { type: crush, base: 1 }, animation: flicker }

@@ -16,8 +16,9 @@ const TOLERANCE = { rotation: 0.25, position: 0.02, scale: 0.005 };
  * @param falling whether the body, not the feet, must stay in contact with the ground
  * @param lift (time in seconds) → px that a falling body still is above the ground
  * @param flying whether there is no ground under it
+ * @param tolerance largest error a dropped keyframe may cause, per channel
  */
-export function bake(rig, { name, ticks, loop = 'once', keep = [], falling = false, lift = () => 0, flying = false, pose }) {
+export function bake(rig, { name, ticks, loop = 'once', keep = [], falling = false, lift = () => 0, flying = false, tolerance = TOLERANCE, pose }) {
   const frames = [];
   const misses = new Set();
   let deepest = { y: 0 };
@@ -38,9 +39,9 @@ export function bake(rig, { name, ticks, loop = 'once', keep = [], falling = fal
         const value = frame[bone.name][channel];
         return (Array.isArray(value) ? value : [value, value, value]).map((v) => Math.round(v * 100) / 100 + 0);
       });
-      const isRest = values.every((v) => v.every((c, i) => Math.abs(c - REST[channel][i]) < TOLERANCE[channel]));
+      const isRest = values.every((v) => v.every((c, i) => Math.abs(c - REST[channel][i]) < tolerance[channel]));
       if (isRest) continue;
-      const kept = keyTicks(values, TOLERANCE[channel], keep);
+      const kept = keyTicks(values, tolerance[channel], keep);
       (bones[bone.name] ??= {})[channel] = kept.map((tick) => [seconds(tick), ...values[tick]]);
     }
   }

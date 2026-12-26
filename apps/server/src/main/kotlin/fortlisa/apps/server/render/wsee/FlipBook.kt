@@ -24,7 +24,7 @@ internal class FlipBook(private val modelId: String, private val clip: ClipPoses
         ((0..clip.lengthTicks step TICKS_PER_PAGE) + clip.lengthTicks).associate { pageName(it) to clip.at(it) }
 
     fun asClip(): ClipPoses {
-        val pages = poses.keys.associateWith { Page("$PAGE_NAMESPACE:$it") }
+        val pages = poses.keys.associateWith { Page("${WseeModelPack.NAMESPACE}:$it") }
         return ClipPoses(clip.name, List(clip.lengthTicks + 1) { tick -> pages.getValue(pageName(tick)) })
     }
 
@@ -35,8 +35,6 @@ internal class FlipBook(private val modelId: String, private val clip: ClipPoses
     }
 
     companion object {
-        const val PAGE_NAMESPACE = "fortlisa"
-
         /** Shorter pages would double the item models, and be seen within 32 blocks only (see [ShownUnit.animate]). */
         const val TICKS_PER_PAGE = ShownUnit.FAR_DRAW_PERIOD
     }

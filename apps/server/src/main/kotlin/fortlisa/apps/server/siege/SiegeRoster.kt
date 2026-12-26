@@ -47,8 +47,8 @@ class HeroPlayer(val player: Player, val playerId: Int) {
     /** The last one sent: the next is sent only if it differs. */
     var lastMove: MoveHero? = null
 
-    /** What they were last given to hold; null before. */
-    internal var held: HeroHands.Held? = null
+    /** The last one of their hero; null before the first. */
+    internal var blow: HeroBlow? = null
 
     /** As the player sees it; kept from one session to the next, as their client does. */
     internal var cooldown = SkillCooldown.Cooldown(weapon = "", ticks = 0)
@@ -62,6 +62,6 @@ class HeroPlayer(val player: Player, val playerId: Int) {
         hero = null
         lastMove = null
         ticksApart = 0
-        held = null
+        blow = null
     }
 }

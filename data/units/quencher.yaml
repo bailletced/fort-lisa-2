@@ -1,6 +1,7 @@
-# It wants nothing but the light, wherever it is, and never turns on who strikes it (engine.md §5.2).
+# The beast with a band of cold light for eyes: it wants nothing but the light, wherever it is, and never turns on who
+# strikes it (engine.md §5.2).
 id: quencher
-model: hound
+model: quencher
 tags: [infantry]
 cost: 12
 hp: 150

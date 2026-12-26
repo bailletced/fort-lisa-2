@@ -20,13 +20,13 @@ abilities:
   - { id: slash_left, kind: cleave_knockback, range: 2.8, windupTicks: 3, recoverTicks: 5,
       cooldownTicks: 8, damage: { type: hack, base: 40 }, animation: slash_left,
       arc: 110, maxTargets: 3, next: smash }
-  - { id: smash, kind: cleave_knockback, range: 3.4, windupTicks: 7, recoverTicks: 9,
+  - { id: smash, kind: cleave_knockback, range: 3.4, windupTicks: 8, recoverTicks: 8,
       cooldownTicks: 16, damage: { type: hack, base: 85 }, animation: smash,
       arc: 120, maxTargets: 6, knockback: { distance: 3.0, height: 0.8, ticks: 8 } }
   - { id: lance_thrust, kind: cleave_knockback, range: 5.0, windupTicks: 4, recoverTicks: 6,
       cooldownTicks: 10, damage: { type: pierce, base: 50 }, animation: lance_thrust,
       arc: 24, maxTargets: 4, next: lance_smash }
-  - { id: lance_smash, kind: cleave_knockback, range: 4.2, windupTicks: 7, recoverTicks: 9,
+  - { id: lance_smash, kind: cleave_knockback, range: 4.2, windupTicks: 8, recoverTicks: 8,
       cooldownTicks: 16, damage: { type: pierce, base: 85 }, animation: lance_smash,
       arc: 360, maxTargets: 10, knockback: { distance: 3.5, height: 0.9, ticks: 8 } }
 behaviors:

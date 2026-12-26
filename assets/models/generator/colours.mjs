@@ -6,9 +6,3 @@ export const inColours = (make, dye) => () => {
   const dyed = (part) => (part.material === 'cloth' ? { ...part, material: dye } : part);
   return { ...model, bones: model.bones.map((bone) => ({ ...bone, cubes: bone.cubes.map(dyed) })) };
 };
-
-/** The same body with empty hands: bones named in `held` lose their cubes, and stay for the clips. */
-export const unarmed = (make, held) => () => {
-  const model = make();
-  return { ...model, bones: model.bones.map((bone) => (held.includes(bone.name) ? { ...bone, cubes: [] } : bone)) };
-};

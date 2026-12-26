@@ -28,7 +28,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Alerte | `alarm`, `raiseAlarm`, `isAlerted` | Une unité qui frappe ou qu'on frappe réveille ses alliés proches, qui perçoivent alors toute l'arène | `Aggro` |
 | Ordre | `ArmyOrder`, `OrderArmy`, `obey` | Ce que le héros commande à l'armée : `RALLY` (à moi), `STAND` (tenez ici), `ASSAULT` (à l'assaut) | `Stance`, `Command` (réservé aux entrées du moteur) |
 | Demeure | `DwellingDef`, `DwellingState`, `DwellingView` | Salle où un siège commence par une escorte : la lumière à suivre et à garder jusqu'au foyer, puis les assauts ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) | `Room`, `Level`, `Stage` |
-| Lumière | `light` | La bannière d'une demeure, nuée de feu qui mène ses héros au foyer (`Lead`, `isFollowed`) et que personne ne porte. Ses points de vie sont son éclat | `Torch`, `Relic`, `Flag` |
+| Lumière | `light` | La bannière d'une demeure, colonne de fumée et de feu qui mène ses héros au foyer (`Lead`, `isFollowed`) et que personne ne porte. Ses points de vie sont son éclat | `Torch`, `Relic`, `Flag` |
 | Foyer | `hearth` | Le lieu où la lumière se pose | `Goal`, `Beacon` |
 | Porte suivante | `door`, `NextDoor` | Le lieu où la salle s'ouvre sur la suivante, une fois tenue | `Exit`, `Portal` |
 | Mains | `Interact`, `Interacted`, `HandAction`, `atHand`, `HandGesture`, `useHands`, `usesHands` | Ce qu'un héros fait de ce qui est à sa portée ; une seule touche, une seule commande | `UseItem`, `Click` |
@@ -162,9 +162,11 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Gestes d'un siège | `SiegeControls`, `Gesture` | Clics et touches des joueurs, traduits en commandes par la tâche du tick | `InputHandler` |
 | Scène d'un siège | `SiegeStage`, `SiegeHud`, `SiegeWords`, `DwellingWords`, `HeroBlows`, `ShockRing`, `SkillCooldown` | Ce que ses joueurs voient et entendent : textes et barre de la bannière, coups donnés et reçus, cercle de l'onde de choc, recharge de la compétence | `SiegeView` (sortie du moteur) |
 | Corps et équipement du joueur | `HeroBody`, `HeroOutfit` | Garde le joueur sur son héros ; ce qu'il tient en main | — |
+| Arme tenue | `HeldWeapon`, `WeaponShape`, `BladeLook`, `HeldWeaponPack` | L'arme d'un joueur telle qu'il la voit dans sa main : une forme (`SWORD`, `LANCE`) et l'aspect que lui donne un don (`BladeLook`) | `Skin`, `Weapon` (celle du moteur, à trouver) |
+| Clip d'arme | `HeldClip` | Geste de la main, joué en changeant l'item à chaque tick ; le coup se voit au tick `strikeTick` | `Swing` |
 | Héros joué | `PlayedHeroRenderer` | Renderer qui cache le modèle d'un héros : le corps de son joueur le montre | — |
 | Scène d'une demeure | `DwellingStage`, `DwellingSights`, `Sight`, `DwellingLights`, `OfferedGifts`, `Afflictions`, `Fires`, `NextDoor` | Ce qu'une demeure montre, jouée ou rejouée : la nuit et ce que la lumière éclaire, les objets à portée de main, les dons offerts, la porte suivante | — |
-| Arme en main | `HeroHands` | Ce que le héros tient : son épée, puis l'arme trouvée | — |
+| Mains du héros | `HeroHands`, `HeroBlow` | Ce que le héros tient, tick après tick : son arme, à l'aspect du dernier don reçu, et le geste de chaque coup | — |
 | Écouteurs groupés | `MatchRunnerListeners` | Plusieurs `MatchRunnerListener` en un, appelés dans l'ordre | — |
 | Parapet | `Parapets` | Barrières invisibles au bord des murs d'un siège : un joueur n'en tombe pas | — |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |

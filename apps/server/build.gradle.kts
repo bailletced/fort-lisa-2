@@ -42,8 +42,8 @@ fun Test.serverTests() {
     inputs.files(layout.settingsDirectory.dir("data").asFileTree)
         .withPropertyName("content")
         .withPathSensitivity(PathSensitivity.RELATIVE)
-    // So are the models of stream H (WSEE tests, ServerPerfTest).
-    inputs.files(layout.settingsDirectory.dir("assets/models").asFileTree)
+    // So are the models of the units and of the held weapons (WSEE tests, HeldWeaponTest, ServerPerfTest).
+    inputs.files(layout.settingsDirectory.dir("assets").asFileTree)
         .withPropertyName("models")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }

@@ -3,7 +3,6 @@ package fortlisa.apps.server.siege
 import fortlisa.apps.server.chat.ChatLines
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextDecoration
-import net.minestom.server.component.DataComponents
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.GameMode
 import net.minestom.server.entity.Player
@@ -20,11 +19,6 @@ internal object HeroOutfit {
     const val BELL_SLOT = 8
 
     val SWORD: ItemStack = item(Material.IRON_SWORD, "Left click: strike. Right click: skill")
-
-    /** Without what Minecraft does with a spear: the engine alone decides what a click does. */
-    val LANCE: ItemStack = item(Material.IRON_SPEAR, "Left click: thrust. Right click: skill")
-        .without(DataComponents.PIERCING_WEAPON)
-        .without(DataComponents.KINETIC_WEAPON)
 
     private val ITEMS = mapOf(
         SWORD_SLOT to SWORD,

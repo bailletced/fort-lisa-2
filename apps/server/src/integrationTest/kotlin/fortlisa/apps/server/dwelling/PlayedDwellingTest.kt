@@ -3,8 +3,12 @@ package fortlisa.apps.server.dwelling
 import fortlisa.apps.server.ServerHarness
 import fortlisa.apps.server.arena.ArenaGenerator
 import fortlisa.apps.server.runner.SessionPlan
+import fortlisa.apps.server.siege.BladeLook
+import fortlisa.apps.server.siege.HeldClip
+import fortlisa.apps.server.siege.HeldWeapon
 import fortlisa.apps.server.siege.HeroOutfit
 import fortlisa.apps.server.siege.SiegeRoster
+import fortlisa.apps.server.siege.WeaponShape
 import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.DwellingView
@@ -25,6 +29,7 @@ import net.minestom.server.coordinate.Vec
 import net.minestom.server.entity.EntityType
 import net.minestom.server.entity.PlayerHand
 import net.minestom.server.event.EventDispatcher
+import net.minestom.server.event.player.PlayerHandAnimationEvent
 import net.minestom.server.event.player.PlayerSwapItemEvent
 import net.minestom.server.event.player.PlayerUseItemEvent
 import net.minestom.server.instance.block.Block
@@ -99,6 +104,23 @@ internal class PlayedDwellingTest {
     }
 
     @Test
+    fun `the sword follows each blow of the chain, then rests`(env: Env) {
+        val harness = started(env)
+        val sword = HeldWeapon(WeaponShape.SWORD, BladeLook.BARE)
+        val seen = List(60) {
+            if (it < 30) EventDispatcher.call(PlayerHandAnimationEvent(harness.player, PlayerHand.MAIN))
+            harness.tick()
+            harness.player.inventory.getItemStack(HeroOutfit.SWORD_SLOT)
+        }
+
+        // A blow is seen from its first tick to its impact, whatever cuts it short afterwards.
+        for (clip in listOf(HeldClip.SLASH_RIGHT, HeldClip.SLASH_LEFT, HeldClip.SMASH)) {
+            assertTrue((0..clip.strikeTick).all { sword.at(clip, it) in seen }, "$clip")
+        }
+        assertEquals(sword.idle, seen.last())
+    }
+
+    @Test
     fun `the lance found on the way replaces the sword`(env: Env) {
         val harness = started(env)
         harness.walk(44.0, 37.0)
@@ -108,7 +130,8 @@ internal class PlayedDwellingTest {
         harness.useHands()
         harness.tick(3)
 
-        assertEquals(HeroOutfit.LANCE, harness.player.inventory.getItemStack(HeroOutfit.SWORD_SLOT))
+        val lance = HeldWeapon(WeaponShape.LANCE, BladeLook.BARE)
+        assertEquals(lance.idle, harness.player.inventory.getItemStack(HeroOutfit.SWORD_SLOT))
     }
 
     @Test
