@@ -22,7 +22,7 @@ data class TickOutput(
     val siege: SiegeView? = null,
 )
 
-/** Where a siege is at. */
+/** What the players of a siege are shown (engine.md §11). */
 data class SiegeView(
     /** Waves that have arrived, out of [waveCount]. */
     val wave: Int,

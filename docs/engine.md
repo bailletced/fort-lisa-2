@@ -352,7 +352,7 @@ Les trois dernières exigent un héros vivant.
 
 **Héros :** une unité comme une autre, mais son joueur décide à sa place, à chaque tick, après les étapes 0 et 1 du §5.4.
 - **Coup :** en `MOVING` et hors d'une échelle, la capacité demandée part dès qu'elle est prête. `AttackStarted` n'a pas de cible : l'arc s'ouvre devant le regard, qui peut tourner jusqu'à l'impact.
-- **Déplacement :** comportement `ADVANCE`, à sa vitesse et sans ralentir à l'arrivée, même en `WINDUP` et en `RECOVER` ; seul un recul l'arrête. Tout droit à moins de `HERO_NEAR` du lieu voulu et sur le même appui, sinon par le chemin que prendrait toute unité (§8). Sur l'échelle de son joueur, il vise le centre de la case, seul endroit où il tient, et monte ou descend selon l'élévation de celui-ci. À moins de `HERO_STILL` du lieu voulu, il joue son clip d'attente.
+- **Déplacement :** comportement `ADVANCE`, à sa vitesse et sans ralentir à l'arrivée, même en `WINDUP` et en `RECOVER` ; seul un recul l'arrête. Tout droit à moins de `HERO_NEAR` du lieu voulu et sur le même appui, sinon par le chemin que prendrait toute unité (§8). Sur l'échelle de son joueur, il vise le centre de la case, seul endroit où il tient, et monte ou descend selon l'élévation de celui-ci ; il reste en haut si le joueur y est. À moins de `HERO_STILL` du lieu voulu, il joue son clip d'attente.
 - Il traverse ses alliés, ne leur cède jamais le passage, et ne connaît pas la peur. Les ennemis l'arrêtent et l'attaquent comme les autres.
 
 **Bannière :** une unité du type `banner`, chez les bleus. Rien ne la déplace : ni la foule, alliés compris (intent `HOLD`), ni un recul, ni la peur.

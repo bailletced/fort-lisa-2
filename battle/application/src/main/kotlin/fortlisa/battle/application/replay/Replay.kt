@@ -17,7 +17,6 @@ data class Replay(
     val expected: Expected?,
 )
 
-/** [command] was applied at [tick]. */
 data class RecordedCommand(val tick: Int, val command: Command)
 
 /** hashes: ticks 0, 100, 200… */

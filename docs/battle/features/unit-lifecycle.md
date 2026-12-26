@@ -38,10 +38,10 @@ battent dans un ordre illisible, et le replay diverge.
 
 ## Contrat observable
 
+- Phase 1, dans un siège : `UnitSpawned` à chaque arrivée.
 - Phase 3 : `StateChanged` (`IDLE↔MOVING`, fin de `RECOVER`/`KNOCKED_BACK` ; la fin d'une fuite n'en émet que si l'unité ne peut plus bouger, §5.4), puis à l'engagement
   `StateChanged(→WINDUP)` et `AttackStarted` (`targetId` nul pour un héros). Avec `debug`, une `DecisionTrace` par décision.
 - Phase 4 : événements de l'impact (voir les pages des kinds), puis `StateChanged(→RECOVER)` ou `StateChanged(→CHARGING)`.
-- Phase 1, dans un siège : `UnitSpawned` à chaque arrivée.
 - Phase 7 : `StateChanged(→DEAD)` puis `Died(unitId, killerId)`, ou bien `Removed`.
 - Trace : champs `state`, `hp`, `targetId`, `animation`, `animationStartTick`, `behavior` des tuples `u` de chaque ligne `tick` ; clés YAML `targeting.preferTags`,
   `abilities[].utility`, `cooldownTicks`, `windupTicks`, `recoverTicks`, `deathTicks`, `armor`, `bonus`.

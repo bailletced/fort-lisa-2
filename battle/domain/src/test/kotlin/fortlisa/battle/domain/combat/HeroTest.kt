@@ -69,7 +69,7 @@ class HeroTest {
         // Tick 1 starts the way; then 8 / 20 = 0.4 block per tick: 10 blocks take 25 ticks.
         val xs = outputs.map { assertNotNull(it.hero()).x }
         assertTrue(xs.zipWithNext().all { (a, b) -> a - b <= 0.4 + 1e-9 })
-        assertEquals(40.0, xs.last(), 1e-9)
+        assertTrue(xs[24] > 40.0 && xs[25] == 40.0, "${xs.takeLast(4)}") // no braking near the end
         assertEquals(1.0, outputs.last().hero()?.yaw)
         assertEquals(listOf("walk", "idle"), outputs.mapNotNull { it.hero()?.animation }.distinct())
     }
@@ -94,6 +94,19 @@ class HeroTest {
         }
         match.submit(moveTo(40.0, 20.0, elevation = 1.5)) // a jump
         assertEquals(49.6, assertNotNull(match.step().hero()).x, 1e-9)
+    }
+
+    @Test
+    fun `a hero follows its player to the edges of the arena, looking due west`() {
+        for (edge in listOf(moveTo(0.0, 20.0, yaw = PI), moveTo(50.0, 0.0, yaw = -PI))) {
+            val match = siegeMatch(TestDefinitions.siege(calm), join)
+            match.play(2)
+
+            match.submit(edge)
+            val hero = assertNotNull(match.play(5).last().hero())
+
+            assertEquals(2.0, hypot(hero.x - 50.0, hero.z - 20.0), 1e-9, "$edge") // 5 × 0.4
+        }
     }
 
     @Test
@@ -324,6 +337,32 @@ class HeroTest {
         val halfway = assertNotNull(match.play(40).last().hero())
 
         assertEquals(65.0 + 2.0, halfway.y, 0.4 + 1e-9)
+    }
+
+    @Test
+    fun `a hero does not wait for its ally at the foot of a ladder`() {
+        val match = siegeMatch(rampart(), join, JoinSiege(8))
+        match.play(2)
+
+        // Both start from the same place: any other unit would let the first one go.
+        for (playerId in listOf(7, 8)) match.submit(moveTo(6.5, 2.5, elevation = 4.0).copy(playerId = playerId))
+        val outputs = match.play(30)
+
+        fun List<TickOutput>.way(playerId: Int) = map { out -> out.hero(playerId)?.let { listOf(it.x, it.y, it.z) } }
+        assertEquals(outputs.way(7), outputs.way(8))
+        assertEquals(69.0, outputs.last().hero(8)?.y)
+    }
+
+    @Test
+    fun `a hero stays at the top of a ladder with its player`() {
+        val match = siegeMatch(rampart(), join)
+        match.play(2)
+        match.submit(moveTo(6.5, 2.5, elevation = 4.0))
+        match.play(40)
+
+        match.submit(moveTo(8.1, 2.5, elevation = 4.0)) // the edge of the wall, over the ladder
+
+        assertEquals(setOf(69.0), match.play(30).mapNotNull { it.hero()?.y }.toSet())
     }
 
     @Test

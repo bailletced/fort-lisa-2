@@ -70,9 +70,11 @@ private fun World.followPlayer(unit: UnitState, hero: Hero, standsOn: Footing, p
     followRoute(unit)
 }
 
-/** Up or down, whichever brings it nearer to the height of its player. */
-private fun endOfTheLadder(unit: UnitState, hero: Hero, ladder: Footing): Footing =
-    if (hero.elevation > unit.elevation) Footing.top(ladder.height) else Footing.GROUND
+/** Up or down, whichever brings it nearer to the height of its player; up to stay if they stand at the very top. */
+private fun endOfTheLadder(unit: UnitState, hero: Hero, ladder: Footing): Footing {
+    val isUp = hero.elevation > unit.elevation || hero.elevation >= ladder.height
+    return if (isUp) Footing.top(ladder.height) else Footing.GROUND
+}
 
 private fun isInSameCell(unit: UnitState, hero: Hero): Boolean =
     EngineMath.floor(unit.x) == EngineMath.floor(hero.x) && EngineMath.floor(unit.z) == EngineMath.floor(hero.z)

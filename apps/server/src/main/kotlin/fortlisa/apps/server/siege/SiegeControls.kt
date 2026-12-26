@@ -133,6 +133,8 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
         // Whether players play again unprompted is what the prototype is for (ADR 0031).
         logger.info("siege started by player {}{}", playerId, if (isAgain) ", again" else "")
         val plan = if (siege.phase == MatchPhase.ENDED) siege.plan.reset() else siege.plan
+        // The bell in hand, a right click would ring instead of striking.
+        siegeRoster.heroPlayers.keys.forEach { it.setHeldItemSlot(HeroOutfit.SWORD_SLOT.toByte()) }
         if (plan !== siege.plan) matchRunner.replaceSession(plan)
         matchRunner.submit(StartBattle(playerId), plan)
     }

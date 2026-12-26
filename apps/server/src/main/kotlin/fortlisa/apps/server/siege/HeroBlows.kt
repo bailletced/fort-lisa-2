@@ -62,12 +62,12 @@ internal class HeroBlows(private val instance: Instance) {
 
     private companion object {
         const val VOLUME = 0.7f
+        const val SHOCK_PARTICLES = 14
 
         // Blocks.
         const val REACH = 1.6
         const val CHEST = 1.1
         const val SHOCK_HEIGHT = 0.4
         val SHOCK_SPREAD = Vec(2.0, 0.1, 2.0)
-        const val SHOCK_PARTICLES = 14
     }
 }

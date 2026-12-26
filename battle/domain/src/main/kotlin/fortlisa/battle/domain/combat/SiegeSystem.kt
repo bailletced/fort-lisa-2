@@ -54,8 +54,7 @@ class SiegeSystem : TickSystem {
     private fun follow(world: World, siege: SiegeState) {
         if (siege.order != ArmyOrder.RALLY) return
         val unit: UnitState = siege.orderedBy?.unitId?.let { world.unit(it) } ?: return
-        val place = siege.orderPlace
-        if (place == null || place.x != unit.x || place.z != unit.z) siege.orderPlace = PlaceDef(unit.x, unit.z)
+        siege.orderPlace = PlaceDef(unit.x, unit.z)
     }
 
     /** The rest starts when the last attacker is dead, and the wave arrives when it is over. */

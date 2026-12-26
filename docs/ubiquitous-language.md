@@ -18,9 +18,9 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Déclencheur | `UnitTrigger`, `World.fire` | Ce qui fait changer une unité d'état : `MOVE`, `STAND_DOWN`, `START_ATTACK`, `STRIKE`, `START_CHARGE`, `END_CHARGE`, `INTERRUPT`, `KNOCK_BACK`, `DIE`. `STRIKE` est la fin du windup, que le coup porte ou non. `MOVE` : l'unité se met en route d'elle-même ; `INTERRUPT` : la peur coupe l'action en cours | `Event` (réservé à `BattleEvent`), `Action` |
 | Vivant | `alive` | `hp > 0` | — |
 | Siège | `SiegeDef`, `SiegeState`, `SiegeView` | Scénario où les bleus (`DEFENDERS`) défendent leur bannière contre des vagues rouges (`ATTACKERS`) ([ADR 0031](decisions/0031-siege-heros-et-ordres.md)) | `Raid`, `Horde mode` |
-| Vague | `WaveDef`, `wave` | Assaillants qui arrivent ensemble, un répit (`restTicks`) après la mort des précédents. Les renforts (`reinforcements`) sont les vagues et le héros ; les déploiements (`deployments`), les armées du départ et les renforts | `Round`, `Level` |
+| Vague | `WaveDef`, `wave` | Assaillants qui arrivent ensemble, un repos (`restTicks`) après la mort des précédents. Les renforts (`reinforcements`) sont les vagues et le héros ; les déploiements (`deployments`), les armées du départ et les renforts | `Round`, `Level` |
 | Bannière | `banner` | Unité dont la perte fait perdre le siège | `Keep`, `Core`, `Nexus` |
-| Héros | `Hero`, `HeroDef`, `HeroView` | Unité pilotée par un joueur ; tombée, elle revient après `respawnTicks` | `Avatar`, `Champion` (c'est un type d'unité) |
+| Héros | `Hero`, `HeroDef`, `HeroView` | Unité pilotée par un joueur ; tombée, elle revient après `respawnTicks`. L'unité est l'`UnitState` ; `Hero` est la part du joueur : le lieu et le regard voulus, le coup demandé | `Avatar`, `Champion` (c'est un type d'unité) |
 | Coup de héros | `HeroStrike` | Commande : la capacité voulue, dans la direction du regard ; côté serveur, `HeroAbilities` : le coup de base (`BLOW`) et l'onde de choc (`SHOCKWAVE`) | `Click`, `Skill` |
 | Ordre | `ArmyOrder`, `OrderArmy`, `obey` | Ce que le héros commande à l'armée : `RALLY` (à moi), `STAND` (tenez ici), `ASSAULT` (à l'assaut) | `Stance`, `Command` (réservé aux entrées du moteur) |
 | Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
@@ -43,7 +43,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Projection | `KnockedBack`, `KnockbackMotion` | Déplacement imposé par un coup | `Push`, `Stun` |
 | Charge | `ChargeMotion`, `ChargeKind` | Course en ligne droite qui frappe et projette ce qu'elle touche, une fois par ennemi | `Dash`, `Rush` |
 | Onde de terreur | `TerrorWaveKind` | Capacité sans dégâts qui effraie les ennemis à portée | `Scream`, `Fear aura` |
-| Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (comportement `FLEE`), sans décider ni attaquer | `Panic`, `Debuff` |
+| Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (comportement `FLEE`), sans décider ni attaquer. Un héros et une bannière l'ignorent (`isFearless`) | `Panic`, `Debuff` |
 | Projectile | `Projectile` | Tir guidé d'un `ranged_shot` | `Arrow`, `Bullet` |
 | Portée | `range`, `preferredRange` | Distance bord à bord | `Reach` |
 | Distance bord à bord | `edge` | Distance entre centres moins les deux rayons | — |
@@ -128,7 +128,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Jauge de points de vie | `HealthGaugeRenderer` | Fine barre au-dessus d'une unité blessée, à la couleur de son équipe | `HealthBar`, `Nameplate` |
 | Retard du client | `CLIENT_DELAY_TICKS` | Ticks qu'un client met à montrer un modèle là où le moteur le place ; blessures et jauges attendent autant | `Lag`, `Latency` |
 | Blessure affichée | `WoundRenderer` | Éclats rouges à la poitrine d'une unité qui subit des dégâts | `Blood`, `HitEffect` |
-| Renderers superposés | `LayeredUnitRenderer` | Le renderer d'unités du serveur, piloté par `RenderDriver` : transmet chaque appel à ses couches, le corps (`FallbackRenderer`), les blessures et les jauges | — |
+| Renderers superposés | `LayeredUnitRenderer` | Le renderer d'unités du serveur, piloté par `RenderDriver` à travers `PlayedHeroRenderer` : transmet chaque appel à ses couches, le corps (`FallbackRenderer`), les blessures et les jauges | — |
 | Renderer de projectiles | `ProjectileRenderer` | Affichage en écriture seule des projectiles d'un `TickOutput`, piloté par `RenderDriver` ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) ; `WseeRenderer.projectiles` montre le modèle `arrow` | — |
 | Renderer de projectiles provisoire | `PlaceholderProjectileRenderer` | Renderer de projectiles sans modèle : un `item_display` de flèche par projectile | — |
 | Cap d'un projectile | `ProjectileHeading` | Lacet et tangage Minecraft d'un projectile, vers la poitrine de sa cible : la direction de son vol | `Direction`, `Orientation` |
@@ -155,7 +155,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Renderer de repli | `FallbackRenderer` | Le corps des unités : chacune, avec les événements qui la concernent, va au renderer WSEE si son `.bbmodel` est converti, sinon à `PlaceholderRenderer` ([ADR 0015](decisions/0015-verdict-spike-wsee.md)) | — |
 | Lignes du chat | `ChatLines` | Toutes les lignes que le serveur écrit dans le chat, des commandes comme de la tâche du tick, aux formats du CLI quand il en a un (`ERROR`, `RESULT`, `DIVERGED`, `FINGERPRINT_MISMATCH`) | `Messages` |
 | Commande de joueur | `…Command` de `fortlisa.apps.server.command` | Commande Minestom tapée dans le chat (`/scenario`, `/battle`, `/replay`, `/trace`, `/debug`), distincte de la `Command` du moteur ; elle ne touche jamais la session : elle dépose une demande que la tâche du tick applique | — |
-| Demande de spectateur | `ViewerRequest` | Arrivée ou départ d'un joueur, déposé par les écouteurs de Minestom ; la tâche du tick l'applique à `WseeRenderer` (`addViewer`, `removeViewer`) | — |
+| Demande de spectateur | `ViewerRequest` | Arrivée ou départ d'un joueur, déposé par les écouteurs de Minestom ; la tâche du tick l'applique à `WseeRenderer` (`addViewer`, `removeViewer`) et à `SiegeControls` (`welcome`, `dismiss`) | — |
 | Demande de trace | `TraceRequest` | `START` ou `STOP`, déposé par `/trace record on\|off` ; la tâche du tick ouvre ou ferme le fichier de trace de la session | — |
 | Racine de composition | `main` de `:apps:cli` et de `:apps:server` | Le seul endroit qui demande des objets à Koin (`koinApplication { … }.koin.get()`) dans le code de production ; les tests construisent le même graphe. Partout ailleurs, injection par constructeur ([ADR 0022](decisions/0022-injection-de-dependances-koin.md)) | `ServiceLocator` |
 | Module Koin | `cliModule`, `serverModule`, `localServerModule` | Définitions Koin d'une app : quels adaptateurs, commandes et objets du jeu construire, et avec quoi. `serverModule` décrit le jeu sur un processus Minestom ; `localServerModule` lui donne les adaptateurs de `make server`, les tests, leurs propres valeurs (faux ou adaptateurs réels) | `Container`, `Injector` |

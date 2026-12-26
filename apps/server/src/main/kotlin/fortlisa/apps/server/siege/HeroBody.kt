@@ -70,6 +70,8 @@ internal object HeroBody {
 
     /** Blocks: beyond, player and hero are no longer together; it covers the lead of a sprinting player with a lag. */
     private const val APART = 3.0
+
+    /** A crowd that holds the hero for a moment, or a jump, must not pull the player back. */
     private const val APART_TICKS = 10
 
     /** Blocks per second, upwards. */

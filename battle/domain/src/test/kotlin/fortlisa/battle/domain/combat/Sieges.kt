@@ -8,7 +8,8 @@ import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.MatchDefinition
 
-/** What the siege tests share: how to play one, and how to read its outputs. */
+// What the siege tests share: how to play one, and how to read its outputs.
+
 fun entry(unit: String, x: Double, z: Double = 20.0, count: Int = 1) =
     ArmyEntry(unit, atX = x, atZ = z, count = count, rows = 1, spacing = 1.0)
 
@@ -20,7 +21,7 @@ fun siegeMatch(definition: MatchDefinition, vararg commands: Command) = Match(de
 
 fun Match.play(ticks: Int): List<TickOutput> = List(ticks) { step() }
 
-/** The living unit of the hero of [playerId], or null while it is fallen. */
+/** The unit of the hero of [playerId]; null from the tick after its fall until it comes back. */
 fun TickOutput.hero(playerId: Int = 7): UnitView? =
     siege?.heroes?.first { it.playerId == playerId }?.unitId?.let { id -> units.first { it.id == id } }
 

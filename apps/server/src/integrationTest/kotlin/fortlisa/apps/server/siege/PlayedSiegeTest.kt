@@ -17,9 +17,12 @@ import net.minestom.server.instance.block.Block
 import net.minestom.server.network.packet.server.play.ActionBarPacket
 import net.minestom.server.network.packet.server.play.HitAnimationPacket
 import net.minestom.server.network.packet.server.play.ParticlePacket
+import net.minestom.server.network.packet.server.play.SetTitleTextPacket
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.test.assertEquals
@@ -204,7 +207,9 @@ internal class PlayedSiegeTest {
         harness.load("last-keep")
         harness.ring()
 
+        val hits = harness.connection.trackIncoming(HitAnimationPacket::class.java)
         harness.tickUntil { harness.player.gameMode == GameMode.SPECTATOR }
+        assertTrue(hits.collect().isNotEmpty(), "the player never saw a blow")
         harness.tickUntil { harness.player.gameMode == GameMode.ADVENTURE }
 
         assertTrue(harness.chatLines().none { it.startsWith("RESULT") }, "the battle ended before the hero came back")
@@ -212,39 +217,52 @@ internal class PlayedSiegeTest {
     }
 
     @Test
-    fun `an order key gives its order and leaves the sword in hand`(env: Env) {
+    fun `the order keys give their order and leave the sword in hand`(env: Env) {
         val harness = ServerHarness(env)
         harness.load("last-keep")
         harness.ring()
-        harness.player.setHeldItemSlot(HeroOutfit.SWORD_SLOT.toByte())
-        val actionBars = harness.connection.trackIncoming(ActionBarPacket::class.java)
+        assertEquals(HeroOutfit.SWORD_SLOT, harness.player.heldSlot.toInt()) // no longer the bell
 
-        val event = PlayerChangeHeldSlotEvent(harness.player, 0, HeroOutfit.STAND_SLOT.toByte())
-        EventDispatcher.call(event)
-        harness.tick(5)
+        val orders = listOf(
+            HeroOutfit.RALLY_SLOT to "rally",
+            HeroOutfit.STAND_SLOT to "stand",
+            HeroOutfit.ASSAULT_SLOT to "assault",
+        )
+        for ((slot, order) in orders) {
+            val actionBars = harness.connection.trackIncoming(ActionBarPacket::class.java)
+            val event = PlayerChangeHeldSlotEvent(harness.player, 0, slot.toByte())
+            EventDispatcher.call(event)
+            harness.tick(5)
 
-        assertTrue(event.isCancelled)
-        assertTrue("Army: stand" in actionBars.collect().last().toString())
+            assertTrue(event.isCancelled)
+            assertTrue("Army: $order" in actionBars.collect().last().toString())
+        }
     }
 
     @Test
     fun `without its player the castle falls, and the bell starts a new siege`(env: Env) {
         val harness = ServerHarness(env)
         harness.load("last-keep")
-        harness.ring()
-        val hits = harness.connection.trackIncoming(HitAnimationPacket::class.java)
+        val titles = harness.connection.trackIncoming(SetTitleTextPacket::class.java)
+        val firstStart = logged { harness.ring() }
 
         harness.tickUntil { harness.chatLines().any { it.startsWith("RESULT") } }
 
         assertTrue(harness.chatLines().any { it.startsWith("RESULT winner=red reason=objective") })
-        assertTrue(hits.collect().isNotEmpty(), "the hero was never hit")
+        val announced = titles.collect().map { it.title().toString() }
+        assertEquals(3, announced.size)
+        val expected = listOf("Wave 1 of 3", "Wave 2 of 3", "The banner has fallen")
+        for ((title, text) in announced.zip(expected)) assertTrue(text in title, title)
         assertEquals(GameMode.ADVENTURE, harness.player.gameMode) // a spectator could not ring
 
         val actionBars = harness.connection.trackIncoming(ActionBarPacket::class.java)
-        harness.ring()
+        val secondStart = logged { harness.ring() }
         harness.tick(8)
 
         assertTrue("Wave 1/3" in actionBars.collect().last().toString())
+        // How the prototype measures whether players play again (ADR 0031).
+        val starts = listOf(firstStart, secondStart).map { it.lines().single { line -> "siege started by" in line } }
+        assertEquals(listOf(false, true), starts.map { it.endsWith(", again") }, "$starts")
     }
 
     @Test
@@ -262,6 +280,8 @@ internal class PlayedSiegeTest {
 
         assertEquals(setOf(Block.BARRIER.name()), blocksAt(besideTheWall))
         assertEquals(setOf(Block.AIR.name()), blocksAt(ladders))
+        val beyondTheLadders = ladders.map { (x, z) -> x - 1 to z }
+        assertEquals(setOf(Block.BARRIER.name()), blocksAt(beyondTheLadders)) // nobody jumps over a ladder
 
         harness.load("mirror-10v10")
 
@@ -272,6 +292,19 @@ internal class PlayedSiegeTest {
         type("scenario load $scenarioId")
         tickUntil { chatLines().any { it.startsWith("SCENARIO $scenarioId ") } }
         tick(2)
+    }
+
+    /** What the server writes to its log, the standard output, during [action]. */
+    private fun logged(action: () -> Unit): String {
+        val console = System.out
+        val written = ByteArrayOutputStream()
+        System.setOut(PrintStream(written, true))
+        try {
+            action()
+        } finally {
+            System.setOut(console)
+        }
+        return written.toString()
     }
 
     private fun ServerHarness.ring() {
