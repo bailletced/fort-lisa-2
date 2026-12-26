@@ -24,7 +24,7 @@
   - `HandGesture.reaches`, `isLedTo`, `placeToFollow`, `move` : ne diffèrent qu'à l'égalité exacte d'une distance calculée.
   - `recoverFromAfflictions` : `> 0` → `>= 0` laisse les compteurs à −1, qui se lit partout comme 0 ; seul le hash d'état le voit, et ce sont les goldens qui le gardent.
   - `Companion.goTo`, élévation : elle ne sert que sur une échelle, et un compagnon ne monte pas.
-
-**Survivant non expliqué** : `World.reshape`, `route.clear()` retiré. Aucun test ne montre ce que change l'oubli immédiat des routes, que l'engine.md §12 demande.
+  - `SiegeSystem.bringBack`, `usesHands` : un héros tombé n'accepte pas `Interact`, et une demande acceptée est consommée à la fin de la même phase ; il est déjà faux.
+  - `StateHash.mixDwelling`, `if (…) 1 else 0` : inverser les deux valeurs distingue autant les états ; le codage est gardé par le golden `first-dwelling`.
 
 **Par module :** `<module>.txt` (par exemple `battle-application.txt`), un motif de classe par ligne, avec sa raison en commentaire après `#`.
