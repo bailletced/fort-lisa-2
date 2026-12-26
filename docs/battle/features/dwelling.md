@@ -8,19 +8,23 @@ Une salle d'un château endormi : un joueur, ou plusieurs, y porte une lumière 
 
 ## Règles
 
-- La lumière est la bannière. Portée, elle est à l'abri, mais son porteur ne frappe pas, et son onde de choc lui coûte de l'éclat ; au sol, elle faiblit et peut être mordue ; posée, elle ne bouge plus (engine.md §12).
-- Seul, un joueur a un compagnon, conduit par le moteur, qui prend la lumière, le suit, attend si on le lui ordonne (« tenez ici »), et la pose ; il part à l'arrivée d'un second joueur.
-- Une seule touche pour tout ce qui est à portée de main, dans un ordre fixe (engine.md §12). Une ruine sans éclat, ou sur laquelle quelqu'un se tient, ne se relève pas.
-- Une ruine relevée change le terrain pour de bon, et tous cherchent un autre chemin (`World.reshape`) ; aucune ne peut couper la route des assaillants (`RuinsKeepTheWaysOpenRule`).
-- Une vague battue offre deux dons à chaque joueur, et la suivante attend qu'ils soient reçus (`SiegeSystem`). Un don change tous les coups du héros, donc aussi ceux de l'arme trouvée.
-- Une demeure est complète ou refusée au chargement (`DwellingsAreCompleteRule`).
-- Rejouer à la cloche change la graine, donc les dons offerts (`SessionPlan.again`) ; `/battle reset` la garde.
-- Non traité : les autres salles, le boss, les autres dons. Le visualiseur ne montre pas les ruines relevées.
+Toutes sont dans engine.md §12.
+
+- La lumière est la bannière. Portée, elle est à l'abri, mais son porteur ne frappe pas, et son onde de choc lui coûte de l'éclat ; au sol, elle faiblit et peut être mordue ; posée, elle ne bouge plus (`keepLight`, `spendLight`).
+- La poser fait venir la garnison, donne les éclats et lance le premier repos (`setLight`, `SiegeSystem`) : avant, aucune vague ne vient.
+- Seul, un joueur a un compagnon, conduit par le moteur, qui prend la lumière, le suit, attend si on le lui ordonne (« tenez ici »), et la pose ; il part à l'arrivée d'un second joueur (`keepCompanion`, `driveCompanion`).
+- Une seule touche pour tout ce qui est à portée de main, dans un ordre fixe (`atHand`, `useHands`).
+- Une ruine relevée change le terrain pour de bon, et tous cherchent un autre chemin (`World.reshape`). Elle ne se relève pas sans éclat, ni sur quelqu'un qu'elle enfermerait (`ruinAtHand`) ; aucune ne peut couper la route des vagues (`RuinsKeepTheWaysOpenRule`).
+- Les guetteurs, là dès le départ, ne comptent ni pour une vague ni pour la victoire (`hasLivingAttacker`).
+- Une vague battue que suit une autre rend de l'éclat à la lumière et offre deux dons à chaque joueur ; la suivante attend qu'ils soient reçus (`SiegeSystem`, `offerGifts`).
+- Un don change tous les coups du héros, donc aussi ceux de l'arme trouvée : `COURAGE` (souffre moins, projette plus loin), `JUSTICE` (marque : la garnison s'y tourne, chaque coup blesse plus), `PATIENCE` (ralentit, et la lumière posée regagne de l'éclat).
+- Une demeure mal formée est refusée au chargement (`DwellingsAreCompleteRule`, `RuinsStayInsideTheBorderRule`, `WeaponsAreAbilitiesOfTheHeroRule`).
+- Non traité : les autres salles, le boss, les autres dons. Le visualiseur ne montre pas les ruines relevées. Toute arme trouvée a l'aspect d'une lance.
 
 ## Contrat observable
 
-- Événements : `Interacted`, `Afflicted`. Vue : `SiegeView.dwelling`, et `atHand`, `weapon`, `gifts`, `offer` de `HeroView`.
-- YAML : `siege.dwelling` (data-formats.md §Scénario). Un lieu `door` dans l'arène marque la porte qui s'ouvre à la victoire.
+- Événements, aussi dans la trace : `Interacted` quand les mains ont fait quelque chose, `Afflicted` après le `Damaged` d'un ennemi qui survit à un don. Vue : `SiegeView.dwelling`, et `atHand`, `weapon`, `gifts`, `offer` de `HeroView`.
+- YAML : `siege.dwelling`, et le lieu `door` d'une arène (data-formats.md §Scénario, §Arène).
 - Gestes, en plus ou à la place de ceux du siège :
 
 | Geste | Effet |
@@ -28,7 +32,7 @@ Une salle d'un château endormi : un joueur, ou plusieurs, y porte une lumière 
 | F | `Interact` : ce qu'annonce la ligne au-dessus des objets |
 | Clic droit | l'onde de choc, que F ne donne plus |
 
-- À l'écran : ce que F ferait (vert, ou rouge avec la raison du refus), sinon le but du moment ; la lumière portée par un joueur est une lanterne dans sa main ; une onde de choc court en cercle à hauteur des yeux et grise l'arme le temps de la recharge ; un ennemi touché éclate, un marqué porte de l'or, un ralenti du givre. La nuit règne, sauf autour de la lumière, puis dans toute la salle une fois posée.
+- À l'écran : ce que F ferait (vert, ou rouge avec la raison du refus), sinon le but du moment ; la lumière portée par un joueur est une lanterne dans sa main ; un ennemi marqué porte de l'or, un ralenti du givre. La nuit règne, sauf autour de la lumière, puis dans toute la salle une fois posée. À la victoire, la porte s'ouvre sur une petite chambre close.
 
 ## Points d'entrée
 
@@ -37,15 +41,15 @@ Une salle d'un château endormi : un joueur, ou plusieurs, y porte une lumière 
 | Déroulement | `SiegeSystem`, `DwellingState` |
 | Lumière, mains, ruines, dons, compagnon | fichiers `Light.kt`, `Hands.kt`, `Ruins.kt`, `Gifts.kt`, `Companion.kt` du paquet `combat` |
 | Lecture du YAML | `DwellingYaml` |
-| Ce que le joueur voit | `DwellingStage`, `DwellingSights`, `OfferedGifts`, `DwellingLights`, `CarriedLightRenderer`, `Afflictions`, `NextDoor`, `HeroHands`, `ShockRing` |
+| Ce que le joueur voit | `DwellingStage`, `DwellingSights`, `OfferedGifts`, `DwellingLights`, `CarriedLightRenderer`, `Afflictions`, `NextDoor`, `HeroHands` |
 | Ce que le joueur lit | `DwellingWords`, `SiegeHud` |
 | Blocs d'une ruine | `ArenaStage` |
 | Données | scénario et arène `first-dwelling` |
 
 ## Tests de référence
 
-- Unit/Domain : `LightTest`, `HandsTest`, `GiftTest`.
-- Integration/Server : `PlayedDwellingTest`.
+- Unit/Domain : `LightTest`, `HandsTest`, `GiftTest`, `MatchDefinitionRulesTest`.
+- Integration/Server : `PlayedDwellingTest`, `CarriedLightRendererTest`.
 - Acceptance : le golden `first-dwelling`, où le compagnon pose la lumière seul et la salle tombe sans héros.
 
 ## Décisions

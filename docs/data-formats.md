@@ -221,7 +221,7 @@ deployZones:                    # bornes incluses, en cases
 | `floorBlock`, `border.block` | identifiant de bloc Minecraft sans `minecraft:` | requis | — |
 | `border.height` | int | `2` | 1..10 |
 | `deployZones.red`, `.blue` | `{minX, maxX, minZ, maxZ}` int | requis | `1 ≤ min ≤ max ≤ size−2`, les deux zones disjointes |
-| `places.<nom>` | `[x, z]` double | `{}` | nom `[a-z_]+`, autre que `own_base` et `enemy_base` ; l'unité qui y va doit pouvoir s'y tenir |
+| `places.<nom>` | `[x, z]` double | `{}` | nom `[a-z_]+`, autre que `own_base` et `enemy_base` ; l'unité qui y va doit pouvoir s'y tenir. Dans une demeure, `door` est la porte qui s'ouvre à la victoire, dans la bordure la plus proche |
 | `terrain[]` | `{type, minX, maxX, minZ, maxZ, height?}` | `[]` | `type` : `ground`, `wall`, `water`, `ladder`, `tower` ; bornes incluses, en cases, comme `deployZones` ; la dernière zone qui couvre une case l'emporte ; `height` : int, 1..10, pour `wall` seulement, sinon `border.height` |
 
 ```yaml

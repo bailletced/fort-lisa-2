@@ -31,8 +31,9 @@ Un joueur, ou plusieurs, défend une bannière contre des vagues d'assaillants :
 | Clic gauche | `HeroStrike`, le coup de base |
 | Clic droit (hors cloche), ou F | `HeroStrike`, l'onde de choc |
 | Touches 2, 3, 4 | `OrderArmy` : à moi, tenez ici, à l'assaut ; l'objet en main ne change pas |
-| Touche 9, puis clic droit (cloche) | `StartBattle`, et l'épée revient en main ; après la fin, un nouveau siège qui commence aussitôt ; sans effet pendant la bataille (`/battle reset` pour abandonner) |
+| Touche 9, puis clic droit (cloche) | `StartBattle`, et l'épée revient en main ; après la fin, un nouveau siège qui commence aussitôt, avec la graine suivante (`SessionPlan.again`, quand `/battle reset` garde la sienne) ; sans effet pendant la bataille (`/battle reset` pour abandonner) |
 
+- Un coup se voit sans le son : une onde de choc court en cercle à hauteur des yeux (`ShockRing`) et grise l'arme le temps de sa recharge ; chaque ennemi touché éclate.
 - À l'écran : la vie du héros dans les cœurs, celle de la bannière en haut, puis la vague, les ennemis restants, l'ordre et la recharge au-dessus des objets.
 
 ## Points d'entrée
@@ -44,7 +45,7 @@ Un joueur, ou plusieurs, défend une bannière contre des vagues d'assaillants :
 | Conduite du héros, ordres | `DecisionSystem`, `BehaviorChoice` |
 | Fin du siège | `EndSystem` |
 | Gestes du joueur, qui joue | `SiegeControls`, `SiegeRoster` |
-| Ce que le joueur voit | `SiegeStage`, `SiegeHud`, `HeroBlows`, `PlayedHeroRenderer` |
+| Ce que le joueur voit | `SiegeStage`, `SiegeHud`, `HeroBlows`, `ShockRing`, `PlayedHeroRenderer` |
 | Joueur et héros ensemble | `HeroBody` |
 | Équipement | `HeroOutfit` |
 | Données | scénario et arène `last-keep` |
