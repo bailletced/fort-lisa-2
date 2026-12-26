@@ -19,7 +19,7 @@ class UnitState(
     var destination: PlaceDef? = null,
     /** The player who controls it: it then decides nothing by itself (engine.md §11). */
     val hero: Hero? = null,
-    /** What the siege defends: nothing moves it, not even terror (engine.md §11). */
+    /** What the siege defends: neither a push, a knockback nor terror moves it (engine.md §11). */
     val isBanner: Boolean = false,
 ) {
     var x: Double = 0.0
@@ -65,9 +65,6 @@ class UnitState(
     /** Non-null while frightened: the unit flees, or is KNOCKED_BACK and will flee after landing. */
     var fear: Fear? = null
 
-    /** The light while it is carried: no enemy sees it, and nothing touches it (engine.md §12). */
-    var isSheltered: Boolean = false
-
     /** Ticks during which it still suffers more from every blow; 0 when it is not marked (engine.md §12). */
     var markedTicks: Int = 0
 
@@ -109,7 +106,7 @@ class UnitState(
      * there lets pass who goes first. A hero goes through its allies.
      */
     fun pushes(other: UnitState): Boolean =
-        isLevelWith(other) && !isSheltered && !other.isSheltered && !(team == other.team && letsPass(other))
+        isLevelWith(other) && !(team == other.team && letsPass(other))
 
     private fun letsPass(other: UnitState): Boolean =
         hero != null || other.hero != null || isCrossing(other) || givesWay(other) || other.givesWay(this)

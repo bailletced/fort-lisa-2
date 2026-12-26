@@ -13,10 +13,8 @@ import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.MatchDefinition
 import kotlin.math.hypot
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
-// Escorts of a light (engine.md §12), as their players live them: player 7, and player 8 when the companion must stay
-// away.
+// Escorts of a light (engine.md §12), as their players live them: player 7, and player 8.
 
 fun soloEscort(definition: MatchDefinition): Match = siegeMatch(definition, JoinSiege(7)).apply { step() }
 
@@ -42,12 +40,10 @@ fun Match.useHands(playerId: Int = 7): TickOutput {
     return step()
 }
 
-/** Hero 7 takes the light where it lies, and sets it in the hearth. */
+/** Hero 7 goes ahead of the light, which comes to the hearth. */
 fun Match.setTheLight(): TickOutput {
-    walk(53.0, 20.0)
-    useHands()
-    walk(50.0, 8.0)
-    return useHands().also { assertTrue(it.escort.isLightSet) }
+    submit(MoveHero(7, x = 50.0, z = 12.0, elevation = 0.0, yaw = 0.0))
+    return playUntil { it.escort.isLightSet }
 }
 
 val TickOutput.escort: DwellingView get() = assertNotNull(siege?.dwelling)

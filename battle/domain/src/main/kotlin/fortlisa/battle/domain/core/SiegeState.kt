@@ -49,7 +49,7 @@ class Hero(val playerId: Int) {
     /** [HeroStrike.BLOW] or [HeroStrike.SHOCKWAVE], asked for until it starts or is given up. */
     var strike: Int? = null
 
-    /** Asked for by its player, or by the engine for the companion. */
+    /** Asked for by its player. */
     var usesHands: Boolean = false
 
     /** Index of the ability that a weapon gives in place of the basic blow; null until it finds one. */
@@ -61,13 +61,6 @@ class Hero(val playerId: Int) {
     /** The gifts to choose from, one per altar; empty without an offer. */
     var offer: List<Gift> = emptyList()
 
-    /** The engine drives it: no player does. */
-    val isCompanion: Boolean get() = playerId == COMPANION_ID
-
     /** Index of the ability behind a strike. */
     fun abilityOf(strike: Int): Int = if (strike == HeroStrike.BLOW) weapon ?: HeroStrike.BLOW else strike
-
-    companion object {
-        const val COMPANION_ID = -1
-    }
 }

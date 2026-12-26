@@ -167,30 +167,6 @@ class HandsTest {
     }
 
     @Test
-    fun `a player takes the light from the hands of another`() {
-        val match = duoEscort(escort(dwelling()))
-        match.walk(53.0, 20.0)
-        match.useHands()
-
-        val passed = match.walk(52.0, 20.0, playerId = 8).let { match.useHands(playerId = 8) }
-
-        assertEquals(passed.hero(8)?.id, passed.escort.bearerId)
-        assertEquals(HandAction.DROP_LIGHT, passed.atHand(8)?.action)
-    }
-
-    @Test
-    fun `what lies there comes before the light in the hands of another`() {
-        val hidden = TestDefinitions.quietDwelling.copy(hiddenShards = listOf(PlaceDef(47.0, 20.0)))
-        val match = duoEscort(escort(hidden))
-        match.walk(53.0, 20.0, playerId = 8)
-        match.useHands(playerId = 8)
-        match.walk(47.0, 20.0, playerId = 8)
-        assertEquals(HandAction.TAKE_SHARD, match.walk(46.0, 20.0).atHand()?.action)
-
-        assertEquals(HandAction.TAKE_LIGHT, match.useHands().atHand()?.action)
-    }
-
-    @Test
     fun `a ladder does not give way under who climbs it`() {
         val ruin = RuinDef(
             id = "ruin",

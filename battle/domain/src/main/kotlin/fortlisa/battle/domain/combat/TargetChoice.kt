@@ -76,7 +76,7 @@ internal class TargetChoice {
     }
 
     private fun notices(unit: UnitState, enemy: UnitState, keepsTarget: Boolean): Boolean =
-        enemy.alive && !enemy.isSheltered && unit.perceives(enemy, keepsTarget)
+        enemy.alive && unit.perceives(enemy, keepsTarget)
 
     private fun hasWay(world: World, unit: UnitState, enemy: UnitState, needsWay: Boolean): Boolean =
         !needsWay || world.canApproach(unit, enemy)

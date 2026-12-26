@@ -479,7 +479,6 @@ class YamlContentCatalogTest {
     private val dwelling = siege + "\n" + """
         dwelling:
           hearth: own_base
-          companion: { unit: footman, at: [56.0, 21.5], respawnTicks: 40 }
           shards: 2
           hiddenShards: [[60.0, 4.0]]
           garrison: [{ unit: footman, at: [47.0, 30.0] }]
@@ -509,7 +508,6 @@ class YamlContentCatalogTest {
         val wall = TerrainZone(Terrain.WALL, CellRect(minX = 40, maxX = 40, minZ = 4, maxZ = 8), height = 3)
         val expected = DwellingDef(
             hearth = "own_base",
-            companion = HeroDef("footman", PlaceDef(56.0, 21.5), respawnTicks = 40),
             shards = 2,
             hiddenShards = listOf(PlaceDef(60.0, 4.0)),
             garrison = footman(47.0, 30.0),
@@ -524,7 +522,6 @@ class YamlContentCatalogTest {
     @Test
     fun `a wrong dwelling names its key`() {
         val wrong = mapOf(
-            dwelling.replace("companion: { unit: footman", "companion: { unit: ghost") to "companion.unit",
             dwelling.replace("shards: 2", "shards: -1") to "shards",
             dwelling.replace("[[60.0, 4.0]]", "[[60.0]]") to "hiddenShards[0]",
             dwelling.replace("lurkers: [{ unit: footman", "lurkers: [{ unit: ghost") to "lurkers[0].unit",

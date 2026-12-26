@@ -98,20 +98,11 @@ object Tuning {
     /** engine.md §12: how far the hands of a hero reach, in blocks, sideways as in height. */
     const val HAND_REACH: Double = 2.5
 
-    /** engine.md §12: what the light loses per tick on the ground, in hp. */
-    const val LIGHT_FADE: Double = 0.4
-
-    /** engine.md §12: what a shockwave of its bearer costs the light, in hp. */
-    const val LIGHT_FLASH_COST: Double = 30.0
+    /** engine.md §12: a guide sets off only with a hero this near, in blocks. */
+    const val LEAD_NEAR: Double = 9.0
 
     /** engine.md §12: the share of its hp that a wave beaten gives back to the light. */
     const val LIGHT_MENDING: Double = 0.25
-
-    /** engine.md §12: the companion follows its player from this far, in blocks. */
-    const val COMPANION_NEAR: Double = 2.0
-
-    /** engine.md §12: this near the hearth, the player leads the companion to it, in blocks. */
-    const val COMPANION_HEARTH: Double = 8.0
 
     /** engine.md §12: what a hero with COURAGE suffers of the damage. */
     const val COURAGE_ARMOR: Double = 0.6

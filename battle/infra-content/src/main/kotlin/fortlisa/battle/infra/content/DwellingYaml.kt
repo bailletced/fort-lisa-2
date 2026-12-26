@@ -12,13 +12,12 @@ internal object DwellingYaml {
     fun read(dwelling: YamlFields): DwellingDef {
         dwelling.allowOnly(
             listOf(
-                "hearth", "companion", "shards", "hiddenShards", "garrison", "lurkers", "ruins", "weapons",
+                "hearth", "shards", "hiddenShards", "garrison", "lurkers", "ruins", "weapons",
                 "altars",
             ),
         )
         return DwellingDef(
             hearth = dwelling.required("hearth").string(),
-            companion = ScenarioYaml.readHero(dwelling.required("companion").fields()),
             shards = dwelling.required("shards").int(Bound.atLeast(0.0)),
             hiddenShards = dwelling.optional("hiddenShards")?.items().orEmpty().map(ScenarioYaml::readPlace),
             garrison = readArmy(dwelling, "garrison"),

@@ -95,10 +95,7 @@ class HashTest {
     @Test
     fun `every part of an escort is part of the hash`() {
         val changes: List<World.(DwellingState) -> Unit> = listOf(
-            { it.bearer = siege?.heroes?.first() },
-            { it.bearer = Hero(Hero.COMPANION_ID) },
             { it.isLightSet = true },
-            { it.hasLightMoved = true },
             { it.shards = 1 },
             { it.shardsLeft.clear() },
             { it.raisedRuins += "post" },

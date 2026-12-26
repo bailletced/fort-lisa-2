@@ -1,16 +1,14 @@
 package fortlisa.battle.domain.def
 
-/** The room where a siege starts by an escort: its banner is a light to set in the hearth (engine.md §12, ADR 0032). */
+/** The room where a siege starts by an escort: its banner is a light that leads to the hearth (engine.md §12, ADR 0032). */
 data class DwellingDef(
     /** A place of the arena. */
     val hearth: String,
-    /** Carries the light for a player who is alone. */
-    val companion: HeroDef,
-    /** Given to the team when the light is set. */
+    /** Given to the team when the light is in the hearth. */
     val shards: Int,
     /** Where others lie. */
     val hiddenShards: List<PlaceDef>,
-    /** Arrives when the light is set. */
+    /** Arrives when the light is in the hearth. */
     val garrison: List<ArmyEntry>,
     /** Attackers there from the start, anywhere in the arena: they do not count as a wave. */
     val lurkers: List<ArmyEntry>,
@@ -22,7 +20,6 @@ data class DwellingDef(
     /** Every defender that may arrive during the battle, besides the heroes. */
     val reinforcements: List<ArmyEntry>
         get() = buildList {
-            add(companion.entry)
             addAll(garrison)
             for (ruin in ruins) addAll(ruin.garrison)
         }

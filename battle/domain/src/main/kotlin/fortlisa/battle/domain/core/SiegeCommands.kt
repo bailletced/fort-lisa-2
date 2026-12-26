@@ -16,7 +16,7 @@ import fortlisa.battle.domain.tuning.Tuning
 
 /** Phase 1 (engine.md §11): notes what the player asks; the systems act on it. */
 internal fun World.apply(command: SiegeCommand) {
-    val siege = siege?.takeIf { command.playerId != Hero.COMPANION_ID } ?: return
+    val siege = siege ?: return
     val hero = siege.heroOf(command.playerId)
     if (hero == null) {
         if (command is JoinSiege) siege.heroes += Hero(command.playerId)
@@ -68,10 +68,9 @@ private fun World.standsSomewhere(unit: UnitState, command: MoveHero): Boolean {
     return !isBelow && command.elevation <= footing.height + Tuning.HERO_JUMP
 }
 
-/** The shockwave wins over a basic blow, whichever was asked first. Who carries the light has no hand for a blow. */
+/** The shockwave wins over a basic blow, whichever was asked first. */
 private fun SiegeState.ask(hero: Hero, unit: UnitState, strike: Int) {
-    val isPossible = strike == HeroStrike.SHOCKWAVE || (strike == HeroStrike.BLOW && dwelling?.bearer !== hero)
-    if (!isPossible) return
+    if (strike != HeroStrike.SHOCKWAVE && strike != HeroStrike.BLOW) return
     if (unit.cooldowns[hero.abilityOf(strike)] > Tuning.HERO_STRIKE_WAIT) return
     if (strike >= (hero.strike ?: HeroStrike.BLOW)) hero.strike = strike
 }

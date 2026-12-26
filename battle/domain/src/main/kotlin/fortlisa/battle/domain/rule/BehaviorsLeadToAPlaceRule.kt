@@ -2,7 +2,6 @@ package fortlisa.battle.domain.rule
 
 import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.api.Team
-import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.Place
 import fortlisa.battle.domain.nav.Navigation
@@ -14,11 +13,11 @@ class BehaviorsLeadToAPlaceRule : MatchDefinitionRule {
         for (team in Team.entries) {
             for (entry in definition.scenario.deployments(team)) {
                 val unitDef = unitDefs.getValue(entry.unit)
-                for (advance in unitDef.behaviors.filterIsInstance<BehaviorDef.Advance>()) {
-                    val place = Place.find(definition.arena, advance.to, team)
-                        ?: refuse("${unitDef.id} advances to '${advance.to}', unknown in arena ${definition.arena.id}")
+                for (placeId in unitDef.behaviors.mapNotNull { it.placeId }) {
+                    val place = Place.find(definition.arena, placeId, team)
+                        ?: refuse("${unitDef.id} advances to '$placeId', unknown in arena ${definition.arena.id}")
                     if (!nav.pathsOf(unitDef).isValid(place.x, place.z)) {
-                        refuse("${unitDef.id} cannot stand at '${advance.to}' (${place.x}, ${place.z})")
+                        refuse("${unitDef.id} cannot stand at '$placeId' (${place.x}, ${place.z})")
                     }
                 }
             }

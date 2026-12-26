@@ -126,12 +126,25 @@ data class UnitDef(
 data class PerceptionDef(val radius: Double, val leash: Double)
 
 sealed interface BehaviorDef {
+    /** The [Place] it leads to, if it names one. */
+    val placeId: String? get() = null
+
     data class Engage(val condition: EnemyCondition) : BehaviorDef
 
     data class Avoid(val condition: EnemyCondition) : BehaviorDef
 
     /** To the place named [to] ([Place]). */
-    data class Advance(val to: String) : BehaviorDef
+    data class Advance(val to: String) : BehaviorDef {
+        override val placeId: String get() = to
+    }
+
+    /**
+     * To the place named [to], as a guide: only while one of the heroes follows, and while no enemy is perceived
+     * (engine.md §12).
+     */
+    data class Lead(val to: String) : BehaviorDef {
+        override val placeId: String get() = to
+    }
 
     /** Carries out the order given to the army, if any (engine.md §11). */
     data object Obey : BehaviorDef

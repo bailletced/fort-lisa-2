@@ -38,7 +38,7 @@ private fun World.strike(unit: UnitState, hero: Hero) {
     val canStrike = unit.state == UnitStateKind.MOVING && !unit.footing.isLadder
     if (!canStrike || unit.cooldowns[ability] > 0) return
     hero.strike = null
-    if (spendLight(hero, strike)) start(unit, ability)
+    start(unit, ability)
 }
 
 private fun World.start(unit: UnitState, ability: Int) {

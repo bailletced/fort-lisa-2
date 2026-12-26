@@ -265,12 +265,16 @@ object TestDefinitions {
         abilities = champion.abilities + sweep("lunge", arcDegrees = 40.0, cooldownTicks = 10).copy(range = 5.0),
     )
 
-    /** Carries the light of a dwelling. */
-    val acolyte = footman.copy(id = "acolyte", speed = 6.0, behaviors = listOf(BehaviorDef.Hold))
+    /** The light of a dwelling: 0.2 block per tick towards the hearth, unless an enemy comes within 4 blocks. */
+    val guide = banner.copy(
+        speed = 4.0,
+        perception = PerceptionDef(radius = 4.0, leash = 4.0),
+        behaviors = listOf(BehaviorDef.Lead("hearth"), BehaviorDef.Hold),
+    )
 
     /**
-     * An escort: the banner of [siege] is a light at (55, 20), to set in the hearth at (50, 8). The hero appears at
-     * (50, 20), and the companion at (59, 34).
+     * An escort: the banner of [siege] is a light at (55, 20), which leads to the hearth at (50, 8). The hero appears
+     * at (50, 20).
      */
     fun dwelling(
         waves: List<WaveDef>,
@@ -278,10 +282,11 @@ object TestDefinitions {
         maxTicks: Int = 6000,
         units: List<UnitDef> = emptyList(),
     ): MatchDefinition {
-        val base = siege(waves, maxTicks = maxTicks, units = listOf(wayfarer, acolyte) + units)
+        val base = siege(waves, maxTicks = maxTicks, units = listOf(wayfarer) + units)
         val scenario = base.scenario
         val siege = checkNotNull(scenario.siege)
         return base.copy(
+            unitTypes = base.unitTypes.map { if (it.id == guide.id) guide else it },
             arena = flatSmall.copy(
                 places = mapOf("hearth" to PlaceDef(x = 50.0, z = 8.0), "door" to PlaceDef(x = 50.0, z = 1.5)),
             ),
@@ -294,7 +299,6 @@ object TestDefinitions {
     /** Two shards for the team, two altars, one on each side of (56, 8), and nothing to find. */
     val quietDwelling = DwellingDef(
         hearth = "hearth",
-        companion = HeroDef("acolyte", at = PlaceDef(59.0, 34.0), respawnTicks = 40),
         shards = 2,
         hiddenShards = emptyList(),
         garrison = emptyList(),

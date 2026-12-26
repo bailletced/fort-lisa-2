@@ -45,8 +45,6 @@ data class SiegeView(
 data class DwellingView(
     /** The unit; null once it is lost. */
     val lightId: Int?,
-    /** The unit that carries it, if any. */
-    val bearerId: Int?,
     val isLightSet: Boolean,
     /** Of the whole team. */
     val shards: Int,

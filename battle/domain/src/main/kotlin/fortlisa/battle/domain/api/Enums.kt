@@ -28,4 +28,4 @@ enum class Gift { COURAGE, JUSTICE, PATIENCE }
 enum class Affliction { MARKED, SLOWED }
 
 /** What the hands of a hero can do; the first one within reach wins (engine.md §12). */
-enum class HandAction { CHOOSE_GIFT, SET_LIGHT, TAKE_SHARD, TAKE_WEAPON, TAKE_LIGHT, RAISE_RUIN, DROP_LIGHT }
+enum class HandAction { CHOOSE_GIFT, TAKE_SHARD, TAKE_WEAPON, RAISE_RUIN }

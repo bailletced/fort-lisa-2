@@ -11,8 +11,6 @@ object StateHash {
     const val PRIME: Long = 0x100000001b3L
     private const val NONE = -1
 
-    /** NONE is the companion. */
-    private const val NO_PLAYER = -2
     private const val WORLD_RNG_WORDS = 4
 
     fun of(world: World): Long {
@@ -83,13 +81,11 @@ object StateHash {
     }
 
     /**
-     * After the siege: what an escort adds to the world, to its heroes and to every unit. Without isSheltered, which
-     * follows from the bearer, nor lastLurkerId, which never changes.
+     * After the siege: what an escort adds to the world, to its heroes and to every unit. Without lastLurkerId,
+     * which never changes.
      */
     private fun mixDwelling(start: Long, world: World, siege: SiegeState, dwelling: DwellingState): Long {
-        var h = mixInt(start, dwelling.bearer?.playerId ?: NO_PLAYER)
-        h = mixInt(h, if (dwelling.isLightSet) 1 else 0)
-        h = mixInt(h, if (dwelling.hasLightMoved) 1 else 0)
+        var h = mixInt(start, if (dwelling.isLightSet) 1 else 0)
         h = mixInt(h, dwelling.shards)
         for (i in 0 until dwelling.def.hiddenShards.size) {
             h = mixInt(h, if (dwelling.def.hiddenShards[i] in dwelling.shardsLeft) 1 else 0)

@@ -138,7 +138,6 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
 
     private fun viewOf(dwelling: DwellingState): DwellingView = DwellingView(
         lightId = world.light()?.id,
-        bearerId = dwelling.bearer?.unitId,
         isLightSet = dwelling.isLightSet,
         shards = dwelling.shards,
         shardsLeft = dwelling.shardsLeft.toList(),

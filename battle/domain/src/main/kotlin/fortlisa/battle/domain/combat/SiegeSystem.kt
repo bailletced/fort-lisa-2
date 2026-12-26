@@ -12,7 +12,6 @@ import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.core.deploy
 import fortlisa.battle.domain.core.unitOf
 import fortlisa.battle.domain.def.ArmyEntry
-import fortlisa.battle.domain.def.HeroDef
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.SiegeDef
 import fortlisa.battle.domain.def.WaveDef
@@ -23,7 +22,6 @@ class SiegeSystem : TickSystem {
     override fun run(world: World) {
         val siege = world.siege ?: return
         val dwelling = siege.dwelling
-        if (dwelling != null) world.keepCompanion(siege)
         for (i in 0 until siege.heroes.size) bringBack(world, siege, siege.heroes[i])
         if (dwelling != null) escort(world, siege, dwelling)
         follow(world, siege)
@@ -33,7 +31,6 @@ class SiegeSystem : TickSystem {
     }
 
     private fun escort(world: World, siege: SiegeState, dwelling: DwellingState) {
-        world.driveCompanion(siege, dwelling)
         for (i in 0 until siege.heroes.size) world.useHands(siege.heroes[i])
         world.keepLight(dwelling)
     }
@@ -43,12 +40,10 @@ class SiegeSystem : TickSystem {
         val unitId = hero.unitId
         if (unitId != null) {
             if (world.unit(unitId)?.alive == true) return
-            // Before it appears again, which may be at once: the light stays where it fell.
-            siege.dwelling?.takeIf { it.bearer === hero }?.let { world.dropLight(it) }
             hero.unitId = null
             hero.strike = null
             hero.usesHands = false
-            hero.respawnTicks = siege.defOf(hero).respawnTicks
+            hero.respawnTicks = siege.def.hero.respawnTicks
         }
         if (hero.respawnTicks > 0) {
             hero.respawnTicks -= 1
@@ -57,11 +52,8 @@ class SiegeSystem : TickSystem {
         }
     }
 
-    private fun SiegeState.defOf(hero: Hero): HeroDef =
-        dwelling?.def?.companion?.takeIf { hero.isCompanion } ?: def.hero
-
     private fun appear(world: World, siege: SiegeState, hero: Hero) {
-        world.reinforce(siege.defOf(hero).entry, SiegeDef.DEFENDERS, hero)
+        world.reinforce(siege.def.hero.entry, SiegeDef.DEFENDERS, hero)
         val unit = world.units.last()
         hero.unitId = unit.id
         hero.x = unit.x
@@ -103,7 +95,7 @@ class SiegeSystem : TickSystem {
         for (hero in siege.heroes) world.unitOf(hero)?.let { it.hp = it.def.hp }
         if (siege.dwelling == null || siege.wavesSent == 0) return
         world.light()?.let { it.mend(it.def.hp * Tuning.LIGHT_MENDING) }
-        for (hero in siege.heroes) if (!hero.isCompanion) world.offerGifts(hero)
+        for (hero in siege.heroes) world.offerGifts(hero)
     }
 }
 

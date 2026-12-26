@@ -27,7 +27,7 @@ object Damage {
 
     /** Applies the damage and emits Damaged; a target already dead receives nothing. */
     fun deal(world: World, sourceId: Int, ability: AbilityDef, target: UnitState) {
-        if (!target.alive || target.isSheltered) return
+        if (!target.alive) return
         val amount = amount(ability, target.def) * target.sufferingFactor()
         target.hp -= amount
         world.events += Damaged(sourceId, target.id, amount, damageOf(ability).type, target.hp)

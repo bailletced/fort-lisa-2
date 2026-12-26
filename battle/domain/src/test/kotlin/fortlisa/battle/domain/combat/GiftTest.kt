@@ -51,31 +51,17 @@ class GiftTest {
     }
 
     @Test
-    fun `alone, the player is offered gifts, their companion is not`() {
-        val match = soloEscort(TestDefinitions.dwelling(twoWaves, garrison))
-        match.walk(50.0, 12.0) // the companion sets the light as they come near
-        match.playUntil { it.escort.isLightSet }
-
-        val beaten = match.playUntil { it.heroView().offer.isNotEmpty() }
-        match.walk(56.0, 12.0)
-        val chosen = match.useHands()
-
-        assertEquals(emptyList(), beaten.siege?.heroes?.single { it.playerId != 7 }?.offer)
-        assertEquals(9, chosen.siege?.restTicks) // nobody else to wait for
-    }
-
-    @Test
     fun `a wave beaten mends a quarter of the light`() {
-        val hurt = duoEscort(TestDefinitions.dwelling(twoWaves, garrison))
-        hurt.walk(53.0, 20.0)
-        hurt.useHands()
-        hurt.useHands()
-        hurt.play(1000) // 1001 ticks on the ground: 400.4 hp lost
-        val set = hurt.setTheLight()
+        val world = world().apply {
+            checkNotNull(siege?.dwelling).isLightSet = true
+            checkNotNull(siege).wavesSent = 1
+            units.removeAll { it.team == Team.RED }
+        }
+        val light = assertNotNull(world.light()).apply { hp = 500.0 }
 
-        val beaten = hurt.playUntil { it.heroView().offer.isNotEmpty() }
+        SiegeSystem().run(world)
 
-        assertEquals(set.light.hp + 250.0, beaten.light.hp, absoluteTolerance = 1e-9)
+        assertEquals(750.0, light.hp)
     }
 
     private val trolls = TestDefinitions.quietDwelling.copy(lurkers = List(2) { entry("troll", 12.0 + 4 * it) })

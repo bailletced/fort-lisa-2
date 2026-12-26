@@ -39,6 +39,7 @@ internal class BehaviorChoice {
         is BehaviorDef.Engage -> keepIfEnemy(world, unit, BehaviorKind.ENGAGE, behavior.condition)
         is BehaviorDef.Avoid -> keepIfEnemy(world, unit, BehaviorKind.AVOID, behavior.condition)
         is BehaviorDef.Advance -> advance(world, unit, Tuning.ADVANCE_ARRIVED, Tuning.ADVANCE_AGAIN)
+        is BehaviorDef.Lead -> lead(world, unit)
         BehaviorDef.Obey -> obey(world, unit)
         BehaviorDef.Hold -> keep(BehaviorKind.HOLD)
     }
@@ -54,6 +55,13 @@ internal class BehaviorChoice {
         val attacks = siege.order == ArmyOrder.ASSAULT &&
             keepIfEnemy(world, unit, BehaviorKind.ENGAGE, EnemyCondition.ENEMY_PERCEIVED)
         return attacks || advance(world, unit, Tuning.ORDER_ARRIVED, Tuning.ORDER_AGAIN)
+    }
+
+    /** engine.md §12: it waits for its followers, and stays with them while they fight. */
+    private fun lead(world: World, unit: UnitState): Boolean {
+        val isThreatened = targetChoice.choose(world, unit, keepsTarget = false, approaches = false) != null
+        return !isThreatened && world.isFollowed(unit) &&
+            advance(world, unit, Tuning.ADVANCE_ARRIVED, Tuning.ADVANCE_ARRIVED)
     }
 
     private fun advance(world: World, unit: UnitState, arrived: Double, again: Double): Boolean =
