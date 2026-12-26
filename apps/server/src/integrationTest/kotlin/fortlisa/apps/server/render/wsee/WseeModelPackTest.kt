@@ -2,6 +2,7 @@ package fortlisa.apps.server.render.wsee
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -11,6 +12,7 @@ import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.assertTrue
 
 @EnvTest
@@ -42,4 +44,16 @@ internal class WseeModelPackTest {
             }
         }
     }
+
+    @Test
+    fun `the bones named after a glow shine by themselves, the others do not`() {
+        val light = ConvertedModels.dir.resolve("resourcepack/assets/worldseed/models/mobs/light.bbmodel/normal")
+
+        assertTrue(emissionsOf(light.resolve("glow_core_0.json")).all { it == 15 })
+        assertTrue(emissionsOf(light.resolve("puff_0.json")).all { it == null })
+    }
+
+    private fun emissionsOf(bone: Path): List<Int?> =
+        Json.parseToJsonElement(Files.readString(bone)).jsonObject.getValue("elements").jsonArray
+            .map { it.jsonObject["light_emission"]?.jsonPrimitive?.int }
 }
