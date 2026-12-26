@@ -60,7 +60,9 @@ class SiegeSystem : TickSystem {
 
     /** The rest starts when the last attacker is dead, and the wave arrives when it is over. */
     private fun awaitWave(world: World, siege: SiegeState, wave: WaveDef) {
-        val left = siege.restTicks ?: wave.restTicks.also { heal(world, siege) }
+        val isWaveBeaten = siege.restTicks == null
+        if (isWaveBeaten) heal(world, siege)
+        val left = siege.restTicks ?: wave.restTicks
         if (left > 0) {
             siege.restTicks = left - 1
         } else {

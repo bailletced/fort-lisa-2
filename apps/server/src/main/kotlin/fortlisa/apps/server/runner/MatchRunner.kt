@@ -39,9 +39,9 @@ class MatchRunner(
      */
     val currentPlan: SessionPlan? get() = plans.get()?.latest
 
-    /** Applied to the session of the current plan only: a command left before a reset or a load is dropped. */
-    fun submit(command: Command) {
-        commands.add(QueuedCommand(currentPlan, command))
+    /** Applied to the session of [plan] only: a command left before a reset or a load is dropped. */
+    fun submit(command: Command, plan: SessionPlan? = currentPlan) {
+        commands.add(QueuedCommand(plan, command))
     }
 
     /** The next tick replaces the session with a new one made from [plan]. */
@@ -159,7 +159,7 @@ class MatchRunner(
 
     private data class Plans(val latest: SessionPlan, val pending: Boolean)
 
-    /** A command with the plan that was current when it was left: compared by identity, a reset makes a new plan. */
+    /** A command with the plan it is meant for: compared by identity, a reset makes a new plan. */
     private class QueuedCommand(val plan: SessionPlan?, val command: Command)
 
     private class ActiveSession(

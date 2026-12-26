@@ -68,7 +68,10 @@ object Tuning {
     /** engine.md §8: two units on the ground are at the same height if their elevations differ by less, in blocks. */
     const val BODY_HEIGHT: Double = 1.8
 
-    /** engine.md §8, "Hauteur": this near a ladder, in blocks, a unit that gives way lets its ally walk through it. */
+    /**
+     * engine.md §8, "Hauteur": this near the next cell of its way to a ladder, in blocks, a unit that gives way lets
+     * its ally walk through it.
+     */
     const val LADDER_MOUTH: Double = 1.5
 
     /**

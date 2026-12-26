@@ -35,21 +35,21 @@ internal class SiegeHud {
         if (isShown) players.forEach { it.showBossBar(bannerBar) } else players.forEach { it.hideBossBar(bannerBar) }
     }
 
-    fun show(output: TickOutput, view: SiegeView, siege: SiegeDef, heroPlayers: Collection<HeroPlayer>) {
-        if (view.wave > wave) announceWave(view, heroPlayers)
-        wave = view.wave
+    fun show(output: TickOutput, siegeView: SiegeView, siegeDef: SiegeDef, heroPlayers: Collection<HeroPlayer>) {
+        if (siegeView.wave > wave) announceWave(siegeView, heroPlayers)
+        wave = siegeView.wave
         output.events.filterIsInstance<MatchEnded>().forEach { announceEnd(it, heroPlayers) }
-        updateBannerBar(output, siege)
-        if (output.tick % REFRESH_TICKS == 0) refreshLines(output, view, heroPlayers)
+        updateBannerBar(output, siegeDef)
+        if (output.tick % REFRESH_TICKS == 0) refreshLines(output, siegeView, heroPlayers)
     }
 
-    private fun updateBannerBar(output: TickOutput, siege: SiegeDef) {
-        val banner = output.units.firstOrNull { it.type == siege.banner }
+    private fun updateBannerBar(output: TickOutput, siegeDef: SiegeDef) {
+        val banner = output.units.firstOrNull { it.type == siegeDef.banner }
         val left = if (banner == null) 0.0 else banner.hp / banner.maxHp
         bannerBar.progress(left.toFloat().coerceAtLeast(0f))
     }
 
-    private fun refreshLines(output: TickOutput, view: SiegeView, heroPlayers: Collection<HeroPlayer>) {
+    private fun refreshLines(output: TickOutput, siegeView: SiegeView, heroPlayers: Collection<HeroPlayer>) {
         val enemies = output.units.count { it.team == SiegeDef.ATTACKERS && it.hp > 0.0 }
         for (heroPlayer in heroPlayers) {
             val hero = heroPlayer.hero ?: continue
@@ -57,15 +57,15 @@ internal class SiegeHud {
             heroPlayer.player.showBossBar(bannerBar)
             val line = when (output.phase) {
                 MatchPhase.DEPLOY -> "Ring the bell (key 9, right click) to start"
-                else -> "${waveLine(view, enemies)}  |  ${heroLine(view.order, hero)}"
+                else -> "${waveLine(siegeView, enemies)}  |  ${heroLine(siegeView.order, hero)}"
             }
             heroPlayer.player.sendActionBar(Component.text(line))
         }
     }
 
-    private fun waveLine(view: SiegeView, enemies: Int): String {
-        val rest = view.restTicks ?: return "Wave ${view.wave}/${view.waveCount}: $enemies enemies"
-        return "Wave ${view.wave + 1}/${view.waveCount} in ${seconds(rest)} s"
+    private fun waveLine(siegeView: SiegeView, enemies: Int): String {
+        val rest = siegeView.restTicks ?: return "Wave ${siegeView.wave}/${siegeView.waveCount}: $enemies enemies"
+        return "Wave ${siegeView.wave + 1}/${siegeView.waveCount} in ${seconds(rest)} s"
     }
 
     private fun heroLine(order: ArmyOrder?, hero: HeroView): String {
@@ -75,8 +75,9 @@ internal class SiegeHud {
         return "Army: ${order?.name?.lowercase() ?: "no order"}  |  Shockwave: $shockwave"
     }
 
-    private fun announceWave(view: SiegeView, heroPlayers: Collection<HeroPlayer>) {
-        val name = if (view.wave == view.waveCount) "Last wave" else "Wave ${view.wave} of ${view.waveCount}"
+    private fun announceWave(siegeView: SiegeView, heroPlayers: Collection<HeroPlayer>) {
+        val isLast = siegeView.wave == siegeView.waveCount
+        val name = if (isLast) "Last wave" else "Wave ${siegeView.wave} of ${siegeView.waveCount}"
         val title = Title.title(Component.text(name, NamedTextColor.RED), Component.text("They come from the west"))
         val horn = Sound.sound(SoundEvent.EVENT_RAID_HORN, Sound.Source.MASTER, HORN_VOLUME, 1f)
         for (heroPlayer in heroPlayers) {

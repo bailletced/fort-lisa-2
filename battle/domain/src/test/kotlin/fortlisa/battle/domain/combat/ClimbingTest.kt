@@ -495,6 +495,36 @@ class ClimbingTest {
     }
 
     @Test
+    fun `at a gate without ladder, an ally that waits its turn still pushes who goes first`() {
+        val gate = arena(
+            """
+        # # # # # # # # # # # # #
+        # . . . . # # # . . . . #
+        # . . . . # # # . . . . #
+        # . . . . . . . . . . . #
+        # . . . . # # # . . . . #
+        # . . . . # # # . . . . #
+        # # # # # # # # # # # # #
+        """,
+            PlaceDef(10.5, 3.5),
+        )
+        val match = CombatWorlds.match(
+            red("climber", 4.4, 3.5),
+            red("climber", 4.2, 3.9), // they overlap, and the second one gives way
+            blue("sentinel", 11.5, 1.5),
+            unitTypes = listOf(climber, sentinel.copy(perception = blind)),
+            arena = gate,
+        )
+
+        val outputs = List(120) { match.step() }
+
+        val gaps = outputs.take(12).map { out -> out.units.take(2).let { (a, b) -> hypot(a.x - b.x, a.z - b.z) } }
+        // Two radii are 0.8, less what one tick of the crowd leaves; walking through its ally, it would be at 0.55.
+        assertTrue(gaps.min() > 0.7, "$gaps")
+        for (unit in outputs.last().units.take(2)) assertTrue(unit.x > 8.0, "unit ${unit.id} at ${unit.x}, ${unit.z}")
+    }
+
+    @Test
     fun `an ally that waits its turn in the mouth of a ladder does not block who goes first`() {
         val long = arena(
             """
@@ -514,7 +544,7 @@ class ClimbingTest {
         """,
             PlaceDef(10.5, 8.5),
         )
-        // Seen in a siege: the second one is nearer to the ladder than to the way out of its mouth.
+        // The second one is nearer to the ladder than to the way out of its mouth.
         val match = CombatWorlds.match(
             red("climber", 7.424, 8.195),
             red("climber", 7.607, 8.918),

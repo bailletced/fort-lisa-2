@@ -44,10 +44,13 @@ private fun World.steer(unit: UnitState, hero: Hero) {
     if (unit.state == UnitStateKind.KNOCKED_BACK) return unit.intent.hold()
     val paths = nav.pathsOf(unit.def)
     val standsOn = paths.grid.footingAt(hero.x, hero.z)
-    val left = distance(unit.x, unit.z, hero.x, hero.z)
+    // In the middle of a ladder, whichever side of it the player holds: the hero does not fit elsewhere.
+    val x = if (standsOn.isLadder) EngineMath.floor(hero.x) + HALF_CELL else hero.x
+    val z = if (standsOn.isLadder) EngineMath.floor(hero.z) + HALF_CELL else hero.z
+    val left = distance(unit.x, unit.z, x, z)
     val isNear = left <= Tuning.HERO_NEAR && standsOn == unit.footing
     // Never slowed down near its goal: it would trail behind its player.
-    unit.intent.approach(hero.x, hero.z, radius = 0.0, stop = -unit.def.radius - Tuning.ARRIVE_ZONE)
+    unit.intent.approach(x, z, radius = 0.0, stop = -unit.def.radius - Tuning.ARRIVE_ZONE)
     when {
         standsOn.isLadder && isInSameCell(unit, hero) -> unit.intent.climb = endOfTheLadder(unit, hero, standsOn)
         !isNear -> followPlayer(unit, hero, standsOn, paths)
@@ -56,6 +59,8 @@ private fun World.steer(unit: UnitState, hero: Hero) {
         switchClip(unit, if (left <= Tuning.HERO_STILL) unit.waitingClip() else unit.movingClip())
     }
 }
+
+private const val HALF_CELL = 0.5
 
 /** By the way that any unit would take: through the gate, or up a ladder. */
 private fun World.followPlayer(unit: UnitState, hero: Hero, standsOn: Footing, paths: UnitPaths) {

@@ -133,4 +133,15 @@ class WaveTest {
         val twoBanners = TestDefinitions.siege(emptyList(), blue = listOf(entry("banner", 50.0)))
         assertEquals("SiegesDefendOneBannerRule", violation(twoBanners))
     }
+
+    @Test
+    fun `a hero needs the two abilities that its player asks for`() {
+        val siege = TestDefinitions.siege(emptyList())
+        val oneBlow = TestDefinitions.champion.let { it.copy(abilities = it.abilities.take(1)) }
+        val definition = siege.copy(unitTypes = siege.unitTypes.map { if (it.id == "champion") oneBlow else it })
+
+        val error = assertFailsWith<InvalidMatchDefinition> { Match(definition, seed = 1) }
+
+        assertEquals("HeroesHaveTwoAbilitiesRule", error.rule)
+    }
 }

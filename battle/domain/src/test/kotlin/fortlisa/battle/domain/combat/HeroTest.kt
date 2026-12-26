@@ -1,6 +1,8 @@
 package fortlisa.battle.domain.combat
 
+import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.AttackStarted
+import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.HeroStrike
@@ -8,6 +10,8 @@ import fortlisa.battle.domain.api.JoinSiege
 import fortlisa.battle.domain.api.LeaveSiege
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MoveHero
+import fortlisa.battle.domain.api.OrderArmy
+import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.def.ArenaDef
@@ -51,6 +55,7 @@ class HeroTest {
         val hero = assertNotNull(output.hero())
         assertEquals(listOf(50.0, 20.0, PI), listOf(hero.x, hero.z, hero.yaw)) // facing the attackers
         assertEquals(1, output.type("champion").size)
+        assertEquals(BehaviorKind.ADVANCE, hero.behavior)
     }
 
     @Test
@@ -297,6 +302,86 @@ class HeroTest {
         val down = assertNotNull(match.play(60).last().hero())
         assertEquals(65.0, down.y)
         assertEquals(0.0, hypot(down.x - 9.5, down.z - 4.0), 1e-9)
+    }
+
+    @Test
+    fun `after a blow, a hero is still on its way`() {
+        val match = siegeMatch(TestDefinitions.siege(calm), join)
+        match.play(2)
+        match.submit(HeroStrike(7, ability = 0))
+
+        val behaviors = match.play(40).map { it.hero()?.behavior }
+
+        assertEquals(setOf<BehaviorKind?>(BehaviorKind.ADVANCE), behaviors.toSet())
+    }
+
+    @Test
+    fun `a hero climbs with its player wherever they hold the ladder`() {
+        val match = siegeMatch(rampart(), join)
+        match.play(2)
+
+        match.submit(moveTo(8.95, 2.1, elevation = 2.0)) // a corner of the cell, where the hero does not fit
+        val halfway = assertNotNull(match.play(40).last().hero())
+
+        assertEquals(65.0 + 2.0, halfway.y, 0.4 + 1e-9)
+    }
+
+    @Test
+    fun `a hero on a ladder strikes once it has left it`() {
+        val match = siegeMatch(rampart(), join)
+        match.play(2)
+        match.submit(moveTo(8.5, 2.5, elevation = 2.0))
+        match.play(30)
+
+        match.submit(HeroStrike(7, ability = 0))
+        assertTrue(match.play(20).none { out -> out.events.any { it is AttackStarted } })
+
+        match.submit(moveTo(6.5, 2.5, elevation = 4.0))
+        val strike = match.play(40).first { out -> out.events.any { it is AttackStarted } }
+        assertEquals(69.0, strike.hero()?.y)
+    }
+
+    @Test
+    fun `a player more than a jump below the top of a wall is not on it`() {
+        val match = siegeMatch(rampart(), join)
+        match.play(2)
+
+        match.submit(moveTo(6.5, 4.0, elevation = 2.4)) // the top is at 4.0
+        assertEquals(10.5, assertNotNull(match.play(60).last().hero()).x)
+
+        match.submit(moveTo(6.5, 4.0, elevation = 2.5))
+        assertEquals(6.5, assertNotNull(match.play(60).last().hero()).x, 1e-9)
+    }
+
+    @Test
+    fun `an order from where a unit cannot go is ignored`() {
+        val guard = TestDefinitions.footman.copy(id = "guard", behaviors = listOf(BehaviorDef.Obey, BehaviorDef.Hold))
+        val siege = rampart()
+        val blue = siege.scenario.armies.getValue(Team.BLUE) + entry("guard", 11.5, 2.5)
+        val scenario = siege.scenario.copy(armies = siege.scenario.armies + (Team.BLUE to blue))
+        val match = siegeMatch(siege.copy(unitTypes = siege.unitTypes + guard, scenario = scenario), join)
+        match.play(2)
+        match.submit(moveTo(6.5, 4.0, elevation = 4.0))
+        match.play(60)
+
+        match.submit(OrderArmy(7, ArmyOrder.STAND)) // on the wall, and the guard does not climb
+
+        val behaviors = match.play(20).map { it.type("guard").single().behavior }
+        assertEquals(setOf(BehaviorKind.HOLD), behaviors.toSet())
+    }
+
+    @Test
+    fun `the cooldowns of a hero are published, but not while it is fallen`() {
+        val match = siegeMatch(shotAtOnce(), join)
+        fun TickOutput.cooldowns() = siege?.heroes?.single()?.cooldowns
+        assertEquals(listOf(0, 0), match.play(2).last().cooldowns())
+
+        match.submit(HeroStrike(7, ability = 1))
+        assertEquals(listOf(0, 99), match.step().cooldowns()) // 100, less the tick of the strike
+
+        match.submit(moveTo(30.0, 20.0))
+        val fallen = match.play(400).first { it.siege?.heroes?.single()?.unitId == null }
+        assertEquals(emptyList(), fallen.cooldowns())
     }
 
     @Test

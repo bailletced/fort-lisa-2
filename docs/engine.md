@@ -96,7 +96,7 @@ La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états
 
 ## 4. Création du match (constructeur de `Match`)
 
-- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule`, `SiegesDefendOneBannerRule`. Pour une règle, les unités déployées comprennent les héros et les vagues à venir.
+- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule`, `SiegesDefendOneBannerRule`, `HeroesHaveTwoAbilitiesRule`. Pour une règle, les unités déployées comprennent les héros et les vagues à venir.
   - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe ;
   - `UnitsStartOnValidPositionsRule` : chaque position doit être valide (§1) ;
   - `ScenarioUnitsExistRule` : chaque `unit` doit être dans `unitTypes` ;
@@ -107,6 +107,7 @@ La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états
   - `LaddersLeanOnAWallRule` : chaque case d'échelle a une case de mur à l'ouest, à l'est, au nord ou au sud ;
   - `LaddersLeadToOneHeightRule` : les murs voisins d'une case d'échelle ont tous la même hauteur ;
   - `SiegesDefendOneBannerRule` : dans un siège, l'armée bleue a exactement une bannière (§11).
+  - `HeroesHaveTwoAbilitiesRule` : le héros d'un siège a au moins deux capacités, le coup de base puis l'onde de choc (§11).
 - **Ids :** à partir de 1 : l'armée rouge, entrée après entrée dans l'ordre du fichier, puis l'armée bleue. Dans une entrée, on suit l'ordre de formation. Les projectiles ont leur propre séquence, qui commence aussi à 1.
 - **Formation** d'une entrée (`at = [atX, atZ]`, `n`, `rows = r`, `spacing = s`) :
   - les rangs sont perpendiculaires à la direction de marche ; le rang 0 est le premier rang, face à l'ennemi ;
@@ -351,7 +352,7 @@ Les trois dernières exigent un héros vivant.
 
 **Héros :** une unité comme une autre, mais son joueur décide à sa place, à chaque tick, après les étapes 0 et 1 du §5.4.
 - **Coup :** en `MOVING` et hors d'une échelle, la capacité demandée part dès qu'elle est prête. `AttackStarted` n'a pas de cible : l'arc s'ouvre devant le regard, qui peut tourner jusqu'à l'impact.
-- **Déplacement :** comportement `ADVANCE`, à sa vitesse et sans ralentir à l'arrivée, même en `WINDUP` et en `RECOVER` ; seul un recul l'arrête. Tout droit à moins de `HERO_NEAR` du lieu voulu et sur le même appui, sinon par le chemin que prendrait toute unité (§8). Sur l'échelle de son joueur, il monte ou descend selon l'élévation de celui-ci. À moins de `HERO_STILL` du lieu voulu, il joue son clip d'attente.
+- **Déplacement :** comportement `ADVANCE`, à sa vitesse et sans ralentir à l'arrivée, même en `WINDUP` et en `RECOVER` ; seul un recul l'arrête. Tout droit à moins de `HERO_NEAR` du lieu voulu et sur le même appui, sinon par le chemin que prendrait toute unité (§8). Sur l'échelle de son joueur, il vise le centre de la case, seul endroit où il tient, et monte ou descend selon l'élévation de celui-ci. À moins de `HERO_STILL` du lieu voulu, il joue son clip d'attente.
 - Il traverse ses alliés, ne leur cède jamais le passage, et ne connaît pas la peur. Les ennemis l'arrêtent et l'attaquent comme les autres.
 
 **Bannière :** une unité du type `banner`, chez les bleus. Rien ne la déplace : ni la foule, alliés compris (intent `HOLD`), ni un recul, ni la peur.

@@ -98,12 +98,11 @@ class UnitState(
      */
     fun pushes(other: UnitState): Boolean = isLevelWith(other) && !(team == other.team && letsPass(other))
 
-    private fun letsPass(other: UnitState): Boolean = hero != null || other.hero != null || isCrossing(other)
+    private fun letsPass(other: UnitState): Boolean =
+        hero != null || other.hero != null || isCrossing(other) || givesWay(other) || other.givesWay(this)
 
-    private fun isCrossing(other: UnitState): Boolean {
-        val isInTheSameCell = isAtALadder || other.isAtALadder
-        return (isInTheSameCell && (isOnItsWay || other.isOnItsWay)) || givesWay(other) || other.givesWay(this)
-    }
+    private fun isCrossing(other: UnitState): Boolean =
+        (isAtALadder || other.isAtALadder) && (isOnItsWay || other.isOnItsWay)
 
     private fun givesWay(other: UnitState): Boolean =
         intent.givesWayAtALadder && other.isOnItsWay && !other.intent.givesWayAtALadder

@@ -21,6 +21,7 @@ object MatchDefinitionRules {
         LaddersLeanOnAWallRule(),
         LaddersLeadToOneHeightRule(),
         SiegesDefendOneBannerRule(),
+        HeroesHaveTwoAbilitiesRule(),
     )
 
     fun checkAll(definition: MatchDefinition, nav: Navigation) {

@@ -259,7 +259,7 @@ armies:
 | entrée `spacing` | double | `1.0` | > 0 |
 | `siege` | table | absente | fait de la bataille un siège ([engine.md §11](engine.md#11-siège)) ; `armies.red` peut alors être vide |
 | `siege.banner` | id d'unité | requis | existe, et `armies.blue` en a exactement une |
-| `siege.hero.unit`, `siege.hero.at` | id d'unité, `[x, z]` | requis | existe ; dans la zone bleue. Sa première capacité est le coup de base du joueur, la deuxième son onde de choc |
+| `siege.hero.unit`, `siege.hero.at` | id d'unité, `[x, z]` | requis | existe, avec au moins deux capacités ; dans la zone bleue. Sa première capacité est le coup de base du joueur, la deuxième son onde de choc |
 | `siege.hero.respawnTicks` | int | requis | ≥ 0 |
 | `siege.waves` | liste de vagues | requis, au moins 1 | — |
 | vague `restTicks` | int | requis | ≥ 0 |

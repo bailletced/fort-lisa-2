@@ -4,6 +4,7 @@ import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.battle.domain.api.HeroView
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MoveHero
+import fortlisa.battle.domain.api.UnitView
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.SiegeDef
 import fortlisa.battle.domain.def.UnitDef
@@ -24,12 +25,15 @@ class SiegeRoster {
     }
 
     /** The unit is shown by a player's own body. */
-    fun isPlayed(unitType: String): Boolean = siege?.def?.hero?.unit == unitType
+    fun isPlayed(unit: UnitView): Boolean = unit.team == SiegeDef.DEFENDERS && unit.type == siege?.def?.hero?.unit
 }
 
+/** The siege being played, never a replay. */
 class LiveSiege(val plan: SessionPlan, val def: SiegeDef) {
     val arena: ArenaDef = plan.resolvedScenario.definition.arena
     val heroDef: UnitDef = plan.resolvedScenario.definition.unitTypes.first { it.id == def.hero.unit }
+
+    /** As of the last tick. */
     var phase: MatchPhase = MatchPhase.DEPLOY
 }
 

@@ -31,7 +31,7 @@ internal object HeroOutfit {
 
     fun isWornBy(player: Player): Boolean = player.getTag(IN_A_SIEGE)
 
-    /** Puts the player on the banner square, where they wait for the battle. */
+    /** Equips the player and puts them where the heroes appear. The help is sent only on entering the siege. */
     fun putOn(player: Player, siege: LiveSiege) {
         if (!isWornBy(player)) ChatLines.SIEGE_HELP.forEach(player::sendMessage)
         player.setTag(IN_A_SIEGE, true)

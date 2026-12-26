@@ -4,7 +4,7 @@
 
 ## But
 
-Une unité naît au déploiement, choisit une cible et une capacité, s'engage quand la cible est à portée, frappe à
+Une unité naît au déploiement, ou pendant la bataille dans un [siège](siege.md), choisit une cible et une capacité, s'engage quand la cible est à portée, frappe à
 l'impact, se remet, puis meurt et disparaît après son animation. Sans ce cycle, les armées restent immobiles ou se
 battent dans un ordre illisible, et le replay diverge.
 
@@ -13,6 +13,7 @@ battent dans un ordre illisible, et le replay diverge.
 - Toute unité vivante en `IDLE` ou `MOVING` que la peur ne force pas à fuir décide, tous les `DECISION_PERIOD` ticks selon
   `(tick + id)`, ou plus tôt (`DecisionSystem`, engine.md §5.1). Sinon, cible et capacité restent figées ; seules
   la peur et la fin d'une action (§5.4, étape 1) changent alors le comportement.
+- Un héros de [siège](siege.md) ne décide pas : son joueur le conduit, et il frappe sans cible, au comportement `ADVANCE` (`DecisionSystem`, §11).
 - Cible : l'ennemi vivant perçu de plus petit score, `edge − hystérésis − préférences de tags` ; à égalité, le plus petit id
   (`TargetChoice`, §5.2 ; perception : voir [comportement](behavior.md)).
 - Capacité : la plus haute utilité parmi celles prêtes et utilisables contre la cible (la première à égalité) ; sinon
@@ -38,8 +39,9 @@ battent dans un ordre illisible, et le replay diverge.
 ## Contrat observable
 
 - Phase 3 : `StateChanged` (`IDLE↔MOVING`, fin de `RECOVER`/`KNOCKED_BACK` ; la fin d'une fuite n'en émet que si l'unité ne peut plus bouger, §5.4), puis à l'engagement
-  `StateChanged(→WINDUP)` et `AttackStarted`. Avec `debug`, une `DecisionTrace` par décision.
+  `StateChanged(→WINDUP)` et `AttackStarted` (`targetId` nul pour un héros). Avec `debug`, une `DecisionTrace` par décision.
 - Phase 4 : événements de l'impact (voir les pages des kinds), puis `StateChanged(→RECOVER)` ou `StateChanged(→CHARGING)`.
+- Phase 1, dans un siège : `UnitSpawned` à chaque arrivée.
 - Phase 7 : `StateChanged(→DEAD)` puis `Died(unitId, killerId)`, ou bien `Removed`.
 - Trace : champs `state`, `hp`, `targetId`, `animation`, `animationStartTick`, `behavior` des tuples `u` de chaque ligne `tick` ; clés YAML `targeting.preferTags`,
   `abilities[].utility`, `cooldownTicks`, `windupTicks`, `recoverTicks`, `deathTicks`, `armor`, `bonus`.

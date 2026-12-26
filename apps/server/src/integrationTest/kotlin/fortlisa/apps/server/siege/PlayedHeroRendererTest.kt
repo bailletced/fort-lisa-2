@@ -5,6 +5,7 @@ import fortlisa.apps.server.ServerTestData.view
 import fortlisa.apps.server.render.RecordingRenderer
 import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.battle.domain.api.Died
+import fortlisa.battle.domain.api.Team
 import fortlisa.battle.infra.content.YamlContentCatalog
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
@@ -43,10 +44,10 @@ internal class PlayedHeroRendererTest {
     private fun callsOfALife(siegeRoster: SiegeRoster): List<String> {
         val shown = RecordingRenderer()
         val renderer = PlayedHeroRenderer(shown, siegeRoster)
-        renderer.spawn(view(id = 1, type = "champion"), champion)
+        renderer.spawn(view(id = 1, type = "champion", Team.BLUE), champion)
         renderer.spawn(view(id = 2, type = "guard"), guard)
         renderer.onEvent(heroDies)
-        renderer.update(view(id = 1, type = "champion"))
+        renderer.update(view(id = 1, type = "champion", Team.BLUE))
         renderer.update(view(id = 2, type = "guard"))
         renderer.despawn(1)
         renderer.despawn(2)

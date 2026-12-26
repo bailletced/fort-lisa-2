@@ -24,7 +24,10 @@ data class LeaveSiege(override val playerId: Int) : SiegeCommand
 data class MoveHero(override val playerId: Int, val x: Double, val z: Double, val elevation: Double, val yaw: Double) :
     SiegeCommand
 
-/** The hero uses the ability of index [ability], where it looks, as soon as it can. */
+/**
+ * Asks for the ability of index [ability], where the hero looks. Dropped if its cooldown is too long to wait for, or if
+ * a later ability of the hero already waits (engine.md §11).
+ */
 data class HeroStrike(override val playerId: Int, val ability: Int) : SiegeCommand
 
 /** To every unit that obeys. The last order replaces the one before, whoever gave it. */

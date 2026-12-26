@@ -124,11 +124,13 @@ class MatchDefinitionRulesTest {
 
     @Test
     fun `a unit that advances to two places is refused`() {
-        val behaviors = listOf(BehaviorDef.Advance("own_base"), BehaviorDef.Advance("enemy_base"))
-        val definition = redFootmanAt(10.0, 10.0)
-            .copy(unitTypes = listOf(TestDefinitions.footman.copy(behaviors = behaviors)))
+        for (other in listOf(BehaviorDef.Advance("enemy_base"), BehaviorDef.Obey)) {
+            val behaviors = listOf(BehaviorDef.Advance("own_base"), other)
+            val definition = redFootmanAt(10.0, 10.0)
+                .copy(unitTypes = listOf(TestDefinitions.footman.copy(behaviors = behaviors)))
 
-        assertEquals("UnitsAdvanceToOnePlaceRule", violation(definition))
+            assertEquals("UnitsAdvanceToOnePlaceRule", violation(definition))
+        }
     }
 
     @Test

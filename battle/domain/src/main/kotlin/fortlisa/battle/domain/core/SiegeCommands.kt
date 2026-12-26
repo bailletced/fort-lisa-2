@@ -22,18 +22,20 @@ internal fun World.apply(command: SiegeCommand) {
         return
     }
     val unit = hero.unitId?.let { unit(it) }?.takeIf { it.alive }
-    if (command is LeaveSiege) {
-        unit?.hp = 0.0
-        siege.heroes -= hero
-    }
-    if (unit != null) obey(command, siege, hero, unit)
-}
+    when (command) {
+        is JoinSiege -> Unit
 
-private fun World.obey(command: SiegeCommand, siege: SiegeState, hero: Hero, unit: UnitState) = when (command) {
-    is MoveHero -> move(hero, unit, command)
-    is HeroStrike -> ask(hero, unit, command.ability)
-    is OrderArmy -> siege.give(command.order, unit, this)
-    is JoinSiege, is LeaveSiege -> Unit
+        is LeaveSiege -> {
+            unit?.hp = 0.0
+            siege.heroes -= hero
+        }
+
+        is MoveHero -> unit?.let { move(hero, it, command) }
+
+        is HeroStrike -> unit?.let { ask(hero, it, command.ability) }
+
+        is OrderArmy -> unit?.let { siege.give(command.order, it, this) }
+    }
 }
 
 private fun World.move(hero: Hero, unit: UnitState, command: MoveHero) {
@@ -48,8 +50,9 @@ private fun World.move(hero: Hero, unit: UnitState, command: MoveHero) {
 }
 
 /**
- * At the height of the ground or of the wall there: a player in the middle of a jump from the
- * wall is nowhere the hero can follow. It may still be too close to a wall for the unit, which then stops before it.
+ * Whether the player stands on something there, give or take a jump: the ground, the top of a wall, or any height of a
+ * ladder. The hero could not follow into the air. The place may still be too close to a wall for the unit, which then
+ * stops before it.
  */
 private fun World.standsSomewhere(unit: UnitState, command: MoveHero): Boolean {
     val arena = definition.arena
@@ -60,7 +63,10 @@ private fun World.standsSomewhere(unit: UnitState, command: MoveHero): Boolean {
     return !isBelow && command.elevation <= footing.height + Tuning.HERO_JUMP
 }
 
-/** The later ability in the list wins over one still waiting: a click must not swallow the skill asked just before. */
+/**
+ * The later ability in the list wins over one still waiting: a basic blow must not replace the shockwave asked just
+ * before.
+ */
 private fun ask(hero: Hero, unit: UnitState, ability: Int) {
     if (ability !in unit.cooldowns.indices || unit.cooldowns[ability] > Tuning.HERO_STRIKE_WAIT) return
     if (ability >= (hero.strike ?: 0)) hero.strike = ability

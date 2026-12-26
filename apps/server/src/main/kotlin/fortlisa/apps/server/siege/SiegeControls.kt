@@ -32,6 +32,9 @@ import java.util.concurrent.ConcurrentLinkedQueue
 class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoster: SiegeRoster) {
     private val gestures = ConcurrentLinkedQueue<PlayerGesture>()
 
+    /** Since the server started. */
+    private val startedScenarioIds = mutableSetOf<String>()
+
     fun listenTo(events: EventNode<Event>) {
         events.addListener(PlayerHandAnimationEvent::class.java) { event ->
             if (event.hand == PlayerHand.MAIN) leave(event.player, Gesture.STRIKE)
@@ -67,7 +70,7 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
     fun dismiss(player: Player) {
         val heroPlayer = siegeRoster.heroPlayers.remove(player) ?: return
         val siege = siegeRoster.siege ?: return
-        if (heroPlayer.hasJoined && isOpen(siege)) matchRunner.submit(LeaveSiege(heroPlayer.playerId))
+        if (heroPlayer.hasJoined && isOpen(siege)) matchRunner.submit(LeaveSiege(heroPlayer.playerId), siege.plan)
     }
 
     /** Before the session steps. */
@@ -75,7 +78,7 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
         val siege = siegeRoster.siege ?: return gestures.clear()
         if (isOpen(siege)) {
             for (heroPlayer in siegeRoster.heroPlayers.values) {
-                if (!heroPlayer.hasJoined) matchRunner.submit(JoinSiege(heroPlayer.playerId))
+                if (!heroPlayer.hasJoined) matchRunner.submit(JoinSiege(heroPlayer.playerId), siege.plan)
                 heroPlayer.hasJoined = true
                 // Before the gestures: a blow goes where the player looks now.
                 move(siege, heroPlayer)
@@ -89,10 +92,10 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
 
     private fun answer(siege: LiveSiege, playerId: Int, gesture: Gesture) {
         if (gesture == Gesture.RING) return ring(siege, playerId)
-        if (isOpen(siege)) commandOf(gesture, playerId)?.let(matchRunner::submit)
+        if (isOpen(siege)) commandOf(gesture, playerId)?.let { matchRunner.submit(it, siege.plan) }
     }
 
-    /** False once another session was asked for: the commands would go to that one, a replay perhaps. */
+    /** False once another session was asked for: the gestures left are for that one. */
     private fun isCurrent(siege: LiveSiege): Boolean = matchRunner.currentPlan === siege.plan
 
     /** After the end, nothing more enters the session: its replay would record it. */
@@ -111,7 +114,7 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
         )
         if (move == heroPlayer.lastMove) return
         heroPlayer.lastMove = move
-        matchRunner.submit(move)
+        matchRunner.submit(move, siege.plan)
     }
 
     private fun commandOf(gesture: Gesture, playerId: Int): Command? = when (gesture) {
@@ -126,11 +129,12 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
     /** One gesture to play, and to play again. During the battle it does nothing: `/battle reset` gives up. */
     private fun ring(siege: LiveSiege, playerId: Int) {
         if (siege.phase == MatchPhase.BATTLE) return
-        val isAgain = siege.phase == MatchPhase.ENDED
+        val isAgain = !startedScenarioIds.add(siege.plan.scenarioId)
         // Whether players play again unprompted is what the prototype is for (ADR 0031).
         logger.info("siege started by player {}{}", playerId, if (isAgain) ", again" else "")
-        if (isAgain) matchRunner.replaceSession(siege.plan.reset())
-        matchRunner.submit(StartBattle(playerId))
+        val plan = if (siege.phase == MatchPhase.ENDED) siege.plan.reset() else siege.plan
+        if (plan !== siege.plan) matchRunner.replaceSession(plan)
+        matchRunner.submit(StartBattle(playerId), plan)
     }
 
     private data class PlayerGesture(val player: Player, val gesture: Gesture)

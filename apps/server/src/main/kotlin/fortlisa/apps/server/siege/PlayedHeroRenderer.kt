@@ -11,7 +11,7 @@ class PlayedHeroRenderer(private val unitRenderer: UnitRenderer, private val sie
     private val hiddenIds = mutableSetOf<Int>()
 
     override fun spawn(unit: UnitView, def: UnitDef) {
-        if (siegeRoster.isPlayed(unit.type)) hiddenIds += unit.id else unitRenderer.spawn(unit, def)
+        if (siegeRoster.isPlayed(unit)) hiddenIds += unit.id else unitRenderer.spawn(unit, def)
     }
 
     override fun update(unit: UnitView) {

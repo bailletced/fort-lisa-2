@@ -409,7 +409,11 @@ class YamlContentCatalogTest {
         assertEquals("armies.blue", error.key)
     }
 
-    /** A troll as banner, a footman as hero: what they are does not matter here. */
+    /** A troll with two abilities. */
+    private val knight = ContentFiles.TROLL.replace("id: troll\n", "id: knight\n") + "\n" +
+        ContentFiles.TROLL.substringAfter("abilities:\n").replace("troll_smash", "second_smash")
+
+    /** A troll as banner: what it is does not matter here. */
     private val siege = """
         id: duel
         arena: flat-small
@@ -420,7 +424,7 @@ class YamlContentCatalogTest {
             - { unit: troll, at: [52.0, 20.0] }
         siege:
           banner: troll
-          hero: { unit: footman, at: [50.0, 21.5], respawnTicks: 60 }
+          hero: { unit: knight, at: [50.0, 21.5], respawnTicks: 60 }
           waves:
             - { restTicks: 100, army: [{ unit: footman, at: [12.0, 20.0], count: 4 }] }
             - { restTicks: 0, army: [{ unit: troll, at: [12.0, 20.0] }] }
@@ -428,13 +432,13 @@ class YamlContentCatalogTest {
 
     @Test
     fun `a siege is read, and its attackers may all come in waves`() {
-        ContentFiles.write(root, "scenarios/duel.yaml" to siege)
+        ContentFiles.write(root, "units/knight.yaml" to knight, "scenarios/duel.yaml" to siege)
 
         val scenario = catalog().resolve("duel").definition.scenario
 
         val expected = SiegeDef(
             banner = "troll",
-            hero = HeroDef("footman", PlaceDef(50.0, 21.5), respawnTicks = 60),
+            hero = HeroDef("knight", PlaceDef(50.0, 21.5), respawnTicks = 60),
             waves = listOf(
                 WaveDef(100, listOf(ArmyEntry("footman", 12.0, 20.0, count = 4, rows = 1, spacing = 1.0))),
                 WaveDef(0, listOf(ArmyEntry("troll", 12.0, 20.0, count = 1, rows = 1, spacing = 1.0))),
@@ -448,7 +452,7 @@ class YamlContentCatalogTest {
     fun `a wrong siege names its key`() {
         val wrong = mapOf(
             siege.replace("banner: troll", "banner: flag") to "siege.banner",
-            siege.replace("hero: { unit: footman", "hero: { unit: knight") to "siege.hero.unit",
+            siege.replace("hero: { unit: knight", "hero: { unit: ghost") to "siege.hero.unit",
             siege.replace("respawnTicks: 60", "respawnTicks: -1") to "siege.hero.respawnTicks",
             siege.replace("[50.0, 21.5]", "[50.0]") to "siege.hero.at",
             siege.replace("restTicks: 0", "restTicks: soon") to "siege.waves[1].restTicks",
@@ -457,7 +461,10 @@ class YamlContentCatalogTest {
             siege.replace("- { unit: troll, at: [52.0, 20.0] }", "[]") to "armies.blue",
             siege.substringBefore("  waves:") + "  waves: []" to "siege.waves",
         )
-        for ((yaml, key) in wrong) assertEquals(key, failure("scenarios/duel.yaml" to yaml).key, yaml)
+        for ((yaml, key) in wrong) {
+            val error = failure("units/knight.yaml" to knight, "scenarios/duel.yaml" to yaml)
+            assertEquals(key, error.key, yaml)
+        }
     }
 
     @Test

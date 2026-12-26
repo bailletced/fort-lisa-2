@@ -3,6 +3,7 @@ package fortlisa.apps.server.siege
 import fortlisa.apps.server.RecordingTraceFiles
 import fortlisa.apps.server.ServerHarness
 import net.minestom.server.coordinate.Pos
+import net.minestom.server.coordinate.Vec
 import net.minestom.server.entity.GameMode
 import net.minestom.server.entity.Player
 import net.minestom.server.entity.PlayerHand
@@ -19,9 +20,9 @@ import net.minestom.server.network.packet.server.play.ParticlePacket
 import net.minestom.testing.Env
 import net.minestom.testing.EnvTest
 import org.junit.jupiter.api.Test
+import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** docs/battle/features/siege.md: the last-keep siege as its player lives it (its rules: WaveTest, HeroTest). */
@@ -98,6 +99,55 @@ internal class PlayedSiegeTest {
         harness.tick(15) // long enough to be brought back, had the hero stayed behind
 
         assertTrue(harness.player.distanceTo(Pos(HERO_X - 10.0, 65.0, HERO_Z)) < 0.1, "${harness.player.position}")
+    }
+
+    @Test
+    fun `a player climbs to the wall and back without being held`(env: Env) {
+        val harness = ServerHarness(env)
+        harness.load("last-keep")
+        harness.ring()
+        harness.tick(2)
+
+        fun walk(x: Double, y: Double, z: Double, speed: Double) {
+            val from = harness.player.position
+            val way = Vec(x - from.x(), y - from.y(), z - from.z())
+            val steps = ceil(way.length() / speed).toInt()
+            for (step in 1..steps) {
+                val at = from.add(way.mul(step.toDouble() / steps))
+                harness.player.refreshPosition(at)
+                harness.tick()
+                assertEquals(0.0, harness.player.position.distance(at), 1e-9, "held at $at")
+            }
+        }
+        walk(61.0, 65.0, 22.2, speed = 0.28) // a sprint
+        walk(59.3, 65.0, 22.2, speed = 0.21)
+        // Against the ladder, off its centre, at the speed of a Minecraft ladder.
+        walk(59.3, 70.0, 22.2, speed = 0.118)
+        walk(57.0, 70.0, 22.2, speed = 0.21)
+        harness.tick(20)
+        walk(59.3, 70.0, 22.2, speed = 0.21)
+        walk(59.3, 65.0, 22.2, speed = 0.15)
+        walk(65.0, 65.0, 22.2, speed = 0.28)
+        harness.tick(20)
+
+        assertEquals(65.0, harness.player.position.x(), 1e-9)
+    }
+
+    @Test
+    fun `during the replay of a siege, the players present watch`(env: Env) {
+        val traceFiles = RecordingTraceFiles()
+        val harness = ServerHarness(env, traceFiles)
+        harness.load("last-keep")
+        harness.type("replay play data/goldens/last-keep.replay.json")
+        harness.tickUntil { harness.chatLines().any { it.startsWith("SCENARIO last-keep") && it.endsWith("(replay)") } }
+        harness.type("trace record on")
+
+        EventDispatcher.call(PlayerHandAnimationEvent(harness.player, PlayerHand.MAIN))
+        harness.tick(20)
+
+        assertEquals(GameMode.CREATIVE, harness.player.gameMode)
+        assertTrue(harness.player.itemInMainHand.isAir)
+        assertTrue(traceFiles.sinks.single().outputs.all { it.siege?.heroes?.isEmpty() == true })
     }
 
     @Test
@@ -215,7 +265,7 @@ internal class PlayedSiegeTest {
 
         harness.load("mirror-10v10")
 
-        assertNotEquals(setOf(Block.BARRIER.name()), blocksAt(besideTheWall))
+        assertEquals(setOf(Block.AIR.name()), blocksAt(besideTheWall))
     }
 
     private fun ServerHarness.load(scenarioId: String) {
