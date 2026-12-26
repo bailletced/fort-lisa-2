@@ -18,15 +18,15 @@ Toutes sont dans engine.md §12, sauf mention contraire.
 - Une ruine, relevée pour un éclat et pour de bon, ajoute du terrain (tous cherchent alors un autre chemin, `World.reshape`), des défenseurs, ou les deux. Elle ne se relève pas sur quelqu'un qu'elle enfermerait (`ruinAtHand`) ; aucun choix de ruines ne peut couper la route des vagues (`RuinsKeepTheWaysOpenRule`). Des éclats cachés en permettent plus que ceux que donne la lumière posée.
 - Une arme trouvée remplace le coup de base par une autre capacité du héros, et reste là pour les autres joueurs (`weaponAtHand`, `Hero.abilityOf`).
 - Les guetteurs, là dès le départ, ne comptent ni pour une vague ni pour la victoire (`hasLivingAttacker`).
-- Une vague battue que suit une autre rend de l'éclat à la lumière et offre deux dons de plus ; la suivante attend que chacun ait choisi (`SiegeSystem`, `offerGifts`).
-- Un don change tous les coups du héros, arme trouvée comprise, et ceux de tous les soldats (`hasGift`) : `COURAGE` (souffre moins, frappe plus fort, projette plus loin ; le dernier coup lance un feu, la compétence trois), `JUSTICE` (marque : l'ennemi souffre plus et attire les coups, `TargetChoice` ; et l'éclair saute d'un ennemi à l'autre, `arc`), `PATIENCE` (ralentit ; le dernier coup et le feu gèlent, sauf une unité inébranlable ; la lumière posée regagne de l'éclat). Voir `afflict`, `sufferingFactor`, `strikingFactor`, `pushFactor`.
+- Une vague battue que suit une autre rend de l'éclat à la lumière et offre deux dons de plus à chaque héros, tant qu'il lui en manque au moins deux ; la suivante attend que chacun ait choisi (`SiegeSystem`, `offerGifts`).
+- Un don change tous les coups du héros, arme trouvée comprise, et ceux de tous les soldats (`hasGift`) : `COURAGE` (souffre moins, frappe plus fort, projette plus loin ; le dernier coup lance un feu, la compétence trois), `JUSTICE` (marque : l'ennemi souffre plus et attire les coups, `TargetChoice` ; et l'éclair saute d'un ennemi à l'autre, `leapLightning`), `PATIENCE` (ralentit ; le dernier coup et le feu gèlent, sauf une unité inébranlable, et sans prolonger un gel en cours, pour qu'un ennemi puisse riposter ; la lumière posée regagne de l'éclat). Voir `afflict`, `sufferingFactor`, `strikingFactor`, `pushFactor`.
 - Une demeure mal formée est refusée au chargement (`DwellingsAreCompleteRule`, `RuinsStayInsideTheBorderRule`, `WeaponsAreAbilitiesOfTheHeroRule`).
 - Non traité : les autres salles, le boss, les autres dons. Le visualiseur ne montre ni les ruines relevées ni les feux. Toute arme trouvée a l'aspect d'une lance.
 
 ## Contrat observable
 
 - Événements, aussi dans la trace : `Interacted` quand les mains ont fait quelque chose, `Afflicted` pour ce qu'un don laisse sur un ennemi. Vue : `SiegeView.dwelling`, `SiegeView.blazes`, et `atHand`, `weapon`, `gifts`, `offer` de `HeroView`.
-- YAML : `siege.dwelling`, le comportement `lead`, la condition `banner`, `perception.alarm`, `steady`, le kind `blaze`, `next`, et le lieu `door` d'une arène (data-formats.md §Scénario, §Arène).
+- YAML : `siege.dwelling`, le comportement `lead`, la condition `banner`, `perception.alarm`, `steady`, le kind `blaze`, `next`, et le lieu `door` d'une arène (data-formats.md §Scénario, §Unité, §Arène).
 - Gestes, en plus ou à la place de ceux du siège :
 
 | Geste | Effet |

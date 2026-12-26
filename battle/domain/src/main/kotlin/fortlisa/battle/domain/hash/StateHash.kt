@@ -40,6 +40,7 @@ object StateHash {
             h = mixInt(h, u.behavior.ordinal)
             h = mixInt(h, u.chosenBehavior.ordinal)
             h = mixInt(h, u.attackerId ?: NONE)
+            // Only once alerted: the hash of a battle without alarm stays what it was (engine.md §3.4).
             if (u.isAlerted) h = mixInt(h, 1)
         }
         h = mixProjectiles(h, world)

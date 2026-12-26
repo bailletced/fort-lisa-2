@@ -155,6 +155,19 @@ class MatchDefinitionRulesTest {
     }
 
     @Test
+    fun `a chain that leads to no ability of the unit is refused`() {
+        val slash = TestDefinitions.footman.abilities.first()
+        val base = redFootmanAt(10.0, 10.0)
+        fun chained(next: String): String? {
+            val footman = TestDefinitions.footman.copy(abilities = listOf(slash.copy(next = next)))
+            return violation(base.copy(unitTypes = listOf(footman)))
+        }
+
+        assertEquals("ChainsLeadToAnAbilityOfTheUnitRule", chained("troll_smash"))
+        assertEquals(null, chained(slash.id))
+    }
+
+    @Test
     fun `an unknown unit in the blue army is refused`() {
         val ghost = listOf(ArmyEntry("ghost", atX = 50.0, atZ = 10.0, count = 1, rows = 1, spacing = 1.0))
 
@@ -262,7 +275,7 @@ class MatchDefinitionRulesTest {
         fun finding(ability: String) =
             dwellingViolation { it.copy(weapons = listOf(WeaponDef(ability, PlaceDef(50.0, 20.0)))) }
 
-        assertEquals("WeaponsAreAbilitiesOfTheHeroRule", finding("quake")) // already its shockwave
+        assertEquals("WeaponsAreAbilitiesOfTheHeroRule", finding("quake")) // already its skill
         assertEquals("WeaponsAreAbilitiesOfTheHeroRule", finding("unknown"))
         assertEquals(null, finding("lunge"))
     }

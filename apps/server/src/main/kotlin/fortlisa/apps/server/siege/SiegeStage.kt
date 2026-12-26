@@ -17,6 +17,8 @@ class SiegeStage(instance: Instance, private val siegeRoster: SiegeRoster) : Mat
         val def = plan.resolvedScenario.definition.scenario.siege
         // The commands of a replay are those of its own players: the present ones watch.
         val siege = if (def == null || plan.replay != null) null else LiveSiege(plan, def)
+        // An ability without a gesture is refused now, not at its first blow.
+        if (siege?.def?.dwelling != null) siege.heroDef.abilities.forEach(HeroHands::clipOf)
         siegeRoster.siege = siege
         val heroPlayers = siegeRoster.heroPlayers.values
         for (heroPlayer in heroPlayers) {

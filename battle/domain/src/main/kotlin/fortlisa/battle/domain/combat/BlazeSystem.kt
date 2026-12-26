@@ -23,40 +23,50 @@ class BlazeSystem : TickSystem {
         while (blazes.size > kept) blazes.removeAt(blazes.size - 1)
     }
 
-    /** One tick further; false once it has run its range, or met a wall. */
+    /** One tick further; false once it has run its range, or met a wall: its last step is cut short there. */
     private fun burn(world: World, blaze: Blaze): Boolean {
         val ability = blaze.owner.def.abilities[blaze.ability]
         val params = ability.params as BlazeParams
         val step = params.speed / Tuning.TICKS_PER_SECOND
-        blaze.run += step
-        if (blaze.run > ability.range || !advance(world, blaze, step)) return false
-        val freezes = world.hasGift(blaze.owner, Gift.PATIENCE)
-        val blow = KnockbackBlow(params.knockback, blaze.dirX, blaze.dirZ, freezes, followsStrike = true)
+        val length = freeLength(world, blaze, minOf(step, ability.range - blaze.run))
+        if (length <= 0.0) return false
+        blaze.run += length
+        blaze.x += blaze.dirX * length
+        blaze.z += blaze.dirZ * length
         for (i in 0 until world.units.size) {
             val enemy = world.units[i]
-            if (!isReached(blaze, enemy, params.width, step) || enemy.id in blaze.hitIds) continue
+            if (!isReached(blaze, enemy, params.width, length) || enemy.id in blaze.hitIds) continue
             blaze.hitIds += enemy.id
             Damage.deal(world, blaze.owner.id, ability, enemy)
-            if (enemy.alive) world.knockBack(blaze.owner, enemy, blow)
+            if (enemy.alive) world.knockBack(blaze.owner, enemy, blowOf(world, blaze, params))
         }
-        return true
+        return length == step
     }
 
-    /** False against a wall, even one so thin that a step would cross it. */
-    private fun advance(world: World, blaze: Blaze, step: Double): Boolean {
+    private fun blowOf(world: World, blaze: Blaze, params: BlazeParams): KnockbackBlow {
+        val freezes = world.hasGift(blaze.owner, Gift.PATIENCE)
+        return KnockbackBlow(params.knockback, blaze.dirX, blaze.dirZ, freezes, followsStrike = true)
+    }
+
+    /** How much of [length] it can run before a wall, even one so thin that a step would cross it. */
+    private fun freeLength(world: World, blaze: Blaze, length: Double): Double {
         val paths = world.nav.pathsOf(blaze.owner.def)
-        val toX = blaze.x + blaze.dirX * step
-        val toZ = blaze.z + blaze.dirZ * step
-        val isFree = paths.isValid(toX, toZ, blaze.footing) &&
-            paths.isWayClear(blaze.x, blaze.z, toX, toZ, blaze.footing)
-        blaze.x = toX
-        blaze.z = toZ
-        return isFree
+        var free = length
+        while (free > 0.0) {
+            val toX = blaze.x + blaze.dirX * free
+            val toZ = blaze.z + blaze.dirZ * free
+            val isFree = paths.isValid(toX, toZ, blaze.footing) &&
+                paths.isWayClear(blaze.x, blaze.z, toX, toZ, blaze.footing)
+            if (isFree) return free
+            free -= Tuning.BLAZE_CONTACT
+        }
+        return 0.0
     }
 
-    /** The front of the fire passed over [enemy] during this tick. It runs along the ground. */
+    /** The front of the fire passed over [enemy] during this tick. It runs along what it was launched from. */
     private fun isReached(blaze: Blaze, enemy: UnitState, width: Double, step: Double): Boolean {
-        if (!enemy.alive || enemy.team == blaze.owner.team || enemy.height >= Tuning.BODY_HEIGHT) return false
+        val isLevel = EngineMath.abs(enemy.height - blaze.footing.height) < Tuning.BODY_HEIGHT
+        if (!enemy.alive || enemy.team == blaze.owner.team || !isLevel) return false
         val dx = enemy.x - blaze.x
         val dz = enemy.z - blaze.z
         val ahead = dx * blaze.dirX + dz * blaze.dirZ

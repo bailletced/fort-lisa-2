@@ -144,7 +144,8 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
 
     private fun viewOf(blaze: Blaze): BlazeView {
         val params = blaze.owner.def.abilities[blaze.ability].params as BlazeParams
-        return BlazeView(blaze.owner.id, blaze.x, blaze.owner.y, blaze.z, blaze.dirX, blaze.dirZ, params.width)
+        val y = world.arena.floorY + 1.0 + blaze.footing.height
+        return BlazeView(blaze.owner.id, blaze.x, y, blaze.z, blaze.dirX, blaze.dirZ, params.width)
     }
 
     private fun viewOf(dwelling: DwellingState): DwellingView = DwellingView(

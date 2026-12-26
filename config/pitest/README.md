@@ -17,12 +17,12 @@
 - Siège (engine.md §11) :
   - `intent.hold()` retiré dans `HeroControl.steer` (héros projeté) et `updateIntent` (bannière) : le premier se déplace par sa projection, la seconde n'a jamais d'autre intent que `HOLD`, sa valeur de départ.
   - `HeroControl`, `isInSameCell` toujours vrai : `Climbing` vérifie déjà que l'unité est dans la case visée.
-  - `SiegeSystem.awaitWave` : négation de `isWaveBeaten` ; soigner pendant le repos ou à son début revient au même, puisqu'il ne reste aucun assaillant.
+  - `SiegeSystem.awaitWave` : négation de `isRestStarting`, hors d'une demeure ; soigner pendant le repos ou à son début revient au même, puisqu'il ne reste aucun assaillant.
   - `SiegeSystem.appear` : retirer `elevation`, qui ne sert que sur une échelle : un héros n'y revient pas, et le `MoveHero` qui l'y mène donne aussi l'élévation.
 - Demeure (engine.md §12) :
   - valeur `Unit` des lambdas de `Hands.kt` et `Ruins.kt` remplacée par `null`, et `throwCountOverflow` retiré : code du compilateur, sans effet.
   - `HandGesture.reaches`, `isFollowed`, `move` : ne diffèrent qu'à l'égalité exacte d'une distance calculée.
-  - `BlazeSystem.isReached`, `arc`, `raiseAlarm` : les bornes ne diffèrent qu'à l'égalité exacte d'une distance calculée.
+  - `BlazeSystem.isReached`, `leapLightning`, `raiseAlarm` : les bornes ne diffèrent qu'à l'égalité exacte d'une distance calculée.
   - `BlazeKind.usable` et `accepts` : le premier n'est jamais lu, un héros frappe sans choisir de capacité ; le second est gardé par la lecture du YAML.
   - `recoverFromAfflictions` : `> 0` → `>= 0` laisse les compteurs à −1, qui se lit partout comme 0 ; seul le hash d'état le voit, et ce sont les goldens qui le gardent.
   - `SiegeSystem.bringBack`, `usesHands` : un héros tombé n'accepte pas `Interact`, et une demande acceptée est consommée à la fin de la même phase ; il est déjà faux.

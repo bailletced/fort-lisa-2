@@ -3,6 +3,7 @@ package fortlisa.battle.domain.core
 import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.def.PerceptionDef
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.math.EngineMath
@@ -67,6 +68,9 @@ class UnitState(
 
     /** It perceives the whole arena, whatever its perception (engine.md §5.2). */
     var isAlerted: Boolean = false
+
+    /** Null when it perceives the whole arena, by nature or once alerted. */
+    val limitedPerception: PerceptionDef? get() = def.perception.takeUnless { isAlerted }
 
     /** Ticks during which it still suffers more from every blow; 0 when it is not marked (engine.md §12). */
     var markedTicks: Int = 0
@@ -141,4 +145,6 @@ data class KnockbackMotion(
     val height: Double,
     val totalTicks: Int,
     var elapsed: Int,
+    /** It holds its target in ice: nothing else throws it meanwhile (engine.md §12). */
+    val isFreeze: Boolean = false,
 )

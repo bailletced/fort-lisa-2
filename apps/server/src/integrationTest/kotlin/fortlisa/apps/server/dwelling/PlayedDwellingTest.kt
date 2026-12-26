@@ -147,6 +147,14 @@ internal class PlayedDwellingTest {
         stage.ticked(striking, emptyMap())
         assertEquals(sword.at(HeldClip.SMASH, 0), harness.player.inventory.getItemStack(HeroOutfit.SWORD_SLOT))
 
+        // The lance has no such slash: found during one, it does not finish it.
+        val armed = hero.copy(weapon = 4)
+        stage.ticked(striking.copy(events = listOf(AttackStarted(5, targetId = null, "slash_left"))), emptyMap())
+        val found = striking.siege?.copy(heroes = listOf(armed))
+        stage.ticked(striking.copy(tick = 2, events = emptyList(), siege = found), emptyMap())
+        val lance = HeldWeapon(WeaponShape.LANCE, BladeLook.PATIENCE)
+        assertEquals(lance.idle, harness.player.inventory.getItemStack(HeroOutfit.SWORD_SLOT))
+
         stage.ticked(striking.copy(tick = 9, phase = MatchPhase.ENDED, events = emptyList()), emptyMap())
         assertEquals(sword.idle, harness.player.inventory.getItemStack(HeroOutfit.SWORD_SLOT))
     }

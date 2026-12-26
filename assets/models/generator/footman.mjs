@@ -116,12 +116,15 @@ function rig() {
 
 /** The hero of a dwelling, as a replay shows it (in play, the body of the player does): a footman with a clip of its own for each of its blows. */
 export function wayfarer() {
-  const abilityIds = ['slash_right', 'fire_wave', 'slash_left', 'smash', 'lance_thrust', 'lance_smash'];
-  return footman(abilityIds.map((id) => ({ name: id, ...unitNumbers('wayfarer', id) })));
+  return footman('wayfarer', ['slash_right', 'fire_wave', 'slash_left', 'smash', 'lance_thrust', 'lance_smash']);
 }
 
-export function footman(blows = [{ name: 'slash', ...unitNumbers('footman') }]) {
-  const { deathTicks, speed } = blows[0];
+/** One clip per ability of the unit; without any, its only one is the slash. */
+export function footman(unitId = 'footman', abilityIds = []) {
+  const blows = abilityIds.length > 0
+    ? abilityIds.map((id) => ({ name: id, ...unitNumbers(unitId, id) }))
+    : [{ name: 'slash', ...unitNumbers(unitId) }];
+  const { deathTicks, speed } = blows[0]; // of the unit: the same in each
   const r = rig();
   const stance = {
     hips: { pos: [0, -0.7, 0], rot: [0, -10, 0] },

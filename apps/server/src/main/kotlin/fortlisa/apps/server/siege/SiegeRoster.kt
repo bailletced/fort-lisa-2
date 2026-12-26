@@ -51,7 +51,7 @@ class HeroPlayer(val player: Player, val playerId: Int) {
     internal var blow: HeroBlow? = null
 
     /** As the player sees it; kept from one session to the next, as their client does. */
-    internal var cooldown = SkillCooldown.Cooldown(weapon = "", ticks = 0)
+    internal var cooldownTicks = 0
 
     /** How long the player has been away from their hero. */
     var ticksApart: Int = 0

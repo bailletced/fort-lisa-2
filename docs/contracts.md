@@ -263,6 +263,7 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, var destination: 
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
     val alive: Boolean get() = hp > 0.0
     var isAlerted: Boolean                                // perçoit toute l'arène (engine.md §5.2)
+    val limitedPerception: PerceptionDef?                 // null si elle perçoit toute l'arène
     var markedTicks: Int; var slowedTicks: Int            // afflictions, 0 sans (engine.md §12)
     val speed: Double                                     // def.speed, réduite si ralentie
     var isAtALadder: Boolean                              // son centre est dans la case d'une échelle
@@ -274,7 +275,8 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, var destination: 
     val isFearless: Boolean                               // héros ou bannière
 }
 data class KnockbackMotion(val dirX: Double, val dirZ: Double, val perTick: Double,
-                           val height: Double, val totalTicks: Int, var elapsed: Int)
+                           val height: Double, val totalTicks: Int, var elapsed: Int,
+                           val isFreeze: Boolean = false)                    // gelée : rien d'autre ne la projette (§12)
 class ChargeMotion(val dirX: Double, val dirZ: Double, val perTick: Double, val totalTicks: Int) {
     var elapsed: Int; val hitIds: MutableList<Int>
 }

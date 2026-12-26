@@ -1,5 +1,5 @@
 # The beast of the assaults on a dwelling, solid enough for each blow to show. It makes for the hearth,
-# and the whole pack turns on who strikes one of them.
+# and a blow given or received alerts the whole room (engine.md §5.2).
 id: hound
 model: hound
 tags: [infantry]

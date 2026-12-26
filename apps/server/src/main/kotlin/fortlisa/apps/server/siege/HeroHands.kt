@@ -6,7 +6,6 @@ import fortlisa.battle.domain.api.HeroView
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.AbilityDef
-import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.UnitDef
 
 /**
@@ -20,7 +19,8 @@ internal object HeroHands {
         }
         val shape = if (hero.weapon == null) WeaponShape.SWORD else WeaponShape.LANCE
         val heldWeapon = HeldWeapon(shape, lookOf(hero.gifts.lastOrNull()))
-        // A lance found during a blow of the sword does not finish it; and no tick would finish the last of a battle.
+        // The lance has no slash: one under way when it is found is dropped. Once the battle has ended, no tick comes
+        // to finish a gesture: the weapon rests at once.
         val blow = heroPlayer.blow?.takeIf { it.clip in shape.clips && output.phase != MatchPhase.ENDED }
         val item = if (blow == null) heldWeapon.idle else heldWeapon.at(blow.clip, output.tick - blow.startTick)
         val inventory = heroPlayer.player.inventory
@@ -51,8 +51,3 @@ internal object HeroHands {
 
 /** The gesture of the last blow, and when it started. */
 internal data class HeroBlow(val clip: HeldClip, val startTick: Int)
-
-/** Degrees: a thrust rather than a cut. */
-private const val STRAIGHT = 45.0
-
-internal val CleaveParams.isStraight: Boolean get() = arcDegrees <= STRAIGHT

@@ -160,7 +160,7 @@ internal class MatchRunnerTest {
     }
 
     @Test
-    fun `whoever still lives stands at rest after the end`(env: Env) {
+    fun `whoever still lives stands at rest after the end, and the dead lie where they fell`(env: Env) {
         val renderer = RecordingRenderer()
         val matchRunner = MatchRunner(
             RenderDriver(renderer, PlaceholderProjectileRenderer(env.createFlatInstance())),
@@ -168,16 +168,16 @@ internal class MatchRunnerTest {
             traceFiles = RecordingTraceFiles(),
             listener = MatchRunnerListeners(emptyList()),
         )
-        val scenario = withMaxTicks(ServerHarness(env).contentCatalog.resolve("mixed-20v20"), maxTicks = 40)
+        val scenario = withMaxTicks(ServerHarness(env).contentCatalog.resolve("mixed-20v20"), maxTicks = 400)
         val plan = SessionPlan(scenario, seed = 1)
         matchRunner.replaceSession(plan)
         matchRunner.submit(StartBattle(0), plan)
 
-        repeat(40) { matchRunner.tick() }
+        repeat(400) { matchRunner.tick() }
         assertTrue("walk" in renderer.animations.values)
         matchRunner.tick()
 
-        assertEquals(setOf("idle"), renderer.animations.values.toSet())
+        assertEquals(setOf("idle", "death"), renderer.animations.values.toSet())
     }
 
     @Test

@@ -11,7 +11,6 @@ import fortlisa.battle.domain.def.TerrorParams
 
 /** What the kind of an ability adds to it (data-formats.md §Unité). */
 internal object KindYaml {
-    const val MAX_SPEED = 20.0
     private const val FULL_TURN = 360.0
 
     private const val MELEE_STRIKE = "melee_strike"
@@ -63,7 +62,7 @@ internal object KindYaml {
             minRange = charge.required("minRange").double(
                 Bound("≥ 0 and < range (${Bound.format(range)})") { it in 0.0..<range },
             ),
-            speed = charge.required("speed").double(Bound.aboveUpTo(0.0, MAX_SPEED)),
+            speed = charge.required("speed").double(Bound.aboveUpTo(0.0, UnitYaml.MAX_SPEED)),
             overrun = charge.required("overrun").double(Bound.atLeast(0.0)),
             runAnimation = charge.required("run").string(),
             stopAnimation = charge.required("stop").string(),

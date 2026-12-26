@@ -26,10 +26,11 @@ internal class KnockbackBlow(
 
 /**
  * The knockback of engine.md §6.3, shared by the kinds that push their targets: throws a living [target] with
- * [blow]. KnockedBack, then KNOCKED_BACK. The banner of a siege stays where it is, and so does a steady unit.
+ * [blow]. KnockedBack, then KNOCKED_BACK. The banner of a siege stays where it is, and so does a steady unit;
+ * a frozen one keeps its ice, neither thrown out of it nor frozen for longer.
  */
 internal fun World.knockBack(attacker: UnitState, target: UnitState, blow: KnockbackBlow) {
-    if (target.isBanner || target.def.isSteady) return
+    if (target.isBanner || target.def.isSteady || target.knockback?.isFreeze == true) return
     val dx = target.x - attacker.x
     val dz = target.z - attacker.z
     val length = EngineMath.sqrt(dx * dx + dz * dz)
@@ -45,6 +46,7 @@ internal fun World.knockBack(attacker: UnitState, target: UnitState, blow: Knock
         height = if (blow.freezes) 0.0 else blow.def.height,
         totalTicks = ticks,
         elapsed = 0,
+        isFreeze = blow.freezes,
     )
     target.charge = null
     events += KnockedBack(target.id, attacker.id, dirX, dirZ, distance, ticks)

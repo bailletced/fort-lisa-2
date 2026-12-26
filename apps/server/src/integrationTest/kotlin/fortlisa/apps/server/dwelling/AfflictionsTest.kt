@@ -86,9 +86,10 @@ internal class AfflictionsTest {
         val other = view(id = 2, x = 13.5).copy(hp = 0.0)
         val leap = Afflicted(other.id, sourceId = enemy.id, Affliction.SHOCKED, ticks = 0)
 
-        Afflictions(instance).show(output(1, listOf(enemy, other), listOf(leap)))
+        Afflictions(instance).show(output(1, listOf(enemy, other), listOf(leap, leap)))
 
         val bolt = particles.collect().filter { it.particle() == Particle.ELECTRIC_SPARK }.map { it.x() }
+        assertEquals(bolt.distinct(), bolt) // one bolt, however many leap to the same enemy
         assertEquals(enemy.x to other.x, bolt.min() to bolt.max())
     }
 

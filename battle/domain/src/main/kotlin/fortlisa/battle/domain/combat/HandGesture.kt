@@ -17,9 +17,8 @@ internal fun handGesture(action: HandAction, subject: String? = null, isReady: B
     HandGesture(AtHand(action, subject, isReady), act)
 
 /** What lies at [place] is on the ground, or on top of the wall there. */
-internal fun World.reaches(unit: UnitState, place: PlaceDef): Boolean =
-    reaches(unit, place.x, place.z, nav.pathsOf(unit.def).grid.restingFootingAt(place.x, place.z).height)
-
-internal fun reaches(unit: UnitState, x: Double, z: Double, elevation: Double): Boolean =
-    distance(unit.x, unit.z, x, z) <= Tuning.HAND_REACH &&
+internal fun World.reaches(unit: UnitState, place: PlaceDef): Boolean {
+    val elevation = nav.pathsOf(unit.def).grid.restingFootingAt(place.x, place.z).height
+    return distance(unit.x, unit.z, place.x, place.z) <= Tuning.HAND_REACH &&
         EngineMath.abs(unit.elevation - elevation) <= Tuning.HAND_REACH
+}

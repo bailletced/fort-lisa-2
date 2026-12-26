@@ -26,7 +26,7 @@ ce qui interrompt leurs attaques. C'est ce qui rend un troll dangereux pour l'in
 
 - Phase 4, par cible : `Damaged`, puis pour un survivant `KnockedBack(unitId, sourceId, dirX, dirZ, distance, ticks)` et
   `StateChanged(→KNOCKED_BACK)` ; enfin `StateChanged(→RECOVER)` de l'attaquant.
-- Avec le gel, `Afflicted` suit le `KnockedBack`.
+- Les effets des [dons](dwelling.md) viennent entre le `Damaged` de la cible et son `KnockedBack` ; seul l'`Afflicted` du gel le suit.
 - Clés YAML : `kind: cleave_knockback`, `heightRange`, `arc`, `maxTargets`, `next`, `knockback` facultatif (`.distance`, `.height`, `.ticks`), `steady` de la cible,
   `utility.perExtraTarget`.
 

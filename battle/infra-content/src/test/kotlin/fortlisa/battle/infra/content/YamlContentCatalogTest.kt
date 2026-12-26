@@ -162,6 +162,15 @@ class YamlContentCatalogTest {
         assertEquals(CleaveParams(arcDegrees = 90.0, maxTargets = 2, knockback = null), cut.params)
         assertEquals(BlazeParams(speed = 15.0, width = 2.5, KnockbackDef(3.0, 1.0, 6)), fire.params)
         assertEquals("abilities[0].next", failure("units/knight.yaml" to hero(next = "stab")).key)
+        val wrong = mapOf(
+            ("speed: 15" to "speed: 0") to "abilities[1].blaze.speed",
+            ("width: 2.5" to "width: 0") to "abilities[1].blaze.width",
+            ("width: 2.5" to "width: 2.5, height: 1") to "abilities[1].blaze.height",
+            ("knockback:" to "knockbacks:") to "abilities[1].knockbacks",
+        )
+        for ((change, key) in wrong) {
+            assertEquals(key, failure("units/knight.yaml" to hero("fire").replace(change.first, change.second)).key)
+        }
     }
 
     @Test

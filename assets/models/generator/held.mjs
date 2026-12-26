@@ -60,11 +60,13 @@ const LOOKS = {
 /** Materials that give light, 0 to 15: a blade must be seen in a night without any. */
 const SHINING = { blaze: 15, arc: 15, glint: 15, fireWake: 15, arcWake: 15, iceWake: 13, steelWake: 9, redGold: 7, whiteGold: 9, ice: 8 };
 
+/** Degrees between two slabs. */
+const FAN_STEP = 10;
+
 /**
  * What a stroke leaves behind the blade: a fan of slabs, ever fainter. In two bands, so that neighbours hardly overlap:
  * a client may let the nearest hide the others.
  */
-const FAN_STEP = 10;
 const fan = (material, { from, to }) => [[from, (from + to) / 2], [(from + to) / 2, to]].flatMap(([bottom, top], band) => {
   const width = ((bottom + top) / 2) * Math.tan((FAN_STEP * Math.PI) / 180);
   return [0, 1, 2, 3, 4].map((i) => cube(`wake_${band}_${i}`, material, [-width, bottom, -0.05], [0, top - (band * i * i) / 5, 0.05], {

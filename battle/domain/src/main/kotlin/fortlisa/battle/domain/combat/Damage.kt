@@ -31,7 +31,7 @@ object Damage {
         if (!target.alive) return
         val factor = world.strikingFactor(sourceId) * world.sufferingFactor(target)
         hurt(world, sourceId, target, amount(ability, target.def) * factor, damageOf(ability).type)
-        world.arc(sourceId, target, ability)
+        world.leapLightning(sourceId, target, ability)
         world.afflict(target, sourceId)
     }
 

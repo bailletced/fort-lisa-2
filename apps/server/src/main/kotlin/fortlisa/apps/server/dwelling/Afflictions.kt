@@ -25,14 +25,13 @@ internal class Afflictions(private val instance: Instance) {
     private val iceByUnitId = mutableMapOf<Int, Entity>()
 
     fun show(output: TickOutput) {
+        val (shocked, lasting) = output.events.filterIsInstance<Afflicted>()
+            .partition { it.affliction == Affliction.SHOCKED }
+        // One bolt per enemy: a blow among many would draw one from each to each.
+        shocked.distinctBy { it.unitId }.forEach { leap(output, it) }
+        for (afflicted in lasting) ends[afflicted.unitId to afflicted.affliction] = output.tick + afflicted.ticks
+        if (ends.isEmpty() && iceByUnitId.isEmpty()) return
         val living = output.units.filter { it.hp > 0.0 }.associateBy { it.id }
-        for (afflicted in output.events.filterIsInstance<Afflicted>()) {
-            if (afflicted.affliction == Affliction.SHOCKED) {
-                leap(output, afflicted)
-            } else {
-                ends[afflicted.unitId to afflicted.affliction] = output.tick + afflicted.ticks
-            }
-        }
         ends.entries.removeIf { (key, end) -> end <= output.tick || key.first !in living }
         freeze(living)
         if (output.tick % PERIOD != 0) return

@@ -15,11 +15,11 @@ le plus proche, où qu'il soit.
 - Une condition désigne l'ennemi concerné : le mieux noté des ennemis perçus, et accessibles pour `ENGAGE` (`TargetChoice`), l'agresseur, ou la bannière ennemie où qu'elle soit (`BANNER`, §5.2).
 - Un ennemi est remarqué à `radius` et abandonné au-delà de `leash` (`PerceptionDef`). L'écart évite l'hésitation au seuil ;
   il ne vaut que pour la cible du comportement évalué (§5.2).
-- Une unité qui a une `alarm` alerte, quand elle attaque ou est frappée, ses alliés jusqu'à cette distance : ils perçoivent alors toute l'arène, pour de bon (`raiseAlarm`, §5.2).
+- Une unité qui a une `alarm` alerte, quand elle attaque (sauf un héros) ou est frappée, ses alliés jusqu'à cette distance : ils perçoivent alors toute l'arène, pour de bon (`raiseAlarm`, §5.2).
 - `ENGAGE` seul choisit une capacité et attaque. `AVOID` s'éloigne en ligne droite, même acculé.
 - `ADVANCE` cesse à `ADVANCE_ARRIVED` du lieu, une fois sur le même appui que lui, et ne reprend qu'au-delà d'`ADVANCE_AGAIN` : une unité arrivée puis bousculée,
   ou qui s'éloigne pour combattre, n'hésite pas (`BehaviorChoice`, §5.1).
-- `lead` mène à un lieu ceux qui suivent l'unité : elle s'arrête si aucun héros n'est près d'elle, ou devant un ennemi (`BehaviorChoice`, `isFollowed`, §5.1, [demeure](dwelling.md)).
+- `lead` mène à un lieu ceux qui suivent l'unité : elle s'arrête si aucun héros n'est près d'elle, ou devant un ennemi ; sans joueur, elle va seule. La trace le montre comme `advance` (`BehaviorChoice`, `isFollowed`, §5.1, [demeure](dwelling.md)).
 - `obey` suit l'ordre donné à l'armée d'un siège, avec ses propres distances d'arrivée ; sans ordre, ou une fois arrivée, la liste continue (`BehaviorChoice`, §5.1, §11, [siège](siege.md)).
 - L'agresseur est le premier à avoir frappé (`Damage`, §7), oublié s'il meurt ou sort de `leash` (`BehaviorChoice`, §5.2).
 - La peur force `FLEE`, puis l'unité revient à son dernier choix (`DecisionSystem`, §5.4 étape 1).
@@ -33,7 +33,7 @@ le plus proche, où qu'il soit.
 
 - Trace : `behavior` (`engage`, `avoid`, `advance`, `hold`, `flee`) et `targetId`, l'ennemi attaqué ou évité.
 - `StateChanged` seulement entre `IDLE` et `MOVING` : passer d'`ADVANCE` à `ENGAGE` en marchant n'émet rien.
-- Avec `debug`, `topCandidates` ne contient que les ennemis perçus, et reste vide si aucune entrée `enemy_perceived` n'a
+- Avec `debug`, `topCandidates` ne contient que les ennemis perçus, et reste vide si aucune entrée `enemy_perceived` ou `lead` n'a
   été évaluée.
 - Clés YAML : `perception.radius`, `perception.leash`, `perception.alarm`, `behaviors` d'une unité ; `places` d'une arène.
 

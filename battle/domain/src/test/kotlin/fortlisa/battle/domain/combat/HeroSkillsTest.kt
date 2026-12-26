@@ -18,10 +18,12 @@ import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.MatchDefinition
+import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.WaveDef
+import fortlisa.battle.domain.def.WeaponDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -93,6 +95,34 @@ class HeroSkillsTest {
     }
 
     @Test
+    fun `a weapon found or a fall breaks the chain`() {
+        val lance = swordsman.abilities[3].copy(id = "lunge")
+        val base = definition(enemyX = 30.0, hero = swordsman.copy(abilities = swordsman.abilities + lance))
+        val siege = checkNotNull(base.scenario.siege)
+        val dwelling = checkNotNull(siege.dwelling).copy(weapons = listOf(WeaponDef("lunge", PlaceDef(50.0, 20.0))))
+        val armed = soloEscort(base.copy(scenario = base.scenario.copy(siege = siege.copy(dwelling = dwelling))))
+        armed.look()
+        armed.submit(HeroStrike(7, HeroStrike.BLOW))
+        armed.play(5)
+        armed.useHands()
+        assertEquals("lunge", armed.strikes(HeroStrike.BLOW, ticks = 20).blows().first())
+
+        // One blow of the hermit is enough for this hero, who comes back at once.
+        val frail = swordsman.copy(hp = 1.0)
+        val quick = definition(enemyX = 48.0, hero = frail).let {
+            val siegeDef = checkNotNull(it.scenario.siege)
+            val hero = siegeDef.hero.copy(respawnTicks = 0)
+            it.copy(scenario = it.scenario.copy(siege = siegeDef.copy(hero = hero)))
+        }
+        val fallen = soloEscort(quick)
+        fallen.look()
+        val first = fallen.step().heroView().unitId
+        fallen.submit(HeroStrike(7, HeroStrike.BLOW))
+        fallen.playUntil { it.heroView().unitId != first }
+        assertEquals("sweep", (fallen.strikes(HeroStrike.BLOW, ticks = 20).blows() - "sword_slash").first())
+    }
+
+    @Test
     fun `a fire runs ahead, strikes once who it reaches, and stops at its range`() {
         val match = soloEscort(definition())
         match.look()
@@ -104,6 +134,23 @@ class HeroSkillsTest {
         assertEquals(-0.5, fires[1].x - fires[0].x, absoluteTolerance = 1e-9)
         assertEquals(1, outputs.flatMap { it.events }.count { it is Damaged })
         assertEquals(1, outputs.flatMap { it.events }.count { it is KnockedBack })
+    }
+
+    @Test
+    fun `a fire strikes who stands against the wall that stops it, wherever its steps fall`() {
+        val wall = TerrainZone(Terrain.WALL, CellRect(42, 43, 15, 25))
+        // Its back to the wall: 0.05 block between them.
+        val base = definition(enemyX = 44.05 + hermit.radius)
+            .let { it.copy(arena = it.arena.copy(terrain = listOf(wall))) }
+        for (step in 0..9) { // a fire runs half a block per tick
+            val match = soloEscort(base)
+            match.submit(MoveHero(7, 50.0 + step * 0.05, 20.0, elevation = 0.0, yaw = PI))
+            match.play(5)
+
+            val outputs = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(20)
+
+            assertEquals(1, outputs.flatMap { it.events }.count { it is Damaged }, "from ${50.0 + step * 0.05}")
+        }
     }
 
     @Test
@@ -223,9 +270,9 @@ class HeroSkillsTest {
     }
 
     /** Hero 7 as if it had received [gift]: the light offers its gifts, until the one wanted is there. */
-    private fun gifted(gift: Gift, enemyX: Double): Match {
+    private fun gifted(gift: Gift, enemyX: Double, enemy: UnitDef = hermit): Match {
         for (seed in 1L..20L) {
-            val definition = definition(enemyX)
+            val definition = definition(enemyX, enemy = enemy)
             val match = Match(definition, seed)
             match.submit(JoinSiege(7))
             match.submit(StartBattle(7))
@@ -271,10 +318,25 @@ class HeroSkillsTest {
 
         val third = outputs.first { out -> out.events.any { it is AttackStarted && it.abilityId == "third" } }.tick
         val freezing = outputs.first { out ->
-            out.events.any { it is Afflicted && it.affliction == Affliction.FROZEN && it.ticks == 45 }
+            out.events.any { it is Afflicted && it.affliction == Affliction.FROZEN && it.ticks == 36 }
         }.tick
         assertTrue(freezing > third)
         assertEquals(1, outputs.flatMap { out -> out.type("hermit").map { it.y } }.distinct().size)
+    }
+
+    @Test
+    fun `with patience, a frozen enemy thaws before it freezes again, and a steady one is only slowed`() {
+        fun chains(enemy: UnitDef) = gifted(Gift.PATIENCE, enemyX = 48.0, enemy).strikes(HeroStrike.BLOW, ticks = 200)
+        fun List<TickOutput>.afflictions(affliction: Affliction) =
+            filter { out -> out.events.any { it is Afflicted && it.affliction == affliction } }.map { it.tick }
+
+        val frozen = chains(hermit).afflictions(Affliction.FROZEN)
+        assertTrue(frozen.size >= 2 && frozen.zipWithNext().all { (one, next) -> next - one > 36 }, "$frozen")
+
+        val steady = chains(hermit.copy(isSteady = true))
+        assertTrue(steady.afflictions(Affliction.SLOWED).isNotEmpty())
+        assertEquals(emptyList(), steady.afflictions(Affliction.FROZEN))
+        assertTrue(steady.flatMap { it.events }.none { it is KnockedBack })
     }
 
     @Test
@@ -285,7 +347,7 @@ class HeroSkillsTest {
 
         val frozen = outputs.flatMap { it.events }.filterIsInstance<Afflicted>()
             .filter { it.affliction == Affliction.FROZEN }
-        assertEquals(listOf(45), frozen.map { it.ticks })
-        assertEquals(listOf(45), outputs.flatMap { it.events }.filterIsInstance<KnockedBack>().map { it.ticks })
+        assertEquals(listOf(36), frozen.map { it.ticks })
+        assertEquals(listOf(36), outputs.flatMap { it.events }.filterIsInstance<KnockedBack>().map { it.ticks })
     }
 }

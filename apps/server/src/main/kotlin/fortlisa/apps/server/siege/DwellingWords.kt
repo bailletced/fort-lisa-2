@@ -29,9 +29,9 @@ internal object DwellingWords {
 
     fun gift(gift: Gift): Component {
         val effect = when (gift) {
-            Gift.COURAGE -> "Your army suffers half, strikes harder. Your third blow sends a fire, your skill three"
+            Gift.COURAGE -> "Your army suffers half, strikes harder. Your last blow sends a fire, your skill three"
             Gift.JUSTICE -> "Every blow of your army marks, and leaps like lightning to those around"
-            Gift.PATIENCE -> "Your army's blows slow, your third one and your fire freeze (not giants). The fire mends"
+            Gift.PATIENCE -> "Your army's blows slow, the last one and your fire freeze (not giants). The fire mends"
         }
         return title(nameOf(gift.name), NamedTextColor.GOLD, effect)
     }

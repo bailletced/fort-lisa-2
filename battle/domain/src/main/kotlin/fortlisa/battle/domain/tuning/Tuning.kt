@@ -101,7 +101,7 @@ object Tuning {
     /** engine.md §12: how far the hands of a hero reach, in blocks, sideways as in height. */
     const val HAND_REACH: Double = 2.5
 
-    /** engine.md §12: a guide sets off only with a hero this near, in blocks. */
+    /** engine.md §12: a guide advances only while a hero is this near, in blocks. */
     const val LEAD_NEAR: Double = 9.0
 
     /** engine.md §12: the share of its hp that a wave beaten gives back to the light. */
@@ -112,6 +112,9 @@ object Tuning {
 
     /** engine.md §12: how much harder a defender with COURAGE strikes. */
     const val COURAGE_DAMAGE: Double = 1.5
+
+    /** engine.md §6.6: how near a wall a fire comes at least, in blocks, besides the size of who launched it. */
+    const val BLAZE_CONTACT: Double = 0.1
 
     /** engine.md §12: how far apart the fires of a hero with COURAGE are, in radians. */
     const val BLAZE_FAN: Double = 0.45
@@ -128,14 +131,14 @@ object Tuning {
     /** engine.md §12: how much nearer a marked unit seems to its enemies, in blocks. */
     const val MARK_PREFERENCE: Double = 8.0
 
-    /** engine.md §12: how far the arcs of JUSTICE leap from who is struck, edge to edge, in blocks. */
-    const val ARC_REACH: Double = 4.0
+    /** engine.md §12: how far the lightning of JUSTICE leaps from who is struck, edge to edge, in blocks. */
+    const val LIGHTNING_REACH: Double = 4.0
 
-    /** engine.md §12: the share of the blow that an arc carries. */
-    const val ARC_DAMAGE: Double = 0.4
+    /** engine.md §12: the share of the blow that the lightning carries. */
+    const val LIGHTNING_DAMAGE: Double = 0.4
 
     /** engine.md §12: how long the last blow of a chain or a fire freezes, with PATIENCE. */
-    const val FREEZE_TICKS: Int = 45
+    const val FREEZE_TICKS: Int = 36
 
     /** engine.md §12: how long an enemy struck by a defender with PATIENCE is slowed. */
     const val SLOW_TICKS: Int = 80

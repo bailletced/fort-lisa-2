@@ -125,6 +125,21 @@ class GiftTest {
     }
 
     @Test
+    fun `courage strikes harder, by the hand of the hero as by that of a soldier`() {
+        val world = world(Gift.COURAGE)
+        world.deploy(entry("footman", 40.0), Team.BLUE)
+        for (attacker in listOf(world.hero, world.units.last())) {
+            val troll = world.units[0]
+            val before = troll.hp
+
+            Damage.deal(world, attacker.id, attacker.def.abilities[0], troll)
+
+            val blow = Damage.amount(attacker.def.abilities[0], troll.def)
+            assertEquals(1.5 * blow, before - troll.hp, absoluteTolerance = 1e-9, attacker.def.id)
+        }
+    }
+
+    @Test
     fun `courage throws twice as far`() {
         val world = world(Gift.COURAGE)
         val abilities = AbilitySystem()
@@ -238,11 +253,14 @@ class GiftTest {
         val (struck, near) = world.units.filter { it.team == Team.RED }
         near.x = struck.x + 6.4 // two trolls of radius 1.2: 4 blocks edge to edge
         val before = near.hp
+        world.deploy(entry("footman", struck.x + 3.0), Team.BLUE)
+        val ally = world.units.last()
 
         world.strike(struck)
 
         val blow = Damage.amount(world.hero.def.abilities[0], near.def)
         assertEquals(0.4 * blow, before - near.hp, absoluteTolerance = 1e-9)
+        assertEquals(ally.def.hp, ally.hp)
         near.x += 0.1
         world.strike(struck)
         val arcs = world.events.filterIsInstance<Afflicted>().filter { it.affliction == Affliction.SHOCKED }
@@ -250,7 +268,7 @@ class GiftTest {
     }
 
     @Test
-    fun `an arc carries a share of the blow that courage made harder`() {
+    fun `the lightning carries a share of the blow that courage made harder`() {
         val world = world(Gift.JUSTICE, Gift.COURAGE)
         val (struck, near) = world.units.filter { it.team == Team.RED }
         near.x = struck.x + 5.0
@@ -270,6 +288,5 @@ class GiftTest {
         assertTrue(world.hasGift(world.units.last(), Gift.COURAGE))
         assertTrue(!world.hasGift(assertNotNull(world.light()), Gift.COURAGE))
         assertTrue(!world.hasGift(world.units[0], Gift.COURAGE))
-        assertEquals(1.5, world.strikingFactor(world.units.last().id))
     }
 }

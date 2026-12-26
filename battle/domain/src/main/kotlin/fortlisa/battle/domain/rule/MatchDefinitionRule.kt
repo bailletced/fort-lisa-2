@@ -22,6 +22,7 @@ object MatchDefinitionRules {
         LaddersLeadToOneHeightRule(),
         SiegesDefendOneBannerRule(),
         HeroesHaveTwoAbilitiesRule(),
+        ChainsLeadToAnAbilityOfTheUnitRule(),
         OnlyHeroesLaunchBlazesRule(),
         DwellingsAreCompleteRule(),
         RuinsStayInsideTheBorderRule(),

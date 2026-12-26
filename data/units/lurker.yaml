@@ -1,4 +1,5 @@
-# A hound that lies in wait: it attacks who comes near, and wakes those beside it.
+# A hound that lies in wait: it attacks who comes near, and the first blow
+# wakes the whole room (engine.md §5.2).
 id: lurker
 model: hound
 tags: [infantry]

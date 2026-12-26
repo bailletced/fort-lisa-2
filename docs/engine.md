@@ -104,7 +104,7 @@ La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états
 
 ## 4. Création du match (constructeur de `Match`)
 
-- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule`, `SiegesDefendOneBannerRule`, `HeroesHaveTwoAbilitiesRule`, `OnlyHeroesLaunchBlazesRule`, `DwellingsAreCompleteRule`, `RuinsStayInsideTheBorderRule`, `WeaponsAreAbilitiesOfTheHeroRule`, `RuinsKeepTheWaysOpenRule`. Pour une règle, les unités déployées comprennent les héros, les garnisons et les vagues à venir.
+- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule`, `SiegesDefendOneBannerRule`, `HeroesHaveTwoAbilitiesRule`, `ChainsLeadToAnAbilityOfTheUnitRule`, `OnlyHeroesLaunchBlazesRule`, `DwellingsAreCompleteRule`, `RuinsStayInsideTheBorderRule`, `WeaponsAreAbilitiesOfTheHeroRule`, `RuinsKeepTheWaysOpenRule`. Pour une règle, les unités déployées comprennent les héros, les garnisons et les vagues à venir.
   - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe, sauf pour les guetteurs d'une demeure (§12) ;
   - `UnitsStartOnValidPositionsRule` : chaque position doit être valide (§1) ;
   - `ScenarioUnitsExistRule` : chaque `unit` doit être dans `unitTypes` ;
@@ -116,6 +116,7 @@ La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états
   - `LaddersLeadToOneHeightRule` : les murs voisins d'une case d'échelle ont tous la même hauteur ;
   - `SiegesDefendOneBannerRule` : dans un siège, l'armée bleue a exactement une bannière (§11) ;
   - `HeroesHaveTwoAbilitiesRule` : le héros d'un siège a au moins deux capacités, le coup de base puis la compétence (§11) ;
+  - `ChainsLeadToAnAbilityOfTheUnitRule` : le `next` d'une capacité est une capacité de la même unité (§11) ;
   - `OnlyHeroesLaunchBlazesRule` : parmi les unités déployées, seul le héros d'un siège a une capacité `blaze` (§6.6) ;
   - `DwellingsAreCompleteRule` : dans une demeure, le foyer et `door` sont des lieux de l'arène, il y a deux autels, et six ruines au plus (§12) ;
   - `RuinsStayInsideTheBorderRule` : les zones des ruines tiennent dans la bordure (§12) ;
@@ -157,7 +158,7 @@ Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans 
 
 ### 5.2 Choix de cible
 - **Perception :** une unité remarque un ennemi à `edge ≤ perception.radius` et n'abandonne sa cible qu'à `edge > perception.leash`, si le comportement évalué est déjà `chosenBehavior` : la cible d'un autre comportement doit être à `radius` pour compter. Sans `perception`, ou une fois **alertée**, elle perçoit toute l'arène.
-- **Alerte :** quand une unité commence une attaque ou subit des dégâts, elle et ses alliés à `edge ≤ perception.alarm` de la sienne sont alertés, pour de bon. Sans `alarm`, elle n'alerte personne.
+- **Alerte :** quand une unité, sauf un héros, commence une attaque, ou subit des dégâts, elle et ses alliés à `edge ≤ perception.alarm` de la sienne sont alertés, pour de bon. Sans `alarm`, elle n'alerte personne.
 - **`ENEMY_PERCEIVED`** désigne, parmi les ennemis vivants perçus, celui que donne la règle ci-dessous. Pour `Engage`, seuls comptent ceux dont un chemin mène à portée.
 - **`ATTACKED`** désigne `attackerId`, l'ennemi qui a frappé l'unité (§7). Chaque décision commence par l'oublier (`attackerId = null`) s'il est mort, retiré ou à `edge > perception.leash`.
 - **`BANNER`** désigne la bannière ennemie (§11), où qu'elle soit, et rien d'autre.
@@ -274,7 +275,7 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 
 ### 6.6 `blaze`
 - **À l'impact**, un feu part du centre de l'attaquant, droit devant son regard. Seul un héros en lance.
-- **En phase 5**, après les projectiles (`BlazeSystem`), dans l'ordre de lancement : il avance de `blaze.speed / 20`, et s'éteint au-delà de `range` ou dès que l'unité qui l'a lancé ne pourrait plus aller tout droit sur l'appui d'où il est parti (un mur l'arrête, même mince). Chaque ennemi vivant que son front, large de `blaze.width`, a franchi pendant ce tick subit une seule fois les dégâts (§7) puis, s'il vit, le knockback du §6.3, mais toujours dans la direction du feu. Il court au sol : une unité à `BODY_HEIGHT` ou plus au-dessus n'est pas touchée.
+- **En phase 5**, après les projectiles (`BlazeSystem`), dans l'ordre de lancement : il avance de `blaze.speed / 20`, et s'éteint au bout de `range` ou quand l'unité qui l'a lancé ne pourrait plus aller tout droit sur l'appui d'où il est parti (un mur l'arrête, même mince) ; son dernier pas est raccourci d'autant, par pas de `BLAZE_CONTACT = 0.1`, et frappe encore. Chaque ennemi vivant que son front, large de `blaze.width`, a franchi pendant ce tick subit une seule fois les dégâts (§7) puis, s'il vit, le knockback du §6.3, mais toujours dans la direction du feu. Une unité à `BODY_HEIGHT` ou plus au-dessus ou au-dessous de cet appui n'est pas touchée.
 - `SiegeView.blazes` donne le front de chaque feu. Aucun événement : ses effets émettent les leurs.
 
 ## 7. Dégâts
@@ -391,7 +392,7 @@ Arrivée à `ORDER_ARRIVED` du lieu, l'unité a obéi : la suite de sa liste rep
 
 ## 12. Demeure
 
-Un siège qui porte une `dwelling` ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) commence par une escorte : la **lumière**, sa bannière (§11), doit atteindre le **foyer** avant le premier assaut. Tout le §11 s'applique, sauf ce qui suit. Constantes : `LEAD_NEAR = 9.0`, `HAND_REACH = 2.5`, `LIGHT_MENDING = 0.25`, `COURAGE_ARMOR = 0.5`, `COURAGE_DAMAGE = 1.5`, `COURAGE_PUSH = 2.0`, `BLAZE_FAN = 0.45`, `MARK_TICKS = 120`, `MARK_DAMAGE = 1.5`, `MARK_PREFERENCE = 8.0`, `ARC_REACH = 4.0`, `ARC_DAMAGE = 0.4`, `SLOW_TICKS = 80`, `SLOW_FACTOR = 0.4`, `FREEZE_TICKS = 45`, `PATIENCE_MENDING = 0.5`.
+Un siège qui porte une `dwelling` ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) commence par une escorte : la **lumière**, sa bannière (§11), doit atteindre le **foyer** avant le premier assaut. Tout le §11 s'applique, sauf ce qui suit. Constantes : `LEAD_NEAR = 9.0`, `HAND_REACH = 2.5`, `LIGHT_MENDING = 0.25`, `COURAGE_ARMOR = 0.5`, `COURAGE_DAMAGE = 1.5`, `COURAGE_PUSH = 2.0`, `BLAZE_FAN = 0.45`, `MARK_TICKS = 120`, `MARK_DAMAGE = 1.5`, `MARK_PREFERENCE = 8.0`, `LIGHTNING_REACH = 4.0`, `LIGHTNING_DAMAGE = 0.4`, `SLOW_TICKS = 80`, `SLOW_FACTOR = 0.4`, `FREEZE_TICKS = 36`, `PATIENCE_MENDING = 0.5`.
 
 **Lumière.** Personne ne la porte. Elle mène les héros au foyer par son comportement `Lead` (§5.1) : elle attend qui s'éloigne, et s'arrête tant qu'elle perçoit un ennemi. Les ennemis peuvent l'attaquer à tout moment. À `ADVANCE_ARRIVED` du foyer, elle s'y pose, pour de bon : la garnison (`garrison`) arrive, l'équipe reçoit `shards` éclats, deux dons sont offerts, et le premier repos commence.
 
@@ -417,8 +418,8 @@ Un siège qui porte une `dwelling` ([ADR 0032](decisions/0032-demeure-lumiere-ru
 | Don | Qui l'a | Qui il touche | Dernier coup d'une chaîne | Compétence `blaze` |
 |---|---|---|---|---|
 | `COURAGE` | subit `COURAGE_ARMOR` ×, inflige `COURAGE_DAMAGE` × | recule de `COURAGE_PUSH` × la distance | lance aussi un feu | trois feux, à `BLAZE_FAN` radians l'un de l'autre |
-| `JUSTICE` | — | est marqué `MARK_TICKS` : il subit `MARK_DAMAGE` × tous les dégâts, et ses ennemis le préfèrent de `MARK_PREFERENCE` (§5.2) ; l'éclair saute de lui à chaque ennemi à `ARC_REACH`, pour `ARC_DAMAGE` × le coup, `COURAGE_DAMAGE` compris | — | — |
-| `PATIENCE` | la lumière posée regagne `PATIENCE_MENDING` point de vie par tick et par héros qui l'a | est ralenti `SLOW_TICKS` : sa vitesse est multipliée par `SLOW_FACTOR` | gèle `FREEZE_TICKS` : le recul dure ce temps, sans hauteur ; une unité inébranlable ne gèle pas | gèle de même |
+| `JUSTICE` | — | est marqué `MARK_TICKS` : il subit `MARK_DAMAGE` × tous les dégâts, et ses ennemis le préfèrent de `MARK_PREFERENCE` (§5.2) ; l'éclair saute de lui à chaque ennemi à `LIGHTNING_REACH`, pour `LIGHTNING_DAMAGE` × le coup, `COURAGE_DAMAGE` compris | — | — |
+| `PATIENCE` | la lumière posée regagne `PATIENCE_MENDING` point de vie par tick et par héros qui l'a | est ralenti `SLOW_TICKS` : sa vitesse est multipliée par `SLOW_FACTOR` | gèle `FREEZE_TICKS` : le recul dure ce temps, sans hauteur ; une unité inébranlable ne gèle pas ; une unité gelée n'est ni projetée ni gelée plus longtemps avant son dégel | gèle de même |
 
 Une affliction émet `Afflicted(unitId, sourceId, affliction, ticks)` : `MARKED` et `SLOWED` après le `Damaged`, renouvelées par un nouveau coup ; `SHOCKED`, avant les dégâts de l'éclair, sans durée (`ticks` = 0), où `sourceId` est l'ennemi d'où il saute ; `FROZEN` avec le `KnockedBack`. Les compteurs baissent à l'étape 0 du §5.4.
 

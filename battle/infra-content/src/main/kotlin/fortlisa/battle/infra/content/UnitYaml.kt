@@ -14,6 +14,7 @@ internal object UnitYaml {
     private val ID = Regex("[a-z_]+")
     private const val DEFAULT_DEATH_TICKS = 30
     private const val MAX_RADIUS = 3.0
+    const val MAX_SPEED = 20.0
     private const val DEFAULT_UTILITY_BASE = 1.0
 
     private val UNIT_KEYS = listOf(
@@ -42,7 +43,7 @@ internal object UnitYaml {
         val cost = fields.required("cost").int(Bound.atLeast(1.0))
         val hp = fields.required("hp").double(Bound.above(0.0))
         val radius = fields.required("radius").double(Bound.aboveUpTo(0.0, MAX_RADIUS))
-        val speed = fields.required("speed").double(Bound.aboveUpTo(0.0, KindYaml.MAX_SPEED))
+        val speed = fields.required("speed").double(Bound.aboveUpTo(0.0, MAX_SPEED))
         val armor = fields.enumDoubles("armor", DamageType.entries, "damage type", Bound.atLeastBelow(0.0, 1.0))
         val targeting = readTargeting(fields)
         val deathTicks = fields.optional("deathTicks")?.int(Bound.atLeast(1.0)) ?: DEFAULT_DEATH_TICKS
