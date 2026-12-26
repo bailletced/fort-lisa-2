@@ -104,6 +104,8 @@ class HandsTest {
         // The hero has a radius of 0.4: just clear of the cell 46, then not.
         assertEquals(true, match.walk(47.4, 20.0).atHand()?.isReady)
         assertEquals(false, match.walk(47.3, 20.0).atHand()?.isReady)
+        assertEquals(true, match.walk(46.5, 17.6).atHand()?.isReady)
+        assertEquals(false, match.walk(46.5, 17.7).atHand()?.isReady)
     }
 
     @Test

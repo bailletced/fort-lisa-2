@@ -2,6 +2,7 @@ package fortlisa.battle.domain.combat
 
 import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.AttackStarted
+import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.EndReason
 import fortlisa.battle.domain.api.HandAction
 import fortlisa.battle.domain.api.HeroStrike
@@ -14,6 +15,9 @@ import fortlisa.battle.domain.api.OrderArmy
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitSpawned
+import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.def.WaveDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.math.hypot
@@ -77,6 +81,44 @@ class LightTest {
         assertEquals(Team.RED to EndReason.OBJECTIVE, result.winner to result.reason)
         // 1000 / 0.4 = 2500 ticks on the ground, give or take the rounding of so many subtractions.
         assertEquals(2500.0, result.endTick - dropped.tick + 1.0, absoluteTolerance = 1.0)
+    }
+
+    @Test
+    fun `an enemy strikes a light left on the ground, and one that is set`() {
+        val brute = TestDefinitions.quietDwelling.copy(lurkers = listOf(entry("footman", 45.0, 20.0)))
+        for (z in listOf(20.0, 8.0)) { // on the way, then in the hearth
+            val match = duoEscort(TestDefinitions.dwelling(waves, brute))
+            match.takeTheLight()
+            match.walk(50.0, z)
+            match.useHands()
+            match.walk(60.0, 35.0)
+            match.walk(60.0, 35.0, playerId = 8)
+
+            match.playUntil { out -> out.events.any { it is Damaged && it.targetId == out.light.id } }
+        }
+    }
+
+    @Test
+    fun `carried up a wall, the light is left there, out of reach from below`() {
+        val definition = TestDefinitions.dwelling(waves).let { base ->
+            val climbs = base.unitTypes.map { def ->
+                if (def.id == "wayfarer") def.copy(traversal = mapOf(Terrain.LADDER to 1.0)) else def
+            }
+            val terrain = listOf(
+                TerrainZone(Terrain.WALL, CellRect(49, 51, 35, 37), height = 4),
+                TerrainZone(Terrain.LADDER, CellRect(50, 50, 34, 34)),
+            )
+            base.copy(unitTypes = climbs, arena = base.arena.copy(terrain = terrain))
+        }
+        val match = duoEscort(definition)
+        val groundY = match.takeTheLight().light.y
+        match.walk(50.5, 34.5)
+        match.walk(50.5, 35.5, elevation = 4.0)
+
+        val left = match.useHands()
+
+        assertEquals(groundY + 4.0, left.light.y)
+        assertNull(match.walk(52.5, 34.0, playerId = 8).atHand(8))
     }
 
     @Test

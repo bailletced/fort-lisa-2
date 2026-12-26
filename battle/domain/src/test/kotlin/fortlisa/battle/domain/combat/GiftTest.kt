@@ -136,6 +136,19 @@ class GiftTest {
     }
 
     @Test
+    fun `a mark wears off`() {
+        val world = world(Gift.JUSTICE)
+        val troll = world.units[0]
+        world.strike(troll)
+        repeat(119) { troll.recoverFromAfflictions() }
+        assertEquals(1.5, troll.sufferingFactor())
+
+        troll.recoverFromAfflictions()
+
+        assertEquals(1.0, troll.sufferingFactor())
+    }
+
+    @Test
     fun `its enemies prefer a marked unit, though it is further`() {
         val world = world()
         val (near, far) = world.units.filter { it.team == Team.RED }.sortedByDescending { it.x }
