@@ -42,6 +42,7 @@ class SiegeStage(instance: Instance, private val siegeRoster: SiegeRoster) : Mat
                 heroPlayer.hero?.let { HeroHands.hold(heroPlayer, it, dwelling) }
             }
         }
+        heroPlayers.forEach { heroPlayer -> heroPlayer.hero?.let { ShockwaveCooldown.show(heroPlayer, it) } }
         heroBlows.show(output, siege.heroDef, heroPlayers)
         siegeHud.show(output, view, siege.def, heroPlayers)
     }

@@ -1,6 +1,7 @@
 package fortlisa.apps.server.dwelling
 
 import fortlisa.battle.domain.def.ArenaDef
+import fortlisa.battle.domain.def.DwellingDef
 import net.minestom.server.coordinate.BlockVec
 import net.minestom.server.instance.Instance
 import net.minestom.server.instance.block.Block
@@ -15,7 +16,7 @@ internal class NextDoor(private val instance: Instance, private val arena: Arena
     private val replaced = mutableMapOf<BlockVec, Block>()
 
     fun open() {
-        val door = arena.places[PLACE] ?: return
+        val door = checkNotNull(arena.places[DwellingDef.DOOR]) { "DwellingsAreCompleteRule checked the door" }
         val stone = checkNotNull(Block.fromKey(arena.borderBlock)) { "ArenaGenerator checked ${arena.borderBlock}" }
         val (x, z) = floor(door.x).toInt() to floor(door.z).toInt()
         val out = outwards(x, z)
@@ -64,8 +65,6 @@ internal class NextDoor(private val instance: Instance, private val arena: Arena
     }
 
     private companion object {
-        const val PLACE = "door"
-
         // Blocks, shell included.
         const val HALF_WIDTH = 2
         const val HEIGHT = 5

@@ -1,5 +1,7 @@
 package fortlisa.apps.server.siege
 
+import fortlisa.battle.domain.api.HandAction
+import fortlisa.battle.domain.api.HeroStrike
 import fortlisa.battle.domain.api.HeroView
 import fortlisa.battle.domain.api.MatchEnded
 import fortlisa.battle.domain.api.MatchPhase
@@ -29,7 +31,7 @@ internal class SiegeHud {
     private var wave = 0
     private var siegeWords = SiegeWords.KEEP
 
-    /** Null without a siege to play. */
+    /** [siegeDef]: null without a siege to play, which hides the bar. */
     fun reset(players: Collection<Player>, siegeDef: SiegeDef?) {
         wave = 0
         siegeWords = if (siegeDef?.dwelling == null) SiegeWords.KEEP else SiegeWords.DWELLING
@@ -70,9 +72,12 @@ internal class SiegeHud {
     private fun battleLine(siegeView: SiegeView, hero: HeroView): Component {
         val dwelling = siegeView.dwelling
         val prompt = dwelling?.let { view -> hero.atHand?.let { DwellingWords.prompt(it, view) } }
-        if (prompt != null) return prompt
+        // The companion is often at hand: its light must not hide the rest.
+        val isOffer = hero.atHand?.action == HandAction.TAKE_LIGHT && dwelling?.bearerId != null
+        if (prompt != null && !isOffer) return prompt
         val aim = dwelling?.let { DwellingWords.objective(hero, siegeView, it) } ?: waveLine(siegeView)
-        return Component.text("$aim  |  ${heroLine(siegeView, hero)}")
+        val line = Component.text("$aim  |  ${heroLine(siegeView, hero)}", NamedTextColor.WHITE)
+        return if (prompt == null) line else Component.textOfChildren(prompt, Component.text("  |  "), line)
     }
 
     private fun waveLine(siegeView: SiegeView): String {
@@ -83,7 +88,7 @@ internal class SiegeHud {
 
     private fun heroLine(siegeView: SiegeView, hero: HeroView): String {
         if (hero.unitId == null) return "You are back in ${seconds(hero.respawnTicks)} s"
-        val cooldown = hero.cooldowns[HeroAbilities.SHOCKWAVE]
+        val cooldown = hero.cooldowns[HeroStrike.SHOCKWAVE]
         val shockwave = if (cooldown == 0) "ready" else "${seconds(cooldown)} s"
         val first = siegeView.dwelling?.let { "Shards: ${it.shards}" }
             ?: "Army: ${siegeView.order?.name?.lowercase() ?: "no order"}"

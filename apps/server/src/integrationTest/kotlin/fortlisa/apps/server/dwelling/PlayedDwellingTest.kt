@@ -42,8 +42,9 @@ internal class PlayedDwellingTest {
         harness.walk(LIGHT.x(), LIGHT.z())
         val actionBars = harness.connection.trackIncoming(ActionBarPacket::class.java)
         harness.tick(5)
-        // Alone, the companion may have taken it already: F takes it from them all the same.
-        assertTrue("[F] Take the light" in actionBars.collect().last().toString())
+        // The companion has it already: F takes it from them all the same, and the aim stays in sight.
+        val line = actionBars.collect().last().toString()
+        assertTrue("[F] Take the light" in line && "Clear the way" in line, line)
 
         harness.useHands()
         harness.tick(7)
@@ -98,18 +99,21 @@ internal class PlayedDwellingTest {
     }
 
     @Test
-    fun `the shockwave greys out the weapon until it is ready again`(env: Env) {
+    fun `the shockwave greys out the weapon until it is ready again, or a new session`(env: Env) {
         val harness = started(env)
         val cooldowns = harness.connection.trackIncoming(SetCooldownPacket::class.java)
+        EventDispatcher.call(PlayerUseItemEvent(harness.player, PlayerHand.MAIN, harness.player.itemInMainHand, 0L))
+        harness.tick(20)
 
-        EventDispatcher.call(
-            PlayerUseItemEvent(harness.player, PlayerHand.MAIN, harness.player.itemInMainHand, 0L),
-        )
+        harness.type("battle reset")
+        harness.ring()
         harness.tick(3)
 
         val wayfarer = harness.contentCatalog.resolve(ID).definition.unitTypes.first { it.id == "wayfarer" }
-        val expected = SetCooldownPacket("minecraft:iron_sword", wayfarer.abilities[1].cooldownTicks)
-        assertEquals(listOf(expected), cooldowns.collect())
+        val (shockwave, reset) = cooldowns.collect()
+        assertTrue(listOf(shockwave, reset).all { it.cooldownGroup() == "minecraft:iron_sword" })
+        assertTrue(shockwave.cooldownTicks() in wayfarer.abilities[1].cooldownTicks.let { it - 1..it })
+        assertEquals(0, reset.cooldownTicks())
     }
 
     @Test
@@ -213,12 +217,14 @@ internal class PlayedDwellingTest {
     private fun started(env: Env): ServerHarness {
         val harness = ServerHarness(env)
         harness.load(ID)
-        harness.player.setHeldItemSlot(HeroOutfit.BELL_SLOT.toByte())
-        EventDispatcher.call(
-            PlayerUseItemEvent(harness.player, PlayerHand.MAIN, harness.player.itemInMainHand, 0L),
-        )
+        harness.ring()
         harness.tick(3)
         return harness
+    }
+
+    private fun ServerHarness.ring() {
+        player.setHeldItemSlot(HeroOutfit.BELL_SLOT.toByte())
+        EventDispatcher.call(PlayerUseItemEvent(player, PlayerHand.MAIN, player.itemInMainHand, 0L))
     }
 
     private fun ServerHarness.load(scenarioId: String) {

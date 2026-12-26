@@ -18,7 +18,7 @@ import net.minestom.server.item.ItemStack
 import net.minestom.server.item.Material
 import kotlin.math.floor
 
-/** Something to find or to use in a dwelling: an object that shines in the dark, and what it is written over it. */
+/** Something to find or to use in a dwelling: an object that shines in the dark, and the text over it, if any. */
 internal class Sight private constructor(private val entities: List<Entity>) {
     fun remove() = entities.forEach(Entity::remove)
 
@@ -26,6 +26,8 @@ internal class Sight private constructor(private val entities: List<Entity>) {
         /** Blocks over the feet. */
         private const val OBJECT_HEIGHT = 0.6
         private const val TEXT_HEIGHT = 1.5
+        private const val BEACON_HEIGHT = 3.0
+        private const val BEACON_SCALE = 4.0
         private const val FULL_LIGHT = 15
         private const val TEXT_WIDTH = 160
         private const val BOX = 2f
@@ -41,6 +43,16 @@ internal class Sight private constructor(private val entities: List<Entity>) {
             }
             thing.showAt(instance, at.add(0.0, OBJECT_HEIGHT, 0.0))
             return Sight(listOfNotNull(thing, text?.let { words(instance, at, it) }))
+        }
+
+        /** A [thing] whose name is read from afar, even through the walls. */
+        fun beacon(instance: Instance, at: Pos, material: Material, text: Component): Sight {
+            val name = words(instance, at.add(0.0, BEACON_HEIGHT, 0.0), text)
+            name.editEntityMeta(TextDisplayMeta::class.java) { meta ->
+                meta.isSeeThrough = true
+                meta.scale = Vec(BEACON_SCALE)
+            }
+            return Sight(thing(instance, at, material, text = null).entities + name)
         }
 
         /** Written for [player] alone. */

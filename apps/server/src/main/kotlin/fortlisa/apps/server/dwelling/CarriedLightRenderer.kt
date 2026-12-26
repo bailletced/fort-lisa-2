@@ -16,12 +16,12 @@ import kotlin.math.sin
  */
 internal class CarriedLightRenderer(private val unitRenderer: UnitRenderer, private val siegeRoster: SiegeRoster) :
     UnitRenderer {
-    private var light: UnitDef? = null
+    private var lightDef: UnitDef? = null
     private var hiddenId: Int? = null
     private var bearerYaw = 0.0
 
     override fun spawn(unit: UnitView, def: UnitDef) {
-        if (unit.type == siegeRoster.lightType) light = def
+        if (unit.type == siegeRoster.lightType) lightDef = def
         unitRenderer.spawn(unit, def)
     }
 
@@ -33,10 +33,7 @@ internal class CarriedLightRenderer(private val unitRenderer: UnitRenderer, priv
         if (isInHand) return hide(unit.id)
         val shown = if (dwelling.bearerId == null) unit else unit.beforeTheChest()
         if (hiddenId != null) {
-            unitRenderer.spawn(
-                shown,
-                checkNotNull(light) { "the light was hidden before it spawned" },
-            )
+            unitRenderer.spawn(shown, checkNotNull(lightDef) { "the light was hidden before it spawned" })
         }
         hiddenId = null
         unitRenderer.update(shown)
@@ -51,7 +48,7 @@ internal class CarriedLightRenderer(private val unitRenderer: UnitRenderer, priv
     }
 
     override fun clear() {
-        light = null
+        lightDef = null
         hiddenId = null
         unitRenderer.clear()
     }

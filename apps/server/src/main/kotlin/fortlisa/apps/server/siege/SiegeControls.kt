@@ -119,12 +119,12 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
     }
 
     private fun commandOf(siege: LiveSiege, gesture: Gesture, playerId: Int): Command? = when (gesture) {
-        Gesture.STRIKE -> HeroStrike(playerId, HeroAbilities.BLOW)
+        Gesture.STRIKE -> HeroStrike(playerId, HeroStrike.BLOW)
 
         // The hands have something to use there (engine.md §12).
         Gesture.SWAP if siege.def.dwelling != null -> Interact(playerId)
 
-        Gesture.SHOCKWAVE, Gesture.SWAP -> HeroStrike(playerId, HeroAbilities.SHOCKWAVE)
+        Gesture.SHOCKWAVE, Gesture.SWAP -> HeroStrike(playerId, HeroStrike.SHOCKWAVE)
 
         Gesture.RALLY -> OrderArmy(playerId, ArmyOrder.RALLY)
 

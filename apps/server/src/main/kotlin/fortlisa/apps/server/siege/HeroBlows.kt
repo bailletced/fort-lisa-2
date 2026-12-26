@@ -3,6 +3,7 @@ package fortlisa.apps.server.siege
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.Damaged
+import fortlisa.battle.domain.api.HeroStrike
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.UnitDef
 import net.kyori.adventure.sound.Sound
@@ -11,7 +12,6 @@ import net.minestom.server.entity.Player
 import net.minestom.server.instance.Instance
 import net.minestom.server.network.packet.server.play.HitAnimationPacket
 import net.minestom.server.network.packet.server.play.ParticlePacket
-import net.minestom.server.network.packet.server.play.SetCooldownPacket
 import net.minestom.server.particle.Particle
 import net.minestom.server.sound.SoundEvent
 
@@ -30,7 +30,7 @@ internal class HeroBlows(private val instance: Instance) {
             output.events.filterIsInstance<AttackStarted>()
                 .filter { it.unitId == unitId }
                 .forEach { startBlow(player, heroDef, heroDef.indexOf(it.abilityId)) }
-            strikeThrough(output, unitId)
+            showHits(output, unitId)
             // One sound for a blow, however many it hits.
             if (output.events.anyDamage { it.sourceId == unitId }) play(player, SoundEvent.ENTITY_PLAYER_ATTACK_STRONG)
             if (output.events.anyDamage { it.targetId == unitId }) suffer(player)
@@ -38,7 +38,7 @@ internal class HeroBlows(private val instance: Instance) {
     }
 
     /** Each enemy hit bursts at once, before the crumbs of its wounds: the player sees whom they hit. */
-    private fun strikeThrough(output: TickOutput, unitId: Int) {
+    private fun showHits(output: TickOutput, unitId: Int) {
         val hitIds = output.events.filterIsInstance<Damaged>().filter { it.sourceId == unitId }.map { it.targetId }
         if (hitIds.isEmpty()) return
         for (target in output.units.filter { it.id in hitIds }) {
@@ -51,19 +51,17 @@ internal class HeroBlows(private val instance: Instance) {
     private fun burst(packet: ParticlePacket) = instance.sendGroupedPacket(packet)
 
     private fun startBlow(player: Player, heroDef: UnitDef, ability: Int) = when (ability) {
-        HeroAbilities.SHOCKWAVE -> showShockwave(player, heroDef.abilities[ability].cooldownTicks)
-        HeroAbilities.BLOW -> showSweep(player)
+        HeroStrike.SHOCKWAVE -> showShockwave(player, heroDef.abilities[ability].range)
+        HeroStrike.BLOW -> showSweep(player)
         else -> showThrust(player)
     }
 
-    private fun showShockwave(player: Player, cooldownTicks: Int) {
+    private fun showShockwave(player: Player, range: Double) {
         val position = player.position
-        shockRings += ShockRing(position)
+        shockRings += ShockRing(position, range)
         burst(
             ParticlePacket(Particle.EXPLOSION, position.add(0.0, SHOCK_HEIGHT, 0.0), SHOCK_SPREAD, 0f, SHOCK_PARTICLES),
         )
-        // The item in hand greys out, and clears as the skill comes back.
-        player.sendPacket(SetCooldownPacket(player.itemInMainHand.material().name(), cooldownTicks))
         play(player, SoundEvent.ENTITY_GENERIC_EXPLODE)
     }
 

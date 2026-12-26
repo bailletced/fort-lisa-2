@@ -75,7 +75,7 @@ internal class DwellingLights(private val instance: Instance, private val arena:
         /** Light loses 1 per block, along each axis: between four lamps, the floor still gets 8 of 15. */
         const val LAMP_STEP = 5
 
-        /** Per tick: the far corner lights up in two seconds. */
+        /** Per tick: a room of 48 blocks is lit in under 2.5 seconds. */
         const val WAVE_SPEED = 1.0
     }
 }

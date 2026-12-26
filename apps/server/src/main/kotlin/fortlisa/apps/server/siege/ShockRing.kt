@@ -9,14 +9,14 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The shockwave of a hero as they see it themselves: a ring that runs away from them, just under their eyes. */
-internal class ShockRing(private val center: Point) {
+/** The shockwave of a hero as they see it themselves: a ring that runs to its [range], just under their eyes. */
+internal class ShockRing(private val center: Point, private val range: Double) {
     private var ticks = 0
 
     /** One tick further; false once it is spent. */
     fun grow(instance: Instance): Boolean {
         ticks++
-        val radius = FIRST_RADIUS + ticks * SPEED
+        val radius = FIRST_RADIUS + (range - FIRST_RADIUS) * ticks / DURATION
         val count = (radius * PUFFS_PER_BLOCK).toInt()
         for (i in 0 until count) {
             val angle = 2 * PI * i / count
@@ -27,12 +27,11 @@ internal class ShockRing(private val center: Point) {
     }
 
     private companion object {
-        /** Ticks to run to the reach of the skill, 5 blocks. */
+        /** Ticks. */
         const val DURATION = 4
 
         // Blocks.
         const val FIRST_RADIUS = 1.0
-        const val SPEED = 1.0
         const val HEIGHT = 1.2
         const val PUFFS_PER_BLOCK = 4
     }

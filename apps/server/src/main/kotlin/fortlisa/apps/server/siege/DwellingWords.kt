@@ -22,7 +22,7 @@ internal object DwellingWords {
     fun ruin(ruin: RuinDef): Component {
         val terrains = ruin.terrain.map { it.terrain }
         val effects = listOfNotNull(
-            "closes a way in".takeIf { Terrain.WALL in terrains },
+            "closes a way in".takeIf { Terrain.WALL in terrains && ruin.garrison.isEmpty() },
             "opens a way up".takeIf { Terrain.LADDER in terrains },
         ) + ruin.garrison.groupBy({ it.unit }, { it.count }).map { (unit, counts) -> "calls ${counts.sum()} ${unit}s" }
         return title("Ruin: ${nameOf(ruin.id)}", NamedTextColor.LIGHT_PURPLE, "${effects.joinToString()} (1 shard)")

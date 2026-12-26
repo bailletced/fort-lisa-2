@@ -106,10 +106,7 @@ class DwellingStage(private val instance: Instance, private val siegeRoster: Sie
         private fun announceOffer() {
             val isOffered = siegeRoster.heroPlayers.values.any { it.hero?.offer.orEmpty().isNotEmpty() }
             if (isOffered && !hasOffer) {
-                tell(
-                    "Two gifts are offered",
-                    "Go to an altar, near the hearth, and receive one",
-                )
+                tell("Two gifts are offered", "Go to an altar, near the hearth, and receive one")
             }
             hasOffer = isOffered
         }

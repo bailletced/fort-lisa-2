@@ -61,11 +61,9 @@ class ArenaStage(private val instance: Instance, private val navDebugOverlay: Na
         raisedRuins = ruinIds
         val built = definition ?: return
         val ruins = built.scenario.siege?.dwelling?.ruins.orEmpty().associateBy { it.id }
-        val next = built.arena.copy(terrain = built.arena.terrain + ruinIds.flatMap { ruins.getValue(it).terrain })
+        val next = built.arena.with(ruinIds.flatMap { ruins.getValue(it).terrain })
         if (next == arena) return // it only brought defenders
-        Parapets.remove(instance, arena ?: built.arena)
-        ArenaGenerator.generate(instance, next)
-        Parapets.raise(instance, next)
+        Parapets.move(instance, from = arena ?: built.arena, to = next) { ArenaGenerator.generate(instance, next) }
         arena = next
         navDebugOverlay.show(next)
     }

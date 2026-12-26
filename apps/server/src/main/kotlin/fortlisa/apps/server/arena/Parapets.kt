@@ -2,6 +2,7 @@ package fortlisa.apps.server.arena
 
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.Terrain
+import net.minestom.server.coordinate.BlockVec
 import net.minestom.server.instance.Instance
 import net.minestom.server.instance.block.Block
 
@@ -14,17 +15,28 @@ object Parapets {
     /** Blocks: a player does not jump over it. */
     private const val HEIGHT = 2
 
-    fun raise(instance: Instance, arena: ArenaDef) = place(instance, arena, Block.BARRIER)
+    fun raise(instance: Instance, arena: ArenaDef) = place(instance, barriersOf(arena), Block.BARRIER)
 
-    fun remove(instance: Instance, arena: ArenaDef) = place(instance, arena, Block.AIR)
+    fun remove(instance: Instance, arena: ArenaDef) = place(instance, barriersOf(arena), Block.AIR)
 
-    private fun place(instance: Instance, arena: ArenaDef, block: Block) {
+    /** Around [change], which builds [to] in place of [from]: only the barriers that differ, a few among hundreds. */
+    fun move(instance: Instance, from: ArenaDef, to: ArenaDef, change: () -> Unit) {
+        val before = barriersOf(from)
+        val after = barriersOf(to)
+        place(instance, before - after, Block.AIR)
+        change()
+        place(instance, after - before, Block.BARRIER)
+    }
+
+    private fun place(instance: Instance, at: Set<BlockVec>, block: Block) = at.forEach { instance.setBlock(it, block) }
+
+    private fun barriersOf(arena: ArenaDef): Set<BlockVec> = buildSet {
         for (x in 0 until arena.sizeX) {
             for (z in 0 until arena.sizeZ) {
                 val top = arena.highestWallBeside(x, z) ?: arena.highestLadderBeside(x, z)
                 if (top == null || arena.isPassage(x, z, top)) continue
                 val lowest = if (arena.isOnRing(x, z)) maxOf(top, arena.borderHeight) else top // never in the border
-                for (height in lowest + 1..top + HEIGHT) instance.setBlock(x, arena.floorY + height, z, block)
+                for (height in lowest + 1..top + HEIGHT) add(BlockVec(x, arena.floorY + height, z))
             }
         }
     }

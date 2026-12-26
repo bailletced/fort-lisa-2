@@ -57,6 +57,9 @@ class HeroPlayer(val player: Player, val playerId: Int) {
     /** What they were last given to hold; null before. */
     internal var held: HeroHands.Held? = null
 
+    /** As the player sees it; kept from one session to the next, as their client does. */
+    internal var cooldown = ShockwaveCooldown.Cooldown(weapon = "", ticks = 0)
+
     /** How long the player has been away from their hero. */
     var ticksApart: Int = 0
 
