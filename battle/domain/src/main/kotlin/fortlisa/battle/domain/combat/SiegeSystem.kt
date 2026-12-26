@@ -114,8 +114,8 @@ internal fun World.reinforce(entry: ArmyEntry, team: Team, hero: Hero? = null) {
     for (i in before until units.size) events += UnitSpawned(units[i].id)
 }
 
-internal fun World.hasLivingUnit(team: Team): Boolean {
-    for (i in 0 until units.size) if (units[i].alive && units[i].team == team) return true
+internal fun World.hasLivingDefender(): Boolean {
+    for (i in 0 until units.size) if (units[i].alive && units[i].team == SiegeDef.DEFENDERS) return true
     return false
 }
 

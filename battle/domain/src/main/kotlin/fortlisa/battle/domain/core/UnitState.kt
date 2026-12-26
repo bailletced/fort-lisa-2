@@ -68,10 +68,10 @@ class UnitState(
     /** The light while it is carried: no enemy sees it, and nothing touches it (engine.md §12). */
     var isSheltered: Boolean = false
 
-    /** Left to suffer more from every blow; 0 when it is not marked (engine.md §12). */
+    /** Ticks during which it still suffers more from every blow; 0 when it is not marked (engine.md §12). */
     var markedTicks: Int = 0
 
-    /** Left to walk slowly; 0 when nothing slows it (engine.md §12). */
+    /** Ticks during which it still walks slowly; 0 when nothing slows it (engine.md §12). */
     var slowedTicks: Int = 0
 
     /** Mutated in place: no allocation per tick. */

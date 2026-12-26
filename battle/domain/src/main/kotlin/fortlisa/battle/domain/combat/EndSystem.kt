@@ -13,7 +13,7 @@ import fortlisa.battle.domain.def.SiegeDef
 class EndSystem : TickSystem {
     override fun run(world: World) {
         val redAlive = world.hasLivingAttacker() || world.awaitsWave()
-        val blueAlive = world.hasLivingUnit(Team.BLUE)
+        val blueAlive = world.hasLivingDefender()
         val battleStart = checkNotNull(world.battleStartTick) { "EndSystem runs only in BATTLE" }
         val (winner, reason) = when {
             world.hasLostItsBanner() -> SiegeDef.ATTACKERS to EndReason.OBJECTIVE

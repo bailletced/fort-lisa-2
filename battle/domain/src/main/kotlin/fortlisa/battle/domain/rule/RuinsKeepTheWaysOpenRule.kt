@@ -39,8 +39,9 @@ class RuinsKeepTheWaysOpenRule : MatchDefinitionRule {
         val unitDefs = definition.unitTypes.associateBy { it.id }
         val locked = siege.waves.flatMap { it.army }.firstOrNull { entry ->
             val paths = nav.pathsOf(unitDefs.getValue(entry.unit))
-            Formation.positions(entry, SiegeDef.ATTACKERS)
-                .any { (x, z) -> !paths.leads(x, z, goal, paths.grid.restingFootingAt(x, z)) }
+            Formation.positions(entry, SiegeDef.ATTACKERS).any { (x, z) ->
+                !paths.isValid(x, z) || !paths.leads(x, z, goal, paths.grid.restingFootingAt(x, z))
+            }
         } ?: return
         throw InvalidMatchDefinition(
             rule = "RuinsKeepTheWaysOpenRule",

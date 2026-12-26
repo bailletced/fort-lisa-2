@@ -76,7 +76,7 @@ data class TickOutput(
 data class SiegeView(val wave: Int, val waveCount: Int, val enemies: Int,      // vagues arrivées, sur waveCount
                      val restTicks: Int?,                    // avant la prochaine ; null avant la bataille, si des attaquants vivent, ou s'il n'en reste pas
                      val order: ArmyOrder?, val heroes: List<HeroView>,       // heroes : dans l'ordre d'arrivée
-                     val dwelling: DwellingView? = null)                      // non nul ssi le siège a une demeure (engine.md §12)
+                     val dwelling: DwellingView?)                      // non nul ssi le siège a une demeure (engine.md §12)
 data class HeroView(val playerId: Int, val unitId: Int?,     // null : tombé, ou pas encore apparu
                     val respawnTicks: Int, val cooldowns: List<Int>,          // cooldowns : ordre de def.abilities ; vide si tombé
                     val atHand: AtHand? = null, val weapon: Int? = null,      // weapon : index de la capacité qui remplace le coup
@@ -206,7 +206,6 @@ data class KnockbackDef(val distance: Double, val height: Double, val ticks: Int
 data class ScenarioDef(val id: String, val arenaId: String, val seed: Long, val maxTicks: Int,
                        val armies: Map<Team, List<ArmyEntry>>,
                        val siege: SiegeDef? = null) {
-    val lurkers: List<ArmyEntry>                                // ceux d'une demeure (engine.md §12)
     fun firstUnits(team: Team): List<ArmyEntry>                   // l'armée, et les guetteurs chez les rouges
     fun deployments(team: Team): List<ArmyEntry>                  // l'armée, puis ce qui arrive pendant la bataille
 }

@@ -38,7 +38,7 @@ data class SiegeView(
     /** In the order the players joined. */
     val heroes: List<HeroView>,
     /** Null for a siege that starts at once. */
-    val dwelling: DwellingView? = null,
+    val dwelling: DwellingView?,
 )
 
 /** Where the escort of the light is at (engine.md §12). */

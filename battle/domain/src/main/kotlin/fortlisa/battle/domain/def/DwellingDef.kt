@@ -27,6 +27,9 @@ data class DwellingDef(
         const val DOOR = "door"
 
         const val ALTARS = 2
+
+        /** Every set of them is checked at load time (RuinsKeepTheWaysOpenRule). */
+        const val MAX_RUINS = 6
     }
 }
 

@@ -113,7 +113,7 @@ La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états
   - `LaddersLeadToOneHeightRule` : les murs voisins d'une case d'échelle ont tous la même hauteur ;
   - `SiegesDefendOneBannerRule` : dans un siège, l'armée bleue a exactement une bannière (§11) ;
   - `HeroesHaveTwoAbilitiesRule` : le héros d'un siège a au moins deux capacités, le coup de base puis l'onde de choc (§11) ;
-  - `DwellingsAreCompleteRule` : dans une demeure, le foyer et `door` sont des lieux de l'arène et il y a deux autels (§12) ;
+  - `DwellingsAreCompleteRule` : dans une demeure, le foyer et `door` sont des lieux de l'arène, il y a deux autels, et six ruines au plus (§12) ;
   - `RuinsStayInsideTheBorderRule` : les zones des ruines tiennent dans la bordure (§12) ;
   - `WeaponsAreAbilitiesOfTheHeroRule` : chaque arme est une capacité du héros autre que les deux premières (§12) ;
   - `RuinsKeepTheWaysOpenRule` : quelles que soient les ruines relevées, les deux règles des échelles tiennent, et chaque assaillant d'une vague peut toujours aller au foyer (§12).
@@ -399,7 +399,7 @@ Un siège qui porte une `dwelling` ([ADR 0032](decisions/0032-demeure-lumiere-ru
 | 6 | `RAISE_RUIN` | une ruine pas encore relevée | coûte un éclat ; voir plus bas |
 | 7 | `DROP_LIGHT` | il la porte | elle est au sol |
 
-`HeroView.atHand` donne cette action pour l'état de fin de tick, et `isReady` dit si elle réussirait : seule `RAISE_RUIN` peut échouer, sans éclat, ou si un vivant se tient sur une case qui va se fermer pour lui (une échelle ferme la sienne à qui ne grimpe pas ; qui se tient sur un mur perd son appui quoi qu'il vienne ; seule une tour gêne qui vole).
+`HeroView.atHand` donne cette action pour l'état de fin de tick, et `isReady` dit si elle réussirait : seule `RAISE_RUIN` peut échouer, sans éclat, ou si un vivant se tient sur une case qui va se fermer pour lui (une échelle ferme la sienne à qui ne grimpe pas ; qui se tient sur un mur ou une échelle perd son appui ; seule une tour gêne qui vole).
 
 **Ruine relevée** : ses zones de terrain s'ajoutent à la fin de celles de l'arène, la navigation est reconstruite, toutes les unités oublient leur chemin et en cherchent un autre à leur prochaine décision ; puis sa garnison arrive. Le foyer doit rester accessible aux vagues quelles que soient les ruines relevées (`RuinsKeepTheWaysOpenRule`). Les positions d'une garnison ne sont vérifiées que sur l'arène du départ : ne pas les placer là où une ruine construit au sol.
 

@@ -22,7 +22,10 @@ internal fun World.light(): UnitState? = units.firstOrNull { it.isBanner && it.a
 internal fun World.hearth(dwelling: DwellingState): PlaceDef =
     checkNotNull(Place.find(arena, dwelling.def.hearth, SiegeDef.DEFENDERS)) { "no hearth in ${arena.id}" }
 
-/** At every tick: it follows its bearer, else fades on the ground, else shines in the hearth. */
+/**
+ * At every tick: it follows its bearer; on the ground, it fades once it has been taken; in the hearth, each hero with
+ * PATIENCE mends it (engine.md §12).
+ */
 internal fun World.keepLight(dwelling: DwellingState) {
     val light = light() ?: return
     val bearer = dwelling.bearer
@@ -35,7 +38,7 @@ internal fun World.keepLight(dwelling: DwellingState) {
 
         bearerUnit != null -> follow(light, bearerUnit)
 
-        // Fallen or gone: the light stays where it was, and fades from the next tick.
+        // Its bearer left the siege (one who fell dropped it in SiegeSystem): it fades from the next tick.
         bearer != null -> dropLight(dwelling)
 
         dwelling.hasLightMoved -> light.hp -= Tuning.LIGHT_FADE

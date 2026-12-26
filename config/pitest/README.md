@@ -19,5 +19,12 @@
   - `HeroControl`, `isInSameCell` toujours vrai : `Climbing` vérifie déjà que l'unité est dans la case visée.
   - `SiegeSystem.awaitWave` : négation de `isWaveBeaten` ; soigner pendant le repos ou à son début revient au même, puisqu'il ne reste aucun assaillant.
   - `SiegeSystem.appear` : retirer `elevation`, qui ne sert que sur une échelle : un héros n'y revient pas, et le `MoveHero` qui l'y mène donne aussi l'élévation.
+- Demeure (engine.md §12) :
+  - valeur `Unit` des lambdas de `Hands.kt` et `Ruins.kt` remplacée par `null`, et `throwCountOverflow` retiré : code du compilateur, sans effet.
+  - `HandGesture.reaches`, `isLedTo`, `placeToFollow`, `move` : ne diffèrent qu'à l'égalité exacte d'une distance calculée.
+  - `recoverFromAfflictions` : `> 0` → `>= 0` laisse les compteurs à −1, qui se lit partout comme 0 ; seul le hash d'état le voit, et ce sont les goldens qui le gardent.
+  - `Companion.goTo`, élévation : elle ne sert que sur une échelle, et un compagnon ne monte pas.
+
+**Survivant non expliqué** : `World.reshape`, `route.clear()` retiré. Aucun test ne montre ce que change l'oubli immédiat des routes, que l'engine.md §12 demande.
 
 **Par module :** `<module>.txt` (par exemple `battle-application.txt`), un motif de classe par ligne, avec sa raison en commentaire après `#`.

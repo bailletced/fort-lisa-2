@@ -291,7 +291,7 @@ object TestDefinitions {
         )
     }
 
-    /** Two shards for the team, two altars on each side of (56, 8), and nothing to find. */
+    /** Two shards for the team, two altars, one on each side of (56, 8), and nothing to find. */
     val quietDwelling = DwellingDef(
         hearth = "hearth",
         companion = HeroDef("acolyte", at = PlaceDef(59.0, 34.0), respawnTicks = 40),

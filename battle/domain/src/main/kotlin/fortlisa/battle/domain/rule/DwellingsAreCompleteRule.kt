@@ -7,7 +7,7 @@ import fortlisa.battle.domain.def.Place
 import fortlisa.battle.domain.def.SiegeDef
 import fortlisa.battle.domain.nav.Navigation
 
-/** A dwelling has a hearth and a next door in its arena, and an altar per gift of an offer. */
+/** A dwelling has a hearth and a next door in its arena, an altar per gift of an offer, and few enough ruins. */
 class DwellingsAreCompleteRule : MatchDefinitionRule {
     override fun check(definition: MatchDefinition, nav: Navigation) {
         val dwelling = definition.scenario.siege?.dwelling ?: return
@@ -19,6 +19,9 @@ class DwellingsAreCompleteRule : MatchDefinitionRule {
         }
         if (dwelling.altars.size != DwellingDef.ALTARS) {
             refuse("${DwellingDef.ALTARS} altars are needed, there are ${dwelling.altars.size}")
+        }
+        if (dwelling.ruins.size > DwellingDef.MAX_RUINS) {
+            refuse("${DwellingDef.MAX_RUINS} ruins at most, there are ${dwelling.ruins.size}")
         }
     }
 

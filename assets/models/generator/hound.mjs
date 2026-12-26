@@ -74,7 +74,16 @@ const legs = (angles) => Object.fromEntries(['fore', 'hind'].flatMap((end) => ['
   return [[`${end}_thigh_${side}`, { rot: [thigh, 0, 0] }], [`${end}_shin_${side}`, { rot: [shin, 0, 0] }]];
 })));
 
-/** Low on its legs, breathing, its head swaying. */
+/** `thrown` from 0, standing, to 1, thrown back by the blow. */
+function recoiling(thrown) {
+  return {
+    ...lurking(0, 1),
+    root: { pos: [0, -1, 4 * thrown], rot: [14 * thrown, 0, 10 * thrown] },
+    head: { rot: [30 * thrown, 24 * thrown, 0] },
+  };
+}
+
+/** Low on its legs, breathing, its head swaying to one side as it breathes in, to the other as it breathes out. */
 function lurking(t, period) {
   const breath = Math.sin((t / period) * TURN);
   return {
@@ -150,7 +159,7 @@ export function hound() {
       bake(rig, { name: 'bite', ticks: attackTicks, keep: [windupTicks], pose: biting(seconds(windupTicks), seconds(attackTicks)) }),
       bake(rig, {
         name: 'hit', ticks: 6,
-        pose: (t) => ({ ...lurking(0, 1), root: { pos: [0, -1, 4 * recoil(t)], rot: [14 * recoil(t), 0, 10 * recoil(t)] }, head: { rot: [30 * recoil(t), 24 * recoil(t), 0] } }),
+        pose: (t) => recoiling(recoil(t)),
       }),
       bake(rig, { name: 'death', ticks: deathTicks, loop: 'hold', falling: true, pose: dying(seconds(deathTicks)) }),
     ],

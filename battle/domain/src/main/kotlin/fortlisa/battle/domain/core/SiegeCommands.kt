@@ -23,11 +23,14 @@ internal fun World.apply(command: SiegeCommand) {
         return
     }
     val unit = unitOf(hero)
-    if (command is LeaveSiege) {
-        unit?.hp = 0.0
-        siege.heroes -= hero
+    when {
+        command is LeaveSiege -> {
+            unit?.hp = 0.0
+            siege.heroes -= hero
+        }
+
+        unit != null -> obey(command, siege, hero, unit)
     }
-    if (unit != null) obey(command, siege, hero, unit)
 }
 
 /** Null while the hero is fallen. */

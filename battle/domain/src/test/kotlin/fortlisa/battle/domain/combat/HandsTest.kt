@@ -4,6 +4,7 @@ import fortlisa.battle.domain.api.AtHand
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.HandAction
 import fortlisa.battle.domain.api.HeroStrike
+import fortlisa.battle.domain.api.MoveHero
 import fortlisa.battle.domain.def.BehaviorDef
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.DwellingDef
@@ -187,6 +188,31 @@ class HandsTest {
         assertEquals(HandAction.TAKE_SHARD, match.walk(46.0, 20.0).atHand()?.action)
 
         assertEquals(HandAction.TAKE_LIGHT, match.useHands().atHand()?.action)
+    }
+
+    @Test
+    fun `a ladder does not give way under who climbs it`() {
+        val ruin = RuinDef(
+            id = "ruin",
+            at = PlaceDef(52.0, 34.0),
+            terrain = listOf(TerrainZone(Terrain.GROUND, CellRect(50, 50, 34, 34))),
+            garrison = emptyList(),
+        )
+        val base = escort(dwelling(listOf(ruin)))
+        val terrain = listOf(
+            TerrainZone(Terrain.WALL, CellRect(49, 51, 35, 37), height = 4),
+            TerrainZone(Terrain.LADDER, CellRect(50, 50, 34, 34)),
+        )
+        val climbs = base.unitTypes.map {
+            if (it.id == "wayfarer") it.copy(traversal = mapOf(Terrain.LADDER to 1.0)) else it
+        }
+        val match = duoEscort(base.copy(unitTypes = climbs, arena = base.arena.copy(terrain = terrain)))
+        match.setTheLight()
+        assertEquals(true, match.walk(52.5, 34.0).atHand()?.isReady)
+        match.walk(50.5, 34.5, playerId = 8)
+        match.submit(MoveHero(8, 50.5, 34.5, elevation = 2.0, yaw = 0.0))
+
+        assertEquals(false, match.play(20).last().atHand()?.isReady)
     }
 
     @Test

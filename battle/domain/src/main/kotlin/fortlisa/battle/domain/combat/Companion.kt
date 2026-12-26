@@ -32,24 +32,17 @@ internal fun World.driveCompanion(siege: SiegeState, dwelling: DwellingState) {
     val unit = companion?.let { unitOf(it) }
     val light = light()
     if (unit == null || light == null) return
-    val work = placeToWork(dwelling, companion, light)
+    val bearer = dwelling.bearer
     val goal = when {
-        dwelling.isLightSet || dwelling.bearer == null -> work
+        dwelling.isLightSet -> null
+        bearer == null -> PlaceDef(light.x, light.z)
         siege.order == ArmyOrder.STAND -> siege.orderPlace
-        work != null && isLedTo(work, siege) -> work
+        bearer === companion && isLedTo(hearth(dwelling), siege) -> hearth(dwelling)
         else -> placeToFollow(siege, unit)
     }
     companion.goTo(goal ?: PlaceDef(unit.x, unit.z), unit)
     // Not to take the light back from its player.
-    companion.usesHands = work != null && atHand(companion) != null
-}
-
-/** Where it would use its hands: on the light that lies there, or on the hearth if it carries it. */
-private fun World.placeToWork(dwelling: DwellingState, companion: Hero, light: UnitState): PlaceDef? = when {
-    dwelling.isLightSet -> null
-    dwelling.bearer == null -> PlaceDef(light.x, light.z)
-    dwelling.bearer === companion -> hearth(dwelling)
-    else -> null
+    companion.usesHands = (bearer == null || bearer === companion) && atHand(companion) != null
 }
 
 private fun SiegeState.player(): Hero? = heroes.firstOrNull { !it.isCompanion }

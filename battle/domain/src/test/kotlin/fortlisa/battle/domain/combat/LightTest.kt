@@ -292,7 +292,9 @@ class LightTest {
         match.walk(45.0, 30.0)
 
         val taken = match.playUntil { it.escort.bearerId != null }
-        val near = match.play(80).last()
+        val leaving = match.play(3).last().type("acolyte").single()
+        assertTrue(leaving.yaw in 2.0..2.9, "$leaving") // it looks where it goes: from about (56, 22) to (45, 30)
+        val near = match.play(77).last()
         val acolyte = near.type("acolyte").single()
 
         assertEquals(taken.type("acolyte").single().id, taken.escort.bearerId)

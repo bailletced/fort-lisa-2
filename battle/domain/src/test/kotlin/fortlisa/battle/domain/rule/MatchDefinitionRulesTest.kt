@@ -216,12 +216,15 @@ class MatchDefinitionRulesTest {
     )
 
     @Test
-    fun `a dwelling needs a hearth, a next door and two altars`() {
+    fun `a dwelling needs a hearth, a next door, two altars and six ruins at most`() {
         assertEquals("DwellingsAreCompleteRule", dwellingViolation { it.copy(hearth = "nowhere") })
         val doorless = TestDefinitions.dwelling(emptyList()).let {
             it.copy(arena = it.arena.copy(places = it.arena.places - "door"))
         }
         assertEquals("DwellingsAreCompleteRule", violation(doorless))
+        val many = List(7) { ruin(CellRect(34, 34, 3 + 4 * it, 3 + 4 * it)) }
+        assertEquals("DwellingsAreCompleteRule", dwellingViolation { it.copy(ruins = many) })
+        assertEquals(null, dwellingViolation { it.copy(ruins = many.drop(1)) })
         assertEquals("DwellingsAreCompleteRule", dwellingViolation { it.copy(altars = listOf(PlaceDef(50.0, 20.0))) })
     }
 
@@ -276,5 +279,7 @@ class MatchDefinitionRulesTest {
         assertEquals(null, dwellingViolation(raising(Terrain.WALL, minZ = 3)))
         assertEquals("RuinsKeepTheWaysOpenRule", dwellingViolation(raising(Terrain.WALL, minZ = 1)))
         assertEquals("LaddersLeanOnAWallRule", dwellingViolation(raising(Terrain.LADDER, minZ = 3)))
+        val overTheWave = ruin(CellRect(9, 10, 19, 20)) // the footman arrives at (10, 20)
+        assertEquals("RuinsKeepTheWaysOpenRule", dwellingViolation { it.copy(ruins = listOf(overTheWave)) })
     }
 }

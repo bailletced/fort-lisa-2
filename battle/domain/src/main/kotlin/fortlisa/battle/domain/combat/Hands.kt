@@ -37,6 +37,7 @@ private fun World.firstAtHand(dwelling: DwellingState, hero: Hero, unit: UnitSta
         ?: hearthAtHand(dwelling, hero, unit)
         ?: shardAtHand(dwelling, unit)
         ?: weaponAtHand(dwelling, hero, unit)
+        // The companion follows its player: its light would always come before the shards and the weapons.
         ?: lightAtHand(dwelling, hero, unit)
         ?: ruinAtHand(dwelling, unit)
         ?: handGesture(HandAction.DROP_LIGHT) { dropLight(dwelling) }.takeIf { dwelling.bearer === hero }
@@ -55,7 +56,6 @@ private fun World.hearthAtHand(dwelling: DwellingState, hero: Hero, unit: UnitSt
     return handGesture(HandAction.SET_LIGHT) { setLight(dwelling, light) }
 }
 
-/** After what lies there for good: a bearer who follows a player would otherwise hide it from them. */
 private fun World.lightAtHand(dwelling: DwellingState, hero: Hero, unit: UnitState): HandGesture? {
     val isTakeable = !dwelling.isLightSet && dwelling.bearer !== hero
     val light = light()?.takeIf { isTakeable && reaches(unit, it.x, it.z, it.elevation) } ?: return null
