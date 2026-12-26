@@ -6,6 +6,8 @@ import fortlisa.apps.server.command.ReplayCommand
 import fortlisa.apps.server.command.ScenarioCommand
 import fortlisa.apps.server.command.TraceCommand
 import fortlisa.apps.server.debug.NavDebugOverlay
+import fortlisa.apps.server.dwelling.CarriedLightRenderer
+import fortlisa.apps.server.dwelling.DwellingStage
 import fortlisa.apps.server.render.FallbackRenderer
 import fortlisa.apps.server.render.HealthGaugeRenderer
 import fortlisa.apps.server.render.LayeredUnitRenderer
@@ -62,6 +64,7 @@ internal fun serverModule(): Module = module {
     single { NavDebugOverlay(get<InstanceContainer>()) }
     single { ArenaStage(get<InstanceContainer>(), get()) }
     single { SiegeRoster() }
+    single { DwellingStage(get<InstanceContainer>(), get()) }
     single { SiegeStage(get<InstanceContainer>(), get()) }
     single { SiegeControls(get(), get()) }
     single { ServerPlayers(get(), get()) }
@@ -73,7 +76,7 @@ internal fun serverModule(): Module = module {
             FallbackRenderer(get<WseeRenderer>(), placeholderRenderer) { unitDef -> hasModel(unitDef.model) }
         val unitRenderer =
             LayeredUnitRenderer(listOf(fallbackRenderer, WoundRenderer(instance), HealthGaugeRenderer(instance)))
-        val playedHeroRenderer = PlayedHeroRenderer(unitRenderer, get())
+        val playedHeroRenderer = PlayedHeroRenderer(CarriedLightRenderer(unitRenderer, get()), get())
         // Like the units: the arrow model when it was converted, else the placeholder (CLAUDE.md rule 7).
         val projectileRenderer = if (hasModel(PROJECTILE_MODEL)) {
             get<WseeRenderer>().projectiles
@@ -81,7 +84,7 @@ internal fun serverModule(): Module = module {
             PlaceholderProjectileRenderer(instance)
         }
         val renderDriver = RenderDriver(playedHeroRenderer, projectileRenderer)
-        val listeners = MatchRunnerListeners(listOf(get<ArenaStage>(), get<SiegeStage>()))
+        val listeners = MatchRunnerListeners(listOf(get<DwellingStage>(), get<ArenaStage>(), get<SiegeStage>()))
         MatchRunner(renderDriver, get(ENGINE_VERSION_QUALIFIER), get(), listeners)
     }
 

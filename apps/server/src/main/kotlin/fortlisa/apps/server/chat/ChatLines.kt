@@ -32,6 +32,14 @@ object ChatLines {
         "Take the bell (key 9) and right click to start.",
     )
 
+    /** The same, when the siege starts with an escort (engine.md §12). */
+    val DWELLING_HELP = listOf(
+        "Bring the light to the hearth, then keep it burning.",
+        "Left click strikes, right click is a shockwave. F uses what is within reach, as told above your items.",
+        "Alone, a companion takes the light and follows you: clear the way. Key 3 makes it wait.",
+        "Take the bell (key 9) and right click to start.",
+    )
+
     /** `ERROR <file>: <message>`: the loader's message already starts with the file and the key. */
     fun error(error: ContentException): String = "ERROR ${error.message}"
 

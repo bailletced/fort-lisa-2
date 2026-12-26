@@ -1,0 +1,131 @@
+package fortlisa.apps.server.dwelling
+
+import fortlisa.apps.server.runner.MatchRunnerListener
+import fortlisa.apps.server.runner.SessionPlan
+import fortlisa.apps.server.siege.SiegeRoster
+import fortlisa.battle.domain.api.HandAction
+import fortlisa.battle.domain.api.Interacted
+import fortlisa.battle.domain.api.MatchEnded
+import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.def.ArenaDef
+import fortlisa.battle.domain.def.DwellingDef
+import fortlisa.battle.domain.def.SiegeDef
+import fortlisa.battle.domain.def.UnitDef
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.title.Title
+import net.minestom.server.coordinate.Pos
+import net.minestom.server.coordinate.Vec
+import net.minestom.server.instance.Instance
+import net.minestom.server.network.packet.server.play.ParticlePacket
+import net.minestom.server.particle.Particle
+
+/**
+ * Shows a dwelling, played or replayed (engine.md §12): the night, the light and what it lights, what there is to use,
+ * the gifts, and the door that opens at the end. Told of a new session before ArenaStage, whose blocks it gives back.
+ */
+class DwellingStage(private val instance: Instance, private val siegeRoster: SiegeRoster) : MatchRunnerListener {
+    private var scene: Scene? = null
+
+    override fun sessionStarted(plan: SessionPlan) {
+        scene?.remove()
+        val definition = plan.resolvedScenario.definition
+        val siege = definition.scenario.siege
+        val dwelling = siege?.dwelling
+        siegeRoster.dwelling = null
+        siegeRoster.lightType = dwelling?.let { siege.banner }
+        if (scene != null && dwelling == null) instance.time = DAY
+        scene = dwelling?.let { Scene(definition.arena, it) }
+    }
+
+    override fun ticked(output: TickOutput, unitTypes: Map<String, UnitDef>) {
+        siegeRoster.dwelling = output.siege?.dwelling
+        scene?.show(output)
+    }
+
+    override fun announce(chatLine: String) = Unit // ArenaStage writes the chat
+
+    private inner class Scene(private val arena: ArenaDef, private val def: DwellingDef) {
+        private val sights = DwellingSights(instance, arena, def)
+        private val offeredGifts = OfferedGifts(instance, arena, def)
+        private val lights = DwellingLights(instance, arena)
+        private val nextDoor = NextDoor(instance, arena)
+        private val afflictions = Afflictions(instance)
+        private var hasOffer = false
+
+        fun remove() {
+            sights.remove()
+            offeredGifts.remove()
+            lights.remove()
+            nextDoor.close()
+        }
+
+        fun show(output: TickOutput) {
+            val view = output.siege?.dwelling ?: return
+            if (output.tick % NIGHT_PERIOD == 0) instance.time = NIGHT
+            sights.update(view)
+            offeredGifts.update(siegeRoster.heroPlayers.values)
+            afflictions.show(output)
+            output.units.firstOrNull { it.id == view.lightId }?.let { lights.follow(Pos(it.x, it.y, it.z)) }
+            lights.tick()
+            output.events.filterIsInstance<Interacted>().forEach { answer(it, output) }
+            announceOffer()
+            if (output.events.any { it is MatchEnded && it.winner == SiegeDef.DEFENDERS }) nextDoor.open()
+        }
+
+        /** The hands did something: a burst of sparks where they are. */
+        private fun answer(interacted: Interacted, output: TickOutput) {
+            val unit = output.units.firstOrNull { it.id == interacted.unitId } ?: return
+            val hands = Vec(unit.x, unit.y + HANDS, unit.z)
+            instance.sendGroupedPacket(ParticlePacket(Particle.END_ROD, hands, SPREAD, SPARK_SPEED, SPARKS))
+            when (interacted.action) {
+                HandAction.SET_LIGHT -> {
+                    lights.wake(hands)
+                    tell("The castle stirs", "${def.shards} shards, ${def.ruins.size} ruins: raise what you choose")
+                }
+
+                HandAction.RAISE_RUIN -> def.ruins.first { it.id == interacted.subject }.terrain.forEach { zone ->
+                    val center = Vec(
+                        (zone.cells.minX + zone.cells.maxX + 1) / 2.0,
+                        arena.floorY + 2.0,
+                        (zone.cells.minZ + zone.cells.maxZ + 1) / 2.0,
+                    )
+                    instance.sendGroupedPacket(ParticlePacket(Particle.POOF, center, DUST_SPREAD, SPARK_SPEED, DUST))
+                }
+
+                else -> Unit
+            }
+        }
+
+        private fun announceOffer() {
+            val isOffered = siegeRoster.heroPlayers.values.any { it.hero?.offer.orEmpty().isNotEmpty() }
+            if (isOffered && !hasOffer) {
+                tell(
+                    "Two gifts are offered",
+                    "Go to an altar, near the hearth, and receive one",
+                )
+            }
+            hasOffer = isOffered
+        }
+
+        private fun tell(title: String, subtitle: String) {
+            val shown = Title.title(Component.text(title, NamedTextColor.GOLD), Component.text(subtitle))
+            siegeRoster.heroPlayers.keys.forEach { it.showTitle(shown) }
+        }
+    }
+
+    private companion object {
+        /** Minecraft's hours: midnight, held against its clock, and the morning. */
+        const val NIGHT = 18_000L
+        const val DAY = 1_000L
+        const val NIGHT_PERIOD = 100
+        const val SPARKS = 24
+        const val SPARK_SPEED = 0.08f
+        const val DUST = 60
+
+        // Blocks.
+        const val HANDS = 1.3
+        val SPREAD = Vec(0.4, 0.4, 0.4)
+        val DUST_SPREAD = Vec(1.0, 1.4, 1.6)
+    }
+}

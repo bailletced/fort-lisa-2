@@ -7,6 +7,7 @@ import fortlisa.apps.server.runner.MatchRunnerListener
 import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.ArenaDef
+import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.UnitDef
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.instance.Instance
@@ -20,6 +21,8 @@ import org.slf4j.LoggerFactory
 class ArenaStage(private val instance: Instance, private val navDebugOverlay: NavDebugOverlay) : MatchRunnerListener {
     private var arena: ArenaDef? = null
     private var hasParapets = false
+    private var definition: MatchDefinition? = null
+    private var raisedRuins = emptyList<String>()
 
     /** Where a player appears: above the arena's red edge, looking across it; somewhere sensible before any arena. */
     @Volatile
@@ -30,6 +33,8 @@ class ArenaStage(private val instance: Instance, private val navDebugOverlay: Na
     override fun sessionStarted(plan: SessionPlan) {
         val definition = plan.resolvedScenario.definition
         val next = definition.arena
+        this.definition = definition
+        raisedRuins = emptyList()
         // A siege is played on foot.
         val needsParapets = definition.scenario.siege != null
         if (next == arena && needsParapets == hasParapets) return
@@ -47,7 +52,21 @@ class ArenaStage(private val instance: Instance, private val navDebugOverlay: Na
     }
 
     override fun ticked(output: TickOutput, unitTypes: Map<String, UnitDef>) {
+        output.siege?.dwelling?.raisedRuins?.takeIf { it != raisedRuins }?.let(::raise)
         navDebugOverlay.draw(output, unitTypes)
+    }
+
+    /** The arena as the engine has it now (engine.md §12): the next session, finding another one, puts it back. */
+    private fun raise(ruinIds: List<String>) {
+        raisedRuins = ruinIds
+        val built = definition ?: return
+        val ruins = built.scenario.siege?.dwelling?.ruins.orEmpty().associateBy { it.id }
+        val next = built.arena.copy(terrain = built.arena.terrain + ruinIds.flatMap { ruins.getValue(it).terrain })
+        Parapets.remove(instance, arena ?: built.arena)
+        ArenaGenerator.generate(instance, next)
+        Parapets.raise(instance, next)
+        arena = next
+        navDebugOverlay.show(next)
     }
 
     override fun announce(chatLine: String) {

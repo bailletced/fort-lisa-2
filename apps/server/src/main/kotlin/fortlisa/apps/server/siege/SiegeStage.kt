@@ -23,7 +23,7 @@ class SiegeStage(instance: Instance, private val siegeRoster: SiegeRoster) : Mat
             heroPlayer.forget()
             if (siege != null) HeroOutfit.putOn(heroPlayer.player, siege) else HeroOutfit.takeOff(heroPlayer.player)
         }
-        siegeHud.reset(heroPlayers.map { it.player }, isShown = siege != null)
+        siegeHud.reset(heroPlayers.map { it.player }, siege?.def)
     }
 
     override fun ticked(output: TickOutput, unitTypes: Map<String, UnitDef>) {
@@ -37,6 +37,11 @@ class SiegeStage(instance: Instance, private val siegeRoster: SiegeRoster) : Mat
         val heroPlayers = siegeRoster.heroPlayers.values
         // The fallen too: a spectator could not ring the bell.
         if (output.phase == MatchPhase.ENDED) heroPlayers.forEach { it.player.gameMode = GameMode.ADVENTURE }
+        view.dwelling?.let { dwelling ->
+            heroPlayers.forEach { heroPlayer ->
+                heroPlayer.hero?.let { HeroHands.hold(heroPlayer, it, dwelling.bearerId) }
+            }
+        }
         heroBlows.show(output, siege.heroDef, heroPlayers)
         siegeHud.show(output, view, siege.def, heroPlayers)
     }

@@ -3,6 +3,7 @@ package fortlisa.apps.server.siege
 import fortlisa.apps.server.chat.ChatLines
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.TextDecoration
+import net.minestom.server.component.DataComponents
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.entity.GameMode
 import net.minestom.server.entity.Player
@@ -18,8 +19,15 @@ internal object HeroOutfit {
     const val ASSAULT_SLOT = 3
     const val BELL_SLOT = 8
 
+    val SWORD: ItemStack = item(Material.IRON_SWORD, "Left click: strike. Right click: shockwave")
+
+    /** Without what Minecraft does with a spear: the engine alone decides what a click does. */
+    val LANCE: ItemStack = item(Material.IRON_SPEAR, "Left click: thrust. Right click: shockwave")
+        .without(DataComponents.PIERCING_WEAPON)
+        .without(DataComponents.KINETIC_WEAPON)
+
     private val ITEMS = mapOf(
-        SWORD_SLOT to item(Material.IRON_SWORD, "Left click: strike. Right click or F: shockwave"),
+        SWORD_SLOT to SWORD,
         RALLY_SLOT to item(Material.BLUE_BANNER, "Key 2: rally to me"),
         STAND_SLOT to item(Material.SHIELD, "Key 3: stand where I am"),
         ASSAULT_SLOT to item(Material.GOLDEN_AXE, "Key 4: assault their camp"),
@@ -33,7 +41,7 @@ internal object HeroOutfit {
 
     /** Equips the player and puts them where the heroes appear. The help is sent only on entering the siege. */
     fun putOn(player: Player, siege: LiveSiege) {
-        if (!isWornBy(player)) ChatLines.SIEGE_HELP.forEach(player::sendMessage)
+        if (!isWornBy(player)) helpOf(siege).forEach(player::sendMessage)
         player.setTag(IN_A_SIEGE, true)
         for ((slot, item) in ITEMS) player.inventory.setItemStack(slot, item)
         player.setHeldItemSlot(SWORD_SLOT.toByte())
@@ -52,6 +60,9 @@ internal object HeroOutfit {
         player.gameMode = GameMode.CREATIVE
         player.isFlying = true
     }
+
+    private fun helpOf(siege: LiveSiege): List<String> =
+        if (siege.def.dwelling == null) ChatLines.SIEGE_HELP else ChatLines.DWELLING_HELP
 
     private fun item(material: Material, name: String): ItemStack =
         ItemStack.of(material).withCustomName(Component.text(name).decoration(TextDecoration.ITALIC, false))

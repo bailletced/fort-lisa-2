@@ -5,6 +5,7 @@ import fortlisa.apps.server.runner.MatchRunner
 import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.Command
 import fortlisa.battle.domain.api.HeroStrike
+import fortlisa.battle.domain.api.Interact
 import fortlisa.battle.domain.api.JoinSiege
 import fortlisa.battle.domain.api.LeaveSiege
 import fortlisa.battle.domain.api.MatchPhase
@@ -45,7 +46,7 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
         }
         events.addListener(PlayerSwapItemEvent::class.java) { event ->
             if (event.player.isInASiege) event.isCancelled = true
-            leave(event.player, Gesture.SHOCKWAVE)
+            leave(event.player, Gesture.SWAP)
         }
         events.addListener(PlayerChangeHeldSlotEvent::class.java) { event ->
             val order = ORDER_SLOTS[event.newSlot.toInt()]
@@ -92,7 +93,7 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
 
     private fun answer(siege: LiveSiege, playerId: Int, gesture: Gesture) {
         if (gesture == Gesture.RING) return ring(siege, playerId)
-        if (isOpen(siege)) commandOf(gesture, playerId)?.let { matchRunner.submit(it, siege.plan) }
+        if (isOpen(siege)) commandOf(siege, gesture, playerId)?.let { matchRunner.submit(it, siege.plan) }
     }
 
     /** False once another session was asked for: the gestures left are for that one. */
@@ -117,12 +118,25 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
         matchRunner.submit(move, siege.plan)
     }
 
-    private fun commandOf(gesture: Gesture, playerId: Int): Command? = when (gesture) {
+    private fun commandOf(siege: LiveSiege, gesture: Gesture, playerId: Int): Command? = when (gesture) {
         Gesture.STRIKE -> HeroStrike(playerId, HeroAbilities.BLOW)
+
         Gesture.SHOCKWAVE -> HeroStrike(playerId, HeroAbilities.SHOCKWAVE)
+
+        Gesture.SWAP -> if (siege.def.dwelling == null) {
+            HeroStrike(playerId, HeroAbilities.SHOCKWAVE)
+        } else {
+            Interact(
+                playerId,
+            )
+        }
+
         Gesture.RALLY -> OrderArmy(playerId, ArmyOrder.RALLY)
+
         Gesture.STAND -> OrderArmy(playerId, ArmyOrder.STAND)
+
         Gesture.ASSAULT -> OrderArmy(playerId, ArmyOrder.ASSAULT)
+
         Gesture.RING -> null
     }
 
@@ -132,7 +146,7 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
         val isAgain = !startedScenarioIds.add(siege.plan.scenarioId)
         // Whether players play again unprompted is what the prototype is for (ADR 0031).
         logger.info("siege started by player {}{}", playerId, if (isAgain) ", again" else "")
-        val plan = if (siege.phase == MatchPhase.ENDED) siege.plan.reset() else siege.plan
+        val plan = if (siege.phase == MatchPhase.ENDED) siege.plan.again() else siege.plan
         // The bell in hand, a right click would ring instead of striking.
         siegeRoster.heroPlayers.keys.forEach { it.setHeldItemSlot(HeroOutfit.SWORD_SLOT.toByte()) }
         if (plan !== siege.plan) matchRunner.replaceSession(plan)
@@ -141,7 +155,7 @@ class SiegeControls(private val matchRunner: MatchRunner, private val siegeRoste
 
     private data class PlayerGesture(val player: Player, val gesture: Gesture)
 
-    private enum class Gesture { STRIKE, SHOCKWAVE, RING, RALLY, STAND, ASSAULT }
+    private enum class Gesture { STRIKE, SHOCKWAVE, SWAP, RING, RALLY, STAND, ASSAULT }
 
     private companion object {
         val logger: Logger = LoggerFactory.getLogger(SiegeControls::class.java)
