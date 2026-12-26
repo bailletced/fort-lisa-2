@@ -23,6 +23,8 @@ object MatchDefinitionRules {
         SiegesDefendOneBannerRule(),
         HeroesHaveTwoAbilitiesRule(),
         DwellingsAreCompleteRule(),
+        RuinsStayInsideTheBorderRule(),
+        WeaponsAreAbilitiesOfTheHeroRule(),
         RuinsKeepTheWaysOpenRule(),
     )
 

@@ -8,6 +8,7 @@ import fortlisa.battle.domain.combat.ProjectileSystem
 import fortlisa.battle.domain.combat.SiegeSystem
 import fortlisa.battle.domain.combat.atHand
 import fortlisa.battle.domain.combat.light
+import fortlisa.battle.domain.combat.livingAttackers
 import fortlisa.battle.domain.core.DwellingState
 import fortlisa.battle.domain.core.SiegeState
 import fortlisa.battle.domain.core.TickSystem
@@ -116,6 +117,7 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
     private fun viewOf(siege: SiegeState): SiegeView = SiegeView(
         wave = siege.wavesSent,
         waveCount = siege.def.waves.size,
+        enemies = world.livingAttackers(),
         restTicks = siege.restTicks,
         order = siege.order,
         heroes = siege.heroes.map { hero ->

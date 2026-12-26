@@ -106,6 +106,31 @@ class HandsTest {
         assertEquals(false, match.walk(47.3, 20.0).atHand()?.isReady)
         assertEquals(true, match.walk(46.5, 17.6).atHand()?.isReady)
         assertEquals(false, match.walk(46.5, 17.7).atHand()?.isReady)
+        assertEquals(true, match.walk(45.6, 20.0).atHand()?.isReady)
+        assertEquals(false, match.walk(45.7, 20.0).atHand()?.isReady)
+    }
+
+    @Test
+    fun `a ladder is not raised over who could not climb it`() {
+        val stair = RuinDef(
+            id = "stair",
+            at = PlaceDef(50.5, 33.5),
+            terrain = listOf(TerrainZone(Terrain.LADDER, CellRect(50, 50, 34, 34))),
+            garrison = emptyList(),
+        )
+        val tower = TerrainZone(Terrain.WALL, CellRect(49, 51, 35, 37), height = 4)
+        fun isReady(traversal: Map<Terrain, Double>): Boolean? {
+            val definition = escort(dwelling(listOf(stair))).let { base ->
+                val units = base.unitTypes.map { if (it.id == "wayfarer") it.copy(traversal = traversal) else it }
+                base.copy(unitTypes = units, arena = base.arena.copy(terrain = listOf(tower)))
+            }
+            val match = duoEscort(definition)
+            match.setTheLight()
+            return match.walk(50.5, 34.5).atHand()?.isReady
+        }
+
+        assertEquals(false, isReady(traversal = emptyMap()))
+        assertEquals(true, isReady(traversal = mapOf(Terrain.LADDER to 1.0)))
     }
 
     @Test

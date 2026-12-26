@@ -11,10 +11,10 @@ import fortlisa.battle.domain.nav.restingFootingAt
 import fortlisa.battle.domain.tuning.Tuning
 
 /** What the hands of a hero would do (engine.md §12), and [act], which does it. */
-internal class Gesture(val view: AtHand, val act: () -> Unit)
+internal class HandGesture(val view: AtHand, val act: () -> Unit)
 
-internal fun gesture(action: HandAction, subject: String? = null, isReady: Boolean = true, act: () -> Unit) =
-    Gesture(AtHand(action, subject, isReady), act)
+internal fun handGesture(action: HandAction, subject: String? = null, isReady: Boolean = true, act: () -> Unit) =
+    HandGesture(AtHand(action, subject, isReady), act)
 
 /** What lies at [place] is on the ground, or on top of the wall there. */
 internal fun World.reaches(unit: UnitState, place: PlaceDef): Boolean =

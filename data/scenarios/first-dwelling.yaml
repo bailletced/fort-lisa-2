@@ -12,7 +12,7 @@ siege:
   banner: light
   hero: { unit: wayfarer, at: [58.5, 42.5], respawnTicks: 120 }
   waves:
-    - restTicks: 700            # 35 s to look around and raise a ruin
+    - restTicks: 900            # 45 s to look around and raise a ruin
       army:
         - { unit: hound, at: [8.0, 20.0], count: 9, rows: 3, spacing: 2.0 }
         - { unit: hound, at: [8.0, 36.0], count: 9, rows: 3, spacing: 2.0 }

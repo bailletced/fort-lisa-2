@@ -10,10 +10,10 @@ import fortlisa.battle.domain.def.SiegeDef
 import fortlisa.battle.domain.def.Terrain
 
 /** engine.md §12: the ruin that a hero could raise from where it stands. */
-internal fun World.ruinAtHand(dwelling: DwellingState, unit: UnitState): Gesture? {
+internal fun World.ruinAtHand(dwelling: DwellingState, unit: UnitState): HandGesture? {
     val ruin = dwelling.def.ruins.firstOrNull { it.id !in dwelling.raisedRuins && reaches(unit, it.at) } ?: return null
     val isReady = dwelling.shards > 0 && !isOccupied(ruin)
-    return gesture(HandAction.RAISE_RUIN, ruin.id, isReady) {
+    return handGesture(HandAction.RAISE_RUIN, ruin.id, isReady) {
         dwelling.shards -= 1
         dwelling.raisedRuins += ruin.id
         reshape(ruin.terrain)
@@ -21,10 +21,15 @@ internal fun World.ruinAtHand(dwelling: DwellingState, unit: UnitState): Gesture
     }
 }
 
-/** Someone alive stands where a wall would rise. */
-private fun World.isOccupied(ruin: RuinDef): Boolean {
-    val closed = ruin.terrain.filter { it.terrain == Terrain.WALL || it.terrain == Terrain.TOWER }
-    return closed.any { zone -> units.any { it.alive && it.overlaps(zone.cells) } }
+/** Someone alive stands on a cell that would close to them. */
+private fun World.isOccupied(ruin: RuinDef): Boolean = ruin.terrain.any { zone ->
+    units.any { it.alive && it.overlaps(zone.cells) && it.isStoppedBy(zone.terrain) }
+}
+
+private fun UnitState.isStoppedBy(terrain: Terrain): Boolean = when (terrain) {
+    Terrain.GROUND -> false
+    Terrain.WALL, Terrain.TOWER -> true
+    Terrain.LADDER, Terrain.WATER -> terrain !in def.crossings
 }
 
 private fun UnitState.overlaps(cells: CellRect): Boolean {

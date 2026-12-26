@@ -29,6 +29,8 @@ data class SiegeView(
     /** Waves that have arrived, out of [waveCount]. */
     val wave: Int,
     val waveCount: Int,
+    /** Those of the waves still alive: the lurkers of a dwelling do not count. */
+    val enemies: Int,
     /** Before the next wave; null before the battle, while attackers live, or when no wave is left. */
     val restTicks: Int?,
     /** The current one; null until the first. */

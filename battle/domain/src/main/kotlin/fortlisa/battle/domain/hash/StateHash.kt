@@ -82,13 +82,18 @@ object StateHash {
         return h
     }
 
-    /** After the siege: what an escort adds to the world, to its heroes and to every unit. */
+    /**
+     * After the siege: what an escort adds to the world, to its heroes and to every unit. Without isSheltered, which
+     * follows from the bearer, nor lastLurkerId, which never changes.
+     */
     private fun mixDwelling(start: Long, world: World, siege: SiegeState, dwelling: DwellingState): Long {
         var h = mixInt(start, dwelling.bearer?.playerId ?: NO_PLAYER)
         h = mixInt(h, if (dwelling.isLightSet) 1 else 0)
         h = mixInt(h, if (dwelling.hasLightMoved) 1 else 0)
         h = mixInt(h, dwelling.shards)
-        h = mixInt(h, dwelling.shardsLeft.size)
+        for (i in 0 until dwelling.def.hiddenShards.size) {
+            h = mixInt(h, if (dwelling.def.hiddenShards[i] in dwelling.shardsLeft) 1 else 0)
+        }
         for (i in 0 until dwelling.def.ruins.size) {
             h = mixInt(h, dwelling.raisedRuins.indexOf(dwelling.def.ruins[i].id))
         }

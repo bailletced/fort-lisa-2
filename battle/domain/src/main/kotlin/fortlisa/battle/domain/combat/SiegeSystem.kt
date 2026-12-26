@@ -42,6 +42,8 @@ class SiegeSystem : TickSystem {
         val unitId = hero.unitId
         if (unitId != null) {
             if (world.unit(unitId)?.alive == true) return
+            // Before it appears again, which may be at once: the light stays where it fell.
+            siege.dwelling?.takeIf { it.bearer === hero }?.let { world.dropLight(it) }
             hero.unitId = null
             hero.strike = null
             hero.usesHands = false
@@ -124,4 +126,10 @@ internal fun World.hasLivingAttacker(): Boolean {
         if (unit.id > lastLurkerId && unit.alive && unit.team == SiegeDef.ATTACKERS) return true
     }
     return false
+}
+
+/** Those of the current wave still alive. */
+internal fun World.livingAttackers(): Int {
+    val lastLurkerId = siege?.dwelling?.lastLurkerId ?: 0
+    return units.count { it.id > lastLurkerId && it.alive && it.team == SiegeDef.ATTACKERS }
 }

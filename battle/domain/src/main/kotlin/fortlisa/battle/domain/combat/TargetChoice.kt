@@ -87,6 +87,7 @@ internal class TargetChoice {
      */
     private fun contenders(world: World, unit: UnitState, scoreToBeat: Double): List<UnitState> {
         // An enemy further than this scores higher.
+        // Only a dwelling marks units: elsewhere, the search stays as narrow as without marks.
         val markPreference = if (world.siege?.dwelling == null) 0.0 else Tuning.MARK_PREFERENCE
         val contending = scoreToBeat + largestPreference(world, unit.def) + markPreference
         val perception = unit.def.perception

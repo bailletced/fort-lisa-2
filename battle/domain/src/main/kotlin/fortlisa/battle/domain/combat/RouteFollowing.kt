@@ -13,7 +13,7 @@ import fortlisa.battle.domain.tuning.Tuning
 internal fun World.followRoute(unit: UnitState) {
     val route = unit.route
     val paths = nav.pathsOf(unit.def)
-    paths.follow(route, unit.x, unit.z, stride = unit.def.speed / Tuning.TICKS_PER_SECOND, unit.footing)
+    paths.follow(route, unit.x, unit.z, stride = unit.speed / Tuning.TICKS_PER_SECOND, unit.footing)
     if (!route.isActive) return
     val x = paths.nextX(route)
     val z = paths.nextZ(route)

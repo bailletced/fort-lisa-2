@@ -73,7 +73,7 @@ data class TickOutput(
     val siege: SiegeView? = null,          // non nul ssi le scénario est un siège
 )   // TickOutput et ses listes sont des objets neufs à chaque tick : le consommateur peut les conserver
 
-data class SiegeView(val wave: Int, val waveCount: Int,      // vagues arrivées, sur waveCount
+data class SiegeView(val wave: Int, val waveCount: Int, val enemies: Int,      // vagues arrivées, sur waveCount
                      val restTicks: Int?,                    // avant la prochaine ; null avant la bataille, si des attaquants vivent, ou s'il n'en reste pas
                      val order: ArmyOrder?, val heroes: List<HeroView>,       // heroes : dans l'ordre d'arrivée
                      val dwelling: DwellingView? = null)                      // non nul ssi le siège a une demeure (engine.md §12)

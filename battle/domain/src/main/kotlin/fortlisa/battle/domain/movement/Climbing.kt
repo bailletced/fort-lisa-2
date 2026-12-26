@@ -16,7 +16,7 @@ internal object Climbing {
     fun climb(unit: UnitState, paths: UnitPaths) {
         val towards = endOfTheClimb(unit) ?: return
         if (towards == unit.footing || !unit.fitsOnItsLadder(paths)) return
-        val stride = unit.def.speed / Tuning.TICKS_PER_SECOND / paths.grid.costAt(unit.x, unit.z)
+        val stride = unit.speed / Tuning.TICKS_PER_SECOND / paths.grid.costAt(unit.x, unit.z)
         unit.elevation += EngineMath.clamp(towards.height - unit.elevation, -stride, stride)
         unit.footing = if (unit.elevation == towards.height) towards else paths.grid.footingAt(unit.x, unit.z)
         if (unit.footing.isLadder) unit.yaw = paths.grid.yawToTheWall(unit)

@@ -215,19 +215,28 @@ class MatchDefinitionRulesTest {
     )
 
     @Test
-    fun `a dwelling needs a hearth, two altars, ruins inside its arena, and weapons that its hero can use`() {
-        val here = PlaceDef(50.0, 20.0)
-        val incomplete = listOf<(DwellingDef) -> DwellingDef>(
-            { it.copy(hearth = "nowhere") },
-            { it.copy(altars = listOf(here)) },
-            { it.copy(ruins = listOf(ruin(CellRect(30, 30, 0, 9)))) }, // on the border
-            { it.copy(ruins = listOf(ruin(CellRect(60, 63, 9, 9)))) },
-            { it.copy(weapons = listOf(WeaponDef("quake", here))) }, // already its shockwave
-            { it.copy(weapons = listOf(WeaponDef("unknown", here))) },
-        )
+    fun `a dwelling needs a hearth and two altars`() {
+        assertEquals("DwellingsAreCompleteRule", dwellingViolation { it.copy(hearth = "nowhere") })
+        assertEquals("DwellingsAreCompleteRule", dwellingViolation { it.copy(altars = listOf(PlaceDef(50.0, 20.0))) })
+    }
 
-        assertEquals(null, dwellingViolation { it.copy(weapons = listOf(WeaponDef("lunge", here))) })
-        for (change in incomplete) assertEquals("DwellingsAreCompleteRule", dwellingViolation(change))
+    @Test
+    fun `a ruin stays off the border`() {
+        fun raisedOn(cells: CellRect) = dwellingViolation { it.copy(ruins = listOf(ruin(cells))) }
+
+        assertEquals("RuinsStayInsideTheBorderRule", raisedOn(CellRect(30, 30, 0, 9)))
+        assertEquals("RuinsStayInsideTheBorderRule", raisedOn(CellRect(60, 63, 9, 9)))
+        assertEquals(null, raisedOn(CellRect(60, 62, 1, 1)))
+    }
+
+    @Test
+    fun `a weapon is an ability of the hero after its first two`() {
+        fun finding(ability: String) =
+            dwellingViolation { it.copy(weapons = listOf(WeaponDef(ability, PlaceDef(50.0, 20.0)))) }
+
+        assertEquals("WeaponsAreAbilitiesOfTheHeroRule", finding("quake")) // already its shockwave
+        assertEquals("WeaponsAreAbilitiesOfTheHeroRule", finding("unknown"))
+        assertEquals(null, finding("lunge"))
     }
 
     @Test

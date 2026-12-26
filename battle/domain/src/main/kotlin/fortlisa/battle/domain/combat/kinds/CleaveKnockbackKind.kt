@@ -78,7 +78,7 @@ class CleaveKnockbackKind : AbilityKind {
         strikeX: Double,
         strikeZ: Double,
     ): Boolean {
-        val isEnemy = other.alive && other.team != attacker.team
+        val isEnemy = other.alive && !other.isSheltered && other.team != attacker.team
         val isInReach = reachesInHeight(attacker, other, ability) && edge(attacker, other) <= ability.range
         if (!isEnemy || !isInReach) return false
         val dx = other.x - attacker.x

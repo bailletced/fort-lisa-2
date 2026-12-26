@@ -36,7 +36,7 @@ internal fun World.keepLight(dwelling: DwellingState) {
         bearerUnit != null -> follow(light, bearerUnit)
 
         // Fallen or gone: the light stays where it was, and fades from the next tick.
-        bearer != null -> dropLight(dwelling, light)
+        bearer != null -> dropLight(dwelling)
 
         dwelling.hasLightMoved -> light.hp -= Tuning.LIGHT_FADE
     }
@@ -57,8 +57,9 @@ internal fun DwellingState.takeLight(hero: Hero, light: UnitState) {
 }
 
 /** On the ground, or on the wall that its bearer stood on. */
-internal fun World.dropLight(dwelling: DwellingState, light: UnitState) {
+internal fun World.dropLight(dwelling: DwellingState) {
     dwelling.bearer = null
+    val light = light() ?: return
     light.isSheltered = false
     light.standAt(light.x, light.z, nav.pathsOf(light.def).grid)
 }

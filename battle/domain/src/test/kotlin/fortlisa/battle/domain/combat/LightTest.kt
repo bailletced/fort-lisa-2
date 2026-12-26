@@ -16,6 +16,7 @@ import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.api.UnitSpawned
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.def.WaveDef
@@ -122,7 +123,7 @@ class LightTest {
     }
 
     @Test
-    fun `a bearer who falls or leaves lets the light down where they were`() {
+    fun `a bearer who leaves lets the light down where they were`() {
         val definition = TestDefinitions.dwelling(waves)
         val match = duoEscort(definition)
         match.takeTheLight()
@@ -135,6 +136,27 @@ class LightTest {
         assertEquals(0.0, hypot(left.light.x - 48.0, left.light.z - 30.0), absoluteTolerance = 0.41)
         assertTrue(left.light.hp < 1000.0)
         assertEquals(HandAction.TAKE_LIGHT, match.walk(48.0, 30.0, playerId = 8).atHand(8)?.action)
+    }
+
+    @Test
+    fun `a bearer who falls lets the light down there, and comes back without it`() {
+        for (respawnTicks in listOf(40, 0)) {
+            val brute = TestDefinitions.quietDwelling.copy(lurkers = listOf(entry("troll", 20.0, 34.0)))
+            val base = TestDefinitions.dwelling(waves, brute)
+            val siege = assertNotNull(base.scenario.siege)
+            val hero = siege.hero.copy(respawnTicks = respawnTicks)
+            val match = duoEscort(base.copy(scenario = base.scenario.copy(siege = siege.copy(hero = hero))))
+            match.takeTheLight()
+            match.walk(30.0, 34.0)
+
+            val fallen = match.playUntil { it.escort.bearerId == null }
+            val back = match.playUntil { it.hero() != null }
+
+            for (output in listOf(fallen, back)) {
+                assertEquals(0.0, hypot(output.light.x - 30.0, output.light.z - 34.0), absoluteTolerance = 1.0)
+            }
+            assertNull(back.escort.bearerId)
+        }
     }
 
     @Test
@@ -151,6 +173,17 @@ class LightTest {
         val strikes = afterShockwave.flatMap { it.events }.filterIsInstance<AttackStarted>()
         assertEquals(listOf("quake"), strikes.map { it.abilityId })
         assertEquals(1000.0 - 30.0, afterShockwave.last().light.hp)
+    }
+
+    @Test
+    fun `a blow asked with the light in hand is forgotten, even once it is put down`() {
+        val match = duoEscort(TestDefinitions.dwelling(waves))
+        match.takeTheLight()
+        match.submit(HeroStrike(7, ability = 0))
+
+        val outputs = listOf(match.useHands()) + match.play(5)
+
+        assertTrue(outputs.flatMap { it.events }.none { it is AttackStarted })
     }
 
     @Test
@@ -198,7 +231,8 @@ class LightTest {
             units = listOf(idle),
         )
         val match = duoEscort(definition)
-        match.setTheLight()
+        assertEquals(0, match.step().siege?.enemies)
+        assertEquals(1, match.setTheLight().siege?.enemies) // the first wave, without rest
 
         while (match.phase != MatchPhase.ENDED) match.step()
 
@@ -229,12 +263,23 @@ class LightTest {
         val companionId = beside.escort.bearerId
 
         val taken = match.useHands()
-        match.play(5)
+        assertEquals(taken.escort.bearerId, match.play(5).last().escort.bearerId)
         match.useHands()
         val given = match.play(2).last()
 
         assertEquals(taken.hero()?.id, taken.escort.bearerId)
         assertEquals(companionId, given.escort.bearerId)
+    }
+
+    @Test
+    fun `the companion leaves the shards to its player`() {
+        val near = TestDefinitions.quietDwelling.copy(hiddenShards = listOf(PlaceDef(50.0, 9.0)))
+        val match = siegeMatch(TestDefinitions.dwelling(waves, near))
+
+        val set = match.playUntil { it.escort.isLightSet }
+
+        assertEquals(1, set.escort.shardsLeft.size)
+        assertEquals(1, match.play(20).last().escort.shardsLeft.size)
     }
 
     @Test

@@ -23,18 +23,21 @@ internal fun World.apply(command: SiegeCommand) {
         return
     }
     val unit = hero.unitId?.let { unit(it) }?.takeIf { it.alive }
-    if (command is LeaveSiege) {
-        unit?.hp = 0.0
-        siege.heroes -= hero
-    } else if (unit != null) {
-        obey(command, siege, hero, unit)
+    when {
+        command is LeaveSiege -> {
+            unit?.hp = 0.0
+            siege.heroes -= hero
+        }
+
+        unit != null -> obey(command, siege, hero, unit)
     }
 }
 
+/** Joining twice changes nothing, and [apply] has dealt with who leaves. */
 private fun World.obey(command: SiegeCommand, siege: SiegeState, hero: Hero, unit: UnitState) = when (command) {
     is JoinSiege, is LeaveSiege -> Unit
     is MoveHero -> move(hero, unit, command)
-    is HeroStrike -> ask(hero, unit, command.ability)
+    is HeroStrike -> siege.ask(hero, unit, command.ability)
     is Interact -> hero.usesHands = true
     is OrderArmy -> siege.give(command.order, unit, this)
 }
@@ -63,11 +66,10 @@ private fun World.standsSomewhere(unit: UnitState, command: MoveHero): Boolean {
     return !isBelow && command.elevation <= footing.height + Tuning.HERO_JUMP
 }
 
-/**
- * The shockwave wins over a blow still waiting, and a basic blow does not replace the shockwave asked just before.
- */
-private fun ask(hero: Hero, unit: UnitState, strike: Int) {
-    if (strike != Hero.BLOW && strike != Hero.SHOCKWAVE) return
+/** The shockwave wins over a basic blow, whichever was asked first. Who carries the light has no hand for a blow. */
+private fun SiegeState.ask(hero: Hero, unit: UnitState, strike: Int) {
+    val isPossible = strike == Hero.SHOCKWAVE || (strike == Hero.BLOW && dwelling?.bearer !== hero)
+    if (!isPossible) return
     if (unit.cooldowns[hero.abilityOf(strike)] > Tuning.HERO_STRIKE_WAIT) return
     if (strike >= (hero.strike ?: Hero.BLOW)) hero.strike = strike
 }

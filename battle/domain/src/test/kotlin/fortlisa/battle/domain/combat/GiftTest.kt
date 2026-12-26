@@ -51,6 +51,20 @@ class GiftTest {
     }
 
     @Test
+    fun `alone, the player is offered gifts, their companion is not`() {
+        val match = soloEscort(TestDefinitions.dwelling(twoWaves, garrison))
+        match.walk(50.0, 12.0) // the companion sets the light as they come near
+        match.playUntil { it.escort.isLightSet }
+
+        val beaten = match.playUntil { it.heroView().offer.isNotEmpty() }
+        match.walk(56.0, 12.0)
+        val chosen = match.useHands()
+
+        assertEquals(emptyList(), beaten.siege?.heroes?.single { it.playerId != 7 }?.offer)
+        assertEquals(9, chosen.siege?.restTicks) // nobody else to wait for
+    }
+
+    @Test
     fun `a wave beaten mends a quarter of the light`() {
         val hurt = duoEscort(TestDefinitions.dwelling(twoWaves, garrison))
         hurt.walk(53.0, 20.0)
@@ -140,11 +154,12 @@ class GiftTest {
         val world = world(Gift.JUSTICE)
         val troll = world.units[0]
         world.strike(troll)
-        repeat(119) { troll.recoverFromAfflictions() }
+        val decisions = DecisionSystem()
+
+        repeat(119) { decisions.run(world) }
         assertEquals(1.5, troll.sufferingFactor())
 
-        troll.recoverFromAfflictions()
-
+        decisions.run(world)
         assertEquals(1.0, troll.sufferingFactor())
     }
 
@@ -170,7 +185,10 @@ class GiftTest {
 
         assertEquals(80, troll.slowedTicks)
         assertEquals(0.4 * troll.def.speed, troll.speed)
-        repeat(80) { troll.recoverFromAfflictions() }
+        val decisions = DecisionSystem()
+        repeat(79) { decisions.run(world) }
+        assertEquals(0.4 * troll.def.speed, troll.speed)
+        decisions.run(world)
         assertEquals(troll.def.speed, troll.speed)
         assertTrue(world.events.contains(Afflicted(troll.id, world.hero.id, Affliction.SLOWED, 80)))
     }
