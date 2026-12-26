@@ -1,0 +1,34 @@
+# Vague de feu (`blaze`)
+
+> Contexte : battle · Statut : implémentée · Jalon : prototype ([ADR 0032](../../decisions/0032-demeure-lumiere-ruines-et-dons.md))
+
+## But
+
+Le héros envoie un feu qui court au sol devant lui et renverse tout ce qu'il atteint. À la première personne, un coup qui part au loin se voit bien mieux qu'une onde autour de soi : c'est la compétence du héros d'une [demeure](dwelling.md).
+
+## Règles
+
+- À l'impact, le feu part du centre du héros, droit devant son regard (`BlazeKind`, engine.md §6.6) ; il ne change plus de direction, même si le héros bouge.
+- Il avance à chaque tick après les projectiles, et s'éteint à sa portée ou contre un mur, même mince. Il garde l'appui d'où il part : il ne monte ni ne descend d'un mur (`BlazeSystem`, §6.6).
+- Il frappe une seule fois chaque ennemi que son front franchit, et projette les survivants dans sa propre direction, pas à partir du héros (`BlazeSystem`, `knockBack`, §6.6). Il passe sous une unité assez haute, comme une unité volante.
+- Seul le héros d'un siège en lance (`OnlyHeroesLaunchBlazesRule`, §4) : les feux font partie de la vue du siège.
+- Les dons le changent : trois feux en éventail avec `COURAGE`, le gel avec `PATIENCE` ([demeure](dwelling.md)).
+- Non traité : le visualiseur ne montre pas les feux.
+
+## Contrat observable
+
+- Aucun événement propre : `AttackStarted` au départ, puis `Damaged`, `KnockedBack` et les effets des dons pour chaque ennemi touché. `SiegeView.blazes` donne le front de chaque feu.
+- Clés YAML : `kind: blaze`, `range`, `blaze.speed`, `blaze.width`, `knockback.*`.
+
+## Points d'entrée
+
+| Rôle | Classe |
+|---|---|
+| Kind | `BlazeKind` |
+| Course et dégâts | `BlazeSystem` |
+| Feu en cours | `Blaze`, `BlazeView` |
+| Ce que le joueur voit | `Fires` |
+
+## Tests de référence
+
+- Unit/Domain : `HeroSkillsTest` (`a wall stops the fire of a hero that climbs, wherever its steps fall`, `a fire throws along its way, even who stands aside of it`).

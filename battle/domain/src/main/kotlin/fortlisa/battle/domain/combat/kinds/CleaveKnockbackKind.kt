@@ -51,7 +51,7 @@ class CleaveKnockbackKind : AbilityKind {
             val target = targets[k]
             Damage.deal(world, attacker.id, ability, target)
             if (!target.alive || knockback == null) continue
-            world.knockBack(attacker, target, Knockback(knockback, strikeX, strikeZ, freezes))
+            world.knockBack(attacker, target, KnockbackBlow(knockback, strikeX, strikeZ, freezes))
         }
         if (finishes && world.hasGift(attacker, Gift.COURAGE)) world.blazeAhead(attacker)
     }

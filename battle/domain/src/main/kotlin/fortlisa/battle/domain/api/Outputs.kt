@@ -58,6 +58,8 @@ data class DwellingView(
     /** The unit; null once it is lost. */
     val lightId: Int?,
     val isLightSet: Boolean,
+    /** A living hero is near it, or nobody plays: until then, it waits. */
+    val isLightFollowed: Boolean,
     /** Of the whole team. */
     val shards: Int,
     /** Where the hidden ones not found yet lie. */

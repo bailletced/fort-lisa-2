@@ -40,8 +40,17 @@ object StateHash {
             h = mixInt(h, u.behavior.ordinal)
             h = mixInt(h, u.chosenBehavior.ordinal)
             h = mixInt(h, u.attackerId ?: NONE)
+            if (u.isAlerted) h = mixInt(h, 1)
         }
-        h = mixInt(h, world.projectiles.size)
+        h = mixProjectiles(h, world)
+        for (w in 0 until WORLD_RNG_WORDS) h = mixLong(h, world.rng.stateWord(w))
+        val siege = world.siege ?: return h
+        h = mixBlazes(mixSiege(h, siege), world)
+        return siege.dwelling?.let { mixDwelling(h, world, siege, it) } ?: h
+    }
+
+    private fun mixProjectiles(start: Long, world: World): Long {
+        var h = mixInt(start, world.projectiles.size)
         for (i in 0 until world.projectiles.size) {
             val p = world.projectiles[i]
             h = mixInt(h, p.id)
@@ -52,10 +61,7 @@ object StateHash {
             h = mixDouble(h, p.z)
             h = mixInt(h, p.ticksRemaining)
         }
-        for (w in 0 until WORLD_RNG_WORDS) h = mixLong(h, world.rng.stateWord(w))
-        val siege = world.siege ?: return h
-        h = mixSiege(h, siege)
-        return siege.dwelling?.let { mixDwelling(h, world, siege, it) } ?: h
+        return h
     }
 
     /** Without orderedBy, whose effect shows in orderPlace as soon as that hero moves. */
@@ -76,6 +82,24 @@ object StateHash {
             h = mixDouble(h, hero.elevation)
             h = mixDouble(h, hero.yaw)
             h = mixInt(h, hero.strike ?: NONE)
+            hero.chained?.let { h = mixInt(mixInt(h, it), hero.chainTicks) }
+        }
+        return h
+    }
+
+    /** Without the ids already struck: they follow from past states, and their number tells two fires apart. */
+    private fun mixBlazes(start: Long, world: World): Long {
+        var h = start
+        for (i in 0 until world.blazes.size) {
+            val blaze = world.blazes[i]
+            h = mixInt(h, blaze.owner.id)
+            h = mixInt(h, blaze.ability)
+            h = mixDouble(h, blaze.x)
+            h = mixDouble(h, blaze.z)
+            h = mixDouble(h, blaze.dirX)
+            h = mixDouble(h, blaze.dirZ)
+            h = mixDouble(h, blaze.run)
+            h = mixInt(h, blaze.hitIds.size)
         }
         return h
     }
@@ -97,20 +121,12 @@ object StateHash {
             val hero = siege.heroes[i]
             h = mixInt(h, if (hero.usesHands) 1 else 0)
             h = mixInt(h, hero.weapon ?: NONE)
-            h = mixInt(h, hero.chained ?: NONE)
-            h = mixInt(h, hero.chainTicks)
             h = mixGifts(h, hero.gifts)
             h = mixGifts(h, hero.offer)
         }
         for (i in 0 until world.units.size) {
             h = mixInt(h, world.units[i].markedTicks)
             h = mixInt(h, world.units[i].slowedTicks)
-            h = mixInt(h, if (world.units[i].isAlerted) 1 else 0)
-        }
-        for (i in 0 until world.blazes.size) {
-            h = mixInt(h, world.blazes[i].owner.id)
-            h = mixDouble(h, world.blazes[i].x)
-            h = mixDouble(h, world.blazes[i].z)
         }
         return h
     }

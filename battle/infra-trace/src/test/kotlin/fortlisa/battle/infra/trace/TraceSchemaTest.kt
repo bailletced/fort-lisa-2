@@ -13,7 +13,9 @@ import fortlisa.battle.domain.api.LeaveSiege
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.StartBattle
 import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.BlazeParams
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.def.WaveDef
@@ -91,6 +93,38 @@ class TraceSchemaTest {
         assertValid(lines)
         assertEquals(listOf("header", "tick", "debug", "tick", "debug", "tick", "debug", "end"), types(duel))
         assertValid(duel)
+    }
+
+    @Test
+    fun `the trace of a hero who launches a fire is valid`() {
+        val path = dir.resolve("blaze.jsonl")
+        val attackers = ArmyEntry("footman", atX = 18.0, atZ = 20.0, count = 1, rows = 1, spacing = 1.0)
+        val siege = TestDefinitions.siege(listOf(WaveDef(restTicks = 0, army = listOf(attackers))))
+        val heroId = checkNotNull(siege.scenario.siege).hero.unit
+        val fire = BlazeParams(speed = 10.0, width = 2.0, KnockbackDef(distance = 2.0, height = 0.5, ticks = 6))
+        val definition = siege.copy(
+            unitTypes = siege.unitTypes.map { unit ->
+                val (blow, skill) = unit.abilities + unit.abilities
+                val burning = unit.copy(abilities = listOf(blow, skill.copy(kind = "blaze", params = fire)))
+                if (unit.id == heroId) burning else unit
+            },
+        )
+        val session = MatchSession(
+            ResolvedScenario(definition, scenario.fingerprints),
+            seed = 1,
+            engineVersion = "0.1.0",
+            trace = JsonlTraceSink(path),
+        )
+        listOf(StartBattle(0), JoinSiege(7)).forEach(session::submit)
+        session.step()
+        session.submit(HeroStrike(7, HeroStrike.SKILL))
+        repeat(10) { session.step() }
+        session.stopTrace()
+
+        val lines = Files.readAllLines(path)
+
+        assertTrue(""""kind":"blaze"""" in lines.first(), lines.first())
+        assertValid(lines)
     }
 
     @Test

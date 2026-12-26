@@ -25,7 +25,7 @@ internal class DwellingLights(private val instance: Instance, private val arena:
         val next = position.asBlockVec().add(0, 1, 0)
         if (next == moving || (moving != null && ticksSinceMove < MOVE_TICKS)) return
         ticksSinceMove = 0
-        // The new one first: the bearer is never in the dark.
+        // The new one first: who follows it is never in the dark.
         val before = moving
         if (light(next)) moving = next
         if (before != null && before != moving) darken(before)

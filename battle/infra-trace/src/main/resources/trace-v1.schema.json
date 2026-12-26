@@ -253,7 +253,8 @@
                         "ranged_shot",
                         "cleave_knockback",
                         "charge",
-                        "terror_wave"
+                        "terror_wave",
+                        "blaze"
                       ]
                     },
                     "range": {

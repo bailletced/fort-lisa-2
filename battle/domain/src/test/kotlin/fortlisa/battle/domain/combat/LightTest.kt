@@ -2,6 +2,7 @@ package fortlisa.battle.domain.combat
 
 import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.EndReason
+import fortlisa.battle.domain.api.HeroStrike
 import fortlisa.battle.domain.api.Match
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MoveHero
@@ -30,8 +31,10 @@ class LightTest {
         val left = match.play(10).last().light
         val waiting = match.play(100).last().light
         assertEquals(left.x to left.z, waiting.x to waiting.z)
+        assertTrue(!match.step().escort.isLightFollowed)
 
         match.walk(50.0, 14.0)
+        assertTrue(match.step().escort.isLightFollowed)
         match.playUntil { it.escort.isLightSet }
     }
 
@@ -47,13 +50,18 @@ class LightTest {
 
     @Test
     fun `the light stops while an enemy is near, and goes on once it is dead`() {
-        val hermit = TestDefinitions.quietDwelling.copy(lurkers = listOf(entry("hermit", 52.0, 15.0)))
-        val match = duoEscort(TestDefinitions.dwelling(waves, hermit, units = listOf(TestDefinitions.hermit)))
+        val hermit = TestDefinitions.hermit.copy(hp = 1.0)
+        val dwelling = TestDefinitions.quietDwelling.copy(lurkers = listOf(entry("hermit", 52.0, 15.0)))
+        val match = duoEscort(TestDefinitions.dwelling(waves, dwelling, units = listOf(hermit)))
         val stopped = match.play(60).last().light
         val later = match.play(60).last().light
 
         assertEquals(stopped.x to stopped.z, later.x to later.z)
         assertTrue(!match.isLeading())
+
+        match.walk(52.0, 17.0)
+        match.submit(HeroStrike(7, HeroStrike.SKILL)) // all around, for more than the hermit has left
+        match.playUntil { it.escort.isLightSet }
     }
 
     @Test

@@ -4,7 +4,7 @@ import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.nav.Navigation
 
-/** The hero of a siege has at least a basic blow and a shockwave, which its player asks for (engine.md §11). */
+/** The hero of a siege has at least a basic blow and a skill, which its player asks for (engine.md §11). */
 class HeroesHaveTwoAbilitiesRule : MatchDefinitionRule {
     override fun check(definition: MatchDefinition, nav: Navigation) {
         val siege = definition.scenario.siege ?: return

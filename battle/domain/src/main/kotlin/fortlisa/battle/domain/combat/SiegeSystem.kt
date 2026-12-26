@@ -75,8 +75,8 @@ class SiegeSystem : TickSystem {
      * over and the gifts are chosen.
      */
     private fun awaitWave(world: World, siege: SiegeState, wave: WaveDef) {
-        val isWaveBeaten = siege.restTicks == null
-        if (isWaveBeaten) {
+        val isRestStarting = siege.restTicks == null
+        if (isRestStarting) {
             restore(world, siege)
             if (siege.dwelling != null) siege.heroes.forEach(world::offerGifts)
         }

@@ -6,10 +6,13 @@ import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.apps.server.siege.BladeLook
 import fortlisa.apps.server.siege.HeldClip
 import fortlisa.apps.server.siege.HeldWeapon
+import fortlisa.apps.server.siege.HeroHands
 import fortlisa.apps.server.siege.HeroOutfit
 import fortlisa.apps.server.siege.SiegeRoster
+import fortlisa.apps.server.siege.SiegeStage
 import fortlisa.apps.server.siege.WeaponShape
 import fortlisa.battle.application.reader.ResolvedScenario
+import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.DwellingView
 import fortlisa.battle.domain.api.EndReason
@@ -118,6 +121,34 @@ internal class PlayedDwellingTest {
             assertTrue((0..clip.strikeTick).all { sword.at(clip, it) in seen }, "$clip")
         }
         assertEquals(sword.idle, seen.last())
+    }
+
+    @Test
+    fun `each gesture lands with the blow of the engine`(env: Env) {
+        val wayfarer = ServerHarness(env).contentCatalog.resolve(ID).definition.unitTypes.first { it.id == "wayfarer" }
+
+        for (ability in wayfarer.abilities) {
+            assertEquals(ability.windupTicks, HeroHands.clipOf(ability).strikeTick, ability.id)
+        }
+    }
+
+    @Test
+    fun `the blade takes the look of the last gift, and rests once the battle is over`(env: Env) {
+        val harness = ServerHarness(env)
+        harness.load(ID)
+        val siegeRoster = SiegeRoster().apply { admit(harness.player) }
+        val stage = SiegeStage(harness.server.instance, siegeRoster).also { it.sessionStarted(harness.plan()) }
+        val playerId = siegeRoster.heroPlayers.getValue(harness.player).playerId
+        val hero = HeroView(playerId, unitId = 5, respawnTicks = 0, cooldowns = List(6) { 0 }, gifts = GIFTS)
+        val striking = output(AttackStarted(5, targetId = null, "smash"))
+            .let { it.copy(siege = it.siege?.copy(heroes = listOf(hero))) }
+        val sword = HeldWeapon(WeaponShape.SWORD, BladeLook.PATIENCE)
+
+        stage.ticked(striking, emptyMap())
+        assertEquals(sword.at(HeldClip.SMASH, 0), harness.player.inventory.getItemStack(HeroOutfit.SWORD_SLOT))
+
+        stage.ticked(striking.copy(tick = 9, phase = MatchPhase.ENDED, events = emptyList()), emptyMap())
+        assertEquals(sword.idle, harness.player.inventory.getItemStack(HeroOutfit.SWORD_SLOT))
     }
 
     @Test
@@ -257,6 +288,7 @@ internal class PlayedDwellingTest {
             dwelling = DwellingView(
                 lightId = null,
                 isLightSet = false,
+                isLightFollowed = true,
                 shards = 0,
                 shardsLeft = listOf(PlaceDef(x = 59.5, z = 4.5)),
                 raisedRuins = emptyList(),
@@ -337,5 +369,6 @@ internal class PlayedDwellingTest {
         const val ID = "first-dwelling"
         val LIGHT = Pos(55.5, 65.0, 41.5)
         val HEARTH = Pos(40.5, 65.0, 20.5)
+        val GIFTS = listOf(Gift.JUSTICE, Gift.PATIENCE)
     }
 }

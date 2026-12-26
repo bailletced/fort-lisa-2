@@ -12,7 +12,7 @@ animations: { idle: idle, move: run, death: death, flee: run }
 abilities:
   - { id: bite, kind: melee_strike, range: 0.8, windupTicks: 9, recoverTicks: 7,
       cooldownTicks: 30, damage: { type: pierce, base: 14 }, animation: bite }
-perception: { radius: 1.0, leash: 1.0, alarm: 10.0 }   # it only wakes the others
+perception: { radius: 1.0, leash: 1.0, alarm: 80.0 }   # it only wakes the others
 behaviors:
   - { do: engage, when: banner }
   - { do: hold }

@@ -42,7 +42,7 @@ class World(
     var nav: Navigation = nav
         private set
 
-    /** In the order they were launched; only heroes launch any. */
+    /** In the order they were launched; only heroes launch any (OnlyHeroesLaunchBlazesRule). */
     val blazes: MutableList<Blaze> = ArrayList()
 
     private var lastProjectileId = 0

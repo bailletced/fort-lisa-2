@@ -1,7 +1,7 @@
 package fortlisa.battle.domain.combat
 
 import fortlisa.battle.domain.api.Gift
-import fortlisa.battle.domain.combat.kinds.Knockback
+import fortlisa.battle.domain.combat.kinds.KnockbackBlow
 import fortlisa.battle.domain.combat.kinds.knockBack
 import fortlisa.battle.domain.core.Blaze
 import fortlisa.battle.domain.core.TickSystem
@@ -29,19 +29,29 @@ class BlazeSystem : TickSystem {
         val params = ability.params as BlazeParams
         val step = params.speed / Tuning.TICKS_PER_SECOND
         blaze.run += step
-        blaze.x += blaze.dirX * step
-        blaze.z += blaze.dirZ * step
-        if (blaze.run > ability.range || !world.nav.pathsOf(blaze.owner.def).isValid(blaze.x, blaze.z)) return false
+        if (blaze.run > ability.range || !advance(world, blaze, step)) return false
         val freezes = world.hasGift(blaze.owner, Gift.PATIENCE)
-        val knockback = Knockback(params.knockback, blaze.dirX, blaze.dirZ, freezes)
+        val blow = KnockbackBlow(params.knockback, blaze.dirX, blaze.dirZ, freezes, followsStrike = true)
         for (i in 0 until world.units.size) {
             val enemy = world.units[i]
             if (!isReached(blaze, enemy, params.width, step) || enemy.id in blaze.hitIds) continue
             blaze.hitIds += enemy.id
             Damage.deal(world, blaze.owner.id, ability, enemy)
-            if (enemy.alive) world.knockBack(blaze.owner, enemy, knockback)
+            if (enemy.alive) world.knockBack(blaze.owner, enemy, blow)
         }
         return true
+    }
+
+    /** False against a wall, even one so thin that a step would cross it. */
+    private fun advance(world: World, blaze: Blaze, step: Double): Boolean {
+        val paths = world.nav.pathsOf(blaze.owner.def)
+        val toX = blaze.x + blaze.dirX * step
+        val toZ = blaze.z + blaze.dirZ * step
+        val isFree = paths.isValid(toX, toZ, blaze.footing) &&
+            paths.isWayClear(blaze.x, blaze.z, toX, toZ, blaze.footing)
+        blaze.x = toX
+        blaze.z = toZ
+        return isFree
     }
 
     /** The front of the fire passed over [enemy] during this tick. It runs along the ground. */

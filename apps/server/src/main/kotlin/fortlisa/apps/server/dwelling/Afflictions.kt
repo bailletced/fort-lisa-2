@@ -101,7 +101,7 @@ internal class Afflictions(private val instance: Instance) {
         const val COUNT = 6
         const val GOLD_SCALE = 1.6f
         val GOLD: Particle = Particle.DUST.withProperties(NamedTextColor.GOLD, GOLD_SCALE)
-        const val BOLT_STEPS = 14
+        const val BOLT_STEPS = 8
         const val BOLT_SPARKS = 3
 
         // Blocks.

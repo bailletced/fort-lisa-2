@@ -31,7 +31,7 @@ internal object DwellingWords {
         val effect = when (gift) {
             Gift.COURAGE -> "Your army suffers half, strikes harder. Your third blow sends a fire, your skill three"
             Gift.JUSTICE -> "Every blow of your army marks, and leaps like lightning to those around"
-            Gift.PATIENCE -> "Your army's blows slow, your third one and your fire freeze. The pillar mends"
+            Gift.PATIENCE -> "Your army's blows slow, your third one and your fire freeze (not giants). The fire mends"
         }
         return title(nameOf(gift.name), NamedTextColor.GOLD, effect)
     }
@@ -59,9 +59,9 @@ internal object DwellingWords {
      * What is left to do, before the assaults and between them; null while one is on. Short: Minecraft cuts a line
      * wider than the screen, and this one shares it with others.
      */
-    fun objective(hero: HeroView, view: DwellingView, isAway: Boolean): String? = when {
+    fun objective(hero: HeroView, view: DwellingView): String? = when {
         view.isLightSet -> "Receive a gift on an altar".takeIf { hero.offer.isNotEmpty() }
-        isAway -> "The fire waits for you: go back to it"
+        !view.isLightFollowed -> "The fire waits for you: go back to it"
         else -> "Follow the fire, and guard it"
     }
 

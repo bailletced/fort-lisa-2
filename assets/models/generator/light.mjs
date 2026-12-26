@@ -28,7 +28,7 @@ const LOOSE = { rotation: 6, position: 0.45, scale: 0.06 };
 
 const range = (count) => Array.from({ length: count }, (_, i) => i);
 const fraction = (v) => ((v % 1) + 1) % 1;
-/** The angle and height a part rests at in the file; the clips place it. */
+/** The pivot of every part in the file, in px; the clips place it. */
 const REST = [0, HEIGHT / 2, 0];
 
 /** Around the pivot, so that a part turns and grows on itself. */
@@ -93,60 +93,71 @@ const smokeRadius = (h) => 6 + 5 * (1 - h) ** 5 + 5 * h ** 5;
 
 const still = { width: 1, height: 1, smoke: 1, fire: 1, burst: 0, lean: 0 };
 
+/** Where a part is on the pillar at `h` of its height, `angle` and `radius` away from the middle. */
+const placed = ({ height, lean }, angle, radius, h) => ({
+  pos: [Math.sin(angle) * radius, h * HEIGHT * height + 1.5 - REST[1], Math.cos(angle) * radius - lean * h ** 1.4],
+});
+const tilt = ({ lean }, h) => -Math.atan((lean * 1.4 * h ** 0.4) / HEIGHT) * DEGREES;
+/** The pose of `count` parts, by name. */
+const posed = (name, count, pose) => Object.fromEntries(range(count).map((i) => [`${name}_${i}`, pose(i)]));
+
+const cores = (shape) => posed('glow_core', CORES, (i) => {
+  const h = (i + 0.5) / CORES;
+  const sway = (cycles, shift) => Math.sin((shape.turns * cycles - h * 1.6 + shift) * TURN);
+  const { pos } = placed(shape, 0, 0, h * 0.92);
+  return {
+    pos: [pos[0] + 0.9 * sway(9, 0), pos[1], pos[2] + 0.9 * sway(7, 0.3)],
+    rot: [tilt(shape, h), shape.turns * 360 * (i % 2 ? 1 : -1) + i * 20, 0],
+    scale: shape.fire * (0.9 + 0.16 * (1 - h) + 0.13 * sway(11, 0.5)),
+  };
+});
+
+const crest = (shape) => {
+  const flap = Math.sin(shape.turns * 10 * TURN);
+  return { ...placed(shape, 0, 0, 0.95), rot: [tilt(shape, 1), -shape.turns * 360, 7 * flap], scale: shape.fire * (1.05 + 0.18 * flap) };
+};
+
+const tongues = (shape) => posed('glow_tongue', TONGUES, (i) => {
+  const h = fraction(i / TONGUES + shape.turns * TONGUE_CLIMBS);
+  // Between the ribbons, where they are seen.
+  const angle = ((i % 2) / 2 + 0.25 + h * RIBBON_TURNS + shape.turns + 0.06 * noise(`tongue${i}`)) * TURN;
+  return {
+    ...placed(shape, angle, (3.4 + 2.2 * h) * Math.min(1.2, shape.width) + shape.burst, h * 0.97),
+    rot: [tilt(shape, h), angle * DEGREES, 16 * Math.sin((h * 3 + i / 3) * TURN)],
+    scale: Math.max(0.02, (0.35 + 0.65 * shape.fire) * (1.35 - 0.45 * h) * envelope(h, 0.14, 0.3)),
+  };
+});
+
+const sparks = (shape) => posed('glow_spark', SPARKS, (i) => {
+  const h = fraction(i / SPARKS + shape.turns * SPARK_CLIMBS);
+  const angle = (i * 0.38 + h * 0.9 + shape.turns * 2) * TURN;
+  return {
+    ...placed(shape, angle, 9 + 4 * noise(`spark${i}`) + 4 * h + shape.burst * 1.6, h * 1.08),
+    rot: [0, h * 720, 0],
+    scale: Math.max(0.02, shape.fire * envelope(h, 0.1, 0.4)),
+  };
+});
+
+const puffs = (shape) => posed('puff', PUFFS, (i) => {
+  const h = fraction((i + 0.3 * noise(`rise${i}`)) / PUFFS + shape.turns);
+  const angle = ((i % RIBBONS) / RIBBONS + h * RIBBON_TURNS + shape.turns + 0.03 * noise(`turn${i}`)) * TURN;
+  return {
+    ...placed(shape, angle, smokeRadius(h) * shape.width * (1 + 0.12 * noise(`wide${i}`)), h),
+    // It rolls outwards as it climbs, its lit side still towards the fire.
+    rot: [14 * Math.sin((h * 2 + i * 0.17) * TURN), angle * DEGREES, 24 * Math.sin((h * 1.5 + i * 0.29) * TURN)],
+    scale: Math.max(0.02, shape.smoke * (0.76 + 0.46 * (1 - h) ** 4 + 0.5 * h ** 4 + 0.12 * noise(`size${i}`)) * envelope(h, 0.05, 0.08)),
+  };
+});
+
 /**
  * The whole pillar, `turns` of the loop after its start, where every part is back at its place at each whole turn: a
  * part that climbs starts again at the foot once too small to be seen. The rest shapes it: `width` and `height` are
  * factors of the smoke, `smoke` and `fire` those of the size of the parts, `burst` how far in px the tongues are
  * thrown out, `lean` how far ahead in px the crown is.
  */
-function pillar(turns, shape = {}) {
-  const { width, height, smoke, fire, burst, lean } = { ...still, ...shape };
-  const at = (angle, radius, h) => ({
-    pos: [Math.sin(angle) * radius, h * HEIGHT * height + 1.5 - REST[1], Math.cos(angle) * radius - lean * h ** 1.4],
-  });
-  const tilt = (h) => -Math.atan((lean * 1.4 * h ** 0.4) / HEIGHT) * DEGREES;
-  const pose = {};
-  for (const i of range(CORES)) {
-    const h = (i + 0.5) / CORES;
-    const sway = (cycles, shift) => Math.sin((turns * cycles - h * 1.6 + shift) * TURN);
-    const { pos } = at(0, 0, h * 0.92);
-    pose[`glow_core_${i}`] = {
-      pos: [pos[0] + 0.9 * sway(9, 0), pos[1], pos[2] + 0.9 * sway(7, 0.3)],
-      rot: [tilt(h), turns * 360 * (i % 2 ? 1 : -1) + i * 20, 0],
-      scale: fire * (0.9 + 0.16 * (1 - h) + 0.13 * sway(11, 0.5)),
-    };
-  }
-  const flap = Math.sin(turns * 10 * TURN);
-  pose.glow_crest = { ...at(0, 0, 0.95), rot: [tilt(1), -turns * 360, 7 * flap], scale: fire * (1.05 + 0.18 * flap) };
-  for (const i of range(TONGUES)) {
-    const h = fraction(i / TONGUES + turns * TONGUE_CLIMBS);
-    // Between the ribbons, where they are seen.
-    const angle = ((i % 2) / 2 + 0.25 + h * RIBBON_TURNS + turns + 0.06 * noise(`tongue${i}`)) * TURN;
-    pose[`glow_tongue_${i}`] = {
-      ...at(angle, (3.4 + 2.2 * h) * Math.min(1.2, width) + burst, h * 0.97),
-      rot: [tilt(h), angle * DEGREES, 16 * Math.sin((h * 3 + i / 3) * TURN)],
-      scale: Math.max(0.02, (0.35 + 0.65 * fire) * (1.35 - 0.45 * h) * envelope(h, 0.14, 0.3)),
-    };
-  }
-  for (const i of range(SPARKS)) {
-    const h = fraction(i / SPARKS + turns * SPARK_CLIMBS);
-    const angle = (i * 0.38 + h * 0.9 + turns * 2) * TURN;
-    pose[`glow_spark_${i}`] = {
-      ...at(angle, 9 + 4 * noise(`spark${i}`) + 4 * h + burst * 1.6, h * 1.08),
-      rot: [0, h * 720, 0], scale: Math.max(0.02, fire * envelope(h, 0.1, 0.4)),
-    };
-  }
-  for (const i of range(PUFFS)) {
-    const h = fraction((i + 0.3 * noise(`rise${i}`)) / PUFFS + turns);
-    const angle = ((i % RIBBONS) / RIBBONS + h * RIBBON_TURNS + turns + 0.03 * noise(`turn${i}`)) * TURN;
-    pose[`puff_${i}`] = {
-      ...at(angle, smokeRadius(h) * width * (1 + 0.12 * noise(`wide${i}`)), h),
-      // It rolls outwards as it climbs, its lit side still towards the fire.
-      rot: [14 * Math.sin((h * 2 + i * 0.17) * TURN), angle * DEGREES, 24 * Math.sin((h * 1.5 + i * 0.29) * TURN)],
-      scale: Math.max(0.02, smoke * (0.76 + 0.46 * (1 - h) ** 4 + 0.5 * h ** 4 + 0.12 * noise(`size${i}`)) * envelope(h, 0.05, 0.08)),
-    };
-  }
-  return pose;
+function pillar(turns, change = {}) {
+  const shape = { turns, ...still, ...change };
+  return { ...cores(shape), glow_crest: crest(shape), ...tongues(shape), ...sparks(shape), ...puffs(shape) };
 }
 
 /** 0 at both ends of the climb, 1 from `grown` to `1 - fading`. */

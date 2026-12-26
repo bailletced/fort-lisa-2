@@ -45,13 +45,20 @@ class HeroSkillsTest {
         hero.copy(abilities = listOf(light, fire, light.copy(id = "second", next = "third"), last))
     }
 
+    /** Strikes back at who strikes it. */
+    private val hermit = TestDefinitions.hermit.copy(hp = 5000.0)
+
     /** A still enemy at (45, 20), 5 blocks ahead of the hero, who looks at it. */
-    private fun definition(enemyX: Double = 45.0, isSteady: Boolean = false): MatchDefinition {
+    private fun definition(
+        enemyX: Double = 45.0,
+        enemyZ: Double = 20.0,
+        enemy: UnitDef = hermit,
+        hero: UnitDef = swordsman,
+    ): MatchDefinition {
         val waves = listOf(WaveDef(restTicks = 5000, army = listOf(entry("footman", 10.0))))
-        val hermit = TestDefinitions.hermit.copy(hp = 5000.0, isSteady = isSteady)
-        val lurkers = TestDefinitions.quietDwelling.copy(lurkers = listOf(entry("hermit", enemyX)))
-        val base = TestDefinitions.dwelling(waves, lurkers, units = listOf(hermit))
-        return base.copy(unitTypes = base.unitTypes.map { if (it.id == "wayfarer") swordsman else it })
+        val lurkers = TestDefinitions.quietDwelling.copy(lurkers = listOf(entry("hermit", enemyX, enemyZ)))
+        val base = TestDefinitions.dwelling(waves, lurkers, units = listOf(enemy))
+        return base.copy(unitTypes = base.unitTypes.map { if (it.id == "wayfarer") hero else it })
     }
 
     private fun Match.strikes(ability: Int, ticks: Int): List<TickOutput> = List(ticks) {
@@ -118,6 +125,30 @@ class HeroSkillsTest {
     }
 
     @Test
+    fun `a fire strikes as wide as its front, on both sides, and nobody behind`() {
+        val reach = 1.0 + hermit.radius // half of the front, and the body it touches
+        val struckByOffset = mapOf(
+            (5.0 to 0.0) to true,
+            (5.0 to reach - 0.05) to true,
+            (5.0 to -reach + 0.05) to true,
+            (5.0 to reach + 0.05) to false,
+            (5.0 to -reach - 0.05) to false,
+            (-1.5 to 0.0) to false,
+        )
+        for ((offset, isStruck) in struckByOffset) {
+            val (ahead, aside) = offset
+            // From (50, 20), along (−0.6, 0.8).
+            val match = soloEscort(definition(50.0 - 0.6 * ahead - 0.8 * aside, 20.0 + 0.8 * ahead - 0.6 * aside))
+            match.submit(MoveHero(7, 50.0, 20.0, elevation = 0.0, yaw = atan2(0.8, -0.6)))
+            match.step()
+
+            val outputs = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(30)
+
+            assertEquals(isStruck, outputs.flatMap { it.events }.any { it is Damaged }, "$offset")
+        }
+    }
+
+    @Test
     fun `a wall stops a fire`() {
         val wall = TerrainZone(Terrain.WALL, CellRect(47, 47, 15, 25))
         val match = soloEscort(definition().let { it.copy(arena = it.arena.copy(terrain = listOf(wall))) })
@@ -130,14 +161,65 @@ class HeroSkillsTest {
     }
 
     @Test
+    fun `a wall stops the fire of a hero that climbs, wherever its steps fall`() {
+        val climber = swordsman.let { hero ->
+            val abilities = hero.abilities.map { ability ->
+                val params = ability.params
+                if (params is BlazeParams) ability.copy(params = params.copy(speed = 22.0)) else ability
+            }
+            hero.copy(abilities = abilities, traversal = mapOf(Terrain.LADDER to 1.0))
+        }
+        val wall = TerrainZone(Terrain.WALL, CellRect(47, 47, 15, 25))
+        val base = definition(hero = climber).let { it.copy(arena = it.arena.copy(terrain = listOf(wall))) }
+        for (step in 0..10) { // a fire runs 1.1 blocks per tick
+            val match = soloEscort(base)
+            match.submit(MoveHero(7, 50.0 + step * 0.1, 20.0, elevation = 0.0, yaw = PI))
+            match.play(5)
+
+            val outputs = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(20)
+
+            assertTrue(outputs.any { it.siege?.blazes?.size == 1 })
+            assertTrue(outputs.flatMap { it.events }.none { it is Damaged }, "from ${50.0 + step * 0.1}")
+        }
+    }
+
+    @Test
+    fun `a fire throws along its way, even who stands aside of it`() {
+        val match = soloEscort(definition(enemyZ = 21.0))
+        match.look()
+
+        val outputs = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(20)
+
+        val thrown = outputs.flatMap { it.events }.filterIsInstance<KnockedBack>().single()
+        assertEquals(-1.0, thrown.dirX, absoluteTolerance = 1e-9)
+        assertEquals(0.0, thrown.dirZ, absoluteTolerance = 1e-9)
+    }
+
+    @Test
+    fun `a fire passes under who flies`() {
+        val match = soloEscort(definition(enemy = hermit.copy(altitude = 3.0)))
+        match.look()
+
+        val outputs = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(40)
+
+        assertTrue(outputs.any { out -> out.siege?.blazes.orEmpty().any { it.x < 44.0 } })
+        assertTrue(outputs.flatMap { it.events }.none { it is Damaged })
+    }
+
+    @Test
     fun `nothing throws nor interrupts a steady unit`() {
-        val match = soloEscort(definition(enemyX = 48.0, isSteady = true))
+        val match = soloEscort(definition(enemyX = 48.0, enemy = hermit.copy(isSteady = true)))
         match.look()
 
         val outputs = match.strikes(HeroStrike.BLOW, ticks = 60) + match.strikes(HeroStrike.SKILL, ticks = 20)
 
-        assertTrue(outputs.flatMap { it.events }.count { it is Damaged } >= 4)
-        assertTrue(outputs.flatMap { it.events }.none { it is KnockedBack })
+        val events = outputs.flatMap { it.events }
+        assertTrue(events.none { it is KnockedBack })
+        // Struck without a pause, it lands every blow that it starts.
+        val hero = outputs.first().heroView().unitId
+        val started = events.count { it is AttackStarted && it.abilityId == "sword_slash" }
+        val landed = events.count { it is Damaged && it.targetId == hero }
+        assertTrue(started >= 2 && landed >= started - 1, "$landed of $started") // the last may not have landed yet
     }
 
     /** Hero 7 as if it had received [gift]: the light offers its gifts, until the one wanted is there. */
@@ -169,11 +251,30 @@ class HeroSkillsTest {
         val match = gifted(Gift.COURAGE, enemyX = 30.0)
 
         val chain = match.strikes(HeroStrike.BLOW, ticks = 60)
-        assertTrue(chain.any { it.siege?.blazes?.size == 1 })
+        val third = chain.first { out -> out.events.any { it is AttackStarted && it.abilityId == "third" } }.tick
+        assertTrue(chain.first { it.siege?.blazes?.size == 1 }.tick > third)
         match.play(40)
         val skill = match.strikes(HeroStrike.SKILL, ticks = 1) + match.play(20)
 
-        assertEquals(3, skill.maxOf { it.siege?.blazes.orEmpty().size })
+        val fan = skill.map { it.siege?.blazes.orEmpty() }.first { it.size == 3 }.map { atan2(it.dirZ, -it.dirX) }
+        // The hero looks along −x; 0.45 radian on each side.
+        listOf(-0.45, 0.0, 0.45).zip(fan.sorted()).forEach { (expected, angle) ->
+            assertEquals(expected, angle, absoluteTolerance = 1e-6)
+        }
+    }
+
+    @Test
+    fun `with patience, only the last blow freezes, on the ground`() {
+        val match = gifted(Gift.PATIENCE, enemyX = 48.0)
+
+        val outputs = match.strikes(HeroStrike.BLOW, ticks = 40)
+
+        val third = outputs.first { out -> out.events.any { it is AttackStarted && it.abilityId == "third" } }.tick
+        val freezing = outputs.first { out ->
+            out.events.any { it is Afflicted && it.affliction == Affliction.FROZEN && it.ticks == 45 }
+        }.tick
+        assertTrue(freezing > third)
+        assertEquals(1, outputs.flatMap { out -> out.type("hermit").map { it.y } }.distinct().size)
     }
 
     @Test

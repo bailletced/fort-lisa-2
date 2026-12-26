@@ -31,6 +31,7 @@ export const ABILITY_KINDS = [
     "cleave_knockback",
     "charge",
     "terror_wave",
+    "blaze",
 ] as const;
 type AbilityKind = (typeof ABILITY_KINDS)[number];
 

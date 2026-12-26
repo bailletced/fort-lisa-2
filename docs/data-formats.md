@@ -62,7 +62,7 @@ assets/
 | Clé | Type | Requis / défaut | Kinds concernés |
 |---|---|---|---|
 | `id` | string | requis, unique dans l'unité | tous |
-| `kind` | `melee_strike` \| `ranged_shot` \| `cleave_knockback` \| `charge` \| `terror_wave` \| `blaze` | requis | — |
+| `kind` | `melee_strike` \| `ranged_shot` \| `cleave_knockback` \| `charge` \| `terror_wave` \| `blaze` | requis ; `blaze` seulement pour le héros d'un siège | — |
 | `range` | double, en blocs bord à bord | requis, > 0 | tous |
 | `heightRange.up`, `heightRange.down` | double ≥ 0, en blocs, des pieds de l'unité à ceux de la cible | `1.8` pour `melee_strike`, `cleave_knockback` et `charge` ; sans limite pour les autres | tous ; les deux clés ensemble |
 | `windupTicks`, `recoverTicks` | int | requis, ≥ 1 | tous |
@@ -100,7 +100,7 @@ Une liste **ordonnée** : à chaque décision, le premier comportement valide ga
 | `attacked` | le premier à avoir frappé l'unité, tant qu'il est vivant et dans `leash` |
 | `banner` | la bannière ennemie, où qu'elle soit |
 
-Sont refusés : `flee`, que la peur impose et qui ne se choisit pas ; un second `advance` ou `obey` ; ce qui ne serait jamais atteint, soit une entrée après `hold` ou une condition déjà utilisée plus haut.
+Sont refusés : `flee`, que la peur impose et qui ne se choisit pas ; un second `advance`, `lead` ou `obey` ; ce qui ne serait jamais atteint, soit une entrée après `hold` ou une condition déjà utilisée plus haut.
 
 ### Les 4 unités du jalon 1
 

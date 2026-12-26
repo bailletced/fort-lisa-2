@@ -13,7 +13,7 @@ import net.minestom.server.item.component.SwingAnimation
 
 /**
  * A gesture of the hand, played by changing the item in it at every tick. The blow is seen to land on [strikeTick],
- * counted from the first frame, 0.
+ * counted from the first frame, 0: the windupTicks of the abilities that play it (data/units/wayfarer.yaml).
  */
 enum class HeldClip(val ticks: Int, val strikeTick: Int) {
     IDLE(ticks = 1, strikeTick = 0),

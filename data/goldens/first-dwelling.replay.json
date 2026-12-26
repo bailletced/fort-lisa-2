@@ -11,7 +11,7 @@
         "sha256": "27e20ff1816e709e62b95fde6d9198217ac59ae52db2e84bab9e309bd5e30896"
     },
     "content": {
-        "sha256": "b89507bfe3854e00728e8fe568d70db3bf3fb7b097133d76e180bafb154f2afa"
+        "sha256": "6f92240f571ae7ea312f2aa1fe64c61905135a48e76d90d2247e738c87ac39b8"
     },
     "commands": [
         {
@@ -21,17 +21,15 @@
         }
     ],
     "expected": {
-        "endTick": 521,
+        "endTick": 389,
         "winner": "red",
         "reason": "objective",
-        "finalHash": "d725acabfedab7cd",
+        "finalHash": "3be82c3daf4f4bd4",
         "hashes": {
-            "0": "5926bc409665c9de",
-            "100": "1d9c014d58adf71b",
-            "200": "eb48ffee022feecf",
-            "300": "313831922960862a",
-            "400": "3fef2e0ae11b71f7",
-            "500": "1bd3c444e2d6c134"
+            "0": "98387a21f4dacb1e",
+            "100": "b4d5de6d5d2d7af3",
+            "200": "9ed42ad19b8af1db",
+            "300": "14a6bfbb5e582170"
         }
     }
 }

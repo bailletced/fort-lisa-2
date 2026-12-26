@@ -12,16 +12,16 @@ Toutes sont dans engine.md §12, sauf mention contraire.
 
 - La lumière est la bannière, et personne ne la porte. Elle va d'elle-même au foyer (`Lead`), attend les héros qui s'éloignent (`isFollowed`), s'arrête devant un ennemi, et peut être frappée à tout moment. Arrivée, elle ne bouge plus (`keepLight`).
 - Son arrivée fait venir la garnison, donne les éclats, offre les premiers dons et lance le premier repos (`SiegeSystem`) : avant, aucune vague ne vient.
-- Le coup de base est une chaîne de trois coups, dont seul le dernier projette (engine.md §11) ; la compétence est une vague de feu qui court au sol (`BlazeKind`, `BlazeSystem`, §6.6).
-- Un ennemi qui frappe ou qu'on frappe alerte les siens (`raiseAlarm`, §5.2). `quencher` ne veut que la lumière et ne se retourne contre personne ; `brute` est inébranlable : il faut s'écarter de son coup.
+- Le coup de base est une [chaîne](siege.md), dont seul le dernier coup projette : trois coups à l'épée, deux à la lance. La compétence est une [vague de feu](blaze.md).
+- Un ennemi qui frappe ou qu'on frappe alerte tous les siens, dans toute la salle (`raiseAlarm`, §5.2). `quencher` ne veut que la lumière et ne se retourne contre personne ; `brute` est inébranlable : il faut s'écarter de son coup.
 - Une seule touche pour tout ce qui est à portée de main, dans un ordre fixe (`atHand`, `useHands`).
 - Une ruine, relevée pour un éclat et pour de bon, ajoute du terrain (tous cherchent alors un autre chemin, `World.reshape`), des défenseurs, ou les deux. Elle ne se relève pas sur quelqu'un qu'elle enfermerait (`ruinAtHand`) ; aucun choix de ruines ne peut couper la route des vagues (`RuinsKeepTheWaysOpenRule`). Des éclats cachés en permettent plus que ceux que donne la lumière posée.
 - Une arme trouvée remplace le coup de base par une autre capacité du héros, et reste là pour les autres joueurs (`weaponAtHand`, `Hero.abilityOf`).
 - Les guetteurs, là dès le départ, ne comptent ni pour une vague ni pour la victoire (`hasLivingAttacker`).
 - Une vague battue que suit une autre rend de l'éclat à la lumière et offre deux dons de plus ; la suivante attend que chacun ait choisi (`SiegeSystem`, `offerGifts`).
-- Un don change tous les coups du héros, arme trouvée comprise, et ceux de tous les soldats (`hasGift`) : `COURAGE` (souffre moins, frappe plus fort, projette plus loin ; le dernier coup lance un feu, la compétence trois), `JUSTICE` (marque, et l'éclair saute d'un ennemi à l'autre, `arc`), `PATIENCE` (ralentit ; le dernier coup et le feu gèlent ; la lumière posée regagne de l'éclat). Voir `afflict`, `sufferingFactor`, `strikingFactor`, `pushFactor`.
+- Un don change tous les coups du héros, arme trouvée comprise, et ceux de tous les soldats (`hasGift`) : `COURAGE` (souffre moins, frappe plus fort, projette plus loin ; le dernier coup lance un feu, la compétence trois), `JUSTICE` (marque : l'ennemi souffre plus et attire les coups, `TargetChoice` ; et l'éclair saute d'un ennemi à l'autre, `arc`), `PATIENCE` (ralentit ; le dernier coup et le feu gèlent, sauf une unité inébranlable ; la lumière posée regagne de l'éclat). Voir `afflict`, `sufferingFactor`, `strikingFactor`, `pushFactor`.
 - Une demeure mal formée est refusée au chargement (`DwellingsAreCompleteRule`, `RuinsStayInsideTheBorderRule`, `WeaponsAreAbilitiesOfTheHeroRule`).
-- Non traité : les autres salles, le boss, les autres dons. Le visualiseur ne montre pas les ruines relevées. Le visualiseur ne montre pas les feux. Toute arme trouvée a l'aspect d'une lance.
+- Non traité : les autres salles, le boss, les autres dons. Le visualiseur ne montre ni les ruines relevées ni les feux. Toute arme trouvée a l'aspect d'une lance.
 
 ## Contrat observable
 
@@ -34,7 +34,7 @@ Toutes sont dans engine.md §12, sauf mention contraire.
 | F, avec quelque chose à portée de main | `Interact` : ce qu'annonce la ligne au-dessus des objets |
 | Clic droit, ou F sans rien à portée | la vague de feu |
 
-- À l'écran : ce que F ferait (vert, ou rouge avec la raison du refus), sinon le but du moment, puis les éclats et les dons reçus à la place de l'ordre en cours ; le nom du foyer se lit de loin, à travers les murs, tant que la lumière n'y est pas ; un ennemi marqué porte de l'or, un ralenti de la neige, un gelé est pris dans la glace, un éclair relie ceux qu'il traverse ; un feu a la couleur du dernier don reçu. La bataille finie, tous se tiennent au repos. La nuit règne, sauf autour de la lumière, puis dans toute la salle une fois arrivée. À la victoire, la porte, dont le nom se lit de loin, s'ouvre sur une petite chambre close.
+- À l'écran : ce que F ferait (vert, ou rouge avec la raison du refus), sinon le but du moment, puis les éclats et les dons reçus à la place de l'ordre en cours ; le nom du foyer se lit de loin, à travers les murs, tant que la lumière n'y est pas ; un ennemi marqué porte de l'or, un ralenti de la neige, un gelé est pris dans la glace, un éclair relie ceux qu'il traverse ; un feu et l'arme en main ont l'aspect du dernier don reçu, et l'arme joue un geste pour chaque coup. La bataille finie, tous se tiennent au repos. La nuit règne, sauf autour de la lumière, puis dans toute la salle une fois arrivée. À la victoire, la porte, dont le nom se lit de loin, s'ouvre sur une petite chambre close.
 
 ## Points d'entrée
 
@@ -44,15 +44,16 @@ Toutes sont dans engine.md §12, sauf mention contraire.
 | Lumière, mains, ruines, dons | `keepLight`, `useHands`, `ruinAtHand`, `offerGifts`, chacune dans son fichier de `combat` |
 | Gestes | `SiegeControls` |
 | Lecture du YAML | `DwellingYaml` |
-| Ce que le joueur voit | `DwellingStage`, `DwellingSights`, `OfferedGifts`, `DwellingLights`, `Fires`, `Afflictions`, `NextDoor`, `HeroHands` |
+| Ce que le joueur voit | `DwellingStage`, `DwellingSights`, `OfferedGifts`, `DwellingLights`, `Fires`, `Afflictions`, `NextDoor` |
 | Ce que le joueur lit | `DwellingWords`, `SiegeHud` |
+| Arme en main | `HeroHands`, `HeldWeapon`, `HeldWeaponPack` |
 | Blocs d'une ruine | `ArenaStage` |
 | Données | scénario et arène `first-dwelling` |
 
 ## Tests de référence
 
 - Unit/Domain : `LightTest`, `HandsTest`, `GiftTest`, `HeroSkillsTest`, `AlarmTest`, `MatchDefinitionRulesTest`.
-- Integration/Server : `PlayedDwellingTest`, `AfflictionsTest`.
+- Integration/Server : `PlayedDwellingTest`, `AfflictionsTest`, `HeldWeaponTest`.
 - Acceptance : le golden `first-dwelling`, où la lumière va seule au foyer et la salle tombe sans héros.
 
 ## Décisions

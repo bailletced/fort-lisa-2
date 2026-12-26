@@ -85,7 +85,7 @@ data class HeroView(val playerId: Int, val unitId: Int?,     // null : tombé, o
                     val atHand: AtHand? = null, val weapon: Int? = null,      // weapon : index de la capacité qui remplace le coup
                     val gifts: List<Gift> = emptyList(), val offer: List<Gift> = emptyList())   // offer[k] est sur l'autel k
 data class AtHand(val action: HandAction, val subject: String?, val isReady: Boolean)
-data class DwellingView(val lightId: Int?, val isLightSet: Boolean, val shards: Int,
+data class DwellingView(val lightId: Int?, val isLightSet: Boolean, val isLightFollowed: Boolean, val shards: Int,
                         val shardsLeft: List<PlaceDef>, val raisedRuins: List<String>)
 
 data class UnitView(

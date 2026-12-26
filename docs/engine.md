@@ -80,40 +80,43 @@ pour chaque unité (par id) :
   id:Int, team.ordinal:Int, x, z, y, yaw, vx, vz, hp : Double(*),
   state.ordinal:Int, stateTicks:Int, targetId:Int(−1), pendingAbility:Int(−1),
   cooldowns[i]:Int (ordre de def.abilities), knockback.elapsed:Int(−1),
-  charge.elapsed:Int(−1), fear.ticksRemaining:Int(−1), behavior.ordinal:Int, chosenBehavior.ordinal:Int, attackerId:Int(−1)
+  charge.elapsed:Int(−1), fear.ticksRemaining:Int(−1), behavior.ordinal:Int, chosenBehavior.ordinal:Int, attackerId:Int(−1),
+  seulement si elle est alertée (§5.2) : 1:Int
 projectiles.size:Int,
 pour chaque projectile (par id) : id:Int, ownerId:Int, targetId:Int, x, y, z : Double(*), ticksRemaining:Int
 rng : 4 × Long
 seulement dans un siège (§11) :
   wavesSent:Int, restTicks:Int(−1), order.ordinal:Int(−1), orderPlace.x, orderPlace.z : Double(*) (0 sans ordre), heroes.size:Int,
-  pour chaque héros, dans l'ordre d'arrivée : playerId:Int, unitId:Int(−1), respawnTicks:Int, x, z, elevation, yaw : Double(*), strike:Int(−1)
+  pour chaque héros, dans l'ordre d'arrivée : playerId:Int, unitId:Int(−1), respawnTicks:Int, x, z, elevation, yaw : Double(*), strike:Int(−1),
+    seulement si une chaîne est en cours : chained:Int, chainTicks:Int
+  pour chaque feu (§6.6), dans l'ordre de lancement : owner.id:Int, ability:Int, x, z, dirX, dirZ, run : Double(*), hitIds.size:Int
 seulement dans une demeure (§12) :
   isLightSet:Int(0 ou 1), shards:Int, puis par `hiddenShards` : encore là:Int(0 ou 1),
   pour chaque ruine de la définition : son rang parmi les relevées:Int(−1)
-  pour chaque héros : usesHands:Int(0 ou 1), weapon:Int(−1), chained:Int(−1), chainTicks:Int, gifts.size:Int, gifts[i].ordinal:Int, offer.size:Int, offer[i].ordinal:Int
-  pour chaque unité (par id) : markedTicks:Int, slowedTicks:Int, isAlerted:Int(0 ou 1)
-  pour chaque feu, dans l'ordre de lancement : owner.id:Int, x, z : Double(*)
+  pour chaque héros : usesHands:Int(0 ou 1), weapon:Int(−1), gifts.size:Int, gifts[i].ordinal:Int, offer.size:Int, offer[i].ordinal:Int
+  pour chaque unité (par id) : markedTicks:Int, slowedTicks:Int
 ```
 
 - (*) Un double est encodé par `toRawBits()`, après normalisation de `−0.0` en `0.0`.
 - **Forme texte :** 16 chiffres hexadécimaux en minuscules, valeur non signée, complétée par des zéros à gauche.
 
-La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états passés.
+La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états passés. De même, un feu n'y met que le nombre des ennemis déjà touchés.
 
 ## 4. Création du match (constructeur de `Match`)
 
-- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule`, `SiegesDefendOneBannerRule`, `HeroesHaveTwoAbilitiesRule`, `DwellingsAreCompleteRule`, `RuinsStayInsideTheBorderRule`, `WeaponsAreAbilitiesOfTheHeroRule`, `RuinsKeepTheWaysOpenRule`. Pour une règle, les unités déployées comprennent les héros, le compagnon, les garnisons et les vagues à venir.
+- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule`, `SiegesDefendOneBannerRule`, `HeroesHaveTwoAbilitiesRule`, `OnlyHeroesLaunchBlazesRule`, `DwellingsAreCompleteRule`, `RuinsStayInsideTheBorderRule`, `WeaponsAreAbilitiesOfTheHeroRule`, `RuinsKeepTheWaysOpenRule`. Pour une règle, les unités déployées comprennent les héros, les garnisons et les vagues à venir.
   - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe, sauf pour les guetteurs d'une demeure (§12) ;
   - `UnitsStartOnValidPositionsRule` : chaque position doit être valide (§1) ;
   - `ScenarioUnitsExistRule` : chaque `unit` doit être dans `unitTypes` ;
   - `AbilitiesMatchAKnownKindRule` : chaque capacité de `unitTypes` a un `kind` connu (§6) et les paramètres de ce kind (`KindParams`), et des dégâts si et seulement si ce kind en inflige ;
-  - `UnitsAdvanceToOnePlaceRule` : une unité de `unitTypes` a au plus un `Advance` ou un `Obey` ;
-  - `BehaviorsLeadToAPlaceRule` : le lieu de chaque `Advance` d'une unité déployée existe dans l'arène (§5.1), et l'unité peut s'y tenir (§1) ;
+  - `UnitsAdvanceToOnePlaceRule` : une unité de `unitTypes` a au plus un `Advance`, un `Lead` ou un `Obey` ;
+  - `BehaviorsLeadToAPlaceRule` : le lieu de chaque `Advance` ou `Lead` d'une unité déployée existe dans l'arène (§5.1), et l'unité peut s'y tenir (§1) ;
   - `UnitsFlyAboveTheWallsRule` : une unité déployée qui vole a une `altitude` d'au moins la hauteur du mur le plus haut, bordure comprise ;
   - `LaddersLeanOnAWallRule` : chaque case d'échelle a une case de mur à l'ouest, à l'est, au nord ou au sud ;
   - `LaddersLeadToOneHeightRule` : les murs voisins d'une case d'échelle ont tous la même hauteur ;
   - `SiegesDefendOneBannerRule` : dans un siège, l'armée bleue a exactement une bannière (§11) ;
   - `HeroesHaveTwoAbilitiesRule` : le héros d'un siège a au moins deux capacités, le coup de base puis la compétence (§11) ;
+  - `OnlyHeroesLaunchBlazesRule` : parmi les unités déployées, seul le héros d'un siège a une capacité `blaze` (§6.6) ;
   - `DwellingsAreCompleteRule` : dans une demeure, le foyer et `door` sont des lieux de l'arène, il y a deux autels, et six ruines au plus (§12) ;
   - `RuinsStayInsideTheBorderRule` : les zones des ruines tiennent dans la bordure (§12) ;
   - `WeaponsAreAbilitiesOfTheHeroRule` : chaque arme est une capacité du héros autre que les deux premières (§12) ;
@@ -271,7 +274,7 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 
 ### 6.6 `blaze`
 - **À l'impact**, un feu part du centre de l'attaquant, droit devant son regard. Seul un héros en lance.
-- **En phase 5**, après les projectiles (`BlazeSystem`), dans l'ordre de lancement : il avance de `blaze.speed / 20`, et s'éteint au-delà de `range` ou là où l'unité qui l'a lancé ne tiendrait pas (un mur l'arrête). Chaque ennemi vivant que son front, large de `blaze.width`, a franchi pendant ce tick subit une seule fois les dégâts (§7) puis, s'il vit, le knockback du §6.3 dans la direction du feu. Il court au sol : une unité à `BODY_HEIGHT` ou plus au-dessus n'est pas touchée.
+- **En phase 5**, après les projectiles (`BlazeSystem`), dans l'ordre de lancement : il avance de `blaze.speed / 20`, et s'éteint au-delà de `range` ou dès que l'unité qui l'a lancé ne pourrait plus aller tout droit sur l'appui d'où il est parti (un mur l'arrête, même mince). Chaque ennemi vivant que son front, large de `blaze.width`, a franchi pendant ce tick subit une seule fois les dégâts (§7) puis, s'il vit, le knockback du §6.3, mais toujours dans la direction du feu. Il court au sol : une unité à `BODY_HEIGHT` ou plus au-dessus n'est pas touchée.
 - `SiegeView.blazes` donne le front de chaque feu. Aucun événement : ses effets émettent les leurs.
 
 ## 7. Dégâts
@@ -414,8 +417,8 @@ Un siège qui porte une `dwelling` ([ADR 0032](decisions/0032-demeure-lumiere-ru
 | Don | Qui l'a | Qui il touche | Dernier coup d'une chaîne | Compétence `blaze` |
 |---|---|---|---|---|
 | `COURAGE` | subit `COURAGE_ARMOR` ×, inflige `COURAGE_DAMAGE` × | recule de `COURAGE_PUSH` × la distance | lance aussi un feu | trois feux, à `BLAZE_FAN` radians l'un de l'autre |
-| `JUSTICE` | — | est marqué `MARK_TICKS` : il subit `MARK_DAMAGE` × tous les dégâts, et ses ennemis le préfèrent de `MARK_PREFERENCE` (§5.2) ; l'éclair saute de lui à chaque ennemi à `ARC_REACH`, pour `ARC_DAMAGE` × le coup | — | — |
-| `PATIENCE` | la lumière posée regagne `PATIENCE_MENDING` point de vie par tick et par héros qui l'a | est ralenti `SLOW_TICKS` : sa vitesse est multipliée par `SLOW_FACTOR` | gèle `FREEZE_TICKS` : le recul dure ce temps, sans hauteur | gèle de même |
+| `JUSTICE` | — | est marqué `MARK_TICKS` : il subit `MARK_DAMAGE` × tous les dégâts, et ses ennemis le préfèrent de `MARK_PREFERENCE` (§5.2) ; l'éclair saute de lui à chaque ennemi à `ARC_REACH`, pour `ARC_DAMAGE` × le coup, `COURAGE_DAMAGE` compris | — | — |
+| `PATIENCE` | la lumière posée regagne `PATIENCE_MENDING` point de vie par tick et par héros qui l'a | est ralenti `SLOW_TICKS` : sa vitesse est multipliée par `SLOW_FACTOR` | gèle `FREEZE_TICKS` : le recul dure ce temps, sans hauteur ; une unité inébranlable ne gèle pas | gèle de même |
 
 Une affliction émet `Afflicted(unitId, sourceId, affliction, ticks)` : `MARKED` et `SLOWED` après le `Damaged`, renouvelées par un nouveau coup ; `SHOCKED`, avant les dégâts de l'éclair, sans durée (`ticks` = 0), où `sourceId` est l'ennemi d'où il saute ; `FROZEN` avec le `KnockedBack`. Les compteurs baissent à l'étape 0 du §5.4.
 

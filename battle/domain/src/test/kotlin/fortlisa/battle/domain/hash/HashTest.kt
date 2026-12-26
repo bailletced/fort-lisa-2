@@ -94,6 +94,30 @@ class HashTest {
     }
 
     @Test
+    fun `an alert, a chain and a fire are part of the hash of any siege`() {
+        fun World.burn(x: Double = 50.0, z: Double = 20.0, dirX: Double = 1.0, dirZ: Double = 0.0): Blaze =
+            Blaze(units[1], ability = 0, x, z, dirX, dirZ).also { blazes += it }
+        val changes: List<World.() -> Unit> = listOf(
+            { units[0].isAlerted = true },
+            { units[1].isAlerted = true },
+            { siege?.heroes?.get(0)?.chained = 0 },
+            { siege?.heroes?.get(0)?.chained = 2 },
+            { siege?.heroes?.get(0)?.run { chained = 0 }.also { siege?.heroes?.get(0)?.chainTicks = 1 } },
+            { burn() },
+            { burn(x = 51.0) },
+            { burn(z = 21.0) },
+            { burn(dirX = 0.0) },
+            { burn(dirZ = 1.0) },
+            { burn().run = 0.5 },
+            { burn().hitIds += 1 },
+        )
+
+        val hashes = changes.map { change -> StateHash.of(handBuiltSiege().apply(change)) }
+
+        assertEquals(changes.size + 1, (hashes + StateHash.of(handBuiltSiege())).toSet().size)
+    }
+
+    @Test
     fun `every part of an escort is part of the hash`() {
         val changes: List<World.(DwellingState) -> Unit> = listOf(
             { it.isLightSet = true },
@@ -108,12 +132,6 @@ class HashTest {
             { siege?.heroes?.first()?.offer = listOf(Gift.JUSTICE) },
             { units[1].markedTicks = 1 },
             { units[1].slowedTicks = 1 },
-            { units[1].isAlerted = true },
-            { siege?.heroes?.get(0)?.chained = 0 },
-            { siege?.heroes?.get(0)?.chainTicks = 1 },
-            { blazes += Blaze(units[1], ability = 0, x = 50.0, z = 20.0, dirX = 1.0, dirZ = 0.0) },
-            { blazes += Blaze(units[1], ability = 0, x = 51.0, z = 20.0, dirX = 1.0, dirZ = 0.0) },
-            { blazes += Blaze(units[1], ability = 0, x = 50.0, z = 21.0, dirX = 1.0, dirZ = 0.0) },
         )
 
         val hashes = changes.map { change ->

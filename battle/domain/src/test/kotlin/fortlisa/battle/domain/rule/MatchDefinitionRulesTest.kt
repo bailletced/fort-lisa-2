@@ -5,8 +5,10 @@ import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.combat.entry
 import fortlisa.battle.domain.def.ArmyEntry
 import fortlisa.battle.domain.def.BehaviorDef
+import fortlisa.battle.domain.def.BlazeParams
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.DwellingDef
+import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.RuinDef
@@ -81,6 +83,8 @@ class MatchDefinitionRulesTest {
         val definition = base.copy(unitTypes = listOf(scout))
 
         assertEquals("BehaviorsLeadToAPlaceRule", violation(definition))
+        val guide = scout.copy(behaviors = listOf(BehaviorDef.Lead("mill")))
+        assertEquals("BehaviorsLeadToAPlaceRule", violation(base.copy(unitTypes = listOf(guide))))
         val onTheRing = PlaceDef(0.5, 10.0)
         val onTheFloor = PlaceDef(32.0, 20.0)
         for ((mill, expected) in listOf(onTheRing to "BehaviorsLeadToAPlaceRule", onTheFloor to null)) {
@@ -129,13 +133,25 @@ class MatchDefinitionRulesTest {
 
     @Test
     fun `a unit that advances to two places is refused`() {
-        for (other in listOf(BehaviorDef.Advance("enemy_base"), BehaviorDef.Obey)) {
+        for (other in listOf(BehaviorDef.Advance("enemy_base"), BehaviorDef.Lead("enemy_base"), BehaviorDef.Obey)) {
             val behaviors = listOf(BehaviorDef.Advance("own_base"), other)
             val definition = redFootmanAt(10.0, 10.0)
                 .copy(unitTypes = listOf(TestDefinitions.footman.copy(behaviors = behaviors)))
 
             assertEquals("UnitsAdvanceToOnePlaceRule", violation(definition))
         }
+    }
+
+    @Test
+    fun `a unit that is not the hero of a siege cannot launch a fire`() {
+        val fire = TestDefinitions.footman.abilities.first().copy(
+            kind = "blaze",
+            params = BlazeParams(speed = 10.0, width = 2.0, KnockbackDef(distance = 2.0, height = 0.5, ticks = 6)),
+        )
+        val base = redFootmanAt(10.0, 10.0)
+        val definition = base.copy(unitTypes = listOf(TestDefinitions.footman.copy(abilities = listOf(fire))))
+
+        assertEquals("OnlyHeroesLaunchBlazesRule", violation(definition))
     }
 
     @Test

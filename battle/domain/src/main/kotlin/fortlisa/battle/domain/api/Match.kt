@@ -8,6 +8,7 @@ import fortlisa.battle.domain.combat.EndSystem
 import fortlisa.battle.domain.combat.ProjectileSystem
 import fortlisa.battle.domain.combat.SiegeSystem
 import fortlisa.battle.domain.combat.atHand
+import fortlisa.battle.domain.combat.isFollowed
 import fortlisa.battle.domain.combat.light
 import fortlisa.battle.domain.combat.livingAttackers
 import fortlisa.battle.domain.core.Blaze
@@ -149,6 +150,7 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
     private fun viewOf(dwelling: DwellingState): DwellingView = DwellingView(
         lightId = world.light()?.id,
         isLightSet = dwelling.isLightSet,
+        isLightFollowed = world.light()?.let(world::isFollowed) ?: false,
         shards = dwelling.shards,
         shardsLeft = dwelling.shardsLeft.toList(),
         raisedRuins = dwelling.raisedRuins.toList(),

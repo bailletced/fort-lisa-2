@@ -5,7 +5,7 @@ import { paintAtlas } from './painter.mjs';
 import { both, cube } from './rig.mjs';
 
 const TEXTURE = { size: 128, density: 2 };
-/** One turn of the fire, every 2 ticks: the client plays it by itself, even in a clip of one frame. */
+/** One turn of the fire in 8 frames of 2 ticks: the client plays it by itself, even in a clip of one frame. */
 const ANIMATED = { frames: 8, frameTicks: 2 };
 
 const box = (name, material, halfX, [bottom, top], halfZ, extra) => cube(name, material, [-halfX, bottom, -halfZ], [halfX, top, halfZ], extra);
@@ -140,7 +140,7 @@ const FROM_LEFT = [-0.3, -0.9, -0.3];
 /** Leaning, so that the flat of the blade shows from above. */
 const DOWNWARDS = [-0.82, 0.5, 0.2];
 
-/** The blows land on the tick given first (docs/battle/features/dwelling.md): the hand is quick to it, slow after it. */
+/** Lands on tick 8, the windupTicks of its abilities (data/units/wayfarer.yaml): the hand is quick to it, slow after it. */
 const overhead = (idle, reach) => clip(16, [
   [0, idle],
   [3, pose([0.42, 0.02, -0.7], [0.1, 0.98, 0.1], [-0.6, 0.2, 0.6])],
@@ -153,6 +153,7 @@ const overhead = (idle, reach) => clip(16, [
   [16, idle],
 ], ['sweep', 7, 9]);
 
+/** The fire leaves on tick 6, the windupTicks of its ability. */
 const casting = (idle, reach) => clip(14, [
   [0, idle],
   [3, pose([0.32, -0.42, -0.62], [0.05, 0.99, -0.02], [0.1, 0.1, 0.98]), 'out'],

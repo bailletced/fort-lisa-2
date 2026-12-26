@@ -114,7 +114,7 @@ function rig() {
   });
 }
 
-/** The hero of a dwelling, as the others see it: a footman with a clip of its own for each of its blows. */
+/** The hero of a dwelling, as a replay shows it (in play, the body of the player does): a footman with a clip of its own for each of its blows. */
 export function wayfarer() {
   const abilityIds = ['slash_right', 'fire_wave', 'slash_left', 'smash', 'lance_thrust', 'lance_smash'];
   return footman(abilityIds.map((id) => ({ name: id, ...unitNumbers('wayfarer', id) })));

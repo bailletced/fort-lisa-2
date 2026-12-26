@@ -15,7 +15,7 @@ abilities:
       arc: 120, maxTargets: 5, knockback: { distance: 5.0, height: 1.2, ticks: 10 },
       utility: { base: 1.0, perExtraTarget: 0.5 } }
 steady: true
-perception: { radius: 14.0, leash: 30.0, alarm: 14.0 }
+perception: { radius: 14.0, leash: 30.0, alarm: 80.0 }
 behaviors:
   - { do: engage, when: enemy_perceived }
   - { do: advance, to: hearth }

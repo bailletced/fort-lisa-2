@@ -34,10 +34,10 @@ object ChatLines {
 
     /** The same, when the siege starts with an escort (engine.md §12). */
     val DWELLING_HELP = listOf(
-        "Follow the pillar of fire to the hearth, then keep it burning. It waits for you, and stops before an enemy.",
+        "Follow the fire to the hearth, then keep it burning. It waits for you, and stops before an enemy.",
         "Left click strikes: keep striking, the third blow throws. Right click, or F, sends a wave of fire.",
         "F also uses what is within reach, as told above your items. Keys 2, 3, 4: rally, stand, assault.",
-        "Those with a pale flame want the fire alone: stop them first.",
+        "Those in a pale veil, with a band of blue light for eyes, want the fire alone: stop them first.",
         "Take the bell (key 9) and right click to start.",
     )
 

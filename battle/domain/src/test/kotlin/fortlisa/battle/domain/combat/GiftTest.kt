@@ -250,6 +250,19 @@ class GiftTest {
     }
 
     @Test
+    fun `an arc carries a share of the blow that courage made harder`() {
+        val world = world(Gift.JUSTICE, Gift.COURAGE)
+        val (struck, near) = world.units.filter { it.team == Team.RED }
+        near.x = struck.x + 5.0
+        val before = near.hp
+
+        world.strike(struck)
+
+        val blow = Damage.amount(world.hero.def.abilities[0], near.def)
+        assertEquals(0.4 * 1.5 * blow, before - near.hp, absoluteTolerance = 1e-9)
+    }
+
+    @Test
     fun `the army strikes with the gifts of the heroes, the light does not`() {
         val world = world(Gift.COURAGE)
         world.deploy(entry("footman", 40.0), Team.BLUE)

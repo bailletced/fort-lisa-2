@@ -52,6 +52,21 @@ class AlarmTest {
     }
 
     @Test
+    fun `an alerted unit pursues whoever flees, one without alarm gives up`() {
+        for ((alarm, expected) in listOf(8.0 to BehaviorKind.ENGAGE, 0.0 to BehaviorKind.HOLD)) {
+            val unit = watcher.copy(perception = PerceptionDef(radius = 3.0, leash = 5.0, alarm = alarm))
+            val dwelling = TestDefinitions.quietDwelling.copy(lurkers = listOf(entry("watcher", 47.0)))
+            val match = soloEscort(TestDefinitions.dwelling(waves, dwelling, units = listOf(unit)))
+            match.submit(HeroStrike(7, HeroStrike.SKILL))
+            match.play(12)
+
+            match.walk(60.0, 36.0)
+
+            assertEquals(expected, match.play(10).last().type("watcher").single().behavior, "alarm $alarm")
+        }
+    }
+
+    @Test
     fun `who hunts the light goes past the hero who stands on its way`() {
         val hunter = TestDefinitions.footman
             .copy(id = "hunter", behaviors = listOf(BehaviorDef.Engage(EnemyCondition.BANNER), BehaviorDef.Hold))

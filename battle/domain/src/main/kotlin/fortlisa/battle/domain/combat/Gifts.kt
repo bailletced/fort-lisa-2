@@ -38,16 +38,17 @@ internal fun World.strikingFactor(sourceId: Int): Double =
 /** How much further [unit] throws. */
 internal fun World.pushFactor(unit: UnitState): Double = if (hasGift(unit, Gift.COURAGE)) Tuning.COURAGE_PUSH else 1.0
 
-/** JUSTICE: a share of the blow leaps from [struck] to every enemy around it. */
+/** JUSTICE: a share of the blow, as [strikingFactor] makes it, leaps from [struck] to every enemy around it. */
 internal fun World.arc(sourceId: Int, struck: UnitState, ability: AbilityDef) {
     val source = unit(sourceId)
     val type = ability.damage?.type
     if (source == null || type == null || !hasGift(source, Gift.JUSTICE)) return
+    val share = Tuning.ARC_DAMAGE * strikingFactor(sourceId)
     for (i in 0 until units.size) {
         val other = units[i]
         val isNear = other !== struck && other.alive && edge(struck, other) <= Tuning.ARC_REACH
         if (!isNear || other.team == source.team) continue
-        val amount = Damage.amount(ability, other.def) * Tuning.ARC_DAMAGE * sufferingFactor(other)
+        val amount = Damage.amount(ability, other.def) * share * sufferingFactor(other)
         events += Afflicted(other.id, struck.id, Affliction.SHOCKED, ticks = 0)
         Damage.hurt(this, sourceId, other, amount, type)
     }

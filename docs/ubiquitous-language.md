@@ -40,14 +40,14 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Garnison | `garrison` | Défenseurs qui arrivent quand la lumière est posée, ou avec la ruine qui les loge | `Reinforcements` (tout ce qui arrive) |
 | Guetteur | `lurkers` | Assaillant présent dès le départ : il ne compte pas dans une vague | `Ambusher`, `Sentinel` (un type d'unité) |
 | Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
-| Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED` | `Trigger` (réservé à `UnitTrigger`) |
+| Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED`, `BANNER` | `Trigger` (réservé à `UnitTrigger`) |
 | Perception | `PerceptionDef` | Distance à laquelle une unité remarque un ennemi (`radius`), et celle où elle l'abandonne (`leash`) | `Aggro`, `Vision` |
 | Agresseur | `attackerId` | Premier ennemi à avoir frappé l'unité, gardé tant qu'il vit et reste dans `leash` | `Killer` (réservé à la mort) |
 | Tempérament | — | Façon de nommer une liste : hostile, pacifique, neutre. Absent du code, sauf des tests | `Personality` |
 | Cible | `targetId` | Ennemi choisi par une décision, à attaquer (`ENGAGE`) ou à éviter (`AVOID`) | `Enemy`, `Focus` |
 | Décision | `DecisionSystem`, `AbilityChoice`, `DecisionTrace` | Choix du comportement, puis de la cible, puis de la capacité, tous les 5 ticks ou plus tôt (engine.md §5.1) | `Think` |
-| Capacité | `AbilityDef` | Kind paramétré en YAML (`pike_thrust`) | `Skill`, `Spell`, `Attack` |
-| Kind | `kind` | Effet codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave` | `Type` |
+| Capacité | `AbilityDef` | Kind paramétré en YAML (`pike_thrust`) | `Skill` (réservé à la compétence d'un héros, sa seconde capacité), `Spell`, `Attack` |
+| Kind | `kind` | Effet codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave`, `blaze` | `Type` |
 | Engagement | `MOVING → WINDUP` | Début d'une attaque, quand la cible est à portée | — |
 | Windup | `windupTicks` | Délai entre le début d'une attaque et son impact | `Cast`, `Charge` (c'est un kind) |
 | Recover | `recoverTicks` | Délai après l'impact avant de pouvoir agir | `Cooldown` (c'est autre chose) |
@@ -85,7 +85,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Chemin, route | `UnitPaths`, `Route` | Cases qu'une unité suit pour contourner ou franchir un terrain | `Waypoints` |
 | Clearance | `clearance` | Distance d'une case au carré le plus proche fermé à qui s'y tient | — |
 | Arène | `ArenaDef` | Terrain de bataille et zones de déploiement | `Map`, `World` (réservé à l'état interne) |
-| Lieu | `PlaceDef`, `Place`, `places` | Point nommé de l'arène, ou base d'une équipe, où un `ADVANCE` mène | `Waypoint`, `Location` |
+| Lieu | `PlaceDef`, `Place`, `places` | Point nommé de l'arène, ou base d'une équipe, où un `Advance` ou un `Lead` mène | `Waypoint`, `Location` |
 | Zone de déploiement | `deployZones` | Rectangle de cases où une équipe place ses unités | `Spawn` |
 | Scénario | `ScenarioDef` | Arène, graine, armées et durée maximale | `Level`, `Preset` |
 | Formation | `Formation`, `rows`, `spacing` | Disposition en rangs d'une entrée d'armée ; chaque unité y reçoit une `Position` (`x`, `z`) | — |
@@ -121,7 +121,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Erreur de contenu | `ContentException` | Problème de chargement de `data/`, qui nomme le fichier et la clé en cause | `ParseError` |
 | Validation des modèles | `ModelValidator` | Vérifie qu'un `.bbmodel` contient les clips d'une unité, et que ceux des capacités et de la mort durent ce que dit le YAML | — |
 | Renderer | `UnitRenderer` | Affichage des unités dans Minestom | `View` |
-| Code de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
+| Code de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`, `BlazeKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
 | Calcul des dégâts | `Damage` | Formule d'engine.md §7 et son application à une cible | `DamageCalculator` |
 | Direction de frappe | `strikeX`, `strikeZ` | Direction d'un coup en arc : vers la cible principale vivante, sinon selon le `yaw` | — |
 | Cible vivante | `livingTargetOf` | Cible encore présente dans le monde, et vivante, sinon aucune | — |
@@ -144,7 +144,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Jauge de points de vie | `HealthGaugeRenderer` | Fine barre au-dessus d'une unité blessée, à la couleur de son équipe | `HealthBar`, `Nameplate` |
 | Retard du client | `CLIENT_DELAY_TICKS` | Ticks qu'un client met à montrer un modèle là où le moteur le place ; blessures et jauges attendent autant | `Lag`, `Latency` |
 | Blessure affichée | `WoundRenderer` | Éclats rouges à la poitrine d'une unité qui subit des dégâts | `Blood`, `HitEffect` |
-| Renderers superposés | `LayeredUnitRenderer` | Le renderer d'unités du serveur, piloté par `RenderDriver` à travers `PlayedHeroRenderer`, puis `CarriedLightRenderer` : transmet chaque appel à ses couches, le corps (`FallbackRenderer`), les blessures et les jauges | — |
+| Renderers superposés | `LayeredUnitRenderer` | Le renderer d'unités du serveur, piloté par `RenderDriver` à travers `PlayedHeroRenderer` : transmet chaque appel à ses couches, le corps (`FallbackRenderer`), les blessures et les jauges | — |
 | Renderer de projectiles | `ProjectileRenderer` | Affichage en écriture seule des projectiles d'un `TickOutput`, piloté par `RenderDriver` ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) ; `WseeRenderer.projectiles` montre le modèle `arrow` | — |
 | Renderer de projectiles provisoire | `PlaceholderProjectileRenderer` | Renderer de projectiles sans modèle : un `item_display` de flèche par projectile | — |
 | Cap d'un projectile | `ProjectileHeading` | Lacet et tangage Minecraft d'un projectile, vers la poitrine de sa cible : la direction de son vol | `Direction`, `Orientation` |

@@ -107,19 +107,19 @@ object Tuning {
     /** engine.md §12: the share of its hp that a wave beaten gives back to the light. */
     const val LIGHT_MENDING: Double = 0.25
 
-    /** engine.md §12: what a hero with COURAGE suffers of the damage. */
+    /** engine.md §12: what a defender with COURAGE suffers of the damage. */
     const val COURAGE_ARMOR: Double = 0.5
 
-    /** engine.md §12: how much harder it strikes. */
+    /** engine.md §12: how much harder a defender with COURAGE strikes. */
     const val COURAGE_DAMAGE: Double = 1.5
 
-    /** engine.md §12: how far apart the fires of its fan are, in radians. */
+    /** engine.md §12: how far apart the fires of a hero with COURAGE are, in radians. */
     const val BLAZE_FAN: Double = 0.45
 
-    /** engine.md §12: how much further its blows throw. */
+    /** engine.md §12: how much further the blows of a defender with COURAGE throw. */
     const val COURAGE_PUSH: Double = 2.0
 
-    /** engine.md §12: how long an enemy struck by a hero with JUSTICE is marked. */
+    /** engine.md §12: how long an enemy struck by a defender with JUSTICE is marked. */
     const val MARK_TICKS: Int = 120
 
     /** engine.md §12: what a marked unit suffers of the damage. */
@@ -137,7 +137,7 @@ object Tuning {
     /** engine.md §12: how long the last blow of a chain or a fire freezes, with PATIENCE. */
     const val FREEZE_TICKS: Int = 45
 
-    /** engine.md §12: how long an enemy struck by a hero with PATIENCE is slowed. */
+    /** engine.md §12: how long an enemy struck by a defender with PATIENCE is slowed. */
     const val SLOW_TICKS: Int = 80
 
     /** engine.md §12: the speed that a slowed unit keeps. */

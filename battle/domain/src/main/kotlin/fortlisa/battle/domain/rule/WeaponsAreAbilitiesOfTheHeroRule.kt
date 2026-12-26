@@ -5,7 +5,7 @@ import fortlisa.battle.domain.api.InvalidMatchDefinition
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.nav.Navigation
 
-/** A weapon to find is an ability of the hero, other than its blow and its shockwave. */
+/** A weapon to find is an ability of the hero, other than its blow and its skill. */
 class WeaponsAreAbilitiesOfTheHeroRule : MatchDefinitionRule {
     override fun check(definition: MatchDefinition, nav: Navigation) {
         val siege = definition.scenario.siege ?: return
