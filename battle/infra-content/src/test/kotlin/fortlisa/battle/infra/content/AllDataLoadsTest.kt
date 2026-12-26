@@ -59,8 +59,8 @@ class AllDataLoadsTest {
         assertEquals(
             listOf(
                 "acolyte", "archer", "banner", "champion", "crow", "dread_rider", "fisher", "footman", "guard", "harpy",
-                "hermit", "hound", "light", "lurker", "marauder", "outrider", "pikeman", "raider", "scout", "sentinel",
-                "troll", "villager", "warden", "wayfarer",
+                "hermit", "hound", "light", "lurker", "marauder", "outrider", "pikeman", "quencher", "raider", "scout",
+                "sentinel", "troll", "villager", "warden", "wayfarer",
             ),
             unitIds,
         )
