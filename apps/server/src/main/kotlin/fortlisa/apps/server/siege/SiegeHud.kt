@@ -1,5 +1,6 @@
 package fortlisa.apps.server.siege
 
+import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.HandAction
 import fortlisa.battle.domain.api.HeroStrike
 import fortlisa.battle.domain.api.HeroView
@@ -56,28 +57,35 @@ internal class SiegeHud {
     }
 
     private fun refreshLines(output: TickOutput, siegeView: SiegeView, heroPlayers: Collection<HeroPlayer>) {
+        val dwelling = siegeView.dwelling
+        val isPlayerBearer = dwelling != null && heroPlayers.any { it.hero?.carriesLight(dwelling) == true }
+        val isCompanionWaiting = siegeView.order == ArmyOrder.STAND && !isPlayerBearer
         for (heroPlayer in heroPlayers) {
             val hero = heroPlayer.hero ?: continue
             // Again at each refresh, for who arrives during the battle: showing a bar twice changes nothing.
             heroPlayer.player.showBossBar(bannerBar)
             val line = when (output.phase) {
                 MatchPhase.DEPLOY -> Component.text("Ring the bell (key 9, right click) to start")
-                else -> battleLine(siegeView, hero)
+                else -> battleLine(siegeView, hero, isCompanionWaiting)
             }
             heroPlayer.player.sendActionBar(line)
         }
     }
 
     /** What the hands could do comes first: it is what the player stopped for. */
-    private fun battleLine(siegeView: SiegeView, hero: HeroView): Component {
+    private fun battleLine(siegeView: SiegeView, hero: HeroView, isCompanionWaiting: Boolean): Component {
         val dwelling = siegeView.dwelling
-        val prompt = dwelling?.let { view -> hero.atHand?.let { DwellingWords.prompt(it, view) } }
-        // The companion is often at hand: its light must not hide the rest.
-        val isOffer = hero.atHand?.action == HandAction.TAKE_LIGHT && dwelling?.bearerId != null
-        if (prompt != null && !isOffer) return prompt
-        val aim = dwelling?.let { DwellingWords.objective(hero, siegeView, it) } ?: waveLine(siegeView)
-        val line = Component.text("$aim  |  ${heroLine(siegeView, hero)}", NamedTextColor.WHITE)
-        return if (prompt == null) line else Component.textOfChildren(prompt, Component.text("  |  "), line)
+        val aim = dwelling?.let { DwellingWords.objective(hero, it, isCompanionWaiting) } ?: waveLine(siegeView)
+        val line = Component.text(listOf(aim, heroLine(siegeView, hero)).filter { it.isNotEmpty() }.joinToString(BAR))
+        val atHand = hero.atHand
+        val prompt = if (dwelling == null || atHand == null) null else DwellingWords.prompt(atHand, dwelling)
+        // The companion is often at hand: its light must not hide the aim.
+        val isLightOfABearer = atHand?.action == HandAction.TAKE_LIGHT && dwelling?.bearerId != null
+        return when {
+            prompt == null -> line
+            isLightOfABearer -> Component.textOfChildren(prompt, Component.text(BAR), line)
+            else -> prompt
+        }
     }
 
     private fun waveLine(siegeView: SiegeView): String {
@@ -89,10 +97,18 @@ internal class SiegeHud {
     private fun heroLine(siegeView: SiegeView, hero: HeroView): String {
         if (hero.unitId == null) return "You are back in ${seconds(hero.respawnTicks)} s"
         val cooldown = hero.cooldowns[HeroStrike.SHOCKWAVE]
-        val shockwave = if (cooldown == 0) "ready" else "${seconds(cooldown)} s"
-        val first = siegeView.dwelling?.let { "Shards: ${it.shards}" }
-            ?: "Army: ${siegeView.order?.name?.lowercase() ?: "no order"}"
-        return listOfNotNull(first, DwellingWords.gifts(hero), "Shockwave: $shockwave").joinToString("  |  ")
+        val shockwave = "Shockwave: " + if (cooldown == 0) "ready" else "${seconds(cooldown)} s"
+        val dwelling = siegeView.dwelling
+        val parts = if (dwelling == null) {
+            listOf("Army: ${siegeView.order?.name?.lowercase() ?: "no order"}", shockwave)
+        } else {
+            listOfNotNull(
+                "Shards: ${dwelling.shards}".takeIf { dwelling.isLightSet || dwelling.shards > 0 },
+                DwellingWords.gifts(hero),
+                shockwave.takeIf { cooldown > 0 }, // the weapon shows it too
+            )
+        }
+        return parts.joinToString(BAR)
     }
 
     private fun announceWave(siegeView: SiegeView, heroPlayers: Collection<HeroPlayer>) {
@@ -126,6 +142,7 @@ internal class SiegeHud {
 
     private companion object {
         const val REFRESH_TICKS = 4
+        const val BAR = "  |  "
 
         /** Above 1: heard from further away, not louder. */
         const val HORN_VOLUME = 4f

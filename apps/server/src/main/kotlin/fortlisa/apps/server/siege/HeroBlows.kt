@@ -53,7 +53,7 @@ internal class HeroBlows(private val instance: Instance) {
     private fun startBlow(player: Player, heroDef: UnitDef, ability: Int) = when (ability) {
         HeroStrike.SHOCKWAVE -> showShockwave(player, heroDef.abilities[ability].range)
         HeroStrike.BLOW -> showSweep(player)
-        else -> showThrust(player)
+        else -> showThrust(player, heroDef.abilities[ability].range)
     }
 
     private fun showShockwave(player: Player, range: Double) {
@@ -71,10 +71,10 @@ internal class HeroBlows(private val instance: Instance) {
         play(player, SoundEvent.ENTITY_PLAYER_ATTACK_SWEEP)
     }
 
-    /** A weapon found reaches further, straight ahead. */
-    private fun showThrust(player: Player) {
+    /** A weapon found reaches further, straight ahead: a line as long as its [range]. */
+    private fun showThrust(player: Player, range: Double) {
         val chest = player.position.add(0.0, CHEST, 0.0)
-        for (step in 1..THRUST_STEPS) {
+        for (step in 1..(range / THRUST_STEP).toInt()) {
             val at = chest.add(ahead(player).mul(step * THRUST_STEP))
             burst(ParticlePacket(Particle.ENCHANTED_HIT, at, THRUST_SPREAD, 0f, THRUST_PARTICLES))
         }
@@ -100,7 +100,6 @@ internal class HeroBlows(private val instance: Instance) {
         const val HIT_PARTICLES = 14
         const val HIT_SPEED = 0.5f
         const val POOFS = 12
-        const val THRUST_STEPS = 9
         const val THRUST_PARTICLES = 3
 
         // Blocks.

@@ -1,10 +1,12 @@
 package fortlisa.apps.server.dwelling
 
+import fortlisa.apps.server.siege.DwellingWords
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.DwellingDef
 import net.minestom.server.coordinate.BlockVec
 import net.minestom.server.instance.Instance
 import net.minestom.server.instance.block.Block
+import net.minestom.server.item.Material
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -13,10 +15,12 @@ import kotlin.math.floor
  * small lit chamber, closed on every side, so that nobody walks into the void.
  */
 internal class NextDoor(private val instance: Instance, private val arena: ArenaDef) {
+    private var sign: Sight? = null
     private val replaced = mutableMapOf<BlockVec, Block>()
 
     fun open() {
         val door = checkNotNull(arena.places[DwellingDef.DOOR]) { "DwellingsAreCompleteRule checked the door" }
+        sign = Sight.seenFromAfar(instance, arena.standingAt(door), Material.LANTERN, DwellingWords.NEXT_DOOR)
         val stone = checkNotNull(Block.fromKey(arena.borderBlock)) { "ArenaGenerator checked ${arena.borderBlock}" }
         val (x, z) = floor(door.x).toInt() to floor(door.z).toInt()
         val out = outwards(x, z)
@@ -34,6 +38,8 @@ internal class NextDoor(private val instance: Instance, private val arena: Arena
 
     /** Puts back what was there. */
     fun close() {
+        sign?.remove()
+        sign = null
         replaced.forEach { (at, block) -> instance.setBlock(at, block) }
         replaced.clear()
     }

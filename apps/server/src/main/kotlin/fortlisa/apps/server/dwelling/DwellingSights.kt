@@ -21,7 +21,7 @@ internal class DwellingSights(private val instance: Instance, private val arena:
         def.weapons.map { show(it.at, Material.IRON_SPEAR, DwellingWords.weapon(it)) } +
             def.altars.map { show(it, Material.LODESTONE, null) }
     private var hearth: Sight? = Place.find(arena, def.hearth, SiegeDef.DEFENDERS)
-        ?.let { Sight.beacon(instance, arena.standingAt(it), Material.CAMPFIRE, DwellingWords.HEARTH) }
+        ?.let { Sight.seenFromAfar(instance, arena.standingAt(it), Material.CAMPFIRE, DwellingWords.HEARTH) }
 
     fun update(view: DwellingView) {
         view.raisedRuins.forEach { ruins.remove(it)?.remove() }

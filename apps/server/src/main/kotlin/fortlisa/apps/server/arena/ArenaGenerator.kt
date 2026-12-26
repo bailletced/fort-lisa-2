@@ -41,6 +41,18 @@ object ArenaGenerator {
         }
     }
 
+    /** [to] over [from], of the same size: what stood higher goes. */
+    fun replace(instance: Instance, from: ArenaDef, to: ArenaDef) {
+        for (x in 0 until to.sizeX) {
+            for (z in 0 until to.sizeZ) {
+                val top = heightOf(terrainAt(to, x, z), to, x, z)
+                val before = heightOf(terrainAt(from, x, z), from, x, z)
+                for (height in top + 1..before) instance.setBlock(x, to.floorY + height, z, Block.AIR)
+            }
+        }
+        generate(instance, to)
+    }
+
     /** Against its wall, which it faces away from. */
     private fun ladderAt(arena: ArenaDef, x: Int, z: Int): Block {
         val wall = arena.wallBeside(x, z) ?: return Block.LADDER

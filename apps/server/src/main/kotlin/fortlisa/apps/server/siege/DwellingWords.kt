@@ -1,12 +1,10 @@
 package fortlisa.apps.server.siege
 
-import fortlisa.battle.domain.api.ArmyOrder
 import fortlisa.battle.domain.api.AtHand
 import fortlisa.battle.domain.api.DwellingView
 import fortlisa.battle.domain.api.Gift
 import fortlisa.battle.domain.api.HandAction
 import fortlisa.battle.domain.api.HeroView
-import fortlisa.battle.domain.api.SiegeView
 import fortlisa.battle.domain.def.RuinDef
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.WeaponDef
@@ -16,6 +14,7 @@ import net.kyori.adventure.text.format.NamedTextColor
 /** Everything a dwelling tells its players. */
 internal object DwellingWords {
     val HEARTH: Component = Component.text("The hearth", NamedTextColor.GOLD)
+    val NEXT_DOOR: Component = Component.text("The next door", NamedTextColor.GOLD)
 
     fun weapon(weaponDef: WeaponDef): Component = Component.text(nameOf(weaponDef.ability), NamedTextColor.AQUA)
 
@@ -46,25 +45,29 @@ internal object DwellingWords {
             HandAction.TAKE_LIGHT -> "[F] Take the light"
             HandAction.TAKE_SHARD -> "[F] Take the shard"
             HandAction.TAKE_WEAPON -> "[F] Take: $subject"
-            HandAction.RAISE_RUIN -> ruinPrompt(subject, atHand.isReady, view.shards)
+            HandAction.RAISE_RUIN -> ruinPrompt(subject, atHand.isReady, view)
             HandAction.DROP_LIGHT -> null
         }
         return text?.let { Component.text(it, if (atHand.isReady) NamedTextColor.GREEN else NamedTextColor.RED) }
     }
 
-    private fun ruinPrompt(ruin: String, isReady: Boolean, shards: Int): String = when {
-        isReady -> "[F] Raise: $ruin (1 of your $shards shards)"
-        shards == 0 -> "$ruin: you have no shard left"
+    private fun ruinPrompt(ruin: String, isReady: Boolean, view: DwellingView): String = when {
+        isReady -> "[F] Raise: $ruin (1 of your ${view.shards} shards)"
+        view.shards == 0 && !view.isLightSet -> "$ruin: the light, once set, gives shards"
+        view.shards == 0 -> "$ruin: you have no shard left"
         else -> "$ruin: somebody stands in the way"
     }
 
-    /** What is left to do, before the assaults and between them; null while one is on. */
-    fun objective(hero: HeroView, siegeView: SiegeView, view: DwellingView): String? = when {
-        view.isLightSet -> "Two gifts wait on the altars: receive one".takeIf { hero.offer.isNotEmpty() }
-        view.bearerId == null -> "The light is on the ground: take it"
-        hero.carriesLight(view) -> "To the hearth! Your hands are full ([F] frees them): a shockwave dims the light"
-        siegeView.order == ArmyOrder.STAND -> "The light waits where you said: key 2 calls it back"
-        else -> "Clear the way, and bring the light bearer to the hearth"
+    /**
+     * What is left to do, before the assaults and between them; null while one is on. Short: Minecraft cuts a line
+     * wider than the screen, and this one shares it with others.
+     */
+    fun objective(hero: HeroView, view: DwellingView, isCompanionWaiting: Boolean): String? = when {
+        view.isLightSet -> "Receive a gift on an altar".takeIf { hero.offer.isNotEmpty() }
+        view.bearerId == null -> "Take the light"
+        hero.carriesLight(view) -> "To the hearth! [F] drops the light"
+        isCompanionWaiting -> "The light waits: key 2 calls it"
+        else -> "Lead the light to the hearth"
     }
 
     private fun title(name: String, color: NamedTextColor, effect: String): Component =

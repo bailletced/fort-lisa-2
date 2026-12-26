@@ -82,7 +82,7 @@ class DwellingStage(private val instance: Instance, private val siegeRoster: Sie
             when (interacted.action) {
                 HandAction.SET_LIGHT -> {
                     lights.wake(hands)
-                    tell("The castle stirs", "${def.shards} shards, ${def.ruins.size} ruins: raise what you choose")
+                    tell("The castle stirs", "${def.shards} shards for ${def.ruins.size} ruins")
                 }
 
                 HandAction.RAISE_RUIN -> raiseDust(checkNotNull(interacted.subject) { "a ruin has an id" }, output)
@@ -106,7 +106,7 @@ class DwellingStage(private val instance: Instance, private val siegeRoster: Sie
         private fun announceOffer() {
             val isOffered = siegeRoster.heroPlayers.values.any { it.hero?.offer.orEmpty().isNotEmpty() }
             if (isOffered && !hasOffer) {
-                tell("Two gifts are offered", "Go to an altar, near the hearth, and receive one")
+                tell("Two gifts are offered", "On the altars, near the hearth")
             }
             hasOffer = isOffered
         }

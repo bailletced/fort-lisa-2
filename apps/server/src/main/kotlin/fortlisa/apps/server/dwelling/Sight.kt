@@ -26,8 +26,8 @@ internal class Sight private constructor(private val entities: List<Entity>) {
         /** Blocks over the feet. */
         private const val OBJECT_HEIGHT = 0.6
         private const val TEXT_HEIGHT = 1.5
-        private const val BEACON_HEIGHT = 3.0
-        private const val BEACON_SCALE = 4.0
+        private const val AFAR_HEIGHT = 3.0
+        private const val AFAR_SCALE = 4.0
         private const val FULL_LIGHT = 15
         private const val TEXT_WIDTH = 160
         private const val BOX = 2f
@@ -46,11 +46,11 @@ internal class Sight private constructor(private val entities: List<Entity>) {
         }
 
         /** A [thing] whose name is read from afar, even through the walls. */
-        fun beacon(instance: Instance, at: Pos, material: Material, text: Component): Sight {
-            val name = words(instance, at.add(0.0, BEACON_HEIGHT, 0.0), text)
+        fun seenFromAfar(instance: Instance, at: Pos, material: Material, text: Component): Sight {
+            val name = words(instance, at.add(0.0, AFAR_HEIGHT, 0.0), text)
             name.editEntityMeta(TextDisplayMeta::class.java) { meta ->
                 meta.isSeeThrough = true
-                meta.scale = Vec(BEACON_SCALE)
+                meta.scale = Vec(AFAR_SCALE)
             }
             return Sight(thing(instance, at, material, text = null).entities + name)
         }

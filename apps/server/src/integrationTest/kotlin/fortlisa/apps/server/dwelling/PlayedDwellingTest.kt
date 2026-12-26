@@ -1,6 +1,7 @@
 package fortlisa.apps.server.dwelling
 
 import fortlisa.apps.server.ServerHarness
+import fortlisa.apps.server.arena.ArenaGenerator
 import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.apps.server.siege.HeroOutfit
 import fortlisa.apps.server.siege.SiegeRoster
@@ -14,7 +15,10 @@ import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.SiegeView
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.TickOutput
+import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.PlaceDef
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import net.minestom.server.coordinate.Pos
 import net.minestom.server.coordinate.Vec
 import net.minestom.server.entity.EntityType
@@ -44,7 +48,7 @@ internal class PlayedDwellingTest {
         harness.tick(5)
         // The companion has it already: F takes it from them all the same, and the aim stays in sight.
         val line = actionBars.collect().last().toString()
-        assertTrue("[F] Take the light" in line && "Clear the way" in line, line)
+        assertTrue("[F] Take the light" in line && "Lead the light to the hearth" in line, line)
 
         harness.useHands()
         harness.tick(7)
@@ -163,6 +167,22 @@ internal class PlayedDwellingTest {
         stage.sessionStarted(harness.plan())
         assertEquals(Block.DEEPSLATE_BRICKS, instance.getBlock(way.first()))
         assertEquals(Block.AIR, instance.getBlock(Vec(40.0, 64.0, -2.0)))
+    }
+
+    @Test
+    fun `a ruin that opens a wall leaves none of its blocks`(env: Env) {
+        val harness = ServerHarness(env)
+        harness.load(ID)
+        val instance = harness.server.instance
+        val arena = harness.plan().resolvedScenario.definition.arena
+        val gap = CellRect(minX = 22, maxX = 23, minZ = 25, maxZ = 25)
+        val opened = arena.with(listOf(TerrainZone(Terrain.GROUND, gap)))
+        assertEquals(Block.DEEPSLATE_BRICKS, instance.getBlock(22, 68, 25))
+
+        ArenaGenerator.replace(instance, from = arena, to = opened)
+
+        assertTrue((65..68).all { instance.getBlock(22, it, 25) == Block.AIR })
+        assertEquals(Block.DEEPSLATE_BRICKS, instance.getBlock(22, 68, 26))
     }
 
     @Test
