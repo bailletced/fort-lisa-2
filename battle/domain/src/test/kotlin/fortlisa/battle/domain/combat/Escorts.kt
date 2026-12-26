@@ -46,6 +46,13 @@ fun Match.setTheLight(): TickOutput {
     return playUntil { it.escort.isLightSet }
 }
 
+/** The gift of the first altar, for each of [playerIds]: the wave waits for them. */
+fun Match.chooseGifts(vararg playerIds: Int): TickOutput {
+    for (playerId in playerIds) walk(56.0, 4.0, playerId)
+    for (playerId in playerIds) submit(Interact(playerId))
+    return step()
+}
+
 val TickOutput.escort: DwellingView get() = assertNotNull(siege?.dwelling)
 
 val TickOutput.light: UnitView get() = type("banner").single()

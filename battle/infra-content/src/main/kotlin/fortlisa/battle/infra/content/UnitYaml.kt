@@ -4,6 +4,7 @@ import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.UnitTag
 import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.AnimationSet
+import fortlisa.battle.domain.def.BlazeParams
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.DamageDef
@@ -30,11 +31,12 @@ internal object UnitYaml {
     private const val CLEAVE_KNOCKBACK = "cleave_knockback"
     private const val CHARGE = "charge"
     private const val TERROR_WAVE = "terror_wave"
+    private const val BLAZE = "blaze"
 
     private val UNIT_KEYS = listOf(
         "id", "model", "tags", "cost", "hp", "radius", "speed", "armor", "preferredRange",
         "targeting", "deathTicks", "animations", "abilities", "perception", "behaviors",
-        "traversal", "altitude",
+        "traversal", "altitude", "steady",
     )
     private val ABILITY_KEYS = listOf(
         "id",
@@ -46,6 +48,7 @@ internal object UnitYaml {
         "animation",
         "utility",
         "heightRange",
+        "next",
     )
 
     /** Keys of some kinds only, forbidden for the others. */
@@ -55,6 +58,7 @@ internal object UnitYaml {
         CLEAVE_KNOCKBACK to listOf("damage", "bonus", "arc", "maxTargets", "knockback"),
         CHARGE to listOf("damage", "bonus", "charge", "knockback"),
         TERROR_WAVE to listOf("fearTicks"),
+        BLAZE to listOf("damage", "bonus", "blaze", "knockback"),
     )
 
     fun read(fields: YamlFields): UnitDef {
@@ -83,6 +87,7 @@ internal object UnitYaml {
             animations = animations, deathTicks = deathTicks,
             perception = BehaviorYaml.readPerception(fields), behaviors = BehaviorYaml.readBehaviors(fields),
             traversal = TraversalYaml.readTraversal(fields), altitude = TraversalYaml.readAltitude(fields),
+            isSteady = fields.optional("steady")?.boolean() ?: false,
         )
     }
 
@@ -125,6 +130,9 @@ internal object UnitYaml {
             if (abilities.take(index).any { it.id == ability.id }) {
                 fields.fail("${items[index].keyPath}.id", "duplicate ability id '${ability.id}'")
             }
+            if (ability.next != null && abilities.none { it.id == ability.next }) {
+                fields.fail("${items[index].keyPath}.next", "unknown ability '${ability.next}'")
+            }
         }
         return abilities
     }
@@ -160,6 +168,7 @@ internal object UnitYaml {
             utility = readUtility(ability),
             params = params,
             heightRange = HeightRangeYaml.read(ability) ?: params.defaultHeightRange,
+            next = ability.optional("next")?.string(),
         )
     }
 
@@ -192,12 +201,14 @@ internal object UnitYaml {
         CLEAVE_KNOCKBACK -> CleaveParams(
             arcDegrees = ability.required("arc").double(Bound.aboveUpTo(0.0, FULL_TURN)),
             maxTargets = ability.required("maxTargets").int(Bound.atLeast(1.0)),
-            knockback = readKnockback(ability),
+            knockback = if (ability.contains("knockback")) readKnockback(ability) else null,
         )
 
         CHARGE -> readCharge(ability)
 
         TERROR_WAVE -> TerrorParams(fearTicks = ability.required("fearTicks").int(Bound.atLeast(1.0)))
+
+        BLAZE -> readBlaze(ability)
 
         else -> error("kind '$kind' was checked by readAbility")
     }
@@ -214,6 +225,16 @@ internal object UnitYaml {
             overrun = charge.required("overrun").double(Bound.atLeast(0.0)),
             runAnimation = charge.required("run").string(),
             stopAnimation = charge.required("stop").string(),
+            knockback = readKnockback(ability),
+        )
+    }
+
+    private fun readBlaze(ability: YamlFields): BlazeParams {
+        val blaze = ability.required("blaze").fields()
+        blaze.allowOnly(listOf("speed", "width"))
+        return BlazeParams(
+            speed = blaze.required("speed").double(Bound.above(0.0)),
+            width = blaze.required("width").double(Bound.above(0.0)),
             knockback = readKnockback(ability),
         )
     }

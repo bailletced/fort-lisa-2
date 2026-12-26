@@ -91,7 +91,7 @@ internal class TargetChoice {
         // An enemy further than this scores higher.
         val contending = scoreToBeat + largestPreference(world, unit.def) + markPreference
         val perception = unit.def.perception
-        val reach = if (perception == null) contending else minOf(contending, perception.radius)
+        val reach = if (perception == null || unit.isAlerted) contending else minOf(contending, perception.radius)
         return if (reach > NEARBY_REACH) world.units else world.unitsNear(unit, maxOf(reach, 0.0))
     }
 

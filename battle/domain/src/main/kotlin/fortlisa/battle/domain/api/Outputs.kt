@@ -39,6 +39,18 @@ data class SiegeView(
     val heroes: List<HeroView>,
     /** Null for a siege that starts at once. */
     val dwelling: DwellingView?,
+    val blazes: List<BlazeView> = emptyList(),
+)
+
+/** The front of a fire that runs along the ground (engine.md §6.6). */
+data class BlazeView(
+    val ownerId: Int,
+    val x: Double,
+    val y: Double,
+    val z: Double,
+    val dirX: Double,
+    val dirZ: Double,
+    val width: Double,
 )
 
 /** Where the escort of the light is at (engine.md §12). */

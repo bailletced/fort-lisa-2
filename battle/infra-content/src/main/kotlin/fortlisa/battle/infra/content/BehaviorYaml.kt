@@ -16,12 +16,12 @@ internal object BehaviorYaml {
 
     fun readPerception(unit: YamlFields): PerceptionDef? {
         val perception = unit.optional("perception")?.fields() ?: return null
-        perception.allowOnly(listOf("radius", "leash"))
+        perception.allowOnly(listOf("radius", "leash", "alarm"))
         val radius = perception.required("radius").double(Bound.above(0.0))
         val leash = perception.required("leash").double(
             Bound("≥ radius (${Bound.format(radius)})") { it >= radius },
         )
-        return PerceptionDef(radius, leash)
+        return PerceptionDef(radius, leash, alarm = perception.optional("alarm")?.double(Bound.atLeast(0.0)) ?: 0.0)
     }
 
     fun readBehaviors(unit: YamlFields): List<BehaviorDef> {

@@ -50,5 +50,8 @@ private fun World.weaponAtHand(dwelling: DwellingState, hero: Hero, unit: UnitSt
     val weapon = dwelling.def.weapons.firstOrNull {
         reaches(unit, it.at) && unit.def.indexOf(it.ability) != hero.weapon
     } ?: return null
-    return handGesture(HandAction.TAKE_WEAPON, weapon.ability) { hero.weapon = unit.def.indexOf(weapon.ability) }
+    return handGesture(HandAction.TAKE_WEAPON, weapon.ability) {
+        hero.weapon = unit.def.indexOf(weapon.ability)
+        hero.chained = null
+    }
 }

@@ -105,11 +105,17 @@ data class UnitDef(
     val traversal: Map<Terrain, Double> = emptyMap(),
     /** Blocks between its feet and the ground: above 0, the unit flies, and has no [traversal]. */
     val altitude: Double = 0.0,
+    /** A knockback neither moves it nor interrupts what it does (engine.md §6.3). */
+    val isSteady: Boolean = false,
 ) {
     val flies: Boolean get() = altitude > 0.0
 
     /** Of the ability named [abilityId]; −1 if there is none. */
     fun indexOf(abilityId: String): Int = abilities.indexOfFirst { it.id == abilityId }
+
+    /** The last blow of a chain ([AbilityDef.next]). */
+    fun isFinisher(ability: Int): Boolean =
+        abilities[ability].next == null && abilities.any { it.next == abilities[ability].id }
 
     /**
      * The terrains it crosses besides the ground, and their cost: [traversal], or all but the towers in the air. WALL
@@ -122,8 +128,11 @@ data class UnitDef(
     }
 }
 
-/** Edge to edge, in blocks: an enemy is noticed within [radius], and given up beyond [leash]. */
-data class PerceptionDef(val radius: Double, val leash: Double)
+/**
+ * Edge to edge, in blocks: an enemy is noticed within [radius], and given up beyond [leash]. When the unit strikes or is
+ * struck, its allies within [alarm] are alerted: they then perceive the whole arena, for good.
+ */
+data class PerceptionDef(val radius: Double, val leash: Double, val alarm: Double = 0.0)
 
 sealed interface BehaviorDef {
     /** The [Place] it leads to, if it names one. */
@@ -158,7 +167,7 @@ sealed interface BehaviorDef {
 }
 
 /** Each condition names the enemy that the behavior is about. */
-enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED }
+enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED, BANNER }
 
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
 
@@ -186,6 +195,8 @@ data class AbilityDef(
     val utility: UtilityDef,
     val params: KindParams,
     val heightRange: HeightRange = params.defaultHeightRange,
+    /** The ability that a hero strikes with next, if its player asks for it soon enough (engine.md §11). */
+    val next: String? = null,
 )
 
 /** How far above and below its own feet an ability reaches those of its target, in blocks (engine.md §5.3). */
@@ -212,7 +223,11 @@ data class RangedParams(val projectileSpeed: Double) : KindParams {
     override val defaultHeightRange: HeightRange get() = HeightRange.UNLIMITED
 }
 
-data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
+/** [knockback]: null for a blow that throws nobody. */
+data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef?) : KindParams
+
+/** [speed]: blocks per second; [width]: of its front, in blocks. The range of the ability is how far it runs. */
+data class BlazeParams(val speed: Double, val width: Double, val knockback: KnockbackDef) : KindParams
 
 /**
  * The charge starts between [minRange] and [range][AbilityDef.range], edge to edge in blocks; [speed] is in blocks per

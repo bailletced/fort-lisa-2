@@ -1,0 +1,21 @@
+# The giant of a dwelling: no blow throws it or stops its own. Step aside while it raises its club.
+id: brute
+model: troll
+tags: [large]
+cost: 60
+hp: 700
+radius: 1.2
+speed: 2.8
+armor: { hack: 0.1, pierce: 0.2, crush: 0.1 }
+deathTicks: 40
+animations: { idle: idle, move: walk, death: death, flee: flee }
+abilities:
+  - { id: troll_smash, kind: cleave_knockback, range: 2.0, windupTicks: 14, recoverTicks: 10,
+      cooldownTicks: 44, damage: { type: crush, base: 95 }, animation: smash,
+      arc: 120, maxTargets: 5, knockback: { distance: 5.0, height: 1.2, ticks: 10 },
+      utility: { base: 1.0, perExtraTarget: 0.5 } }
+steady: true
+perception: { radius: 14.0, leash: 30.0, alarm: 14.0 }
+behaviors:
+  - { do: engage, when: enemy_perceived }
+  - { do: advance, to: hearth }

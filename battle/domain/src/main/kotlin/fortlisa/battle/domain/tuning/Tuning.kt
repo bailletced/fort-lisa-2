@@ -89,6 +89,9 @@ object Tuning {
     /** engine.md §11: a strike asked for this many ticks before its ability is ready waits for it. */
     const val HERO_STRIKE_WAIT: Int = 6
 
+    /** engine.md §11: a chain of blows waits this long, once a blow is over, for the next one. */
+    const val CHAIN_TICKS: Int = 14
+
     /** engine.md §11: a unit has obeyed this near the place of the order, in blocks: a whole army stands there. */
     const val ORDER_ARRIVED: Double = 5.0
 
@@ -105,7 +108,13 @@ object Tuning {
     const val LIGHT_MENDING: Double = 0.25
 
     /** engine.md §12: what a hero with COURAGE suffers of the damage. */
-    const val COURAGE_ARMOR: Double = 0.6
+    const val COURAGE_ARMOR: Double = 0.5
+
+    /** engine.md §12: how much harder it strikes. */
+    const val COURAGE_DAMAGE: Double = 1.5
+
+    /** engine.md §12: how far apart the fires of its fan are, in radians. */
+    const val BLAZE_FAN: Double = 0.45
 
     /** engine.md §12: how much further its blows throw. */
     const val COURAGE_PUSH: Double = 2.0
@@ -119,6 +128,15 @@ object Tuning {
     /** engine.md §12: how much nearer a marked unit seems to its enemies, in blocks. */
     const val MARK_PREFERENCE: Double = 8.0
 
+    /** engine.md §12: how far the arcs of JUSTICE leap from who is struck, edge to edge, in blocks. */
+    const val ARC_REACH: Double = 4.0
+
+    /** engine.md §12: the share of the blow that an arc carries. */
+    const val ARC_DAMAGE: Double = 0.6
+
+    /** engine.md §12: how long the last blow of a chain or a fire freezes, with PATIENCE. */
+    const val FREEZE_TICKS: Int = 45
+
     /** engine.md §12: how long an enemy struck by a hero with PATIENCE is slowed. */
     const val SLOW_TICKS: Int = 80
 
@@ -126,7 +144,7 @@ object Tuning {
     const val SLOW_FACTOR: Double = 0.4
 
     /** engine.md §12: what each hero with PATIENCE gives back to the light once set, in hp per tick. */
-    const val PATIENCE_MENDING: Double = 0.2
+    const val PATIENCE_MENDING: Double = 0.5
 
     /** engine.md §8: below this speed the yaw is kept. */
     const val YAW_EPSILON: Double = 1e-6

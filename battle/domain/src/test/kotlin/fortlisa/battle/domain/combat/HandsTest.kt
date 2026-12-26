@@ -84,6 +84,7 @@ class HandsTest {
                 val raised = match.useHands()
                 assertEquals(listOf("breach") to 1, raised.escort.raisedRuins to raised.escort.shards)
             }
+            match.chooseGifts(7, 8)
             match.walk(60.0, 30.0)
             return match.playUntil { out -> out.type("raider").any { it.x > 40.0 } }.type("raider").first().z
         }

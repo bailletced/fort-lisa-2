@@ -80,9 +80,10 @@ class LightTest {
         assertEquals(listOf(50.0, 8.0), listOf(set.light.x, set.light.z))
         assertEquals(1, set.type("pikeman").size)
         assertEquals(2, set.escort.shards)
-        assertEquals(29, set.siege?.restTicks)
+        assertEquals(30, set.siege?.restTicks) // until the gifts are chosen
+        val chosen = match.chooseGifts(7, 8)
         val wave = match.playUntil { it.type("footman").isNotEmpty() }
-        assertEquals(set.tick + 30, wave.tick)
+        assertEquals(chosen.tick + 30, wave.tick)
         assertTrue(wave.events.any { it is UnitSpawned })
         assertEquals(50.0 to 8.0, wave.light.x to wave.light.z) // it stays there
     }
@@ -98,7 +99,8 @@ class LightTest {
         )
         val match = duoEscort(definition)
         assertEquals(0, match.step().siege?.enemies)
-        assertEquals(1, match.setTheLight().siege?.enemies) // the first wave, without rest
+        match.setTheLight()
+        assertEquals(1, match.chooseGifts(7, 8).siege?.enemies) // the first wave, without rest
 
         while (match.phase != MatchPhase.ENDED) match.step()
 

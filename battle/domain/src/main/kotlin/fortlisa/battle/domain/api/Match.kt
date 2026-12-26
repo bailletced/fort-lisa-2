@@ -1,6 +1,7 @@
 package fortlisa.battle.domain.api
 
 import fortlisa.battle.domain.combat.AbilitySystem
+import fortlisa.battle.domain.combat.BlazeSystem
 import fortlisa.battle.domain.combat.DeathSystem
 import fortlisa.battle.domain.combat.DecisionSystem
 import fortlisa.battle.domain.combat.EndSystem
@@ -9,12 +10,14 @@ import fortlisa.battle.domain.combat.SiegeSystem
 import fortlisa.battle.domain.combat.atHand
 import fortlisa.battle.domain.combat.light
 import fortlisa.battle.domain.combat.livingAttackers
+import fortlisa.battle.domain.core.Blaze
 import fortlisa.battle.domain.core.DwellingState
 import fortlisa.battle.domain.core.SiegeState
 import fortlisa.battle.domain.core.TickSystem
 import fortlisa.battle.domain.core.World
 import fortlisa.battle.domain.core.WorldFactory
 import fortlisa.battle.domain.core.apply
+import fortlisa.battle.domain.def.BlazeParams
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.hash.StateHash
 import fortlisa.battle.domain.movement.MovementSystem
@@ -31,6 +34,7 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
         DecisionSystem(),
         AbilitySystem(),
         ProjectileSystem(),
+        BlazeSystem(),
         MovementSystem(),
         DeathSystem(),
         EndSystem(),
@@ -134,7 +138,13 @@ class Match(definition: MatchDefinition, seed: Long, debug: Boolean = false) : M
             )
         },
         dwelling = siege.dwelling?.let(::viewOf),
+        blazes = world.blazes.map(::viewOf),
     )
+
+    private fun viewOf(blaze: Blaze): BlazeView {
+        val params = blaze.owner.def.abilities[blaze.ability].params as BlazeParams
+        return BlazeView(blaze.owner.id, blaze.x, blaze.owner.y, blaze.z, blaze.dirX, blaze.dirZ, params.width)
+    }
 
     private fun viewOf(dwelling: DwellingState): DwellingView = DwellingView(
         lightId = world.light()?.id,

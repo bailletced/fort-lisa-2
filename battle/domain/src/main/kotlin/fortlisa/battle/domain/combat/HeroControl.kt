@@ -2,6 +2,7 @@ package fortlisa.battle.domain.combat
 
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BehaviorKind
+import fortlisa.battle.domain.api.HeroStrike
 import fortlisa.battle.domain.api.UnitStateKind
 import fortlisa.battle.domain.core.Hero
 import fortlisa.battle.domain.core.UnitState
@@ -17,6 +18,7 @@ import fortlisa.battle.domain.tuning.Tuning
 
 /** engine.md §11, in place of the decision. At most one transition per tick: none if it has just [resumed]. */
 internal fun World.control(unit: UnitState, hero: Hero, resumed: Boolean) {
+    if (hero.chainTicks > 0) hero.chainTicks -= 1 else hero.chained = null
     if (!resumed) act(unit, hero)
     steer(unit, hero)
 }
@@ -39,6 +41,14 @@ private fun World.strike(unit: UnitState, hero: Hero) {
     if (!canStrike || unit.cooldowns[ability] > 0) return
     hero.strike = null
     start(unit, ability)
+    if (strike == HeroStrike.BLOW) chain(unit, hero, ability)
+}
+
+/** What the next blow will be, if its player goes on. */
+private fun chain(unit: UnitState, hero: Hero, ability: Int) {
+    val def = unit.def.abilities[ability]
+    hero.chained = def.next?.let(unit.def::indexOf)
+    hero.chainTicks = if (def.next == null) 0 else def.windupTicks + def.recoverTicks + Tuning.CHAIN_TICKS
 }
 
 private fun World.start(unit: UnitState, ability: Int) {

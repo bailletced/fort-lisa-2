@@ -97,12 +97,20 @@ object StateHash {
             val hero = siege.heroes[i]
             h = mixInt(h, if (hero.usesHands) 1 else 0)
             h = mixInt(h, hero.weapon ?: NONE)
+            h = mixInt(h, hero.chained ?: NONE)
+            h = mixInt(h, hero.chainTicks)
             h = mixGifts(h, hero.gifts)
             h = mixGifts(h, hero.offer)
         }
         for (i in 0 until world.units.size) {
             h = mixInt(h, world.units[i].markedTicks)
             h = mixInt(h, world.units[i].slowedTicks)
+            h = mixInt(h, if (world.units[i].isAlerted) 1 else 0)
+        }
+        for (i in 0 until world.blazes.size) {
+            h = mixInt(h, world.blazes[i].owner.id)
+            h = mixDouble(h, world.blazes[i].x)
+            h = mixDouble(h, world.blazes[i].z)
         }
         return h
     }

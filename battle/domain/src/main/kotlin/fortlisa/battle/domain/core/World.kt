@@ -42,6 +42,9 @@ class World(
     var nav: Navigation = nav
         private set
 
+    /** In the order they were launched; only heroes launch any. */
+    val blazes: MutableList<Blaze> = ArrayList()
+
     private var lastProjectileId = 0
 
     /** The highest id ever given: ids are never reused. */

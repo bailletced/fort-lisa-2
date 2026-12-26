@@ -42,6 +42,7 @@ class SiegeSystem : TickSystem {
             if (world.unit(unitId)?.alive == true) return
             hero.unitId = null
             hero.strike = null
+            hero.chained = null
             hero.usesHands = false
             hero.respawnTicks = siege.def.hero.respawnTicks
         }
@@ -69,10 +70,16 @@ class SiegeSystem : TickSystem {
         siege.orderPlace = PlaceDef(unit.x, unit.z)
     }
 
-    /** The rest starts when the last attacker is dead; the wave arrives once it is over and the gifts are chosen. */
+    /**
+     * The rest starts when the last attacker is dead, or when the light is in the hearth; the wave arrives once it is
+     * over and the gifts are chosen.
+     */
     private fun awaitWave(world: World, siege: SiegeState, wave: WaveDef) {
         val isWaveBeaten = siege.restTicks == null
-        if (isWaveBeaten) restore(world, siege)
+        if (isWaveBeaten) {
+            restore(world, siege)
+            if (siege.dwelling != null) siege.heroes.forEach(world::offerGifts)
+        }
         val left = siege.restTicks ?: wave.restTicks
         when {
             siege.heroes.any { it.offer.isNotEmpty() } -> siege.restTicks = left
@@ -89,13 +96,12 @@ class SiegeSystem : TickSystem {
 
     /**
      * A wave beaten restores the heroes: otherwise, falling would be the way to heal. In a dwelling, it also mends the
-     * light and brings gifts.
+     * light.
      */
     private fun restore(world: World, siege: SiegeState) {
         for (hero in siege.heroes) world.unitOf(hero)?.let { it.hp = it.def.hp }
         if (siege.dwelling == null || siege.wavesSent == 0) return
         world.light()?.let { it.mend(it.def.hp * Tuning.LIGHT_MENDING) }
-        for (hero in siege.heroes) world.offerGifts(hero)
     }
 }
 

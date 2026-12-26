@@ -90,6 +90,9 @@ internal class YamlValue(private val file: String, val keyPath: String, private 
     }
 
     /** A value of a closed set (data-formats.md: enum texts are the lowercase names). */
+    fun boolean(): Boolean =
+        scalar().toBooleanStrictOrNull() ?: failIn(file, keyPath, "expected true or false")
+
     fun <E : Enum<E>> enumValue(entries: List<E>, what: String): E {
         val text = scalar()
         return enumOf(entries, text) ?: failIn(file, keyPath, unknownEnum(entries, what, text))

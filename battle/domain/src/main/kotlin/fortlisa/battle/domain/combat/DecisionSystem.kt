@@ -147,6 +147,7 @@ class DecisionSystem : TickSystem {
         if (dx != 0.0 || dz != 0.0) unit.yaw = EngineMath.atan2(dz, dx) // coinciding centres: no direction, keep yaw
         world.fire(unit, UnitTrigger.START_ATTACK)
         world.events += AttackStarted(unit.id, target.id, ability.id)
+        world.raiseAlarm(unit)
     }
 
     private fun trace(unit: UnitState): DecisionTrace {

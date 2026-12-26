@@ -55,6 +55,10 @@ class Hero(val playerId: Int) {
     /** Index of the ability that a weapon gives in place of the basic blow; null until it finds one. */
     var weapon: Int? = null
 
+    /** Index of the blow that comes next in its chain, for [chainTicks] more ticks; null to start a chain. */
+    var chained: Int? = null
+    var chainTicks: Int = 0
+
     /** In the order received. */
     val gifts: MutableList<Gift> = ArrayList()
 
@@ -62,5 +66,5 @@ class Hero(val playerId: Int) {
     var offer: List<Gift> = emptyList()
 
     /** Index of the ability behind a strike. */
-    fun abilityOf(strike: Int): Int = if (strike == HeroStrike.BLOW) weapon ?: HeroStrike.BLOW else strike
+    fun abilityOf(strike: Int): Int = if (strike == HeroStrike.BLOW) chained ?: weapon ?: HeroStrike.BLOW else strike
 }

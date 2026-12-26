@@ -1,4 +1,5 @@
-# The beast of the assaults on a dwelling, solid enough for each blow to show. It makes for the hearth.
+# The beast of the assaults on a dwelling, solid enough for each blow to show. It makes for the hearth,
+# and the whole pack turns on who strikes one of them.
 id: hound
 model: hound
 tags: [infantry]
@@ -10,8 +11,8 @@ armor: { hack: 0.0, pierce: 0.1, crush: 0.0 }
 animations: { idle: idle, move: run, death: death, flee: run }
 abilities:
   - { id: bite, kind: melee_strike, range: 0.8, windupTicks: 9, recoverTicks: 7,
-      cooldownTicks: 30, damage: { type: pierce, base: 16 }, animation: bite }
-perception: { radius: 9.0, leash: 14.0 }
+      cooldownTicks: 26, damage: { type: pierce, base: 24 }, animation: bite }
+perception: { radius: 12.0, leash: 24.0, alarm: 14.0 }
 behaviors:
   - { do: engage, when: enemy_perceived }
   - { do: advance, to: hearth }

@@ -65,6 +65,9 @@ class UnitState(
     /** Non-null while frightened: the unit flees, or is KNOCKED_BACK and will flee after landing. */
     var fear: Fear? = null
 
+    /** It perceives the whole arena, whatever its perception (engine.md §5.2). */
+    var isAlerted: Boolean = false
+
     /** Ticks during which it still suffers more from every blow; 0 when it is not marked (engine.md §12). */
     var markedTicks: Int = 0
 

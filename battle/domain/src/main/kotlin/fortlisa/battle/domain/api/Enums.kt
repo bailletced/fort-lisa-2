@@ -21,11 +21,11 @@ enum class EndReason { ELIMINATION, TIMEOUT, OBJECTIVE }
 /** What a hero orders its army: come to me, hold where I stand, march on the enemy base (engine.md §11). */
 enum class ArmyOrder { RALLY, STAND, ASSAULT }
 
-/** What a hero may receive between two waves; each changes all its blows (engine.md §12). */
+/** What a hero may receive before a wave; each changes all its blows, and those of the army (engine.md §12). */
 enum class Gift { COURAGE, JUSTICE, PATIENCE }
 
-/** What a gift does to an enemy struck: it suffers more, or it slows down (engine.md §12). */
-enum class Affliction { MARKED, SLOWED }
+/** What a gift does to an enemy (engine.md §12): it suffers more, is struck by an arc, slows down or cannot move. */
+enum class Affliction { MARKED, SHOCKED, SLOWED, FROZEN }
 
 /** What the hands of a hero can do; the first one within reach wins (engine.md §12). */
 enum class HandAction { CHOOSE_GIFT, TAKE_SHARD, TAKE_WEAPON, RAISE_RUIN }

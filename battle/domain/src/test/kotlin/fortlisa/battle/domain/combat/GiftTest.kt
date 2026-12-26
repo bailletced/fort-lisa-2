@@ -27,14 +27,13 @@ class GiftTest {
     private val twoWaves = List(2) { WaveDef(restTicks = 10, army = listOf(entry("footman", 18.0, 14.0))) }
 
     @Test
-    fun `a wave beaten offers two gifts, and the next one waits until each hero has chosen`() {
+    fun `the light in the hearth offers two gifts, and the wave waits until each hero has chosen`() {
         val match = duoEscort(TestDefinitions.dwelling(twoWaves, garrison))
-        match.setTheLight()
 
-        val beaten = match.playUntil { it.heroView().offer.isNotEmpty() }
-        val offer = beaten.heroView().offer
+        val set = match.setTheLight()
+        val offer = set.heroView().offer
         assertEquals(2, offer.distinct().size)
-        assertEquals(10, match.play(100).last().siege?.restTicks)
+        assertEquals(10, match.play(50).last().siege?.restTicks)
 
         match.walk(56.0, 12.0) // the second altar
         val chosen = match.useHands()
@@ -44,9 +43,22 @@ class GiftTest {
         assertEquals(10, match.play(10).last().siege?.restTicks) // hero 8 has not chosen
 
         assertEquals(HandAction.CHOOSE_GIFT, match.walk(56.0, 4.0, playerId = 8).atHand(8)?.action)
-        val last = match.useHands(playerId = 8)
-        assertEquals(9, last.siege?.restTicks)
-        while (match.phase != MatchPhase.ENDED) match.step()
+        assertEquals(9, match.useHands(playerId = 8).siege?.restTicks)
+    }
+
+    @Test
+    fun `a wave beaten offers the two gifts left, and then there is no choice left`() {
+        val threeWaves = twoWaves + twoWaves.first()
+        val match = soloEscort(TestDefinitions.dwelling(threeWaves, garrison))
+        match.setTheLight()
+        match.walk(56.0, 12.0)
+        val first = match.useHands().heroView().gifts
+
+        val beaten = match.playUntil { it.heroView().offer.isNotEmpty() }
+        assertEquals(Gift.entries.toSet() - first.toSet(), beaten.heroView().offer.toSet())
+        match.useHands()
+        while (match.phase != MatchPhase.ENDED) assertEquals(emptyList(), match.step().heroView().offer)
+
         assertEquals(Team.BLUE, match.result?.winner)
     }
 
@@ -84,7 +96,6 @@ class GiftTest {
     fun `a hero is offered the gifts that they do not have`() {
         for (received in Gift.entries) {
             val world = world(received)
-
             val hero = assertNotNull(world.siege).heroes.single()
 
             world.offerGifts(hero)
@@ -110,7 +121,7 @@ class GiftTest {
 
         Damage.deal(world, world.units[0].id, smash, world.hero)
 
-        assertEquals(400.0 - 0.6 * Damage.amount(smash, world.hero.def), world.hero.hp, absoluteTolerance = 1e-9)
+        assertEquals(400.0 - 0.5 * Damage.amount(smash, world.hero.def), world.hero.hp, absoluteTolerance = 1e-9)
     }
 
     @Test
@@ -145,10 +156,7 @@ class GiftTest {
         val guardBlow = Damage.amount(guard.def.abilities[0], troll.def)
         assertEquals(troll.def.hp - blow, hpMarked)
         assertEquals(1.5 * guardBlow, hpMarked - troll.hp, absoluteTolerance = 1e-9)
-        assertEquals(
-            listOf(Afflicted(troll.id, world.hero.id, Affliction.MARKED, 120)), // the guard has no gift
-            world.events.filterIsInstance<Afflicted>(),
-        )
+        assertTrue(world.events.contains(Afflicted(troll.id, world.hero.id, Affliction.MARKED, 120)))
     }
 
     @Test
@@ -159,10 +167,10 @@ class GiftTest {
         val decisions = DecisionSystem()
 
         repeat(119) { decisions.run(world) }
-        assertEquals(1.5, troll.sufferingFactor())
+        assertEquals(1.5, world.sufferingFactor(troll))
 
         decisions.run(world)
-        assertEquals(1.0, troll.sufferingFactor())
+        assertEquals(1.0, world.sufferingFactor(troll))
     }
 
     @Test
@@ -212,15 +220,43 @@ class GiftTest {
     fun `patience mends the light once it is set, up to its brightness`() {
         val world = world(Gift.PATIENCE)
         val dwelling = assertNotNull(world.siege?.dwelling)
-        val light = assertNotNull(world.light()).apply { hp = 999.5 }
+        val light = assertNotNull(world.light()).apply { hp = 999.2 }
 
         world.keepLight(dwelling)
-        assertEquals(999.5, light.hp)
+        assertEquals(999.2, light.hp)
 
         dwelling.isLightSet = true
         world.keepLight(dwelling)
         assertEquals(999.7, light.hp, absoluteTolerance = 1e-9)
         repeat(5) { world.keepLight(dwelling) }
         assertEquals(1000.0, light.hp)
+    }
+
+    @Test
+    fun `justice leaps from who is struck to who stands near, and no further`() {
+        val world = world(Gift.JUSTICE)
+        val (struck, near) = world.units.filter { it.team == Team.RED }
+        near.x = struck.x + 6.4 // two trolls of radius 1.2: 4 blocks edge to edge
+        val before = near.hp
+
+        world.strike(struck)
+
+        val blow = Damage.amount(world.hero.def.abilities[0], near.def)
+        assertEquals(0.6 * blow, before - near.hp, absoluteTolerance = 1e-9)
+        near.x += 0.1
+        world.strike(struck)
+        val arcs = world.events.filterIsInstance<Afflicted>().filter { it.affliction == Affliction.SHOCKED }
+        assertEquals(listOf(near.id to struck.id), arcs.map { it.unitId to it.sourceId })
+    }
+
+    @Test
+    fun `the army strikes with the gifts of the heroes, the light does not`() {
+        val world = world(Gift.COURAGE)
+        world.deploy(entry("footman", 40.0), Team.BLUE)
+
+        assertTrue(world.hasGift(world.units.last(), Gift.COURAGE))
+        assertTrue(!world.hasGift(assertNotNull(world.light()), Gift.COURAGE))
+        assertTrue(!world.hasGift(world.units[0], Gift.COURAGE))
+        assertEquals(1.5, world.strikingFactor(world.units.last().id))
     }
 }
