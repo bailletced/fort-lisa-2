@@ -24,7 +24,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Coup de héros | `HeroStrike` | Commande, dans la direction du regard : le coup de base (`HeroStrike.BLOW`), qu'une arme trouvée remplace, ou l'onde de choc (`HeroStrike.SHOCKWAVE`) | `Click`, `Skill` |
 | Ordre | `ArmyOrder`, `OrderArmy`, `obey` | Ce que le héros commande à l'armée : `RALLY` (à moi), `STAND` (tenez ici), `ASSAULT` (à l'assaut) | `Stance`, `Command` (réservé aux entrées du moteur) |
 | Demeure | `DwellingDef`, `DwellingState`, `DwellingView` | Salle où un siège commence par une escorte : la lumière à porter jusqu'au foyer, puis les assauts ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) | `Room`, `Level`, `Stage` |
-| Lumière | `light` | La bannière d'une demeure : portée, au sol où elle faiblit, ou posée. Ses points de vie sont son éclat | `Torch`, `Relic`, `Flag` |
+| Lumière | `light` | La bannière d'une demeure, une colonne de fumée et de feu : portée, au sol où elle faiblit, ou posée. Ses points de vie sont son éclat | `Torch`, `Relic`, `Flag` |
 | Porteur | `bearer` | Le héros qui a la lumière en main | `Carrier`, `Holder` |
 | Foyer | `hearth` | Le lieu où la lumière se pose | `Goal`, `Beacon` |
 | Porte suivante | `door`, `NextDoor` | Le lieu où la salle s'ouvre sur la suivante, une fois tenue | `Exit`, `Portal` |
@@ -161,6 +161,8 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Gestes d'un siège | `SiegeControls`, `Gesture` | Clics et touches des joueurs, traduits en commandes par la tâche du tick | `InputHandler` |
 | Scène d'un siège | `SiegeStage`, `SiegeHud`, `SiegeWords`, `DwellingWords`, `HeroBlows`, `ShockRing`, `ShockwaveCooldown` | Ce que ses joueurs voient et entendent : textes et barre de la bannière, coups donnés et reçus, cercle et recharge de l'onde de choc | `SiegeView` (sortie du moteur) |
 | Corps et équipement du joueur | `HeroBody`, `HeroOutfit` | Garde le joueur sur son héros ; ce qu'il tient en main | — |
+| Arme tenue | `HeldWeapon`, `WeaponShape`, `BladeLook`, `HeldWeaponPack` | L'arme d'un joueur telle qu'il la voit dans sa main : une forme (`SWORD`, `LANCE`) et l'aspect que lui donne un don (`BladeLook`) | `Skin`, `Weapon` (celle du moteur, à trouver) |
+| Clip d'arme | `HeldClip` | Geste de la main, joué en changeant l'item à chaque tick ; le coup se voit au tick `strikeTick` | `Swing` |
 | Héros joué | `PlayedHeroRenderer` | Renderer qui cache le modèle d'un héros : le corps de son joueur le montre | — |
 | Scène d'une demeure | `DwellingStage`, `DwellingSights`, `Sight`, `DwellingLights`, `OfferedGifts`, `Afflictions`, `NextDoor` | Ce qu'une demeure montre, jouée ou rejouée : la nuit et ce que la lumière éclaire, les objets à portée de main, les dons offerts, la porte suivante | — |
 | Lumière portée | `CarriedLightRenderer`, `HeroHands` | Renderer qui met la lumière devant un compagnon, et la cache quand un joueur la tient en main | — |

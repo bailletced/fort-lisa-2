@@ -189,9 +189,9 @@ Trois unités aux valeurs de `footman`, qui ne diffèrent que par leur perceptio
 
 Les unités de [last-keep](battle/features/siege.md) ; leurs fichiers font foi. `banner` est ce qu'on défend, `champion` le héros, `guard` l'armée qui obéit, `warden` l'archer qui tient le mur quels que soient les ordres, `marauder` la horde, faible seule. Un modèle ne se teinte pas : `guard` et `warden`, en bleu, et `marauder`, en rouge, sont donc des modèles à part, tirés de `footman`, `archer` et `pikeman` par `assets/models/generator/colours.mjs`.
 
-### La demeure (`light`, `wayfarer`, `acolyte`, `hound`, `lurker`)
+### La demeure (`light`, `wayfarer`, `acolyte`, `hound`, `lurker`, `quencher`)
 
-Les unités de [first-dwelling](battle/features/dwelling.md) ; leurs fichiers font foi. `light` est la lumière à escorter, `wayfarer` le héros, dont les capacités après la deuxième sont celles des armes à trouver, `acolyte` le compagnon qui la porte pour un joueur seul, `hound` la bête des assauts, qui va au foyer, `lurker` la même bête à l'affût. `acolyte` est l'archer sans son arc (`unarmed`, dans `colours.mjs`).
+Les unités de [first-dwelling](battle/features/dwelling.md) ; leurs fichiers font foi. `light` est la lumière à escorter, `wayfarer` le héros, dont les capacités après la deuxième sont celles des armes à trouver, `acolyte` le compagnon qui la porte pour un joueur seul, `hound` la bête des assauts, qui va au foyer, `lurker` la même bête à l'affût, `quencher` celle qui ne chasse que la lumière, reconnaissable à son bandeau de lumière froide et à son voile. `acolyte` est l'archer sans son arc (`unarmed`, dans `colours.mjs`).
 
 ### Validation des modèles
 
@@ -199,6 +199,20 @@ Elle est faite par `fortlisa.battle.infra.content.ModelValidator`, qui lit le `.
 - Si `assets/models/<model>.bbmodel` est **absent** : le contrôle est ignoré avec un avertissement, sauf si la propriété système `requireModels` vaut `true`. Gradle la transmet aux tests et à `:apps:server:run` depuis `gradle.properties`. Le stream H passe ce drapeau à `true` quand les 4 modèles sont livrés.
 - Si le fichier est présent, chaque clip référencé (`animations.*`, `abilities[].animation`, `charge.run`, `charge.stop`, ainsi que `hit`) doit exister. Les clips durent ce que dit le YAML (`length × 20`, au demi-tick près) : `windupTicks + recoverTicks` pour le clip d'une capacité, `deathTicks` pour `animations.death`. Pour une `charge`, `animation` dure `windupTicks` et `charge.stop` dure `recoverTicks`. Un temps changé sans régénérer le modèle est donc refusé : le coup se verrait avant ou après ses dégâts. Un tick déplacé de l'armement à la récupération échappe à ce contrôle.
 - `assets/models/<model>_far.bbmodel`, facultatif, est la version de loin du modèle ([ADR 0026](decisions/0026-modeles-de-loin.md)) : mêmes clips aux mêmes durées, moins d'os et de cubes ; `WseeModelPack` en fait un modèle d'item par pose. Une version de loin dont les clips diffèrent est refusée quand la première unité du modèle apparaît, au chargement du scénario ; de même si un de ses cubes s'éloigne de plus de 6 blocs des pieds, car le client n'accepte pas un modèle d'item plus grand. `assets/models/build-models.mjs` la génère avec le modèle ; sans elle, l'unité garde son modèle complet à toute distance.
+- Un os dont le nom commence par `glow_` brille de lui-même, même en pleine nuit : `WseeModelPack` donne à ses cubes `light_emission: 15`.
+
+### Armes tenues (`assets/held/`)
+
+L'arme qu'un joueur voit dans sa propre main n'est pas un `.bbmodel` : c'est un item, et le client ne joue aucun clip sur un item. `HeldWeaponPack` en fait, au démarrage, un modèle d'item par tick de chaque clip. Tout ce dossier est écrit par `assets/held/build-held.mjs`, à partir de `assets/models/generator/held.mjs` ; on ne le modifie pas à la main.
+
+| Fichier | Contenu |
+|---|---|
+| `models/<forme>/<aspect>.json` | modèle d'item de l'arme : cubes, et place dans la barre d'objets |
+| `models/<forme>/<aspect>_<sillage>.json` | le même, avec le sillage d'un coup : `sweep` ou, pour la lance, `thrust` |
+| `textures/<forme>/<aspect>.png`, `.png.mcmeta` | texture, animée par le client pour `courage` et `justice` |
+| `clips.json` | par forme et par clip, une image par tick : `display` (première et troisième personne) et `wake`, le sillage s'il y en a un |
+
+Formes : `sword`, `lance`. Aspects : `bare`, `courage`, `justice`, `patience`. Le nombre d'images de chaque clip est celui de `HeldClip`, sinon le serveur refuse de démarrer.
 
 ## Arène (`data/arenas/<id>.yaml`)
 
