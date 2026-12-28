@@ -19,7 +19,7 @@ fort-lisa/
     server/          :apps:server            fortlisa.apps.server, .arena, .chat, .command, .debug, .render, .render.wsee, .runner, .siege, .dwelling
   architecture-tests/ :architecture-tests    fortlisa.architecture
   visualizer/        app Vite (hors Gradle)
-  scripts/           dc, ci-run, preflight, qodana, refresh-verification, down-idle, bbview.mjs, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, lib/, hooks/
+  scripts/           dc, ci-run, preflight, qodana, refresh-verification, down-idle, prune-worktrees, bbview.mjs, doc-check.sh, check-env.sh, lint-infra.sh, qa-metrics.sh, lib/, hooks/, tests/
   data/  assets/  docs/  .claude/  .github/workflows/
 ```
 
@@ -43,13 +43,28 @@ Toutes les commandes de ce document (`./gradlew …`, `npm …`) s'exécutent **
 | `make viz` | service `viz` : `npm run dev -- --host 0.0.0.0` dans `visualizer/`, port `${FORTLISA_VIZ_PORT:-5173}` |
 | `make shell` · `make down` · `make image` | shell dans `dev` ; arrêt des services ; reconstruction de l'image |
 | `make down-idle [MINUTES=30]` | arrête le conteneur `dev` de chaque worktree qu'aucune commande `scripts/dc` n'a utilisé depuis `MINUTES` minutes (jamais pendant une commande en cours : build, `make shell`) ; le prochain `scripts/dc` le redémarre |
+| `make prune-worktrees [DRY_RUN=1]` | supprime les conteneurs et les volumes de cache (`gradle-cache`, `server-gradle-cache`, `viz-node-modules`, environ 2 Go par worktree) des worktrees qui n'existent plus, que `git worktree remove` laisse dans Docker ; jamais les caches partagés ni un worktree existant ; `DRY_RUN=1` les liste seulement |
 | `make preflight` · `make hooks` | [§Préflight](#préflight) |
+| `make stage-pr` · `make stage-prototype` | étape de la branche courante, gardée dans sa configuration git : [§Rythme des vérifications](#rythme-des-vérifications) |
+| `make test-scripts` | tests des scripts de l'hôte (`scripts/tests/pace-test.sh`), avec un faux `docker` ; la CI les lance dans le job `qa` |
 
 - `docker/dev/Dockerfile` : base `eclipse-temurin:25-jdk-noble` et Node 22 (copié depuis `node:22-bookworm-slim`), toutes deux épinglées par digest ; shellcheck, hadolint, actionlint, gitleaks en versions épinglées ; `ENV FORTLISA_CONTAINER=1`, `GRADLE_USER_HOME=/cache/gradle`, `npm_config_cache=/cache/npm`. Pas d'utilisateur figé dans l'image : `compose.yaml` lance les services avec l'UID et le GID de l'hôte (`HOST_UID`, `HOST_GID`, posés par `scripts/dc`), pour que les fichiers créés appartiennent à l'utilisateur.
 - `compose.yaml` : le dépôt est monté sur `/workspace` ; volumes du cache Gradle (un par projet compose : les verrous de Gradle ne traversent pas les conteneurs), `fortlisa-npm-cache` (partagé), et `node_modules` du visualiseur (propre au projet compose). Le nom du projet compose dérive du dossier : chaque worktree a ses conteneurs.
 - `settings.gradle.kts` échoue avec « Run Gradle in the dev container: scripts/dc ./gradlew … (ADR 0018) » si `FORTLISA_CONTAINER` ≠ `1`, sauf si la propriété système `idea.sync.active` vaut `true` (synchronisation de l'IDE).
 - **Deux builds à la fois** ([ADR 0023](decisions/0023-cache-de-build-partage.md)) : avant tout `./gradlew`, `scripts/dc` prend l'un des `FORTLISA_GRADLE_SLOTS` (2) jetons de la machine, communs à tous les worktrees (répertoires `gradle-<n>` sous `fortlisa-gradle-locks/` du dossier temporaire de l'utilisateur, ou `FORTLISA_LOCK_DIR`) ; un troisième build attend en affichant qui tient les jetons, et le jeton d'un processus mort est repris. `gradle.properties` dimensionne un build pour que deux tiennent dans la VM Docker (12 Go, 8 CPU) et explique ce calcul : aucune option de mémoire ou de workers ne se passe à la main. Un daemon inactif s'arrête après 20 minutes.
 - **Cache de build partagé** ([ADR 0023](decisions/0023-cache-de-build-partage.md)) : `org.gradle.caching=true`, et le conteneur `dev` place le cache local dans le volume `fortlisa-gradle-build-cache`, commun à tous les worktrees (`FORTLISA_BUILD_CACHE`, lu par `settings.gradle.kts`) : une tâche construite dans un worktree sort `FROM-CACHE` dans les autres.
+
+## Rythme des vérifications
+
+`scripts/lib/pace.sh` fait respecter à un agent la section « Verification pace » de `CLAUDE.md`. Il est lu par `scripts/dc`, `scripts/qodana`, `scripts/preflight` et `scripts/refresh-verification`, par où passent toutes les vérifications ([ADR 0033](decisions/0033-rythme-des-verifications.md)), plutôt que par un hook de Claude Code : un hook ne voit que le texte de la commande, il laisserait passer un script et refuserait la simple lecture d'un rapport `pitest`.
+
+| Règle | Pour qui |
+|---|---|
+| `pitest`, Qodana, `make preflight` et `scripts/refresh-verification` (qui lance toutes les suites) sont refusés tant que la branche n'est pas à l'étape PR (`make stage-pr`) | un agent (`CLAUDECODE=1`) |
+| Une suite entière (`check`, `test`, `qa`, `integrationTest`…) déjà verte sur exactement les mêmes fichiers est sautée, avec un message et le code 0 ; `check` couvre `test`, `qa`, `docCheck` et `verifyGoldens`. Une commande avec `--tests`, `-P…` ou une autre tâche, ou lancée depuis un sous-dossier ou par `bash -c`, tourne toujours | un agent |
+| Un seul build `scripts/dc` à la fois par worktree : le second attend (Qodana et `refresh-verification` travaillent sur une copie) | tout le monde |
+
+`FORTLISA_PACE=off <commande>` lève les deux premières règles pour une commande. Les suites vertes sont notées dans `fortlisa-green`, dans le dossier git du worktree. La CI n'utilise pas ces scripts : elle passe toujours tout.
 
 ## Préflight
 
@@ -171,7 +186,7 @@ J0 crée ces workflows. Une étape dont la tâche n'existe pas encore est sauté
 
 | Workflow | Déclencheur | Jobs (en parallèle après `image`) |
 |---|---|---|
-| `ci.yml` | push, PR | `qa` (`./gradlew qa`) · `test` (`./gradlew test :apps:cli:verifyGoldens koverXmlReport`, rapport de couverture en artefact) · `dependency-review` (`actions/dependency-review-action`, sur les PR) |
+| `ci.yml` | push, PR | `qa` (`scripts/tests/pace-test.sh`, puis `./gradlew qa`) · `test` (`./gradlew test :apps:cli:verifyGoldens koverXmlReport`, rapport de couverture en artefact) · `dependency-review` (`actions/dependency-review-action`, sur les PR) |
 | `quality.yml` | PR, push sur `main` | `qodana` (Qodana JVM Community, `qodana.yaml`, aucun problème toléré) · `codeql` (`java-kotlin`, build manuel `./gradlew assemble testClasses` sur le runner) · `zizmor` (workflows) · `lychee` (hors ligne : liens et ancres des `.md`) · `trivy` (`trivy fs`, vulnérabilités des dépendances, sévérité HIGH et plus) |
 | `integration.yml` | PR | `server` (`:apps:server:integrationTest :apps:server:perfTest`) · `bench` (`:apps:cli:benchCheck`) · `mutation` (`pitest`, bloquant au seuil de l'[ADR 0017](decisions/0017-methode-de-travail.md)) ; les rapports sont publiés en artefacts |
 | `visualizer.yml` | PR qui touche `visualizer/**` ou `battle/infra-trace/src/**` | `npm ci && npm run lint && npm run build && npm test` |

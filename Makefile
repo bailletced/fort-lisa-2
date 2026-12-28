@@ -4,7 +4,7 @@ export HOST_UID := $(shell id -u)
 export HOST_GID := $(shell id -g)
 HOOK := $(shell git rev-parse --git-common-dir)/hooks/pre-push
 
-.PHONY: check qa test stress shell server viz down down-idle image preflight hooks
+.PHONY: check qa test stress shell server viz down down-idle prune-worktrees image preflight hooks stage-pr stage-prototype test-scripts
 check: ; $(DC) ./gradlew check
 qa:    ; $(DC) ./gradlew qa
 test:  ; $(DC) ./gradlew test
@@ -16,9 +16,17 @@ viz:   ; docker compose --profile viz up viz
 down:  ; docker compose --profile server --profile viz down
 # Stops the dev container of every worktree unused for MINUTES (default 30): see scripts/down-idle.
 down-idle: ; scripts/down-idle $(MINUTES)
+# Removes the containers and cache volumes of deleted worktrees (DRY_RUN=1 lists them): see scripts/prune-worktrees.
+prune-worktrees: ; DRY_RUN="$(DRY_RUN)" scripts/prune-worktrees
 image: ; docker compose build dev
 # What CI would reject after a push: Qodana, dependency verification, workflow linters (docs/tooling.md §Préflight).
 preflight: ; scripts/preflight
+# Stage of the current branch: which checks a coding agent may run (CLAUDE.md §Verification pace).
+stage-pr stage-prototype:
+	@branch="$$(git branch --show-current)"; [ -n "$$branch" ] || { echo "$@: no branch is checked out"; exit 1; }; \
+	  git config "branch.$$branch.fortlisaStage" $(@:stage-%=%) && echo "$$branch: $(@:stage-%=%) stage"
+# Tests of the host scripts, on the host: they need git, which the dev image does not have.
+test-scripts: ; bash scripts/tests/pace-test.sh
 # Opt-in pre-push hook running `make preflight`, for every worktree of this clone.
 hooks:
 	@if [ -e "$(HOOK)" ] && ! cmp -s scripts/hooks/pre-push "$(HOOK)"; then \

@@ -37,3 +37,4 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | [0030](0030-portee-en-hauteur.md) | Portée en hauteur : jusqu'où une capacité monte et descend | Acceptée |
 | [0031](0031-siege-heros-et-ordres.md) | Siège : vagues, héros piloté par un joueur, ordres à l'armée | Proposée |
 | [0032](0032-demeure-lumiere-ruines-et-dons.md) | Demeure : une lumière portée, des ruines qu'on relève, des dons | Proposée |
+| [0033](0033-rythme-des-verifications.md) | Rythme des vérifications : selon la maturité du travail, tenu par les scripts | Acceptée |

@@ -8,6 +8,9 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
+# shellcheck source=scripts/lib/pace.sh
+. scripts/lib/pace.sh
+fortlisa_require_pr_stage Qodana || exit 1
 # shellcheck source=scripts/lib/locks.sh
 . scripts/lib/locks.sh
 # Same tag as `linter:` in qodana.yaml (what CI runs), pinned by digest like every other image.

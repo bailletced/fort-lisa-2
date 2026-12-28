@@ -40,7 +40,7 @@ Names: `docs/ubiquitous-language.md`. Feature maps: `docs/battle/features/`.
 | `conventions` | Before writing or reviewing Kotlin |
 | `test-strategy` | Before writing or reviewing a test; surviving mutant; diverging golden |
 | `feature-doc` | A feature's purpose, rule, observable contract or entry point changes |
-| `auto-review` | Work finished, before calling it done or committing |
+| `auto-review` | Light for a prototype; full before a PR |
 
 Path-scoped rules in `.claude/rules/` load automatically.
 
@@ -64,13 +64,39 @@ Path-scoped rules in `.claude/rules/` load automatically.
    it under "Spec questions" in the PR (or ask, in an interactive session), keep going.
 10. **No baseline, no suppression.** Fix the cause; an exception needs an ADR.
 
+## Verification pace
+
+Checks grow with the maturity of the work: run the cheapest one that can catch the mistake just made.
+
+| When | Run | Target |
+|---|---|---|
+| Each edit | the touched test class (`:<module>:test --tests '*<Class>*'`), `:<module>:qa` | < 1 min |
+| Each commit | the tests and `qa` of the touched modules; `:apps:cli:verifyGoldens` if the engine or `data/` changed | 1–2 min |
+| Prototype ready to try | `check`, plus `:apps:server:integrationTest` if the server changed, once; then the light review | 5–8 min |
+| Before a PR | the whole Definition of Done, `make preflight`, the full review | CI, or overnight |
+
+- **A prototype gets the light review,** unless the user asks for the full one: the full one, `pitest` and Qodana wait for the PR, as feedback
+  often replaces the code. The user may try it before or after the review: never wait for their test.
+- **Style first:** `qa` before any slow suite, so that a long line never costs a whole run.
+- **Never repeat a slow suite for a change it cannot see** (comment, doc, style, another module).
+- **The scripts hold you to it:** `make stage-pr` marks a branch that goes to a PR or whose full review the user asked
+  for; before it, `pitest`, Qodana, `make preflight` and `scripts/refresh-verification` are refused; a whole suite already green on the same files is skipped. `FORTLISA_PACE=off`
+  before a command lifts this once: say why. Never mark the branch only to get past a refusal.
+- **One build at a time in a worktree** (`scripts/dc` makes the second wait), and no other heavy command beside
+  it. After "daemon disappeared", stop the processes it orphaned in your own container before running again.
+- **A game server keeps the build cache locked:** stop yours once nobody plays, or pass `--no-build-cache`.
+- **Long runs on a Mac:** `caffeinate -i <command>`, or sleep stretches minutes into hours.
+
 ## Definition of Done
+
+It applies to work that goes to a PR, once `make stage-pr` is run; before that, follow the pace above.
 
 1. `./gradlew check` green (tests, detekt, Konsist, doc-check, goldens).
 2. `apps/server/**` touched ⇒ `./gradlew :apps:server:integrationTest` green (the ADR 0013 gate, `perfTest`,
    runs in CI; run it locally when a change may cost server time).
 3. `visualizer/**` touched ⇒ `npm run lint && npm run build && npm test` green in `visualizer/`.
-4. Domain/application touched ⇒ `./gradlew :<module>:pitest` at the ADR 0017 threshold.
+4. Domain/application touched ⇒ `pitest` at the ADR 0017 threshold: the `mutation` job of the PR runs it. Locally,
+   `./gradlew :<module>:pitest` at most once, at the end.
 5. A fixed bug is covered by a test or golden; a changed feature has its page updated.
 6. Goldens regenerated only per `docs/test-strategy.md` §Goldens — never to hide an
    unexplained failure: stop and report it.
@@ -88,7 +114,7 @@ into `check` (or the listed task) in the same PR.
   questions under "Spec questions" and take the most conservative reading.
 - **Delegating:** spawn the `stream` agent (`.claude/agents/stream.md`); the brief states only the task,
   branch, scope and exceptions to its defaults.
-- Extreme programming: small steps, each green and worth a commit. A bug starts with a
+- Extreme programming: small steps, each green (at the pace above) and worth a commit. A bug starts with a
   failing test. Non-obvious design choices are explained (why, options rejected).
 - Commits: `type(scope): summary`, ≤ 72 chars, scopes in ADR 0017. No `Co-Authored-By` trailer
   naming Claude (a hook refuses it). Interactive session:
