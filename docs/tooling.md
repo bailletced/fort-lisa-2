@@ -61,7 +61,7 @@ Toutes les commandes de ce document (`./gradlew …`, `npm …`) s'exécutent **
 | Règle | Pour qui |
 |---|---|
 | `pitest`, Qodana, `make preflight` et `scripts/refresh-verification` (qui lance toutes les suites) sont refusés tant que la branche n'est pas à l'étape PR (`make stage-pr`) | un agent (`CLAUDECODE=1`) |
-| Une suite entière (`check`, `test`, `qa`, `integrationTest`…) déjà verte sur exactement les mêmes fichiers est sautée, avec un message et le code 0 ; `check` couvre `test`, `qa`, `docCheck` et `verifyGoldens`. Une commande avec `--tests`, `-P…` ou une autre tâche, ou lancée depuis un sous-dossier, tourne toujours | un agent |
+| Une suite entière (`check`, `test`, `qa`, `integrationTest`…) déjà verte sur exactement les mêmes fichiers est sautée, avec un message et le code 0 ; `check` couvre `test`, `qa`, `docCheck` et `verifyGoldens`. Une commande avec `--tests`, `-P…` ou une autre tâche, ou lancée depuis un sous-dossier ou par `bash -c`, tourne toujours | un agent |
 | Un seul build `scripts/dc` à la fois par worktree : le second attend (Qodana et `refresh-verification` travaillent sur une copie) | tout le monde |
 
 `FORTLISA_PACE=off <commande>` lève les deux premières règles pour une commande. Les suites vertes sont notées dans `fortlisa-green`, dans le dossier git du worktree. La CI n'utilise pas ces scripts : elle passe toujours tout.

@@ -28,7 +28,7 @@ project="$(fortlisa_project)"
 gradle=""
 case "$(basename "$1")" in
   gradlew) gradle=1 ;;
-  bash | sh) if [[ "$*" == *gradlew* ]]; then gradle=1; fi ;;
+  bash | sh | env | timeout) if [[ "$*" == *gradlew* ]]; then gradle=1; fi ;;
 esac
 # The task, not a path such as build/reports/pitest/.
 pitest='(^|[[:space:]:])pitest($|[^[:alnum:]_./-])'
@@ -56,8 +56,9 @@ if [[ -n "$gradle" && -z "${FORTLISA_GRADLE_SLOT_HELD:-}" ]]; then
   own="$(fortlisa_acquire_slot "$project: $*" "worktree-$project" 1)"
   # From a subdirectory, `check` means that of one project only: such a run is neither skipped nor recorded.
   if fortlisa_pace_on && [[ -z "$rel" ]] && [[ "$(basename "$1")" == gradlew ]] && suites="$(fortlisa_whole_suites "${@:2}")"; then
-    tree="$(fortlisa_tree_id)"
-    if fortlisa_already_green "$tree" "$suites"; then
+    # Without an id (git failed), the build runs and is not recorded.
+    tree="$(fortlisa_tree_id)" || tree=""
+    if [[ -n "$tree" ]] && fortlisa_already_green "$tree" "$suites"; then
       echo "fort-lisa: skipped, already green on these exact files (FORTLISA_PACE=off runs it again): ${*:2}" >&2
       exit 0
     fi

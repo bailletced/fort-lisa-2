@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests of the verification pace (scripts/lib/pace.sh) through scripts/dc, qodana and preflight, in a throwaway
+# Tests of the verification pace (scripts/lib/pace.sh) through the host scripts and the Makefile, in a throwaway
 # repository with a fake `docker` (scripts/tests/fake-docker). Runs on the host: make test-scripts.
 set -euo pipefail
 source_root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -40,6 +40,7 @@ expect() {
 
 expect "pitest is refused on a prototype" 1 0 scripts/dc ./gradlew :battle:domain:pitest
 expect "pitest is refused inside a shell" 1 0 scripts/dc bash -c './gradlew pitest && echo done'
+expect "pitest is refused behind env" 1 0 scripts/dc env A=1 ./gradlew pitest
 expect "reading a pitest report is not refused" 0 1 scripts/dc cat build/reports/pitest/mutations.xml
 expect "Qodana is refused on a prototype" 1 0 scripts/qodana
 expect "preflight is refused on a prototype" 1 0 scripts/preflight
@@ -66,6 +67,7 @@ expect "check does not cover the server tests" 0 1 scripts/dc ./gradlew check :a
 expect "green server tests are skipped" 0 0 scripts/dc ./gradlew :apps:server:integrationTest
 expect "filtered tests always run" 0 1 scripts/dc ./gradlew :battle:domain:test --tests '*Match*'
 expect "another task always runs" 0 1 scripts/dc ./gradlew check regenerateGoldens
+expect "a run with a property always runs" 0 1 scripts/dc ./gradlew check -Pany=1
 expect "a skip can be lifted" 0 1 env FORTLISA_PACE=off scripts/dc ./gradlew check
 expect "a person is never skipped" 0 1 env -u CLAUDECODE scripts/dc ./gradlew check
 
@@ -84,11 +86,13 @@ cp new.txt "$work/before"
 expect "check runs while a file changes" 0 1 env FAKE_TOUCH=new.txt scripts/dc ./gradlew check
 cp "$work/before" new.txt
 expect "that run does not count as green" 0 1 scripts/dc ./gradlew check
+touch .git/fortlisa-index.lock
+expect "check runs when git cannot tell the files" 0 1 scripts/dc ./gradlew check
 if ! git diff --cached --quiet; then fail "the real index is left alone"; fi
 
 : > "$FAKE_LOG"
 FAKE_SLEEP=1 scripts/dc ./gradlew assemble > /dev/null 2>&1 &
-FAKE_SLEEP=1 scripts/dc bash -c './gradlew classes' > /dev/null 2>&1 &
+FAKE_SLEEP=1 env -u CLAUDECODE scripts/dc bash -c './gradlew classes' > /dev/null 2>&1 &
 wait
 if [[ "$(cut -d' ' -f1 "$FAKE_LOG" | paste -s -d' ' -)" == "start end start end" ]]; then
   echo "ok    two builds of one worktree run one after the other"
