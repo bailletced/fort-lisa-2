@@ -14,6 +14,9 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 # shellcheck source=scripts/lib/locks.sh
 . scripts/lib/locks.sh
+# shellcheck source=scripts/lib/pace.sh
+. scripts/lib/pace.sh
+fortlisa_require_pr_stage "refresh-verification (it runs every suite)" || exit 1
 meta=gradle/verification-metadata.xml
 image=fortlisa-dev:local
 out="$root/build/refresh-verification"

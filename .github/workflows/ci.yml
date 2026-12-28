@@ -46,6 +46,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - run: bash scripts/tests/pace-test.sh
       - run: scripts/ci-run ./gradlew --no-daemon qa
 
   test:

@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Stands in for `docker` in pace-test.sh: the dev container is up, and each command given to it is logged.
+case "$*" in
+  "compose ps"*) echo dev ;;
+  "compose exec"*)
+    echo "start $*" >> "$FAKE_LOG"
+    if [[ -n "${FAKE_TOUCH:-}" ]]; then echo changed >> "$FAKE_TOUCH"; fi
+    sleep "${FAKE_SLEEP:-0}"
+    echo "end" >> "$FAKE_LOG"
+    exit "${FAKE_STATUS:-0}"
+    ;;
+  *) exit 1 ;;
+esac

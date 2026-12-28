@@ -2,7 +2,9 @@
 # Run a command in the dev container (ADR 0018), in the directory matching the current one.
 # The container is started on demand and kept running so the Gradle daemon stays warm.
 # A Gradle command first takes one of FORTLISA_GRADLE_SLOTS (default 2) machine-wide slots, shared by every
-# worktree: the Docker VM is sized for two concurrent builds (gradle.properties); a third build waits.
+# worktree: the Docker VM is sized for two concurrent builds (gradle.properties); a third build waits, and so does a
+# second one in the same worktree. Under a coding agent, scripts/lib/pace.sh also refuses `pitest` before the PR stage
+# and skips a whole suite that is already green on the same files.
 # Host side, so it stays bash 3.2 compatible (macOS).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,21 +20,49 @@ cd "$root"
 
 # shellcheck source=scripts/lib/locks.sh
 . "$root/scripts/lib/locks.sh"
+# shellcheck source=scripts/lib/pace.sh
+. "$root/scripts/lib/pace.sh"
 project="$(fortlisa_project)"
+
+# `bash -c "… ./gradlew …"` is a build too.
+gradle=""
+case "$(basename "$1")" in
+  gradlew) gradle=1 ;;
+  bash | sh | env | timeout) if [[ "$*" == *gradlew* ]]; then gradle=1; fi ;;
+esac
+# The task, not a path such as build/reports/pitest/.
+pitest='(^|[[:space:]:])pitest($|[^[:alnum:]_./-])'
+if [[ -n "$gradle" && "$*" =~ $pitest ]]; then fortlisa_require_pr_stage pitest || exit 1; fi
+
 # Marks this worktree's container as in use while the command runs (scripts/down-idle skips it).
 active="$(fortlisa_lock_dir)/active/$project.$$"
 slot=""
+own=""
+suites=""
+tree=""
 cleanup() {
   rm -f "$active"
   touch "$(fortlisa_lock_dir)/last-used/$project" 2>/dev/null || true
   if [[ -n "$slot" ]]; then fortlisa_release_slot "$slot"; fi
+  if [[ -n "$own" ]]; then fortlisa_release_slot "$own"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 : > "$active"
 
-if [[ "$(basename "$1")" == gradlew && -z "${FORTLISA_GRADLE_SLOT_HELD:-}" ]]; then
+if [[ -n "$gradle" && -z "${FORTLISA_GRADLE_SLOT_HELD:-}" ]]; then
+  # This worktree's own slot first: its second build must not hold a machine-wide slot while it waits.
+  own="$(fortlisa_acquire_slot "$project: $*" "worktree-$project" 1)"
+  # From a subdirectory, `check` means that of one project only: such a run is neither skipped nor recorded.
+  if fortlisa_pace_on && [[ -z "$rel" ]] && [[ "$(basename "$1")" == gradlew ]] && suites="$(fortlisa_whole_suites "${@:2}")"; then
+    # Without an id (git failed), the build runs and is not recorded.
+    tree="$(fortlisa_tree_id)" || tree=""
+    if [[ -n "$tree" ]] && fortlisa_already_green "$tree" "$suites"; then
+      echo "fort-lisa: skipped, already green on these exact files (FORTLISA_PACE=off runs it again): ${*:2}" >&2
+      exit 0
+    fi
+  fi
   slot="$(fortlisa_acquire_slot "$project: $*")"
   export FORTLISA_GRADLE_SLOT_HELD=1
 fi
@@ -44,3 +74,4 @@ tty=(-T)
 [[ -t 0 && -t 1 ]] && tty=()
 # Not exec: the EXIT trap must release the slot once the command ends.
 docker compose exec ${tty[@]+"${tty[@]}"} -w "/workspace$rel" dev "$@"
+if [[ -n "$tree" ]]; then fortlisa_record_green "$tree" "$suites"; fi

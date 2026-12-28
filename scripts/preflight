@@ -11,6 +11,9 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
+# shellcheck source=scripts/lib/pace.sh
+. scripts/lib/pace.sh
+fortlisa_require_pr_stage "make preflight" || exit 1
 base="${FORTLISA_PREFLIGHT_BASE:-origin/main}"
 zizmor="ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516"
 meta=gradle/verification-metadata.xml
