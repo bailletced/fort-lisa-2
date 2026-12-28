@@ -111,7 +111,7 @@ internal class AfflictionsTest {
             Fires(instance).show(SiegeView(1, 1, 0, null, null, listOf(hero), null, listOf(blaze)))
 
             val shown = particles.collect().map { it.particle() }.toSet()
-            assertEquals(setOf(flame), shown - Particle.LAVA - Particle.LARGE_SMOKE)
+            assertEquals(setOf(flame), shown - setOf(Particle.LAVA, Particle.LARGE_SMOKE))
         }
     }
 }
