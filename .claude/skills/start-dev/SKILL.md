@@ -15,7 +15,7 @@ The point of this procedure is that every piece of work starts from the spec, st
 
 ## 2. Set up
 
-- Check the environment: `bash scripts/check-env.sh` (also run by the SessionStart hook). Every Gradle/npm command below runs in the `dev` container: `scripts/dc <command>` from the host (ADR 0018). Pass no memory or worker flags: `gradle.properties` is sized and `scripts/dc` runs at most two builds at once; when it says it waits for a slot, wait (`docs/tooling.md` §Docker).
+- Check the environment: `bash scripts/check-env.sh` (also run by the SessionStart hook). Every Gradle/npm command below runs in the `dev` container: `scripts/dc <command>` from the host (ADR 0018). Pass no memory or worker flags: `gradle.properties` is sized and `scripts/dc` runs at most two builds at once on the machine, one per worktree; when it says it waits for a slot, wait (`docs/tooling.md` §Docker).
 - Branch: `j0/foundations` for J0, `j<n>/<letter>-<slug>` for a stream, `fix/<slug>` or `feat/<slug>` otherwise, from an up-to-date `main`. Interactive: create it and say so; committing stays with the user (ADR 0017). Delegated: create it in your own git worktree (`CLAUDE.md` §Workflow), so parallel streams never share a working tree. A delegated agent is the `stream` agent (`.claude/agents/stream.md`), whose defaults the brief may override.
 - `./gradlew check` must be green before you start; if it is not, report it rather than fix it — it is not your bug to hide.
 
@@ -34,8 +34,9 @@ For each behaviour: failing test → minimal code → green → refactor → `./
 
 ## 5. Close
 
-A prototype stops earlier: once `check` is green, run the light `auto-review` and hand it over. The steps below come when it goes to a PR.
+A prototype stops earlier: once the checks of "Prototype ready to try" (`CLAUDE.md` §Verification pace) are green, run the light `auto-review` and hand it over. The steps below come when it goes to a PR.
 
+- `make stage-pr`: the branch goes to a PR, its heavy checks are allowed.
 - Go through `CLAUDE.md` §Definition of Done item by item (all 7; do not rely on memory of it).
 - `make preflight` (`docs/tooling.md` §Préflight): Qodana, dependency verification and workflow linters, which CI would otherwise reject only after the push. Changed dependencies: `scripts/refresh-verification` once, at the end.
 - Feature page created/updated with the `feature-doc` skill when purpose, rule, contract or entry point changed.

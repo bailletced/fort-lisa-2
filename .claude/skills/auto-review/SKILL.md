@@ -16,7 +16,7 @@ The agent that did the work orchestrates. Reviewers (`.claude/agents/reviewer.md
 | Rounds | one: triage, fix, rerun the touched tests, report | up to 3, until every aspect is ≥ 17 |
 | `pitest`, Qodana | no | yes, or left to the CI of the PR (say which) |
 
-The sections below describe the full size; the light one stops after section 4 and reports as in section 6.
+A full review starts with `make stage-pr`, which allows `pitest` and Qodana on the branch. The sections below describe the full size; the light one stops after section 4 and reports as in section 6.
 
 ## 1. Ask before launching
 
@@ -26,7 +26,7 @@ A full review launches up to 8 agents per round, up to 3 rounds; a light one lau
 
 Reviewers run nothing; the orchestrator runs tests and QA before every round and passes the results. Between rounds, only what the fixes can break (`CLAUDE.md` §Verification pace).
 
-- Run the tests of the touched modules (`./gradlew :<module>:test`), then `./gradlew qa`; the whole `./gradlew check` if a contract file, `Tuning`, `data/` or a golden changed; plus every other Definition of Done command that applies (`:apps:server:integrationTest`, `npm run lint && npm run build && npm test` in `visualizer/`, `:<module>:pitest` once, before the first round of a full review, with its score). Fix until green; note commands and results.
+- Run `./gradlew qa`, then the tests of the touched modules (`./gradlew :<module>:test`); the whole `./gradlew check` if a contract file, `Tuning`, `data/` or a golden changed; plus every other Definition of Done command that applies (`:apps:server:integrationTest`, `npm run lint && npm run build && npm test` in `visualizer/`, `:<module>:pitest` once, at the end of a full review, or left to the CI of the PR). Fix until green; note commands and results.
 - Gather the request (or the stream row of `docs/roadmap.md`) and the decisions already made with the user — without them a reviewer re-litigates them every round.
 - If the work creates a feature or changes its purpose, a rule, its observable contract or an entry point: write/update its page with the `feature-doc` skill **before** producing the diff, so the Documentation reviewer judges it.
 - Write the full diff to `build/review/diff.patch` (gitignored): `git diff $(git merge-base main HEAD)` (committed and uncommitted work, counted once), plus `git diff --no-index /dev/null <file>` for each untracked new file (exit code 1 is normal there).

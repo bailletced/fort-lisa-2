@@ -75,18 +75,21 @@ Checks grow with the maturity of the work: run the cheapest one that can catch t
 | Prototype ready to try | `check`, plus `:apps:server:integrationTest` if the server changed, once; then the light review | 5–8 min |
 | Before a PR | the whole Definition of Done, `make preflight`, the full review | CI, or overnight |
 
-- **A prototype gets the light review at most:** the full one, `pitest` and Qodana wait for the PR, as feedback
+- **A prototype gets the light review,** unless the user asks for the full one: the full one, `pitest` and Qodana wait for the PR, as feedback
   often replaces the code. The user may try it before or after the review: never wait for their test.
 - **Style first:** `qa` before any slow suite, so that a long line never costs a whole run.
 - **Never repeat a slow suite for a change it cannot see** (comment, doc, style, another module).
-- **One build at a time in a worktree,** and no other heavy command beside it. After "daemon disappeared",
-  stop the processes it orphaned in your own container before running again.
+- **The scripts hold you to it:** `make stage-pr` marks a branch that goes to a PR or whose full review the user asked
+  for; before it, `pitest`, Qodana, `make preflight` and `scripts/refresh-verification` are refused; a whole suite already green on the same files is skipped. `FORTLISA_PACE=off`
+  before a command lifts this once: say why. Never mark the branch only to get past a refusal.
+- **One build at a time in a worktree** (`scripts/dc` makes the second wait), and no other heavy command beside
+  it. After "daemon disappeared", stop the processes it orphaned in your own container before running again.
 - **A game server keeps the build cache locked:** stop yours once nobody plays, or pass `--no-build-cache`.
 - **Long runs on a Mac:** `caffeinate -i <command>`, or sleep stretches minutes into hours.
 
 ## Definition of Done
 
-It applies to work that goes to a PR; before that, follow the pace above.
+It applies to work that goes to a PR, once `make stage-pr` is run; before that, follow the pace above.
 
 1. `./gradlew check` green (tests, detekt, Konsist, doc-check, goldens).
 2. `apps/server/**` touched ⇒ `./gradlew :apps:server:integrationTest` green (the ADR 0013 gate, `perfTest`,

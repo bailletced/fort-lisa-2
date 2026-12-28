@@ -35,3 +35,4 @@ Gabarit : **Statut · Contexte · Décision · Conséquences · Alternatives éc
 | [0028](0028-unites-volantes.md) | Unités volantes : une altitude, et des tours que rien ne survole | Acceptée |
 | [0029](0029-hauteur-echelles-et-nage.md) | Hauteur : on monte sur les murs par des échelles, et l'eau est profonde | Acceptée |
 | [0030](0030-portee-en-hauteur.md) | Portée en hauteur : jusqu'où une capacité monte et descend | Acceptée |
+| [0033](0033-rythme-des-verifications.md) | Rythme des vérifications : selon la maturité du travail, tenu par les scripts | Acceptée |

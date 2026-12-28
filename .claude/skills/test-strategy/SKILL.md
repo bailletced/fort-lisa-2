@@ -13,7 +13,7 @@ Source of truth: `docs/test-strategy.md`, read it fully before writing a test. T
 2. **Place each behaviour at exactly one level** (table "Niveaux"). A use case that only delegates gets no test of its own.
 3. **Check nobody already tests it**: `grep -rn <Name> --include='*Test.kt' battle apps` (covers nested modules and `integrationTest`). A duplicate at a higher level is deleted, not completed: two tests of one behaviour double the cost of every change for no extra safety.
 4. **Write the tests** (behaviour-named with backticks), then go through the checklist.
-5. **Run** `./gradlew :<module>:test` (Integration/Server: `./gradlew :apps:server:integrationTest`, which `test` does not run), then `./gradlew qa`. While working, only the touched class (`--tests`); see `CLAUDE.md` §Verification pace. Domain or application change → before the PR and not at each step, `./gradlew :<module>:pitest` (whole module; read the survivors in the touched packages) and kill them with behaviour tests.
+5. **Run** `./gradlew qa`, then `./gradlew :<module>:test` (Integration/Server: `./gradlew :apps:server:integrationTest`, which `test` does not run). While working, only the touched class (`--tests`); see `CLAUDE.md` §Verification pace. Domain or application change → before the PR and not at each step, `./gradlew :<module>:pitest` (whole module; read the survivors in the touched packages) and kill them with behaviour tests.
 
 ## Checklist (what agents most often get wrong; the rules themselves are in the doc)
 
