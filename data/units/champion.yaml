@@ -1,0 +1,21 @@
+# The hero of a siege: a player controls it (engine.md §11). Its first ability is their blow, the second their skill.
+# Quick enough to keep up with a sprinting player.
+id: champion
+model: guard
+tags: [infantry]
+cost: 200
+hp: 500
+radius: 0.4
+speed: 8.0
+armor: { hack: 0.3, pierce: 0.3, crush: 0.3 }
+animations: { idle: idle, move: walk, death: death, flee: flee, climb: climb, swim: swim }
+abilities:
+  - { id: blade_sweep, kind: cleave_knockback, range: 2.8, windupTicks: 3, recoverTicks: 11,
+      cooldownTicks: 14, damage: { type: hack, base: 60 }, animation: slash,
+      arc: 120, maxTargets: 6, knockback: { distance: 1.0, height: 0.3, ticks: 4 } }
+  - { id: shockwave, kind: cleave_knockback, range: 5.0, windupTicks: 4, recoverTicks: 10,
+      cooldownTicks: 160, damage: { type: crush, base: 90 }, animation: slash,
+      arc: 360, maxTargets: 30, knockback: { distance: 4.0, height: 1.5, ticks: 10 } }
+behaviors:
+  - { do: hold }
+traversal: { ladder: 1.0, water: 1.0 }

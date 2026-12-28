@@ -9,17 +9,19 @@ internal object BehaviorYaml {
     private const val ENGAGE = "engage"
     private const val AVOID = "avoid"
     private const val ADVANCE = "advance"
+    private const val LEAD = "lead"
+    private const val OBEY = "obey"
     private const val HOLD = "hold"
-    private val BEHAVIORS = listOf(ENGAGE, AVOID, ADVANCE, HOLD)
+    private val BEHAVIORS = listOf(ENGAGE, AVOID, ADVANCE, LEAD, OBEY, HOLD)
 
     fun readPerception(unit: YamlFields): PerceptionDef? {
         val perception = unit.optional("perception")?.fields() ?: return null
-        perception.allowOnly(listOf("radius", "leash"))
+        perception.allowOnly(listOf("radius", "leash", "alarm"))
         val radius = perception.required("radius").double(Bound.above(0.0))
         val leash = perception.required("leash").double(
             Bound("≥ radius (${Bound.format(radius)})") { it >= radius },
         )
-        return PerceptionDef(radius, leash)
+        return PerceptionDef(radius, leash, alarm = perception.optional("alarm")?.double(Bound.atLeast(0.0)) ?: 0.0)
     }
 
     fun readBehaviors(unit: YamlFields): List<BehaviorDef> {
@@ -42,16 +44,19 @@ internal object BehaviorYaml {
             condition != null && before.any { conditionOf(it) == condition } ->
                 "never reached: the same condition comes first"
 
-            behavior is BehaviorDef.Advance && before.any { it is BehaviorDef.Advance } -> "only one advance is allowed"
+            leadsSomewhere(behavior) && before.any(::leadsSomewhere) -> "only one advance, lead or obey is allowed"
 
             else -> null
         }
     }
 
+    private fun leadsSomewhere(behavior: BehaviorDef): Boolean =
+        behavior.placeId != null || behavior == BehaviorDef.Obey
+
     private fun conditionOf(behavior: BehaviorDef): EnemyCondition? = when (behavior) {
         is BehaviorDef.Engage -> behavior.condition
         is BehaviorDef.Avoid -> behavior.condition
-        is BehaviorDef.Advance, BehaviorDef.Hold -> null
+        is BehaviorDef.Advance, is BehaviorDef.Lead, BehaviorDef.Obey, BehaviorDef.Hold -> null
     }
 
     private fun readBehavior(behavior: YamlFields): BehaviorDef = when (val name = behavior.required("do").string()) {
@@ -59,9 +64,13 @@ internal object BehaviorYaml {
 
         AVOID -> BehaviorDef.Avoid(readCondition(behavior))
 
-        ADVANCE -> {
-            behavior.allowOnly(listOf("do", "to"))
-            BehaviorDef.Advance(behavior.required("to").string(ArenaYaml.PLACE))
+        ADVANCE -> BehaviorDef.Advance(readPlaceId(behavior))
+
+        LEAD -> BehaviorDef.Lead(readPlaceId(behavior))
+
+        OBEY -> {
+            behavior.allowOnly(listOf("do"))
+            BehaviorDef.Obey
         }
 
         HOLD -> {
@@ -73,6 +82,11 @@ internal object BehaviorYaml {
             behavior.keyPath("do"),
             "unknown behavior '$name' (expected one of ${BEHAVIORS.joinToString()})",
         )
+    }
+
+    private fun readPlaceId(behavior: YamlFields): String {
+        behavior.allowOnly(listOf("do", "to"))
+        return behavior.required("to").string(ArenaYaml.PLACE)
     }
 
     private fun readCondition(behavior: YamlFields): EnemyCondition {

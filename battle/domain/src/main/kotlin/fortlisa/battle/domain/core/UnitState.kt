@@ -3,6 +3,7 @@ package fortlisa.battle.domain.core
 import fortlisa.battle.domain.api.BehaviorKind
 import fortlisa.battle.domain.api.Team
 import fortlisa.battle.domain.api.UnitStateKind
+import fortlisa.battle.domain.def.PerceptionDef
 import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.math.EngineMath
@@ -15,8 +16,12 @@ class UnitState(
     val id: Int,
     val team: Team,
     val def: UnitDef,
-    /** Where its `advance` leads; null without one. */
-    val destination: PlaceDef? = null,
+    /** Where its `advance` leads, or the order it obeys; null without either. */
+    var destination: PlaceDef? = null,
+    /** The player who controls it: it then decides nothing by itself (engine.md §11). */
+    val hero: Hero? = null,
+    /** What the siege defends: neither a push, a knockback nor terror moves it (engine.md §11). */
+    val isBanner: Boolean = false,
 ) {
     var x: Double = 0.0
     var z: Double = 0.0
@@ -61,6 +66,18 @@ class UnitState(
     /** Non-null while frightened: the unit flees, or is KNOCKED_BACK and will flee after landing. */
     var fear: Fear? = null
 
+    /** It perceives the whole arena, whatever its perception (engine.md §5.2). */
+    var isAlerted: Boolean = false
+
+    /** Null when it perceives the whole arena, by nature or once alerted. */
+    val limitedPerception: PerceptionDef? get() = def.perception.takeUnless { isAlerted }
+
+    /** Ticks during which it still suffers more from every blow; 0 when it is not marked (engine.md §12). */
+    var markedTicks: Int = 0
+
+    /** Ticks during which it still walks slowly; 0 when nothing slows it (engine.md §12). */
+    var slowedTicks: Int = 0
+
     /** Mutated in place: no allocation per tick. */
     val intent: MovementIntent = MovementIntent()
 
@@ -77,6 +94,9 @@ class UnitState(
     var killerId: Int? = null
     val alive: Boolean get() = hp > 0.0
 
+    /** Blocks per second. */
+    val speed: Double get() = if (slowedTicks > 0) def.speed * Tuning.SLOW_FACTOR else def.speed
+
     /** Of its feet above the ground, in blocks: what the reach of an ability is measured from (engine.md §5.3). */
     val height: Double get() = elevation + def.altitude
 
@@ -89,12 +109,22 @@ class UnitState(
 
     /**
      * They push each other, except two allies at a ladder while one is on its way: in a single cell, one going up and
-     * one coming down would block each other forever (engine.md §8, "Hauteur").
+     * one coming down would block each other forever (engine.md §8, "Hauteur"). For the same reason, one that gives way
+     * there lets pass who goes first. A hero goes through its allies.
      */
-    fun pushes(other: UnitState): Boolean = isLevelWith(other) && !(team == other.team && isCrossing(other))
+    fun pushes(other: UnitState): Boolean = isLevelWith(other) && !(team == other.team && letsPass(other))
+
+    private fun letsPass(other: UnitState): Boolean =
+        hero != null || other.hero != null || isCrossing(other) || givesWay(other) || other.givesWay(this)
 
     private fun isCrossing(other: UnitState): Boolean =
         (isAtALadder || other.isAtALadder) && (isOnItsWay || other.isOnItsWay)
+
+    private fun givesWay(other: UnitState): Boolean =
+        intent.givesWayAtALadder && other.isOnItsWay && !other.intent.givesWayAtALadder
+
+    /** Terror does not take it away from its post, or from its player (engine.md §6.5). */
+    val isFearless: Boolean get() = hero != null || isBanner
 
     private val isOnItsWay: Boolean get() = state == UnitStateKind.MOVING && !waitsInRange
 }
@@ -115,4 +145,6 @@ data class KnockbackMotion(
     val height: Double,
     val totalTicks: Int,
     var elapsed: Int,
+    /** It holds its target in ice: nothing else throws it meanwhile (engine.md §12). */
+    val isFreeze: Boolean = false,
 )

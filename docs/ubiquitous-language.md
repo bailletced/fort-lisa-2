@@ -17,15 +17,38 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Comportement | `BehaviorKind`, `behavior`, `World.adopt` | Ce que l'unité veut : `ENGAGE` (combattre), `AVOID` (s'éloigner d'un ennemi, par choix), `ADVANCE` (aller à un lieu), `HOLD` (rester), `FLEE` (fuir, forcée par la peur) | `Goal`, `Strategy`, `Mode` |
 | Déclencheur | `UnitTrigger`, `World.fire` | Ce qui fait changer une unité d'état : `MOVE`, `STAND_DOWN`, `START_ATTACK`, `STRIKE`, `START_CHARGE`, `END_CHARGE`, `INTERRUPT`, `KNOCK_BACK`, `DIE`. `STRIKE` est la fin du windup, que le coup porte ou non. `MOVE` : l'unité se met en route d'elle-même ; `INTERRUPT` : la peur coupe l'action en cours | `Event` (réservé à `BattleEvent`), `Action` |
 | Vivant | `alive` | `hp > 0` | — |
+| Siège | `SiegeDef`, `SiegeState`, `SiegeView` | Scénario où les bleus (`DEFENDERS`) défendent leur bannière contre des vagues rouges (`ATTACKERS`) ([ADR 0031](decisions/0031-siege-heros-et-ordres.md)) | `Raid`, `Horde mode` |
+| Vague | `WaveDef`, `wave` | Assaillants qui arrivent ensemble, un repos (`restTicks`) après la mort des précédents. Les renforts (`reinforcements`) sont tout ce qui arrive ensuite : vagues, héros et garnisons ; les déploiements (`deployments`), les armées du départ, les guetteurs et les renforts | `Round`, `Level` |
+| Bannière | `banner` | Unité dont la perte fait perdre le siège | `Keep`, `Core`, `Nexus` |
+| Héros | `Hero`, `HeroDef`, `HeroView` | Unité pilotée par un joueur ; tombée, elle revient après `respawnTicks`. L'unité est l'`UnitState` ; `Hero` est la part du joueur : le lieu et le regard voulus, le coup demandé | `Avatar`, `Champion` (c'est un type d'unité) |
+| Coup de héros | `HeroStrike` | Commande, dans la direction du regard : le coup de base (`HeroStrike.BLOW`), qu'une arme trouvée remplace, ou la compétence (`HeroStrike.SKILL`) | `Click` |
+| Chaîne (de coups) | `next`, `chained`, `isFinisher` | Suite de coups de base qu'un héros donne sans s'arrêter ; le dernier (`finisher`) est le plus fort | `Combo` |
+| Feu | `Blaze`, `blaze`, `BlazeSystem`, `BlazeView` | Flammes qui courent droit au sol et frappent une fois qui elles franchissent | `Projectile` (vise une unité) ; `Wave` seul, qui est une vague d'assaut : la compétence du héros s'appelle « vague de feu » (`fire_wave`), jamais « vague » |
+| Inébranlable | `isSteady`, `steady` | Qu'aucun coup ne projette ni n'interrompt | `Boss`, `Immune` |
+| Alerte | `alarm`, `raiseAlarm`, `isAlerted` | Une unité qui frappe ou qu'on frappe réveille ses alliés proches, qui perçoivent alors toute l'arène | `Aggro` |
+| Ordre | `ArmyOrder`, `OrderArmy`, `obey` | Ce que le héros commande à l'armée : `RALLY` (à moi), `STAND` (tenez ici), `ASSAULT` (à l'assaut) | `Stance`, `Command` (réservé aux entrées du moteur) |
+| Demeure | `DwellingDef`, `DwellingState`, `DwellingView` | Salle où un siège commence par une escorte : la lumière à suivre et à garder jusqu'au foyer, puis les assauts ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) | `Room`, `Level`, `Stage` |
+| Lumière | `light` | La bannière d'une demeure, colonne de fumée et de feu qui mène ses héros au foyer (`Lead`, `isFollowed`) et que personne ne porte. Ses points de vie sont son éclat | `Torch`, `Relic`, `Flag` |
+| Foyer | `hearth` | Le lieu où la lumière se pose | `Goal`, `Beacon` |
+| Porte suivante | `door`, `NextDoor` | Le lieu où la salle s'ouvre sur la suivante, une fois tenue | `Exit`, `Portal` |
+| Mains | `Interact`, `Interacted`, `HandAction`, `atHand`, `HandGesture`, `useHands`, `usesHands` | Ce qu'un héros fait de ce qui est à sa portée ; une seule touche, une seule commande | `UseItem`, `Click` |
+| Ruine | `RuinDef`, `raisedRuins` | Partie du château qu'un éclat relève : du terrain, des défenseurs, ou les deux | `Building`, `Upgrade` |
+| Éclat | `shards`, `hiddenShards` | Ce que coûte une ruine ; commun à l'équipe | `Gold`, `Coin` |
+| Don | `Gift`, `gifts`, `offer` | `COURAGE`, `JUSTICE` ou `PATIENCE` : change tous les coups du héros qui l'a choisi et de ses soldats ; reçu avant une vague, sur un des deux autels (`altars`) | `Perk`, `Bonus`, `Talent` |
+| Affliction | `Affliction`, `Afflicted` | Ce qu'un don laisse sur l'ennemi touché : `MARKED` (marqué), `SHOCKED` (l'éclair y a sauté), `SLOWED` (ralenti) ou `FROZEN` (gelé) | `Debuff`, `Effect` |
+| Éclair | `leapLightning`, `SHOCKED` | Part d'un coup donné avec `JUSTICE`, qui saute de l'ennemi frappé à ses voisins | `Arc` (l'ouverture d'un coup) |
+| Arme trouvée | `WeaponDef`, `Hero.weapon` | Remplace le coup de base par une autre capacité du héros | `Item`, `Loot` |
+| Garnison | `garrison` | Défenseurs qui arrivent quand la lumière est posée, ou avec la ruine qui les loge | `Reinforcements` (tout ce qui arrive) |
+| Guetteur | `lurkers` | Assaillant présent dès le départ : il ne compte pas dans une vague | `Ambusher`, `Sentinel` (un type d'unité) |
 | Liste de comportements | `BehaviorDef`, `behaviors`, `BehaviorChoice` | Comportements d'un type d'unité, par priorité ; le premier valide gagne | `Behavior tree` |
-| Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED` | `Trigger` (réservé à `UnitTrigger`) |
-| Perception | `PerceptionDef` | Distance à laquelle une unité remarque un ennemi (`radius`), et celle où elle l'abandonne (`leash`) | `Aggro`, `Vision` |
+| Condition | `EnemyCondition`, `when` | Ce qui rend un comportement valide, et l'ennemi qu'il concerne : `ENEMY_PERCEIVED`, `ATTACKED`, `BANNER` | `Trigger` (réservé à `UnitTrigger`) |
+| Perception | `PerceptionDef`, `limitedPerception` | Distance à laquelle une unité remarque un ennemi (`radius`), et celle où elle l'abandonne (`leash`) ; sans limite (`null`) une fois alertée | `Aggro`, `Vision` |
 | Agresseur | `attackerId` | Premier ennemi à avoir frappé l'unité, gardé tant qu'il vit et reste dans `leash` | `Killer` (réservé à la mort) |
 | Tempérament | — | Façon de nommer une liste : hostile, pacifique, neutre. Absent du code, sauf des tests | `Personality` |
 | Cible | `targetId` | Ennemi choisi par une décision, à attaquer (`ENGAGE`) ou à éviter (`AVOID`) | `Enemy`, `Focus` |
 | Décision | `DecisionSystem`, `AbilityChoice`, `DecisionTrace` | Choix du comportement, puis de la cible, puis de la capacité, tous les 5 ticks ou plus tôt (engine.md §5.1) | `Think` |
-| Capacité | `AbilityDef` | Kind paramétré en YAML (`pike_thrust`) | `Skill`, `Spell`, `Attack` |
-| Kind | `kind` | Effet codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave` | `Type` |
+| Capacité | `AbilityDef` | Kind paramétré en YAML (`pike_thrust`) | `Skill` (réservé à la compétence d'un héros, sa seconde capacité), `Spell`, `Attack` |
+| Kind | `kind` | Effet codé d'une capacité : `melee_strike`, `ranged_shot`, `cleave_knockback`, `charge`, `terror_wave`, `blaze` | `Type` |
 | Engagement | `MOVING → WINDUP` | Début d'une attaque, quand la cible est à portée | — |
 | Windup | `windupTicks` | Délai entre le début d'une attaque et son impact | `Cast`, `Charge` (c'est un kind) |
 | Recover | `recoverTicks` | Délai après l'impact avant de pouvoir agir | `Cooldown` (c'est autre chose) |
@@ -34,10 +57,10 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Dégâts | `Damaged`, `DamageType` | `HACK` (tranchant), `PIERCE` (perforant), `CRUSH` (contondant) | `Slash`, `Blunt` |
 | Armure | `armor` | Fraction de dégâts absorbée, par type | `Defense` |
 | Bonus | `bonus` | Multiplicateur de dégâts contre un tag | `Multiplier` |
-| Projection | `KnockedBack`, `KnockbackMotion` | Déplacement imposé par un coup | `Push`, `Stun` |
+| Projection | `KnockedBack`, `KnockbackBlow`, `KnockbackMotion` | Déplacement imposé par un coup ; un gel (`isFreeze`) en est un, que rien n'interrompt | `Push`, `Stun` |
 | Charge | `ChargeMotion`, `ChargeKind` | Course en ligne droite qui frappe et projette ce qu'elle touche, une fois par ennemi | `Dash`, `Rush` |
 | Onde de terreur | `TerrorWaveKind` | Capacité sans dégâts qui effraie les ennemis à portée | `Scream`, `Fear aura` |
-| Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (comportement `FLEE`), sans décider ni attaquer | `Panic`, `Debuff` |
+| Peur | `Fear`, `Frightened` | Effet temporaire : l'unité fuit sa source (comportement `FLEE`), sans décider ni attaquer. Un héros et une bannière l'ignorent (`isFearless`) | `Panic`, `Debuff` |
 | Projectile | `Projectile` | Tir guidé d'un `ranged_shot` | `Arrow`, `Bullet` |
 | Portée | `range`, `preferredRange` | Distance bord à bord | `Reach` |
 | Distance bord à bord | `edge` | Distance entre centres moins les deux rayons | — |
@@ -51,7 +74,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Élévation | `elevation` | Blocs montés par une unité depuis le pied des murs ; l'`altitude`, elle, est fixe et propre au vol | — |
 | Hauteur d'une unité | `UnitState.height` | Élévation + altitude : ce que compare la portée en hauteur | — |
 | Nage | `swim`, `isInWater`, `isDeep`, `SWIM_DEPTH` | Traversée de l'eau, où l'unité s'enfonce ; `isDeep` le dit d'une case, `isInWater` d'une unité | — |
-| Se pousser | `pushes` | Deux unités à la même hauteur qui s'écartent l'une de l'autre, sauf deux alliés à une échelle tant que l'un est en route | — |
+| Se pousser | `pushes` | Deux unités à la même hauteur qui s'écartent l'une de l'autre, sauf deux alliés à une échelle tant que l'un est en route, ou à son abord si l'un cède le passage, et un héros parmi ses alliés | — |
 | Montée | `Climbing`, `climb` | Monter ou descendre une échelle, à la verticale, sans quitter sa case | — |
 | Atteindre | `reaches`, `canReach` | Avoir une cible à portée et à une hauteur où la capacité porte ; `canReach` : un chemin mène là | — |
 | À la même hauteur | `isLevelWith` | Deux unités au sol dont les élévations diffèrent de moins d'un corps, ou deux unités volantes | — |
@@ -63,16 +86,16 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Chemin, route | `UnitPaths`, `Route` | Cases qu'une unité suit pour contourner ou franchir un terrain | `Waypoints` |
 | Clearance | `clearance` | Distance d'une case au carré le plus proche fermé à qui s'y tient | — |
 | Arène | `ArenaDef` | Terrain de bataille et zones de déploiement | `Map`, `World` (réservé à l'état interne) |
-| Lieu | `PlaceDef`, `Place`, `places` | Point nommé de l'arène, ou base d'une équipe, où un `ADVANCE` mène | `Waypoint`, `Location` |
+| Lieu | `PlaceDef`, `Place`, `places` | Point nommé de l'arène, ou base d'une équipe, où un `Advance` ou un `Lead` mène | `Waypoint`, `Location` |
 | Zone de déploiement | `deployZones` | Rectangle de cases où une équipe place ses unités | `Spawn` |
 | Scénario | `ScenarioDef` | Arène, graine, armées et durée maximale | `Level`, `Preset` |
 | Formation | `Formation`, `rows`, `spacing` | Disposition en rangs d'une entrée d'armée ; chaque unité y reçoit une `Position` (`x`, `z`) | — |
-| Commande | `Command` | Seule entrée extérieure du moteur (J1 : `StartBattle`) | `Action`, `Input` |
+| Commande | `Command` | Seule entrée extérieure du moteur : `StartBattle`, et celles d'un siège (`SiegeCommand`) | `Action`, `Input` |
 | Tick | `tick` | Pas de simulation (1/20 s) ; seule unité de temps | `Frame` |
 | Graine effective | `seed` | Graine du scénario, ou valeur de `--seed` si elle est fournie | — |
 | Hash d'état | `stateHash`, `h`, `StateHash` | Empreinte de l'état complet à un tick | `Checksum` |
 | Monde | `World`, `WorldFactory` | État interne complet de la simulation, lu et écrit par les systèmes | `State`, `Context` |
-| Système | `…System`, `TickSystem` | Étape d'un tick qui fait évoluer le monde (une par phase 2 à 8) | `Handler`, `Processor` |
+| Système | `…System`, `TickSystem` | Étape d'un tick qui fait évoluer le monde (un par phase 2 à 8, et `SiegeSystem` à la fin de la phase 1) | `Handler`, `Processor` |
 | Collecteur de debug | `DebugCollector`, `RecordingDebugCollector` | Reçoit les traces de décision et de steering d'un tick, en mode debug | `Logger` |
 | Requête spatiale | `SpatialQuery`, `unitsNear` | Recherche des unités vivantes proches d'un point ; `unitsNear`, de celles qui sont peut-être à portée d'une unité, à filtrer avec `edge` | `Index`, `Lookup` |
 | Grille spatiale | `UniformGrid`, `GridSpatialQuery` | Unités rangées par cases carrées, reconstruite à chaque tick : accélère la requête spatiale sans en changer les résultats | `Quadtree` |
@@ -90,7 +113,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Statistiques d'équipe | `TeamStats`, `TeamStatsTally` | Survivants, dégâts infligés et victimes d'une équipe, écrits dans la ligne `end` de la trace ; `TeamStatsTally` les cumule depuis les événements | `Score` |
 | Lecture d'un replay | `ReplayPlayback` | Soumet chaque commande d'un replay juste avant le tick où elle s'applique | `Player` |
 | Accumulateur de verdict | `VerdictAccumulator` | Construit tick par tick le verdict de `VerifyReplay` après les empreintes ; le serveur s'en sert pendant `/replay play` | `Checker` |
-| Format de replay | `ReplayFormat` | Ce qui rend un replay jouable : version du format, types de commandes connus, commandes triées par tick, premier `StartBattle` atteignable | `Schema` |
+| Format de replay | `ReplayFormat` | Ce qui rend un replay jouable : version du format, commandes triées par tick, premier `StartBattle` atteignable | `Schema` |
 | Golden | `data/goldens/` | Replay de référence vérifié en CI | `Snapshot` |
 | Scénario résolu | `ResolvedScenario` | Définition de partie prête à jouer, avec ses empreintes | — |
 | Verdict | `Verdict`, `Diverged`, `FingerprintMismatch` | Résultat de la vérification d'un replay | `Result`, `Status` |
@@ -99,10 +122,10 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Erreur de contenu | `ContentException` | Problème de chargement de `data/`, qui nomme le fichier et la clé en cause | `ParseError` |
 | Validation des modèles | `ModelValidator` | Vérifie qu'un `.bbmodel` contient les clips d'une unité, et que ceux des capacités et de la mort durent ce que dit le YAML | — |
 | Renderer | `UnitRenderer` | Affichage des unités dans Minestom | `View` |
-| Code de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
+| Code de kind | `AbilityKind`, `AbilityKinds` | Classe qui code un kind (`MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`, `BlazeKind`) ; `AbilityKinds` la retrouve par son nom | `Strategy`, `Handler` |
 | Calcul des dégâts | `Damage` | Formule d'engine.md §7 et son application à une cible | `DamageCalculator` |
 | Direction de frappe | `strikeX`, `strikeZ` | Direction d'un coup en arc : vers la cible principale vivante, sinon selon le `yaw` | — |
-| Cible vivante | `livingTargetOf` | Cible encore présente dans le monde et vivante, sinon aucune | — |
+| Cible vivante | `livingTargetOf` | Cible encore présente dans le monde, et vivante, sinon aucune | — |
 | Ordre des tags | `tagOrder` | Ordre de déclaration de `UnitTag`, dans lequel on multiplie les bonus et on somme les préférences | — |
 | Clip | `clip`, `animation`, `AnimationSet` | Animation nommée d'un modèle Blockbench (`idle`, `walk`, `slash`, `hit`, `death`…), jouée en boucle ou une fois | `Anim`, `Sequence` |
 | Modèle | `UnitModel`, `BlockbenchModel`, `blockbenchModel` | Ce qui montre une unité, dessiné un tick sur deux sans spectateur à moins de 32 blocs. Modèle complet : `BlockbenchModel`, un os par entité d'affichage | `Mesh`, `Skin` |
@@ -122,7 +145,7 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Jauge de points de vie | `HealthGaugeRenderer` | Fine barre au-dessus d'une unité blessée, à la couleur de son équipe | `HealthBar`, `Nameplate` |
 | Retard du client | `CLIENT_DELAY_TICKS` | Ticks qu'un client met à montrer un modèle là où le moteur le place ; blessures et jauges attendent autant | `Lag`, `Latency` |
 | Blessure affichée | `WoundRenderer` | Éclats rouges à la poitrine d'une unité qui subit des dégâts | `Blood`, `HitEffect` |
-| Renderers superposés | `LayeredUnitRenderer` | Le renderer d'unités du serveur, piloté par `RenderDriver` : transmet chaque appel à ses couches, le corps (`FallbackRenderer`), les blessures et les jauges | — |
+| Renderers superposés | `LayeredUnitRenderer` | Le renderer d'unités du serveur, piloté par `RenderDriver` à travers `PlayedHeroRenderer` : transmet chaque appel à ses couches, le corps (`FallbackRenderer`), les blessures et les jauges | — |
 | Renderer de projectiles | `ProjectileRenderer` | Affichage en écriture seule des projectiles d'un `TickOutput`, piloté par `RenderDriver` ([contracts.md C4](contracts.md#c4--rendu-fortlisaappsserverrender)) ; `WseeRenderer.projectiles` montre le modèle `arrow` | — |
 | Renderer de projectiles provisoire | `PlaceholderProjectileRenderer` | Renderer de projectiles sans modèle : un `item_display` de flèche par projectile | — |
 | Cap d'un projectile | `ProjectileHeading` | Lacet et tangage Minecraft d'un projectile, vers la poitrine de sa cible : la direction de son vol | `Direction`, `Orientation` |
@@ -135,13 +158,25 @@ Le code nomme chaque concept comme ici : classes, propriétés, événements, cl
 | Surcouche de debug de navigation | `NavDebugOverlay` | Particules de `/debug nav` : centres et cercles de collision du moteur, cases non praticables pour une unité qui ne fait que marcher | `NavDebugView` |
 | Scène de l'arène | `ArenaStage` | Ce que l'instance montre autour des unités : l'arène de la session, les particules de debug, les lignes du chat | `InstanceDisplay`, `WorldManager` |
 | Écouteur de la boucle | `MatchRunnerListener` | Ce que `MatchRunner` prévient depuis la tâche du tick : nouvelle session, tick joué, ligne de chat | `Observer` |
+| Joueurs du serveur | `ServerPlayers` | Arrivées, départs et gestes des joueurs, lus par la tâche du tick avant `MatchRunner` | `PlayerManager` |
+| Joueur d'un siège | `HeroPlayer`, `SiegeRoster` | Un joueur Minecraft et ce que le serveur sait de son héros ; `SiegeRoster` les tient tous, avec le siège en cours (`LiveSiege`) | — |
+| Gestes d'un siège | `SiegeControls`, `Gesture` | Clics et touches des joueurs, traduits en commandes par la tâche du tick | `InputHandler` |
+| Scène d'un siège | `SiegeStage`, `SiegeHud`, `SiegeWords`, `DwellingWords`, `HeroBlows`, `ShockRing`, `SkillCooldown` | Ce que ses joueurs voient et entendent : textes et barre de la bannière, coups donnés et reçus, cercle de l'onde de choc, recharge de la compétence | `SiegeView` (sortie du moteur) |
+| Corps et équipement du joueur | `HeroBody`, `HeroOutfit` | Garde le joueur sur son héros ; ce qu'il tient en main | — |
+| Arme tenue | `HeldWeapon`, `WeaponShape`, `BladeLook`, `HeldWeaponPack` | L'arme d'un joueur telle qu'il la voit dans sa main : une forme (`SWORD`, `LANCE`) et l'aspect que lui donne un don (`BladeLook`) | `Skin`, `Weapon` (celle du moteur, à trouver) |
+| Clip d'arme | `HeldClip` | Geste de la main, joué en changeant l'item à chaque tick ; le coup se voit au tick `strikeTick` | `Swing` |
+| Héros joué | `PlayedHeroRenderer` | Renderer qui cache le modèle d'un héros : le corps de son joueur le montre | — |
+| Scène d'une demeure | `DwellingStage`, `DwellingSights`, `Sight`, `DwellingLights`, `OfferedGifts`, `Afflictions`, `Fires`, `NextDoor` | Ce qu'une demeure montre, jouée ou rejouée : la nuit et ce que la lumière éclaire, les objets à portée de main, les dons offerts, la porte suivante | — |
+| Mains du héros | `HeroHands`, `HeroBlow` | Ce que le héros tient, tick après tick : son arme, à l'aspect du dernier don reçu, et le geste de chaque coup | — |
+| Écouteurs groupés | `MatchRunnerListeners` | Plusieurs `MatchRunnerListener` en un, appelés dans l'ordre | — |
+| Parapet | `Parapets` | Barrières invisibles au bord des murs d'un siège : un joueur n'en tombe pas | — |
 | Serveur du jeu | `FortLisaServer` | Le serveur du jalon 1 sur un processus Minestom : instance, commandes de joueur, tâche du tick | `GameServer` |
 | Trace tolérante | `FailSafeTraceSink` | `TraceSink` du serveur qui abandonne une trace devenue impossible à écrire, sans gêner la bataille | — |
 | Fichiers de trace JSONL | `JsonlTraceFiles` | `TraceFiles` du serveur : `run/traces/<scénario>-<horodatage>.jsonl.gz`, écrit par `JsonlTraceSink` | — |
 | Renderer de repli | `FallbackRenderer` | Le corps des unités : chacune, avec les événements qui la concernent, va au renderer WSEE si son `.bbmodel` est converti, sinon à `PlaceholderRenderer` ([ADR 0015](decisions/0015-verdict-spike-wsee.md)) | — |
 | Lignes du chat | `ChatLines` | Toutes les lignes que le serveur écrit dans le chat, des commandes comme de la tâche du tick, aux formats du CLI quand il en a un (`ERROR`, `RESULT`, `DIVERGED`, `FINGERPRINT_MISMATCH`) | `Messages` |
 | Commande de joueur | `…Command` de `fortlisa.apps.server.command` | Commande Minestom tapée dans le chat (`/scenario`, `/battle`, `/replay`, `/trace`, `/debug`), distincte de la `Command` du moteur ; elle ne touche jamais la session : elle dépose une demande que la tâche du tick applique | — |
-| Demande de spectateur | `ViewerRequest` | Arrivée ou départ d'un joueur, déposé par les écouteurs de Minestom ; la tâche du tick l'applique à `WseeRenderer` (`addViewer`, `removeViewer`) | — |
+| Demande de spectateur | `ViewerRequest` | Arrivée ou départ d'un joueur, déposé par les écouteurs de Minestom ; la tâche du tick l'applique à `WseeRenderer` (`addViewer`, `removeViewer`) et à `SiegeControls` (`welcome`, `dismiss`) | — |
 | Demande de trace | `TraceRequest` | `START` ou `STOP`, déposé par `/trace record on\|off` ; la tâche du tick ouvre ou ferme le fichier de trace de la session | — |
 | Racine de composition | `main` de `:apps:cli` et de `:apps:server` | Le seul endroit qui demande des objets à Koin (`koinApplication { … }.koin.get()`) dans le code de production ; les tests construisent le même graphe. Partout ailleurs, injection par constructeur ([ADR 0022](decisions/0022-injection-de-dependances-koin.md)) | `ServiceLocator` |
 | Module Koin | `cliModule`, `serverModule`, `localServerModule` | Définitions Koin d'une app : quels adaptateurs, commandes et objets du jeu construire, et avec quoi. `serverModule` décrit le jeu sur un processus Minestom ; `localServerModule` lui donne les adaptateurs de `make server`, les tests, leurs propres valeurs (faux ou adaptateurs réels) | `Container`, `Injector` |

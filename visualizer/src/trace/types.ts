@@ -31,13 +31,20 @@ export const ABILITY_KINDS = [
     "cleave_knockback",
     "charge",
     "terror_wave",
+    "blaze",
 ] as const;
 type AbilityKind = (typeof ABILITY_KINDS)[number];
 
 export const DAMAGE_TYPES = ["hack", "pierce", "crush"] as const;
 type DamageType = (typeof DAMAGE_TYPES)[number];
 
-export const END_REASONS = ["elimination", "timeout"] as const;
+export const HAND_ACTIONS = ["choose_gift", "take_shard", "take_weapon", "raise_ruin"] as const;
+type HandAction = (typeof HAND_ACTIONS)[number];
+
+export const AFFLICTIONS = ["marked", "shocked", "slowed", "frozen"] as const;
+type Affliction = (typeof AFFLICTIONS)[number];
+
+export const END_REASONS = ["elimination", "timeout", "objective"] as const;
 type EndReason = (typeof END_REASONS)[number];
 
 /** `header.schema`, which a reader must find exactly (docs/data-formats.md §Ligne header). */
@@ -89,7 +96,7 @@ export type TraceEvent =
     | readonly ["BattleStarted"]
     | readonly ["UnitSpawned", unitId: number]
     | readonly ["StateChanged", unitId: number, from: UnitStateKind, to: UnitStateKind]
-    | readonly ["AttackStarted", unitId: number, targetId: number, abilityId: string]
+    | readonly ["AttackStarted", unitId: number, targetId: number | null, abilityId: string]
     | readonly ["ProjectileLaunched", projectileId: number, ownerId: number, targetId: number]
     | readonly ["ProjectileExpired", projectileId: number]
     | readonly [
@@ -110,6 +117,14 @@ export type TraceEvent =
           ticks: number,
       ]
     | readonly ["Frightened", unitId: number, sourceId: number, ticks: number]
+    | readonly ["Interacted", unitId: number, action: HandAction, subject: string | null]
+    | readonly [
+          "Afflicted",
+          unitId: number,
+          sourceId: number,
+          affliction: Affliction,
+          ticks: number,
+      ]
     | readonly ["Died", unitId: number, killerId: number | null]
     | readonly ["Removed", unitId: number]
     | readonly ["MatchEnded", winner: Team | null, reason: EndReason];
@@ -126,6 +141,8 @@ export const EVENT_NAMES: readonly EventName[] = [
     "Damaged",
     "KnockedBack",
     "Frightened",
+    "Interacted",
+    "Afflicted",
     "Died",
     "Removed",
     "MatchEnded",

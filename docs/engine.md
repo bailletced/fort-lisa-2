@@ -18,7 +18,7 @@ Le moteur est le **domaine** du contexte `battle` : module `:battle:domain`, pac
 
 - Tick fixe de 20 Hz (constante `TICKS_PER_SECOND`), l'index de tick est le seul temps. `speed / 20` = blocs par tick.
 - Un nouveau `Match` a `tick = −1` et `phase = DEPLOY`, et ses unités existent déjà (§4).
-- `submit` place une commande dans une file pour le tick `tick + 1`. `StartBattle` hors `DEPLOY` est ignorée, sans événement.
+- `submit` place une commande dans une file pour le tick `tick + 1`. `StartBattle` hors `DEPLOY` est ignorée, sans événement ; les commandes de siège aussi, hors d'un siège (§11).
 
 Ordre de `step()`, immuable (les classes sont listées dans [contracts.md C1b](contracts.md#c1b--noyau-interne-fortlisabattledomaincore)) :
 
@@ -27,11 +27,11 @@ Les phases 2 à 8 ne s'exécutent que si `phase == BATTLE` **après** la phase 1
 | # | Phase | En DEPLOY |
 |---|---|---|
 | 0 | `world.events` vidée ; `tick += 1` ; `stateTicks += 1` pour chaque unité | oui |
-| 1 | Commandes du tick, dans l'ordre de soumission. `StartBattle` fait passer en `BATTLE`, fixe `battleStartTick = tick` et émet `BattleStarted`. Au tick 0, `UnitSpawned` est émis pour chaque unité, par id, **avant** les commandes. | oui |
+| 1 | Commandes du tick, dans l'ordre de soumission. `StartBattle` fait passer en `BATTLE`, fixe `battleStartTick = tick` et émet `BattleStarted`. Au tick 0, `UnitSpawned` est émis pour chaque unité, par id, **avant** les commandes. À la fin de la phase, en `BATTLE`, `SiegeSystem` (§11). | oui |
 | 2 | `SpatialSystem` : reconstruit `world.spatial` | non |
 | 3 | `DecisionSystem` (§5) | non |
 | 4 | `AbilitySystem` : recharges `−1` (minimum 0) pour chaque unité vivante, par id, puis impacts et charges en cours (§6) | non |
-| 5 | `ProjectileSystem` (§6.2) | non |
+| 5 | `ProjectileSystem` (§6.2), puis `BlazeSystem` (§6.6) | non |
 | 6 | `MovementSystem` (§8) | non |
 | 7 | `DeathSystem` : unités `hp ≤ 0` et non `DEAD` → `DEAD` (par id) ; retraits (§5.5) | non |
 | 8 | `EndSystem` (§9) | non |
@@ -80,29 +80,48 @@ pour chaque unité (par id) :
   id:Int, team.ordinal:Int, x, z, y, yaw, vx, vz, hp : Double(*),
   state.ordinal:Int, stateTicks:Int, targetId:Int(−1), pendingAbility:Int(−1),
   cooldowns[i]:Int (ordre de def.abilities), knockback.elapsed:Int(−1),
-  charge.elapsed:Int(−1), fear.ticksRemaining:Int(−1), behavior.ordinal:Int, chosenBehavior.ordinal:Int, attackerId:Int(−1)
+  charge.elapsed:Int(−1), fear.ticksRemaining:Int(−1), behavior.ordinal:Int, chosenBehavior.ordinal:Int, attackerId:Int(−1),
+  seulement si elle est alertée (§5.2) : 1:Int
 projectiles.size:Int,
 pour chaque projectile (par id) : id:Int, ownerId:Int, targetId:Int, x, y, z : Double(*), ticksRemaining:Int
 rng : 4 × Long
+seulement dans un siège (§11) :
+  wavesSent:Int, restTicks:Int(−1), order.ordinal:Int(−1), orderPlace.x, orderPlace.z : Double(*) (0 sans ordre), heroes.size:Int,
+  pour chaque héros, dans l'ordre d'arrivée : playerId:Int, unitId:Int(−1), respawnTicks:Int, x, z, elevation, yaw : Double(*), strike:Int(−1),
+    seulement si une chaîne est en cours : chained:Int, chainTicks:Int
+  seulement s'il y a des feux (§6.6) : blazes.size:Int, puis pour chacun, dans l'ordre de lancement : owner.id:Int, ability:Int, x, z, dirX, dirZ, run : Double(*), hitIds.size:Int
+seulement dans une demeure (§12) :
+  isLightSet:Int(0 ou 1), shards:Int, puis par `hiddenShards` : encore là:Int(0 ou 1),
+  pour chaque ruine de la définition : son rang parmi les relevées:Int(−1)
+  pour chaque héros : usesHands:Int(0 ou 1), weapon:Int(−1), gifts.size:Int, gifts[i].ordinal:Int, offer.size:Int, offer[i].ordinal:Int
+  pour chaque unité (par id) : markedTicks:Int, slowedTicks:Int
 ```
 
 - (*) Un double est encodé par `toRawBits()`, après normalisation de `−0.0` en `0.0`.
 - **Forme texte :** 16 chiffres hexadécimaux en minuscules, valeur non signée, complétée par des zéros à gauche.
 
-La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états passés.
+La route d'une unité (§8, « Chemin ») n'y est pas : elle découle des états passés. De même, un feu n'y met que le nombre des ennemis déjà touchés, et une projection ne dit pas si elle est un gel.
 
 ## 4. Création du match (constructeur de `Match`)
 
-- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule`.
-  - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe ;
+- **Validation** : chaque violation lève `InvalidMatchDefinition(rule, message)`. Une classe de règle = une phrase (`fortlisa.battle.domain.rule`). Les règles sont vérifiées dans cet ordre : `ScenarioUnitsExistRule`, `UnitsDeployInsideTheirZoneRule`, `UnitsStartOnValidPositionsRule`, `AbilitiesMatchAKnownKindRule`, `UnitsAdvanceToOnePlaceRule`, `BehaviorsLeadToAPlaceRule`, `UnitsFlyAboveTheWallsRule`, `LaddersLeanOnAWallRule`, `LaddersLeadToOneHeightRule`, `SiegesDefendOneBannerRule`, `HeroesHaveTwoAbilitiesRule`, `ChainsLeadToAnAbilityOfTheUnitRule`, `OnlyHeroesLaunchBlazesRule`, `DwellingsAreCompleteRule`, `RuinsStayInsideTheBorderRule`, `WeaponsAreAbilitiesOfTheHeroRule`, `RuinsKeepTheWaysOpenRule`. Pour une règle, les unités déployées comprennent les héros, les garnisons et les vagues à venir.
+  - `UnitsDeployInsideTheirZoneRule` : chaque position doit être dans `[minX, maxX+1) × [minZ, maxZ+1)` de son équipe, sauf pour les guetteurs d'une demeure (§12) ;
   - `UnitsStartOnValidPositionsRule` : chaque position doit être valide (§1) ;
   - `ScenarioUnitsExistRule` : chaque `unit` doit être dans `unitTypes` ;
   - `AbilitiesMatchAKnownKindRule` : chaque capacité de `unitTypes` a un `kind` connu (§6) et les paramètres de ce kind (`KindParams`), et des dégâts si et seulement si ce kind en inflige ;
-  - `UnitsAdvanceToOnePlaceRule` : une unité de `unitTypes` a au plus un `Advance` ;
-  - `BehaviorsLeadToAPlaceRule` : le lieu de chaque `Advance` d'une unité déployée existe dans l'arène (§5.1), et l'unité peut s'y tenir (§1) ;
+  - `UnitsAdvanceToOnePlaceRule` : une unité de `unitTypes` a au plus un `Advance`, un `Lead` ou un `Obey` ;
+  - `BehaviorsLeadToAPlaceRule` : le lieu de chaque `Advance` ou `Lead` d'une unité déployée existe dans l'arène (§5.1), et l'unité peut s'y tenir (§1) ;
   - `UnitsFlyAboveTheWallsRule` : une unité déployée qui vole a une `altitude` d'au moins la hauteur du mur le plus haut, bordure comprise ;
   - `LaddersLeanOnAWallRule` : chaque case d'échelle a une case de mur à l'ouest, à l'est, au nord ou au sud ;
-  - `LaddersLeadToOneHeightRule` : les murs voisins d'une case d'échelle ont tous la même hauteur.
+  - `LaddersLeadToOneHeightRule` : les murs voisins d'une case d'échelle ont tous la même hauteur ;
+  - `SiegesDefendOneBannerRule` : dans un siège, l'armée bleue a exactement une bannière (§11) ;
+  - `HeroesHaveTwoAbilitiesRule` : le héros d'un siège a au moins deux capacités, le coup de base puis la compétence (§11) ;
+  - `ChainsLeadToAnAbilityOfTheUnitRule` : le `next` d'une capacité est une capacité de la même unité (§11) ;
+  - `OnlyHeroesLaunchBlazesRule` : parmi les unités déployées, seul le héros d'un siège a une capacité `blaze` (§6.6) ;
+  - `DwellingsAreCompleteRule` : dans une demeure, le foyer et `door` sont des lieux de l'arène, il y a deux autels, et six ruines au plus (§12) ;
+  - `RuinsStayInsideTheBorderRule` : les zones des ruines tiennent dans la bordure (§12) ;
+  - `WeaponsAreAbilitiesOfTheHeroRule` : chaque arme est une capacité du héros autre que les deux premières (§12) ;
+  - `RuinsKeepTheWaysOpenRule` : quelles que soient les ruines relevées, les deux règles des échelles tiennent, et chaque assaillant d'une vague peut toujours aller au foyer (§12).
 - **Ids :** à partir de 1 : l'armée rouge, entrée après entrée dans l'ordre du fichier, puis l'armée bleue. Dans une entrée, on suit l'ordre de formation. Les projectiles ont leur propre séquence, qui commence aussi à 1.
 - **Formation** d'une entrée (`at = [atX, atZ]`, `n`, `rows = r`, `spacing = s`) :
   - les rangs sont perpendiculaires à la direction de marche ; le rang 0 est le premier rang, face à l'ennemi ;
@@ -129,6 +148,8 @@ L'**état** (`UnitStateKind`) dit où en est l'action ; le **comportement** (`Be
 | `Engage(condition)` | la condition désigne un ennemi (§5.2) dont un chemin mène à portée (§8, « Chemin ») | `ENGAGE` : attaquer cet ennemi |
 | `Avoid(condition)` | la condition désigne un ennemi | `AVOID` : s'éloigner de cet ennemi, sans jamais attaquer |
 | `Advance(lieu)` | la distance entre le centre de l'unité et le lieu dépasse `ADVANCE_ARRIVED` (2.0), ou `ADVANCE_AGAIN` (4.0) si `chosenBehavior` ne vaut pas `ADVANCE`, ou l'unité n'est pas sur l'appui du lieu (§8, « Hauteur »), et un chemin y mène | `ADVANCE` : aller à ce lieu, sans cible |
+| `Lead(lieu)` | aucun ennemi n'est perçu, un héros vivant est à `LEAD_NEAR` (9.0) au plus ou personne ne joue, le lieu est à plus de `ADVANCE_ARRIVED`, et un chemin y mène | `ADVANCE` : y conduire ceux qui la suivent, sans cible |
+| `Obey` | un ordre est donné à l'armée de l'unité (§11), et cet ordre lui donne quelque chose à faire | selon l'ordre : `ADVANCE` ou `ENGAGE` |
 | `Hold` | toujours | `HOLD` : rester sur place, sans cible |
 
 Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans `chosenBehavior` et `behavior`. Seul `behavior` change quand la peur s'en mêle : il devient `FLEE` si une onde de terreur touche l'unité hors `KNOCKED_BACK` (§6.5), et l'étape 1 du §5.4 le réaligne. Il reste figé en `KNOCKED_BACK` et en `DEAD`, comme `targetId` et `pendingAbility` dès que l'unité ne décide pas.
@@ -136,9 +157,11 @@ Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans 
 **Lieux :** `own_base` et `enemy_base` sont les centres des zones de déploiement, vus par l'équipe de l'unité ; les autres sont les `places` de l'arène.
 
 ### 5.2 Choix de cible
-- **Perception :** une unité remarque un ennemi à `edge ≤ perception.radius` et n'abandonne sa cible qu'à `edge > perception.leash`, si le comportement évalué est déjà `chosenBehavior` : la cible d'un autre comportement doit être à `radius` pour compter. Sans `perception`, elle perçoit toute l'arène.
+- **Perception :** une unité remarque un ennemi à `edge ≤ perception.radius` et n'abandonne sa cible qu'à `edge > perception.leash`, si le comportement évalué est déjà `chosenBehavior` : la cible d'un autre comportement doit être à `radius` pour compter. Sans `perception`, ou une fois **alertée**, elle perçoit toute l'arène.
+- **Alerte :** quand une unité, sauf un héros, commence une attaque, ou subit des dégâts, elle et ses alliés à `edge ≤ perception.alarm` de la sienne sont alertés, pour de bon. Sans `alarm`, elle n'alerte personne.
 - **`ENEMY_PERCEIVED`** désigne, parmi les ennemis vivants perçus, celui que donne la règle ci-dessous. Pour `Engage`, seuls comptent ceux dont un chemin mène à portée.
 - **`ATTACKED`** désigne `attackerId`, l'ennemi qui a frappé l'unité (§7). Chaque décision commence par l'oublier (`attackerId = null`) s'il est mort, retiré ou à `edge > perception.leash`.
+- **`BANNER`** désigne la bannière ennemie (§11), où qu'elle soit, et rien d'autre.
 - **Règle :** le score le plus bas l'emporte ; à égalité, l'id le plus petit.
   ```
   score(e) = edge(self, e) − (e.id == targetId ? HYSTERESIS : 0) − Σ_{tag ∈ e.tags} preferTags[tag]
@@ -153,6 +176,8 @@ Si aucune entrée n'est valide : `HOLD`. Le comportement retenu est écrit dans 
 - Si `world.debug` existe, on enregistre une `DecisionTrace`.
 
 ### 5.4 Déroulé de la phase 3 pour une unité vivante (par id)
+Un héros suit les étapes 0 et 1, puis le §11.
+
 0. **Peur :** si `fear != null`, `fear.ticksRemaining −= 1` ; à 0, `fear = null`.
 1. **Transition temporelle :** `RECOVER` avec `stateTicks == recoverTicks`, `KNOCKED_BACK` avec `knockback.elapsed == totalTicks`, ou `MOVING` au comportement `FLEE` avec `fear == null`. Le comportement devient alors `FLEE` si `fear != null`, sinon `chosenBehavior`. Si l'une a lieu, on s'arrête là pour ce tick.
 2. **Décision**, si §5.1 l'autorise. Si elle provoque `IDLE↔MOVING`, on s'arrête là.
@@ -214,7 +239,7 @@ En `IDLE` et en `MOVING`, `animations.climb` remplace ce clip quand l'unité est
 
 ## 6. Kinds de capacité (stream A, `fortlisa.battle.domain.combat.kinds`)
 
-Une classe par kind : `MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`. En phase 4, les unités sont traitées par id.
+Une classe par kind : `MeleeStrikeKind`, `RangedShotKind`, `CleaveKnockbackKind`, `ChargeKind`, `TerrorWaveKind`, `BlazeKind`. En phase 4, les unités sont traitées par id.
 
 Ces règles valent pour tous les kinds :
 - l'impact a lieu en phase 4, quand `stateTicks == windupTicks` ;
@@ -237,7 +262,7 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 - **Cibles :** ennemis vivants tels que `edge ≤ range` et dont l'angle avec la direction de frappe est ≤ `arcDegrees / 2`. L'angle vaut `abs(atan2(cross, dot))` entre la direction de frappe et `cible − attaquant` ; si les centres sont confondus, la cible est dans l'arc. On les trie par `edge`, puis par id, et on garde les `maxTargets` premiers. Pas de tir ami.
 - **Pour chaque cible, dans cet ordre :**
   - dégâts (§7) ;
-  - si elle reste vivante : `knockback = KnockbackMotion(dir, perTick = distance / ticks, height, ticks, elapsed = 0)`, avec `dir = normalize(cible − attaquant)`, ou la direction de frappe si les centres sont confondus ; puis `charge = null`, émission de `KnockedBack`, puis `fire(KNOCK_BACK)`. Sinon, rien de plus.
+  - si elle reste vivante, et que la capacité a un `knockback` : `knockback = KnockbackMotion(dir, perTick = distance / ticks, height, ticks, elapsed = 0)`, avec `dir = normalize(cible − attaquant)`, ou la direction de frappe si les centres sont confondus ; puis `charge = null`, émission de `KnockedBack`, puis `fire(KNOCK_BACK)`. Sinon, rien de plus. Une unité **inébranlable** (`steady`) n'est jamais projetée, et son attaque continue.
 
 ### 6.4 `charge`
 - **À l'impact**, si la cible est vivante et que les centres sont distincts : `charge = ChargeMotion(dir, perTick = charge.speed / 20, totalTicks = ceil((dist + overrun) / perTick), elapsed = 0)`, avec `dir = normalize(cible − attaquant)`, `yaw` selon `dir`, puis `CHARGING`. Sinon, `RECOVER`. Aucun dégât à ce tick.
@@ -245,8 +270,13 @@ Si la cible est vivante et que `edge ≤ range + MELEE_TOLERANCE` (constante, 0.
 - La direction ne change pas pendant la course : une cible qui s'écarte évite la charge.
 
 ### 6.5 `terror_wave`
-- **À l'impact**, pour chaque ennemi vivant tel que `edge ≤ range`, par id : `fear = Fear(source, position de la source, ticksRemaining = fearTicks)`, émission de `Frightened`, puis, sauf en `KNOCKED_BACK` (l'unité atterrit d'abord, §5.5), comportement `FLEE` et, si elle n'est pas déjà en `MOVING`, `fire(INTERRUPT)`. Une unité qui fuit déjà voit seulement sa peur renouvelée. Tout autour de l'attaquant, sans arc ni plafond.
+- **À l'impact**, pour chaque ennemi vivant, sauf un héros ou une bannière (§11), tel que `edge ≤ range`, par id : `fear = Fear(source, position de la source, ticksRemaining = fearTicks)`, émission de `Frightened`, puis, sauf en `KNOCKED_BACK` (l'unité atterrit d'abord, §5.5), comportement `FLEE` et, si elle n'est pas déjà en `MOVING`, `fire(INTERRUPT)`. Une unité qui fuit déjà voit seulement sa peur renouvelée. Tout autour de l'attaquant, sans arc ni plafond.
 - Ce kind n'inflige aucun dégât. Une unité en fuite ne décide ni n'attaque ; ses recharges continuent.
+
+### 6.6 `blaze`
+- **À l'impact**, un feu part du centre de l'attaquant, droit devant son regard. Seul un héros en lance.
+- **En phase 5**, après les projectiles (`BlazeSystem`), dans l'ordre de lancement : il avance de `blaze.speed / 20`, et s'éteint au bout de `range` ou quand l'unité qui l'a lancé ne pourrait plus aller tout droit sur l'appui d'où il est parti (un mur l'arrête, même mince) ; son dernier pas est raccourci d'autant, par pas de `BLAZE_CONTACT = 0.1`, et frappe encore. Chaque ennemi vivant que son front, large de `blaze.width`, a franchi pendant ce tick subit une seule fois les dégâts (§7) puis, s'il vit, le knockback du §6.3, mais toujours dans la direction du feu. Une unité à `BODY_HEIGHT` ou plus au-dessus ou au-dessous de cet appui n'est pas touchée.
+- `SiegeView.blazes` donne le front de chaque feu. Aucun événement : ses effets émettent les leurs.
 
 ## 7. Dégâts
 
@@ -271,8 +301,8 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
    - `SEPARATE_ONLY` : 0, plus la séparation ;
    - `FLEE` : `normalize(centre − source) × speed/20`, plus la séparation ;
    - `APPROACH` : `d = dist − r − targetRadius` ; `v = min((speed/20) × clamp((d − stopDistance) / ARRIVE_ZONE, 0, 1), dist)`, pour ne jamais dépasser le centre visé ; vitesse = `normalize(cible − centre) × v`, plus la séparation.
-2. **Séparation :** en sommant les alliés par id croissant, pour chaque allié vivant qui la pousse (« Hauteur ») tel que `dist < r + rA + SEP_MARGIN`, on ajoute `normalize(p − pA) × (1 − dist / (r + rA + SEP_MARGIN))`. Si les centres sont confondus : `(+1, 0)` pour l'id le plus grand, `(−1, 0)` pour l'autre. La somme est multipliée par `SEP_WEIGHT × speed/20`.
-3. **Plafond :** `|vel| ≤ speed/20`. On stocke `vx`, `vz`. Le `yaw` : une unité d'intent `APPROACH` **à portée** de sa cible (§5.6) regarde cette cible, où que la séparation la pousse (centres confondus : `yaw` inchangé) ; pour les autres, si `|vel| > YAW_EPSILON` (constante, 1e-6) : `yaw = atan2(vz, vx)`. Si `world.debug` existe, on enregistre une `SteeringTrace` (`desired` = vitesse de l'étape 1 avant séparation et plafond ; `separation` = somme pondérée de l'étape 2).
+2. **Séparation :** en sommant les alliés par id croissant, pour chaque allié vivant qui la pousse (« Hauteur ») tel que `dist < r + rA + SEP_MARGIN`, on ajoute `normalize(p − pA) × (1 − dist / (r + rA + SEP_MARGIN))`. Si les centres sont confondus : `(+1, 0)` pour l'id le plus grand, `(−1, 0)` pour l'autre. La somme est multipliée par `SEP_WEIGHT × speed/20`. Une bannière (§11) n'en reçoit aucune.
+3. **Plafond :** `|vel| ≤ speed/20`. On stocke `vx`, `vz`. Le `yaw` : une unité d'intent `APPROACH` **à portée** de sa cible (§5.6) regarde cette cible, où que la séparation la pousse (centres confondus : `yaw` inchangé) ; un héros regarde où regarde son joueur ; pour les autres, si `|vel| > YAW_EPSILON` (constante, 1e-6) : `yaw = atan2(vz, vx)`. Si `world.debug` existe, on enregistre une `SteeringTrace` (`desired` = vitesse de l'étape 1 avant séparation et plafond ; `separation` = somme pondérée de l'étape 2).
 4. **Intégration :** on tente `p + vel`. Si la position n'est pas valide, on essaie `(x + vx, z)`, puis `(x, z + vz)`, puis on reste sur place.
 5. **Knockback actif :** on tente `p + dir × perTick` (même repli), puis `elapsed += 1`, et `y` gagne `4·height·t·(1 − t)`, avec `t = elapsed / totalTicks` (« Hauteur »).
 6. **Charge active :** `vx, vz = dir × perTick`, sans séparation ni plafond, `yaw` inchangé. Si `p + vel` est valide, on y va et `elapsed += 1` ; sinon la charge s'arrête là : `elapsed = totalTicks`.
@@ -280,7 +310,7 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
 **Collisions,** `COLLISION_ITERATIONS` fois :
 - on photographie les positions ;
 - sur cette photo, on trouve les paires (i < j, par id) d'unités vivantes qui se poussent (« Hauteur ») et se chevauchent (`dist < ri + rj`) ;
-- pour chaque paire, dans l'ordre lexicographique (i, j), avec `o = ri + rj − dist`, `mi = ri²`, `mj = rj²`, on accumule `−o·mj/(mi+mj)` pour i et `+o·mi/(mi+mj)` pour j, le long de l'axe i→j. Si les centres sont confondus, l'axe est +X ;
+- pour chaque paire, dans l'ordre lexicographique (i, j), avec `o = ri + rj − dist`, `mi = ri²`, `mj = rj²`, on accumule `−o·mj/(mi+mj)` pour i et `+o·mi/(mi+mj)` pour j, le long de l'axe i→j. Si les centres sont confondus, l'axe est +X ; face à une bannière (§11), l'autre unité fait tout le chemin ;
 - on applique ensuite la somme accumulée de chaque unité, par id, avec le repli de l'étape 4.
 - Le résultat doit être identique, bit pour bit (`toRawBits`), à un parcours exhaustif des paires dans cet ordre. B peut construire son propre index en phase 6, tant que l'ordre d'accumulation est respecté.
 
@@ -294,7 +324,7 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
 - **`y`**, après les collisions : `floorY` de la case + 1 + altitude + élévation si la case est une échelle + projection (étape 5). `floorY` de la case vaut celui de l'arène, plus la hauteur du mur pour `TOP`, moins `SWIM_DEPTH` dans l'eau, sauf en vol.
 - **À la même hauteur :** deux unités au sol dont les élévations diffèrent de moins de `BODY_HEIGHT`, ou deux unités volantes.
 - **Orientation :** entre les deux bouts de son échelle, une unité qui grimpe ou descend regarde le premier mur voisin, dans l'ordre −X, +X, −Z, +Z.
-- **Se poussent** (séparation, collisions) : deux unités à la même hauteur, sauf deux alliés dont l'un est sur la case d'une échelle (la case prise à la fin du tick précédent) et l'un est en route (`MOVING`, sauf s'il attend à portée de sa cible) : ils se laissent passer.
+- **Se poussent** (séparation, collisions) : deux unités à la même hauteur, sauf deux alliés dont l'un est sur la case d'une échelle (la case prise à la fin du tick précédent) et l'un est en route (`MOVING`, sauf s'il attend à portée de sa cible), ou dont l'un est un héros, ou dont l'un cède à l'autre le passage (« Priorité ») vers une échelle, à `LADDER_MOUTH` (1.5) au plus de sa prochaine case : ils se laissent passer, sinon celui qui attend dans l'embouchure de l'échelle bloquerait celui qui a la priorité.
 - Perception et distances restent mesurées à plat.
 - `footing` et `elevation` ne sont pas dans le hash : `y`, qui y est, en découle.
 
@@ -305,15 +335,92 @@ Dans les étapes 1 à 3, `speed` est divisée par le coût du terrain sous le ce
 - **Calcul**, à chaque décision `ENGAGE` ou `ADVANCE` : si la ligne droite ne coûte que du sol, l'unité va tout droit. Sinon elle garde sa route si la prochaine case est encore en ligne droite et si sa dernière case dépasse la distance d'arrivée (ou celle de la case but, si elle est plus loin) d'au plus `max(ROUTE_DRIFT_MIN, ROUTE_DRIFT × distance restante)`. Sinon, A\* jusqu'à la case but ou, avant elle, la première case à la distance d'arrivée : un archer fait deux pas vers la rive plutôt qu'un détour. La case but termine alors la route si elle est en ligne droite, pour trouver place à côté d'un allié déjà posté ; à coût égal, la case de plus petit index d'abord. On ne garde que la case de départ et celles où la route tourne. Enfin, une case est sautée tant qu'aller droit à la suivante ne coûte pas plus.
 - **Ligne droite :** lue tous les `LINE_STEP`. Son coût est celui du terrain le plus cher sous le corps, et pas seulement sous le centre : une route ne frôle pas l'eau qu'elle évite. Elle ne monte ni ne descend. Elle est coupée là où l'unité ne tient pas, et là où elle tient sans avoir de case de départ : elle y resterait.
 - **Suivi**, à chaque tick, sauf pour une unité à portée de sa cible (§5.6) : `APPROACH` vers le centre de la prochaine case, sans ralentir. Une case est passée à `max(CELL_REACHED, speed/20)` de son centre, si la suivante est en ligne droite : tourner plus tôt plaquerait l'unité contre l'angle du mur.
-- **Priorité :** si un allié à la même hauteur, à `SEP_MARGIN` au plus, bord à bord, qui suit sa route (`MOVING`, hors `FLEE`, hors de portée de sa cible), est plus près de la même case (à égalité, d'id plus petit), l'unité attend en `SEPARATE_ONLY`, sauf si elle est déjà sur l'échelle. Sans cela, deux unités se bloquent au pied d'une échelle.
+- **Priorité :** si un allié à la même hauteur, à `SEP_MARGIN` au plus, bord à bord, qui suit sa route (`MOVING`, hors `FLEE`, hors de portée de sa cible), est plus près de la même case (à égalité, d'id plus petit), l'unité attend en `SEPARATE_ONLY`, sauf si elle est déjà sur l'échelle ou si c'est un héros. Sans cela, deux unités se bloquent au pied d'une échelle.
 - La route n'est pas dans le hash : elle découle des états passés. Un écart de route ne se voit donc qu'aux positions, parfois plusieurs ticks plus tard.
 
 ## 9. Fin de partie (`EndSystem`, phase 8, écrit par J0)
 
-- Une équipe sans unité vivante : `winner` = l'autre équipe (`null` si les deux sont vides), `reason = ELIMINATION`.
+- Dans un siège, sans bannière vivante : `winner` = les rouges, `reason = OBJECTIVE` ; et tant qu'une vague doit venir, les rouges ne sont pas éliminés (§11).
+- Sinon, une équipe sans unité vivante : `winner` = l'autre équipe (`null` si les deux sont vides), `reason = ELIMINATION`.
 - Sinon, si `tick − battleStartTick == maxTicks − 1` : `winner = null`, `reason = TIMEOUT`. Les ticks passés en DEPLOY ne comptent pas.
-- Dans les deux cas : `world.phase = ENDED`, `MatchEnded`, `world.result = MatchResult(winner, tick, reason)`. `Match.result` relaie `world.result`.
+- Dans tous les cas : `world.phase = ENDED`, `MatchEnded`, `world.result = MatchResult(winner, tick, reason)`. `Match.result` relaie `world.result`.
 
 ## 10. Performance
 
 Les seuils sont fixés dans l'[ADR 0013](decisions/0013-cible-100v100.md).
+
+## 11. Siège
+
+Un scénario qui porte un `siege` ([ADR 0031](decisions/0031-siege-heros-et-ordres.md)) oppose les bleus, qui défendent leur bannière, aux rouges, qui arrivent par vagues. Sans lui, rien de ce paragraphe ne joue et le hash est inchangé. Constantes : `HERO_JUMP = 1.5`, `HERO_NEAR = 2.0`, `HERO_STILL = 0.05`, `HERO_STRIKE_WAIT = 6`, `CHAIN_TICKS = 14`, `ORDER_ARRIVED = 5.0`, `ORDER_AGAIN = 8.0`.
+
+**`SiegeSystem`**, à la fin de la phase 1, dans cet ordre :
+1. **Héros**, dans l'ordre d'arrivée des joueurs : celui qui n'a pas d'unité apparaît à `hero.at` ; celui qui vient de tomber attend `respawnTicks`, puis réapparaît. C'est chaque fois une unité neuve, d'id neuf.
+2. **Ordre `RALLY`** : son lieu devient le centre du héros qui l'a donné ; il ne bouge plus tant que ce héros est tombé.
+3. **Vague suivante**, s'il en reste une et qu'aucun rouge n'est vivant : le repos `restTicks` de cette vague commence, et les héros vivants retrouvent tous leurs points de vie ; à 0, elle se déploie comme une armée (§4). Le premier repos part du début de la bataille, ou de la mort des rouges présents au départ.
+
+Toute unité arrivée ainsi émet `UnitSpawned`. Les ids continuent la séquence du §4 et ne resservent jamais.
+
+**Commandes** (phase 1), ignorées sans événement si elles ne sont pas applicables :
+
+| Commande | Effet |
+|---|---|
+| `JoinSiege` | le joueur aura un héros ; sans effet s'il en a déjà un, avant la bataille comme pendant |
+| `LeaveSiege` | son héros meurt et ne revient pas |
+| `MoveHero(x, z, elevation, yaw)` | où il se tient et où il regarde. Le regard est toujours pris. Le lieu ne l'est que dans l'arène et à `HERO_JUMP` au plus au-dessus de l'appui de la case ; sur un mur, à `HERO_JUMP` au plus au-dessous aussi. Un `yaw` hors de [−π, π] ou un nombre non fini annule tout |
+| `HeroStrike(ability)` | demande son coup de base (0) ou sa compétence (1), les deux premières capacités de l'unité, si la recharge ne dépasse pas `HERO_STRIKE_WAIT` ; tout autre indice est ignoré. La compétence remplace un coup de base en attente, jamais l'inverse |
+| `OrderArmy(order)` | donne un ordre à toute l'armée ; le dernier l'emporte, quel qu'en soit l'auteur |
+
+Les trois dernières exigent un héros vivant.
+
+**Héros :** une unité comme une autre, mais son joueur décide à sa place, à chaque tick, après les étapes 0 et 1 du §5.4.
+- **Coup :** en `MOVING` et hors d'une échelle, la capacité demandée part dès qu'elle est prête. `AttackStarted` n'a pas de cible : l'arc s'ouvre devant le regard, qui peut tourner jusqu'à l'impact.
+- **Chaîne :** une capacité qui a un `next` fait de celle-ci le prochain coup de base, tant que le joueur le demande dans les `CHAIN_TICKS` qui suivent la fin du coup ; ensuite la chaîne repart du début. Le dernier coup d'une chaîne n'a pas de `next`.
+- **Déplacement :** comportement `ADVANCE`, à sa vitesse et sans ralentir à l'arrivée, même en `WINDUP` et en `RECOVER` ; seul un recul l'arrête. Tout droit à moins de `HERO_NEAR` du lieu voulu et sur le même appui, sinon par le chemin que prendrait toute unité (§8). Sur l'échelle de son joueur, il vise le centre de la case, seul endroit où il tient, et monte ou descend selon l'élévation de celui-ci ; il reste en haut si le joueur y est. À moins de `HERO_STILL` du lieu voulu, il joue son clip d'attente.
+- Il traverse ses alliés, ne leur cède jamais le passage, et ne connaît pas la peur. Les ennemis l'arrêtent et l'attaquent comme les autres.
+
+**Bannière :** une unité du type `banner`, chez les bleus. Ni la foule, ni un recul, ni la peur ne la déplacent ; seul son propre comportement le peut (`Lead`, §12).
+
+**Ordres :** une unité bleue qui a `obey` dans sa liste (§5.1) le suit, à la priorité que lui donne cette liste.
+
+| Ordre | Lieu | L'unité |
+|---|---|---|
+| `RALLY` | le héros, où qu'il aille | y va sans combattre en chemin |
+| `STAND` | là où était le héros | y va sans combattre en chemin |
+| `ASSAULT` | la base ennemie | attaque qui elle perçoit, sinon y va |
+
+Arrivée à `ORDER_ARRIVED` du lieu, l'unité a obéi : la suite de sa liste reprend, et elle ne repart qu'au-delà de `ORDER_AGAIN`. Un lieu où ne mène aucun chemin est ignoré.
+
+## 12. Demeure
+
+Un siège qui porte une `dwelling` ([ADR 0032](decisions/0032-demeure-lumiere-ruines-et-dons.md)) commence par une escorte : la **lumière**, sa bannière (§11), doit atteindre le **foyer** avant le premier assaut. Tout le §11 s'applique, sauf ce qui suit. Constantes : `LEAD_NEAR = 9.0`, `HAND_REACH = 2.5`, `LIGHT_MENDING = 0.25`, `COURAGE_ARMOR = 0.5`, `COURAGE_DAMAGE = 1.5`, `COURAGE_PUSH = 2.0`, `BLAZE_FAN = 0.45`, `MARK_TICKS = 120`, `MARK_DAMAGE = 1.5`, `MARK_PREFERENCE = 8.0`, `LIGHTNING_REACH = 4.0`, `LIGHTNING_DAMAGE = 0.4`, `SLOW_TICKS = 80`, `SLOW_FACTOR = 0.4`, `FREEZE_TICKS = 36`, `PATIENCE_MENDING = 0.5`.
+
+**Lumière.** Personne ne la porte. Elle mène les héros au foyer par son comportement `Lead` (§5.1) : elle attend qui s'éloigne, et s'arrête tant qu'elle perçoit un ennemi. Les ennemis peuvent l'attaquer à tout moment. À `ADVANCE_ARRIVED` du foyer, elle s'y pose, pour de bon : la garnison (`garrison`) arrive, l'équipe reçoit `shards` éclats, deux dons sont offerts, et le premier repos commence.
+
+**Mains.** `Interact` fait faire au héros, à la fin de la phase 1, la première de ces actions qui est à sa portée : à `HAND_REACH` au plus de son centre, et à `HAND_REACH` au plus en élévation. Une action possible émet `Interacted(unitId, action, subject)`.
+
+| Ordre | Action | Quand | Effet |
+|---|---|---|---|
+| 1 | `CHOOSE_GIFT` | un don lui est offert sur cet autel | il reçoit ce don, l'offre disparaît |
+| 2 | `TAKE_SHARD` | un éclat est là | un éclat de plus pour l'équipe |
+| 3 | `TAKE_WEAPON` | une arme est là, il ne l'a pas en main | elle remplace son coup de base ; elle reste là pour les autres |
+| 4 | `RAISE_RUIN` | une ruine pas encore relevée | coûte un éclat ; voir plus bas |
+
+`HeroView.atHand` donne cette action pour l'état de fin de tick, et `isReady` dit si elle réussirait : seule `RAISE_RUIN` peut échouer, sans éclat, ou si un vivant se tient sur une case qui va se fermer pour lui (une échelle ferme la sienne à qui ne grimpe pas ; qui se tient sur un mur ou une échelle perd son appui ; seule une tour gêne qui vole).
+
+**Ruine relevée** : ses zones de terrain s'ajoutent à la fin de celles de l'arène, la navigation est reconstruite, toutes les unités oublient leur chemin et en cherchent un autre à leur prochaine décision ; puis sa garnison arrive. Le foyer doit rester accessible aux vagues quelles que soient les ruines relevées (`RuinsKeepTheWaysOpenRule`). Les positions d'une garnison ne sont vérifiées que sur l'arène du départ : ne pas les placer là où une ruine construit au sol.
+
+**Assauts** : seuls les rouges arrivés par une vague comptent, pour le repos comme pour la victoire ; ceux du départ (`armies.red`, puis `lurkers`, que rien n'oblige à être dans la zone rouge) sont des guetteurs. Une vague battue qu'une autre suit rend à la lumière `LIGHT_MENDING` de ses points de vie.
+
+**Offre** : quand la lumière se pose, puis après chaque vague battue qu'une autre suit, **deux dons** sont offerts à chaque héros, parmi ceux qu'il n'a pas, tirés de `world.rng`, tant qu'il en reste deux ; le repos n'avance pas tant qu'une offre attend. L'offre `k` est sur l'autel `k`.
+
+**Dons** : un héros a les siens ; chaque soldat a ceux de tous les héros ; la lumière n'en a aucun. Ils valent pour tous les coups de qui les a.
+
+| Don | Qui l'a | Qui il touche | Dernier coup d'une chaîne | Compétence `blaze` |
+|---|---|---|---|---|
+| `COURAGE` | subit `COURAGE_ARMOR` ×, inflige `COURAGE_DAMAGE` × | recule de `COURAGE_PUSH` × la distance | lance aussi un feu | trois feux, à `BLAZE_FAN` radians l'un de l'autre ; chacun frappe de son côté, donc jusqu'à trois fois qui est tout près |
+| `JUSTICE` | — | est marqué `MARK_TICKS` : il subit `MARK_DAMAGE` × tous les dégâts, et ses ennemis le préfèrent de `MARK_PREFERENCE` (§5.2) ; l'éclair saute de lui à chaque ennemi à `LIGHTNING_REACH`, pour `LIGHTNING_DAMAGE` × le coup, `COURAGE_DAMAGE` compris | — | — |
+| `PATIENCE` | la lumière posée regagne `PATIENCE_MENDING` point de vie par tick et par héros qui l'a | est ralenti `SLOW_TICKS` : sa vitesse est multipliée par `SLOW_FACTOR` | gèle `FREEZE_TICKS` : le recul dure ce temps, sans hauteur ; une unité inébranlable ne gèle pas ; une unité gelée n'est ni projetée ni gelée plus longtemps avant son dégel | gèle de même |
+
+Une affliction émet `Afflicted(unitId, sourceId, affliction, ticks)` : `MARKED` et `SLOWED` après le `Damaged`, renouvelées par un nouveau coup ; `SHOCKED`, avant les dégâts de l'éclair, sans durée (`ticks` = 0), où `sourceId` est l'ennemi d'où il saute ; `FROZEN` avec le `KnockedBack`. Les compteurs baissent à l'étape 0 du §5.4.
+
+**Ordre en fin de phase 1** : retour des héros, mains des héros dans l'ordre d'arrivée, lumière, ordre `RALLY`, vague.

@@ -3,6 +3,7 @@ package fortlisa.apps.server
 import fortlisa.apps.server.arena.ArenaGenerator
 import fortlisa.apps.server.render.wsee.WseeModelPack
 import fortlisa.apps.server.runner.SessionPlan
+import fortlisa.apps.server.siege.HeldWeaponPack
 import fortlisa.battle.application.reader.ContentCatalog
 import net.minestom.server.Auth
 import net.minestom.server.MinecraftServer
@@ -21,6 +22,7 @@ fun main() {
     val minecraftServer = MinecraftServer.init(Auth.Offline())
     // ADR 0015 §Conséquences: the models are converted once, at startup; the client needs the resource pack.
     WseeModelPack.load(MODELS_DIR, WSEE_DIR)
+    HeldWeaponPack.write(HELD_DIR, WSEE_DIR.resolve("resourcepack"))
     LoggerFactory.getLogger("fortlisa.apps.server").info(
         "WSEE resource pack in <repository>/{}: see docs/tooling.md §Serveur to load it in the client",
         WSEE_DIR.resolve("resourcepack"),
@@ -42,5 +44,8 @@ fun main() {
 
 /** The directory ModelValidator (battle:infra-content) checks the models in. */
 private val MODELS_DIR: Path = Path.of("assets", "models")
+
+/** The weapons in the hands of the players. */
+private val HELD_DIR: Path = Path.of("assets", "held")
 private val WSEE_DIR: Path = Path.of("run", "wsee")
 private const val PORT = 25565

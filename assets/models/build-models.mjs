@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Regenerates the unit models and the arrow in the real Blockbench, through scripts/bbview.mjs (ADR 0021, host only):
 //
-//   node assets/models/build-models.mjs [footman|archer|pikeman|troll|dread_rider|harpy|crow|arrow …]     (default: all)
+//   node assets/models/build-models.mjs [footman|archer|… : a key of MODELS]     (default: all)
 //
 // A unit seen in large armies also gets a lighter `<unit>_far.bbmodel` (generator/far.mjs).
 //
@@ -28,18 +28,27 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { archer } from './generator/archer.mjs';
 import { arrow } from './generator/arrow.mjs';
+import { banner } from './generator/banner.mjs';
+import { inColours } from './generator/colours.mjs';
 import { dreadRider } from './generator/dread_rider.mjs';
 import { farVersion } from './generator/far.mjs';
-import { footman } from './generator/footman.mjs';
+import { footman, wayfarer } from './generator/footman.mjs';
+import { hound } from './generator/hound.mjs';
+import { light } from './generator/light.mjs';
 import { paintAtlas } from './generator/painter.mjs';
 import { pikeman } from './generator/pikeman.mjs';
+import { quencher } from './generator/quencher.mjs';
 import { troll } from './generator/troll.mjs';
 import { crow, harpy } from './generator/winged.mjs';
 import { TICKS_PER_SECOND } from './generator/units.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BBVIEW = join(HERE, '..', '..', 'scripts', 'bbview.mjs');
-const MODELS = { footman, archer, pikeman, troll, dread_rider: dreadRider, harpy, crow, arrow };
+const MODELS = {
+  footman, archer, pikeman, troll, dread_rider: dreadRider, harpy, crow, banner, arrow,
+  guard: inColours(footman, 'azure'), warden: inColours(archer, 'azure'), marauder: inColours(pikeman, 'crimson'),
+  hound, quencher, light, wayfarer: inColours(wayfarer, 'azure'),
+};
 
 /** Runs inside Blockbench (serialised with toString): builds the project from the spec. */
 async function buildInBlockbench(spec) {

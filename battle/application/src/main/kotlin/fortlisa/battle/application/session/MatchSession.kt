@@ -11,7 +11,6 @@ import fortlisa.battle.domain.api.Command
 import fortlisa.battle.domain.api.Match
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.MatchView
-import fortlisa.battle.domain.api.StartBattle
 import fortlisa.battle.domain.api.TickOutput
 
 /** The only way, outside domain tests, to run a Match: used by the CLI and the server (contracts.md C5). */
@@ -62,7 +61,7 @@ class MatchSession(
     /** Recorded with its application tick (tick + 1). */
     fun submit(command: Command) {
         aggregate.submit(command)
-        commands += RecordedCommand(tick = aggregate.tick + 1, playerId = command.playerId, type = typeOf(command))
+        commands += RecordedCommand(tick = aggregate.tick + 1, command)
     }
 
     /**
@@ -102,10 +101,6 @@ class MatchSession(
             )
         },
     )
-
-    private fun typeOf(command: Command): String = when (command) {
-        is StartBattle -> ReplayFormat.START_BATTLE
-    }
 }
 
 /** Expected.hashes holds the ticks 0, 100, 200… (docs/data-formats.md §Replay). */

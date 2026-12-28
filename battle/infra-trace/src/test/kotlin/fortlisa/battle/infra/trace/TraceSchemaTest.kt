@@ -7,11 +7,18 @@ import com.networknt.schema.SpecificationVersion
 import fortlisa.battle.application.reader.Fingerprints
 import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.application.session.MatchSession
+import fortlisa.battle.domain.api.HeroStrike
+import fortlisa.battle.domain.api.JoinSiege
+import fortlisa.battle.domain.api.LeaveSiege
 import fortlisa.battle.domain.api.MatchPhase
 import fortlisa.battle.domain.api.StartBattle
+import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.BlazeParams
 import fortlisa.battle.domain.def.CellRect
+import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.Terrain
 import fortlisa.battle.domain.def.TerrainZone
+import fortlisa.battle.domain.def.WaveDef
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -89,6 +96,64 @@ class TraceSchemaTest {
     }
 
     @Test
+    fun `the trace of a hero who launches a fire is valid`() {
+        val path = dir.resolve("blaze.jsonl")
+        val attackers = ArmyEntry("footman", atX = 18.0, atZ = 20.0, count = 1, rows = 1, spacing = 1.0)
+        val siege = TestDefinitions.siege(listOf(WaveDef(restTicks = 0, army = listOf(attackers))))
+        val heroId = checkNotNull(siege.scenario.siege).hero.unit
+        val fire = BlazeParams(speed = 10.0, width = 2.0, KnockbackDef(distance = 2.0, height = 0.5, ticks = 6))
+        val definition = siege.copy(
+            unitTypes = siege.unitTypes.map { unit ->
+                val (blow, skill) = unit.abilities + unit.abilities
+                val burning = unit.copy(abilities = listOf(blow, skill.copy(kind = "blaze", params = fire)))
+                if (unit.id == heroId) burning else unit
+            },
+        )
+        val session = MatchSession(
+            ResolvedScenario(definition, scenario.fingerprints),
+            seed = 1,
+            engineVersion = "0.1.0",
+            trace = JsonlTraceSink(path),
+        )
+        listOf(StartBattle(0), JoinSiege(7)).forEach(session::submit)
+        session.step()
+        session.submit(HeroStrike(7, HeroStrike.SKILL))
+        repeat(10) { session.step() }
+        session.stopTrace()
+
+        val lines = Files.readAllLines(path)
+
+        assertTrue(""""kind":"blaze"""" in lines.first(), lines.first())
+        assertValid(lines)
+    }
+
+    @Test
+    fun `the trace of a siege is valid, with a blow without target and the fall of the banner`() {
+        val path = dir.resolve("siege.jsonl")
+        val attackers = ArmyEntry("footman", atX = 18.0, atZ = 20.0, count = 1, rows = 1, spacing = 1.0)
+        val siege = TestDefinitions.siege(listOf(WaveDef(restTicks = 0, army = listOf(attackers))))
+        val fragile = siege.copy(unitTypes = siege.unitTypes.map { if (it.id == "banner") it.copy(hp = 1.0) else it })
+        val session = MatchSession(
+            ResolvedScenario(fragile, scenario.fingerprints),
+            seed = 1,
+            engineVersion = "0.1.0",
+            trace = JsonlTraceSink(path),
+        )
+        listOf(StartBattle(0), JoinSiege(7), HeroStrike(7, ability = 0)).forEach(session::submit)
+        session.step()
+        session.submit(HeroStrike(7, ability = 0))
+        repeat(2) { session.step() }
+        session.submit(LeaveSiege(7)) // out of the way
+        while (session.match.phase != MatchPhase.ENDED) session.step()
+
+        val lines = Files.readAllLines(path)
+
+        assertTrue(lines.any { """"AttackStarted",2,null,"sweep"""" in it }, "no blow without target")
+        assertTrue("\"objective\"" in lines.last(), lines.last())
+        assertValid(lines)
+    }
+
+    @Test
     fun `a trace started mid-match, then stopped, is valid without an end line`() {
         val path = dir.resolve("late.jsonl.gz")
         val session = MatchSession(scenario, seed = 1, engineVersion = "0.1.0")
@@ -143,6 +208,9 @@ class TraceSchemaTest {
         val base = """{"type":"tick","t":0,"phase":"deploy","h":"0123456789abcdef","u":[],"p":[],"e":[]}"""
 
         assertEquals(emptyList(), errors(base))
+        for (afflicted in listOf("""["Afflicted",1,2,"shocked",0]""", """["Afflicted",1,2,"frozen",36]""")) {
+            assertEquals(emptyList(), errors(base.replace(EMPTY_EVENTS, """"e":[$afflicted]""")))
+        }
         assertTrue(errors(base.replace(EMPTY_EVENTS, """"e":[["Teleported",1]]""")).isNotEmpty())
         assertTrue(errors(base.replace(EMPTY_EVENTS, """"e":[],"extra":1""")).isNotEmpty())
         assertTrue(errors(base.replace("deploy", "paused")).isNotEmpty())

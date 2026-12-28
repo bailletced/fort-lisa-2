@@ -8,6 +8,7 @@ class AbilityKinds {
     private val rangedShot = RangedShotKind()
     private val cleaveKnockback = CleaveKnockbackKind()
     private val terrorWave = TerrorWaveKind()
+    private val blaze = BlazeKind()
 
     /** Read by AbilitySystem too: a charge goes on striking after its impact. */
     val charge = ChargeKind()
@@ -19,6 +20,7 @@ class AbilityKinds {
         cleaveKnockback.id -> cleaveKnockback
         charge.id -> charge
         terrorWave.id -> terrorWave
+        blaze.id -> blaze
         else -> null
     }
 

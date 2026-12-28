@@ -87,7 +87,7 @@ internal class ServerStressTest {
             harness.tick()
             System.nanoTime() - start
         }
-        val unitCount = scenario.armies.values.flatten().sumOf { it.count }
+        val unitCount = Team.entries.flatMap(scenario::deployments).sumOf { it.count }
         return Step(unitCount, tickNanos.sortedArray(), PacketLoad.of(packets))
     }
 

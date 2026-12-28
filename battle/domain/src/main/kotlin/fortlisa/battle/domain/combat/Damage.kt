@@ -1,5 +1,6 @@
 package fortlisa.battle.domain.combat
 
+import fortlisa.battle.domain.api.DamageType
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.core.UnitState
 import fortlisa.battle.domain.core.World
@@ -28,11 +29,19 @@ object Damage {
     /** Applies the damage and emits Damaged; a target already dead receives nothing. */
     fun deal(world: World, sourceId: Int, ability: AbilityDef, target: UnitState) {
         if (!target.alive) return
-        val amount = amount(ability, target.def)
+        val factor = world.strikingFactor(sourceId) * world.sufferingFactor(target)
+        hurt(world, sourceId, target, amount(ability, target.def) * factor, damageOf(ability).type)
+        world.leapLightning(sourceId, target, ability)
+        world.afflict(target, sourceId)
+    }
+
+    /** Takes [amount] off [target], whose side learns of it. */
+    internal fun hurt(world: World, sourceId: Int, target: UnitState, amount: Double, type: DamageType) {
         target.hp -= amount
-        world.events += Damaged(sourceId, target.id, amount, damageOf(ability).type, target.hp)
+        world.events += Damaged(sourceId, target.id, amount, type, target.hp)
         if (!target.alive) target.killerId = sourceId
         // The first attacker is kept; otherwise a unit struck by many would keep changing target.
         if (!world.hasValidAttacker(target)) target.attackerId = sourceId
+        world.raiseAlarm(target)
     }
 }

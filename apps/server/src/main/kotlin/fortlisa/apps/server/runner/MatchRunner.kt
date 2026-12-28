@@ -39,9 +39,9 @@ class MatchRunner(
      */
     val currentPlan: SessionPlan? get() = plans.get()?.latest
 
-    /** Applied to the session of the current plan only: a command left before a reset or a load is dropped. */
-    fun submit(command: Command) {
-        commands.add(QueuedCommand(currentPlan, command))
+    /** Applied to the session of [plan] only: a command left before a reset or a load is dropped. */
+    fun submit(command: Command, plan: SessionPlan? = currentPlan) {
+        commands.add(QueuedCommand(plan, command))
     }
 
     /** The next tick replaces the session with a new one made from [plan]. */
@@ -103,7 +103,7 @@ class MatchRunner(
             verdictAccumulator = plan.replay?.expected?.let(::VerdictAccumulator),
             unitTypes = plan.resolvedScenario.definition.unitTypes.associateBy { it.id },
         )
-        listener.sessionStarted(plan.resolvedScenario.definition)
+        listener.sessionStarted(plan)
         active?.session?.stopTrace()
         renderDriver.reset()
         active = next
@@ -118,7 +118,7 @@ class MatchRunner(
         val lastOutput = active.lastOutput ?: return
         if (active.ticksShownAfterEnd == CLIENT_DELAY_TICKS) return
         active.ticksShownAfterEnd++
-        renderDriver.apply(lastOutput.copy(events = emptyList()), active.unitTypes)
+        renderDriver.apply(lastOutput.atRest(active.unitTypes), active.unitTypes)
     }
 
     private fun clearRequests() {
@@ -159,7 +159,7 @@ class MatchRunner(
 
     private data class Plans(val latest: SessionPlan, val pending: Boolean)
 
-    /** A command with the plan that was current when it was left: compared by identity, a reset makes a new plan. */
+    /** A command with the plan it is meant for: compared by identity, a reset makes a new plan. */
     private class QueuedCommand(val plan: SessionPlan?, val command: Command)
 
     private class ActiveSession(
@@ -178,3 +178,15 @@ class MatchRunner(
     /** Left by `/trace record on|off` for the tick task: `TraceRequest` in the glossary. */
     private enum class TraceRequest { START, STOP }
 }
+
+/** The last tick, shown again after the end with the living at rest: a client would loop their walk on the spot. */
+private fun TickOutput.atRest(unitTypes: Map<String, UnitDef>): TickOutput = copy(
+    events = emptyList(),
+    units = units.map {
+        if (it.hp > 0.0) {
+            it.copy(animation = unitTypes.getValue(it.type).animations.idle, animationStartTick = tick)
+        } else {
+            it
+        }
+    },
+)

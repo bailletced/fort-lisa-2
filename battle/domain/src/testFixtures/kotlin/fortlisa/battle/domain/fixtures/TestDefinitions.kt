@@ -12,18 +12,23 @@ import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.DamageDef
+import fortlisa.battle.domain.def.DwellingDef
 import fortlisa.battle.domain.def.EnemyCondition
+import fortlisa.battle.domain.def.HeroDef
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.def.MeleeParams
 import fortlisa.battle.domain.def.PerceptionDef
 import fortlisa.battle.domain.def.Place
+import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.RangedParams
 import fortlisa.battle.domain.def.ScenarioDef
+import fortlisa.battle.domain.def.SiegeDef
 import fortlisa.battle.domain.def.TargetingDef
 import fortlisa.battle.domain.def.TerrorParams
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.UtilityDef
+import fortlisa.battle.domain.def.WaveDef
 
 /**
  * Match definitions built in code, with the values of docs/data-formats.md §Unité and the flat-small arena.
@@ -165,6 +170,35 @@ object TestDefinitions {
         behaviors = listOf(BehaviorDef.Engage(EnemyCondition.ATTACKED), BehaviorDef.Hold),
     )
 
+    /** What a siege defends: it never moves nor strikes. */
+    val banner = footman.copy(id = "banner", hp = 1000.0, radius = 1.0, behaviors = listOf(BehaviorDef.Hold))
+
+    /** A hero: quick, with a wide blow (ability 0) and one all around (1). */
+    val champion = troll.copy(
+        id = "champion",
+        tags = setOf(UnitTag.INFANTRY),
+        hp = 400.0,
+        radius = 0.4,
+        speed = 8.0,
+        armor = emptyMap(),
+        abilities = listOf(
+            sweep("sweep", arcDegrees = 120.0, cooldownTicks = 10),
+            sweep("quake", arcDegrees = 360.0, cooldownTicks = 100),
+        ),
+    )
+
+    private fun sweep(id: String, arcDegrees: Double, cooldownTicks: Int) = AbilityDef(
+        id = id, kind = "cleave_knockback", range = 2.5,
+        windupTicks = 4, recoverTicks = 4, cooldownTicks = cooldownTicks,
+        damage = DamageDef(DamageType.HACK, base = 40.0), bonus = emptyMap(), animation = id,
+        utility = defaultUtility,
+        params = CleaveParams(
+            arcDegrees,
+            maxTargets = 10,
+            knockback = KnockbackDef(distance = 2.0, height = 0.5, ticks = 6),
+        ),
+    )
+
     /** Sorted by id, as MatchDefinition requires. */
     val allUnits: List<UnitDef> = listOf(archer, footman, pikeman, troll)
 
@@ -206,6 +240,72 @@ object TestDefinitions {
             ArmyEntry("pikeman", atX = 50.0, atZ = 28.0, count = 2, rows = 1, spacing = 1.0),
             ArmyEntry("troll", atX = 52.0, atZ = 20.0, count = 1, rows = 1, spacing = 1.0),
         ),
+    )
+
+    /** A banner alone at (55, 20) against [waves]; a hero appears at (50, 20). */
+    fun siege(
+        waves: List<WaveDef>,
+        blue: List<ArmyEntry> = emptyList(),
+        maxTicks: Int = 6000,
+        respawnTicks: Int = 40,
+        units: List<UnitDef> = emptyList(),
+    ): MatchDefinition {
+        val bannerEntry = ArmyEntry("banner", atX = 55.0, atZ = 20.0, count = 1, rows = 1, spacing = 1.0)
+        val base = definition("siege", maxTicks, red = emptyList(), blue = listOf(bannerEntry) + blue)
+        val hero = HeroDef("champion", at = PlaceDef(50.0, 20.0), respawnTicks = respawnTicks)
+        return base.copy(
+            unitTypes = (allUnits + banner + champion + units).sortedBy { it.id },
+            scenario = base.scenario.copy(siege = SiegeDef("banner", hero, waves)),
+        )
+    }
+
+    /** A hero who may find a weapon: its third ability, narrow and long. */
+    val wayfarer = champion.copy(
+        id = "wayfarer",
+        abilities = champion.abilities + sweep("lunge", arcDegrees = 40.0, cooldownTicks = 10).copy(range = 5.0),
+    )
+
+    /** The light of a dwelling: 0.2 block per tick towards the hearth, unless an enemy comes within 4 blocks. */
+    val guide = banner.copy(
+        speed = 4.0,
+        perception = PerceptionDef(radius = 4.0, leash = 4.0),
+        behaviors = listOf(BehaviorDef.Lead("hearth"), BehaviorDef.Hold),
+    )
+
+    /**
+     * An escort: the banner of [siege] is a light at (55, 20), which leads to the hearth at (50, 8). The hero appears
+     * at (50, 20).
+     */
+    fun dwelling(
+        waves: List<WaveDef>,
+        dwelling: DwellingDef = quietDwelling,
+        maxTicks: Int = 6000,
+        units: List<UnitDef> = emptyList(),
+    ): MatchDefinition {
+        val base = siege(waves, maxTicks = maxTicks, units = listOf(wayfarer) + units)
+        val scenario = base.scenario
+        val siege = checkNotNull(scenario.siege)
+        return base.copy(
+            unitTypes = base.unitTypes.map { if (it.id == guide.id) guide else it },
+            arena = flatSmall.copy(
+                places = mapOf("hearth" to PlaceDef(x = 50.0, z = 8.0), "door" to PlaceDef(x = 50.0, z = 1.5)),
+            ),
+            scenario = scenario.copy(
+                siege = siege.copy(hero = siege.hero.copy(unit = "wayfarer"), dwelling = dwelling),
+            ),
+        )
+    }
+
+    /** Two shards for the team, two altars, one on each side of (56, 8), and nothing to find. */
+    val quietDwelling = DwellingDef(
+        hearth = "hearth",
+        shards = 2,
+        hiddenShards = emptyList(),
+        garrison = emptyList(),
+        lurkers = emptyList(),
+        ruins = emptyList(),
+        weapons = emptyList(),
+        altars = listOf(PlaceDef(56.0, 4.0), PlaceDef(56.0, 12.0)),
     )
 
     fun definition(id: String, maxTicks: Int, red: List<ArmyEntry>, blue: List<ArmyEntry>) = MatchDefinition(

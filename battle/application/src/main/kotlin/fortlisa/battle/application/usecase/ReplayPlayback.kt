@@ -5,12 +5,11 @@ import fortlisa.battle.application.replay.Replay
 import fortlisa.battle.application.replay.ReplayFormat
 import fortlisa.battle.application.session.MatchSession
 import fortlisa.battle.domain.api.MatchPhase
-import fortlisa.battle.domain.api.StartBattle
 import fortlisa.battle.domain.api.TickOutput
 
 /**
  * Plays a replay on a fresh session: a command recorded at tick t is submitted just before the step() producing
- * tick t (engine.md §2). The commands must be playable as ReplayFormat defines it (sorted, known types, a reachable
+ * tick t (engine.md §2). The commands must be playable as ReplayFormat defines it (sorted, a reachable
  * StartBattle); otherwise IllegalArgumentException (contracts.md C5). ReplayBattle, VerifyReplay and the server use it.
  */
 class ReplayPlayback(replay: Replay, private val session: MatchSession) {
@@ -27,7 +26,7 @@ class ReplayPlayback(replay: Replay, private val session: MatchSession) {
     fun step(): TickOutput {
         val tick = session.match.tick + 1
         while (next < commands.size && commands[next].tick == tick) {
-            session.submit(StartBattle(commands[next].playerId)) // the only type ReplayFormat accepts
+            session.submit(commands[next].command)
             next += 1
         }
         return session.step()

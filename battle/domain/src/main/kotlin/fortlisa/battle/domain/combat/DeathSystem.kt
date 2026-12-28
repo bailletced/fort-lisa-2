@@ -33,7 +33,7 @@ class DeathSystem : TickSystem {
         unit.charge = null
         unit.fear = null
         unit.elevation = 0.0
-        unit.y = world.definition.arena.lyingY(unit.x, unit.z)
+        unit.y = world.arena.lyingY(unit.x, unit.z)
         unit.intent.hold()
     }
 }

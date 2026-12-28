@@ -43,7 +43,7 @@ class TerrorWaveKind : AbilityKind {
     }
 
     private fun inWave(attacker: UnitState, other: UnitState, ability: AbilityDef): Boolean {
-        val isEnemy = other.alive && other.team != attacker.team
+        val isEnemy = other.alive && other.team != attacker.team && !other.isFearless
         return isEnemy && reachesInHeight(attacker, other, ability) && edge(attacker, other) <= ability.range
     }
 

@@ -1,0 +1,19 @@
+# The army of a siege: it goes where its player orders, and otherwise fights who comes near.
+id: guard
+model: guard
+tags: [infantry]
+cost: 16
+hp: 340
+radius: 0.4
+speed: 4.6
+armor: { hack: 0.3, pierce: 0.3, crush: 0.1 }
+animations: { idle: idle, move: walk, death: death, flee: flee, climb: climb, swim: swim }
+abilities:
+  - { id: sword_slash, kind: melee_strike, range: 0.6, windupTicks: 8, recoverTicks: 6,
+      cooldownTicks: 20, damage: { type: hack, base: 22 }, animation: slash }
+perception: { radius: 10.0, leash: 14.0 }
+behaviors:
+  - { do: obey }
+  - { do: engage, when: enemy_perceived }
+  - { do: hold }
+traversal: { ladder: 1.5 }

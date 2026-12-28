@@ -1,7 +1,9 @@
 package fortlisa.battle.domain.combat.kinds
 
+import fortlisa.battle.domain.api.Gift
 import fortlisa.battle.domain.combat.Damage
 import fortlisa.battle.domain.combat.edge
+import fortlisa.battle.domain.combat.hasGift
 import fortlisa.battle.domain.combat.livingTargetOf
 import fortlisa.battle.domain.combat.reachesInHeight
 import fortlisa.battle.domain.combat.unitsNear
@@ -14,7 +16,7 @@ import fortlisa.battle.domain.math.EngineMath
 
 /**
  * `cleave_knockback` (engine.md §6.3): hits up to maxTargets enemies in an arc, nearest first, and knocks the
- * survivors back.
+ * survivors back, if it has a knockback.
  */
 class CleaveKnockbackKind : AbilityKind {
     override val id: String = "cleave_knockback"
@@ -39,6 +41,8 @@ class CleaveKnockbackKind : AbilityKind {
     override fun impact(world: World, attacker: UnitState, abilityIndex: Int) {
         val ability = attacker.def.abilities[abilityIndex]
         val knockback = (ability.params as CleaveParams).knockback
+        val finishes = attacker.def.isFinisher(abilityIndex)
+        val freezes = finishes && world.hasGift(attacker, Gift.PATIENCE)
         val primary = world.livingTargetOf(attacker)
         val strikeX = strikeX(attacker, primary)
         val strikeZ = strikeZ(attacker, primary)
@@ -46,9 +50,10 @@ class CleaveKnockbackKind : AbilityKind {
         for (k in 0 until targets.size) {
             val target = targets[k]
             Damage.deal(world, attacker.id, ability, target)
-            if (!target.alive) continue
-            world.knockBack(attacker, target, knockback, strikeX, strikeZ)
+            if (!target.alive || knockback == null) continue
+            world.knockBack(attacker, target, KnockbackBlow(knockback, strikeX, strikeZ, freezes))
         }
+        if (finishes && world.hasGift(attacker, Gift.COURAGE)) world.blazeAhead(attacker)
     }
 
     /** Strike direction, x: towards the living primary target, else along the yaw (also on coinciding centres). */

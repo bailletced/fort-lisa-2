@@ -48,7 +48,7 @@ class MovementSystem : TickSystem {
                 else -> {
                     val paths = world.nav.pathsOf(u.def)
                     val cost = paths.grid.costAt(photo.x[p], photo.z[p])
-                    steer(world, p, u, u.def.speed / Tuning.TICKS_PER_SECOND / cost)
+                    steer(world, p, u, u.speed / Tuning.TICKS_PER_SECOND / cost)
                     moveWithFallback(paths, u, u.vx, u.vz)
                 }
             }
@@ -73,7 +73,8 @@ class MovementSystem : TickSystem {
         desire(p, u, speed)
         separationX = 0.0
         separationZ = 0.0
-        if (u.intent.mode != MovementIntent.Mode.HOLD) separate(world, p, u, Tuning.SEP_WEIGHT * speed)
+        // No crowd moves a banner, even on its way (engine.md §11).
+        if (u.intent.mode != MovementIntent.Mode.HOLD && !u.isBanner) separate(world, p, u, Tuning.SEP_WEIGHT * speed)
         var vx = desiredX + separationX
         var vz = desiredZ + separationZ
         val magnitude = EngineMath.sqrt(vx * vx + vz * vz)
@@ -87,10 +88,16 @@ class MovementSystem : TickSystem {
         world.debug?.steering(SteeringTrace(u.id, desiredX, desiredZ, separationX, separationZ))
     }
 
-    /** Step 3, the yaw: along the velocity, except for a unit waiting in range, which keeps looking at its target. */
+    /**
+     * Step 3, the yaw: along the velocity, except for a unit waiting in range, which keeps looking at its target, and
+     * for a hero, which looks where its player does.
+     */
     private fun turn(p: Int, u: UnitState, velocity: Double) {
         val intent = u.intent
-        if (intent.mode == MovementIntent.Mode.APPROACH && intent.facesTarget) {
+        val hero = u.hero
+        if (hero != null) {
+            u.yaw = hero.yaw
+        } else if (intent.mode == MovementIntent.Mode.APPROACH && intent.facesTarget) {
             val dx = intent.targetX - photo.x[p]
             val dz = intent.targetZ - photo.z[p]
             if (dx != 0.0 || dz != 0.0) u.yaw = EngineMath.atan2(dz, dx) // coinciding centres: no direction, keep yaw

@@ -1,8 +1,10 @@
 package fortlisa.apps.server
 
 import fortlisa.apps.server.arena.ArenaGenerator
+import fortlisa.apps.server.arena.Parapets
 import fortlisa.apps.server.debug.NavDebugOverlay
 import fortlisa.apps.server.runner.MatchRunnerListener
+import fortlisa.apps.server.runner.SessionPlan
 import fortlisa.battle.domain.api.TickOutput
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.MatchDefinition
@@ -13,11 +15,14 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
- * The server's only MatchRunnerListener: what the instance shows around the units, the arena of the session (generated
- * when the arena changes), the debug overlay, and the chat lines sent to every player in the instance.
+ * What the instance shows around the units: the arena of the session (generated when the arena changes), the debug
+ * overlay, and the chat lines sent to every player in the instance.
  */
 class ArenaStage(private val instance: Instance, private val navDebugOverlay: NavDebugOverlay) : MatchRunnerListener {
     private var arena: ArenaDef? = null
+    private var hasParapets = false
+    private var definition: MatchDefinition? = null
+    private var raisedRuins = emptyList<String>()
 
     /** Where a player appears: above the arena's red edge, looking across it; somewhere sensible before any arena. */
     @Volatile
@@ -25,19 +30,43 @@ class ArenaStage(private val instance: Instance, private val navDebugOverlay: Na
         private set
 
     /** A different arena replaces the blocks of the previous one (ADR 0009); the same arena is left as it is. */
-    override fun sessionStarted(definition: MatchDefinition) {
+    override fun sessionStarted(plan: SessionPlan) {
+        val definition = plan.resolvedScenario.definition
         val next = definition.arena
-        if (next == arena) return
-        arena?.let { ArenaGenerator.clear(instance, it) }
+        this.definition = definition
+        raisedRuins = emptyList()
+        // A siege is played on foot.
+        val needsParapets = definition.scenario.siege != null
+        if (next == arena && needsParapets == hasParapets) return
+        arena?.let {
+            ArenaGenerator.clear(instance, it)
+            Parapets.remove(instance, it)
+        }
         ArenaGenerator.generate(instance, next)
+        if (needsParapets) Parapets.raise(instance, next)
         arena = next
+        hasParapets = needsParapets
         navDebugOverlay.show(next)
         // Players who join from now on appear in front of it; those already here fly where they are.
         spawnPosition = Pos(-SPAWN_BACK, next.floorY + SPAWN_HEIGHT, next.sizeZ / 2.0, FACING_PLUS_X, SPAWN_PITCH)
     }
 
     override fun ticked(output: TickOutput, unitTypes: Map<String, UnitDef>) {
+        output.siege?.dwelling?.raisedRuins?.takeIf { it != raisedRuins }?.let(::raise)
         navDebugOverlay.draw(output, unitTypes)
+    }
+
+    /** The arena as the engine has it now (engine.md §12): the next session, finding another one, puts it back. */
+    private fun raise(ruinIds: List<String>) {
+        raisedRuins = ruinIds
+        val built = definition ?: return
+        val ruins = built.scenario.siege?.dwelling?.ruins.orEmpty().associateBy { it.id }
+        val next = built.arena.with(ruinIds.flatMap { ruins.getValue(it).terrain })
+        if (next == arena) return // it only brought defenders
+        val before = arena ?: built.arena
+        Parapets.move(instance, before, next) { ArenaGenerator.replace(instance, before, next) }
+        arena = next
+        navDebugOverlay.show(next)
     }
 
     override fun announce(chatLine: String) {

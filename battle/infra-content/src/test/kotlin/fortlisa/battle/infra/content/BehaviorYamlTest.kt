@@ -12,7 +12,9 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** data-formats.md §Comportements: the keys `perception` and `behaviors` of a unit, and `places` of an arena. */
 class BehaviorYamlTest {
@@ -43,19 +45,21 @@ class BehaviorYamlTest {
     fun `every behavior is read, in the order of the file`() {
         val footman = footmanWith(
             """
-            perception: { radius: 8, leash: 12.5 }
+            perception: { radius: 8, leash: 12.5, alarm: 6 }
             behaviors:
               - { do: engage, when: attacked }
+              - { do: engage, when: banner }
               - { do: avoid, when: enemy_perceived }
               - { do: advance, to: enemy_base }
               - { do: hold }
             """.trimIndent(),
         )
 
-        assertEquals(PerceptionDef(radius = 8.0, leash = 12.5), footman.perception)
+        assertEquals(PerceptionDef(radius = 8.0, leash = 12.5, alarm = 6.0), footman.perception)
         assertEquals(
             listOf(
                 BehaviorDef.Engage(EnemyCondition.ATTACKED),
+                BehaviorDef.Engage(EnemyCondition.BANNER),
                 BehaviorDef.Avoid(EnemyCondition.ENEMY_PERCEIVED),
                 BehaviorDef.Advance("enemy_base"),
                 BehaviorDef.Hold,
@@ -65,10 +69,22 @@ class BehaviorYamlTest {
     }
 
     @Test
+    fun `a guide and a steady unit are read`() {
+        val footman = footmanWith("steady: true\nbehaviors: [{ do: lead, to: own_base }]")
+
+        assertTrue(footman.isSteady)
+        assertEquals(listOf<BehaviorDef>(BehaviorDef.Lead("own_base")), footman.behaviors)
+        assertFalse(footmanWith("").isSteady)
+    }
+
+    @Test
     fun `a wrong perception or list names its key`() {
         val wrong = mapOf(
             "perception: { radius: 0, leash: 5 }" to "perception.radius",
             "perception: { radius: 8, leash: 7.9 }" to "perception.leash",
+            "perception: { radius: 8, leash: 9, alarm: -1 }" to "perception.alarm",
+            "steady: maybe" to "steady",
+            "behaviors: [{ do: lead }]" to "behaviors[0].to",
             "perception: { radius: 8, leash: 9, angle: 90 }" to "perception.angle",
             "behaviors: []" to "behaviors",
             "behaviors: [{ do: dance }]" to "behaviors[0].do",
@@ -79,6 +95,9 @@ class BehaviorYamlTest {
             "behaviors: [{ do: advance }]" to "behaviors[0].to",
             "behaviors: [{ do: hold, when: attacked }]" to "behaviors[0].when",
             "behaviors: [{ do: advance, to: own_base }, { do: advance, to: enemy_base }]" to "behaviors[1]",
+            "behaviors: [{ do: obey }, { do: advance, to: own_base }]" to "behaviors[1]",
+            "behaviors: [{ do: advance, to: own_base }, { do: lead, to: enemy_base }]" to "behaviors[1]",
+            "behaviors: [{ do: obey, to: own_base }]" to "behaviors[0].to",
             "behaviors: [{ do: hold }, { do: engage, when: attacked }]" to "behaviors[1]",
             "behaviors: [{ do: avoid, when: attacked }, { do: engage, when: attacked }]" to "behaviors[1]",
         )

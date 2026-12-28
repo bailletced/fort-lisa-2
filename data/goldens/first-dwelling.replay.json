@@ -1,0 +1,35 @@
+{
+    "format": 1,
+    "engineVersion": "0.1.0",
+    "seed": 1,
+    "arena": {
+        "id": "first-dwelling",
+        "sha256": "08e7413575f9a687c568db18a0cebb693be5e39db833c76280818f3f0123de5b"
+    },
+    "scenario": {
+        "id": "first-dwelling",
+        "sha256": "27e20ff1816e709e62b95fde6d9198217ac59ae52db2e84bab9e309bd5e30896"
+    },
+    "content": {
+        "sha256": "68609681bb3ed34708bdbe87f0fc54ffb52cf4edbfb01adffa5d3a6bc1a6733a"
+    },
+    "commands": [
+        {
+            "tick": 0,
+            "playerId": 0,
+            "type": "StartBattle"
+        }
+    ],
+    "expected": {
+        "endTick": 389,
+        "winner": "red",
+        "reason": "objective",
+        "finalHash": "3be82c3daf4f4bd4",
+        "hashes": {
+            "0": "98387a21f4dacb1e",
+            "100": "b4d5de6d5d2d7af3",
+            "200": "9ed42ad19b8af1db",
+            "300": "14a6bfbb5e582170"
+        }
+    }
+}

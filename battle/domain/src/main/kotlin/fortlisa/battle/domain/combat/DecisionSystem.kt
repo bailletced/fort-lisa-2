@@ -25,9 +25,16 @@ class DecisionSystem : TickSystem {
             val unit = world.units[i]
             if (!unit.alive) continue
             unit.calmDown()
+            unit.recoverFromAfflictions()
             // engine.md §5.4: step 1, else step 2, else step 3; step 4 always.
-            if (!timedTransition(world, unit) && !decide(world, unit)) engage(world, unit)
-            world.updateIntent(unit)
+            val resumed = timedTransition(world, unit)
+            val hero = unit.hero
+            if (hero != null) {
+                world.control(unit, hero, resumed)
+            } else {
+                if (!resumed && !decide(world, unit)) engage(world, unit)
+                world.updateIntent(unit)
+            }
         }
     }
 
@@ -140,6 +147,7 @@ class DecisionSystem : TickSystem {
         if (dx != 0.0 || dz != 0.0) unit.yaw = EngineMath.atan2(dz, dx) // coinciding centres: no direction, keep yaw
         world.fire(unit, UnitTrigger.START_ATTACK)
         world.events += AttackStarted(unit.id, target.id, ability.id)
+        world.raiseAlarm(unit)
     }
 
     private fun trace(unit: UnitState): DecisionTrace {

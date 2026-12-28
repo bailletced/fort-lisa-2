@@ -12,7 +12,7 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 - Au sol, une unité ne franchit que les terrains de sa `traversal` ; les autres lui sont des murs, même poussée ou projetée (`Navigation`, `NavGrid`).
 - Une unité qui a une `altitude` vole : elle franchit tout au coût du sol, sauf les tours, qu'elle contourne (`UnitDef.crossings`, §8 « Vol »). Elle passe au moins aussi haut que les murs (`UnitsFlyAboveTheWallsRule`).
 - Qui franchit `ladder` marche aussi sur les murs. Seule une échelle y mène (`Footing`, `Climbing`, §8 « Hauteur ») ; elle touche un mur (`LaddersLeanOnAWallRule`), ou plusieurs de même hauteur (`LaddersLeadToOneHeightRule`). Chaque mur a sa hauteur (`ArenaDef.wallHeightAt`) ; on ne passe pas d'un mur à un autre plus haut ou plus bas.
-- Une unité ne pousse et n'attend que celles de sa hauteur, et une unité volante qu'une autre (`UnitState.isLevelWith`, §8 « Hauteur »). À une échelle, deux alliés se laissent passer tant que l'un est en route (`UnitState.pushes`).
+- Une unité ne pousse et n'attend que celles de sa hauteur, et une unité volante qu'une autre (`UnitState.isLevelWith`, §8 « Hauteur »). À une échelle, deux alliés se laissent passer tant que l'un est en route ; à son abord, celui qui attend son tour laisse passer l'autre ; un héros traverse ses alliés partout ([siège](siege.md)) (`UnitState.pushes`).
 - Une capacité porte à une certaine hauteur, vers le haut et vers le bas (`HeightRange`, `reachesInHeight`, §5.3) ; elle vaut aussi contre une unité volante.
 - Entre le pied et le sommet d'une échelle, une unité n'attaque pas ; si elle ne suit plus de route, elle redescend (`Climbing`, `DecisionSystem`).
 - Le nombre d'un terrain ralentit l'unité et pèse dans son choix : elle prend le chemin le plus rapide pour elle (`UnitPaths`, `PathFinder`, §8 « Chemin »).
@@ -20,7 +20,7 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 - Une capacité n'est choisie que si un chemin mène à sa portée : un tireur tire d'une rive à l'autre, un cavalier y préfère son onde à son épée (`AbilityChoice`, §5.3).
 - Une route s'arrête dès que l'unité est à portée, et une unité à portée n'entre pas dans l'eau pour se rapprocher (`PathFinder`, §8 « But »).
 - Une unité trop large pour un passage ne le prend pas ; il doit être un peu plus large qu'elle (`UnitCells`).
-- Deux alliés voisins, en route vers la même case, passent l'un après l'autre, le plus proche d'abord ; qui se bat ne retient personne (§8 « Priorité »).
+- Deux alliés voisins, en route vers la même case, passent l'un après l'autre, le plus proche d'abord ; à l'abord d'une échelle, celui qui attend ne bloque plus le premier ; qui se bat ne retient personne, et un héros n'attend jamais (§8 « Priorité »).
 - Une charge exige une ligne droite libre (`ChargeKind`, §5.3).
 - Limites : une unité large peut refuser un passage où elle tiendrait de peu, car une case ne compte que si l'unité tient en son centre (§8 « Graphe ») ; déployée là, elle ne bouge plus. Personne ne tombe d'un mur. En haut d'une échelle dont le seul mur est au nord ou au sud, deux alliés qui se battent sur place peuvent rester superposés.
 - Non traité : étages superposés, ligne de vue des tirs, contournement en fuyant (`AVOID`, `FLEE`).
@@ -49,7 +49,7 @@ Selon son YAML, une unité grimpe à l'échelle, nage, vole, contourne ou renonc
 
 - `TraversalTest` (Unit/Domain) : deux unités qui ne diffèrent que par un coût, nageur, grimpeur, marcheur, renoncement, file à l'échelle, angle d'un mur épais.
 - `FlightTest` (Unit/Domain) : survol, tours, renoncement, altitude, qui atteint une unité volante.
-- `ClimbingTest` (Unit/Domain) : montée, descente, combat et tir en hauteur, murs de deux hauteurs, croisement sur une échelle, projection sur un mur, nage, clips.
+- `ClimbingTest` (Unit/Domain) : montée, descente, combat et tir en hauteur, murs de deux hauteurs, croisement sur une échelle et à son abord, projection sur un mur, nage, clips.
 - `ClimbingRoutesTest` (Unit/Domain) : sur 200 arènes tirées au sort, un grimpeur arrive partout où un chemin mène.
 - `UnitPathsTest` (Unit/Domain) : routes ; sur 200 grilles tirées au sort, le chemin trouvé est le moins cher.
 - `CrossingsTest` (Acceptance) : quel type franchit quel terrain dans `crossings` ; golden du même nom.

@@ -253,7 +253,8 @@
                         "ranged_shot",
                         "cleave_knockback",
                         "charge",
-                        "terror_wave"
+                        "terror_wave",
+                        "blaze"
                       ]
                     },
                     "range": {
@@ -488,7 +489,10 @@
               "minimum": 1
             },
             {
-              "type": "integer",
+              "type": [
+                "integer",
+                "null"
+              ],
               "minimum": 1
             },
             {
@@ -621,6 +625,64 @@
           "type": "array",
           "prefixItems": [
             {
+              "const": "Interacted"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "enum": [
+                "choose_gift",
+                "take_shard",
+                "take_weapon",
+                "raise_ruin"
+              ]
+            },
+            {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 4
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
+              "const": "Afflicted"
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "enum": [
+                "marked",
+                "shocked",
+                "slowed",
+                "frozen"
+              ]
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ],
+          "items": false,
+          "minItems": 5
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            {
               "const": "Died"
             },
             {
@@ -667,7 +729,8 @@
             {
               "enum": [
                 "elimination",
-                "timeout"
+                "timeout",
+                "objective"
               ]
             }
           ],
@@ -849,7 +912,8 @@
         "reason": {
           "enum": [
             "elimination",
-            "timeout"
+            "timeout",
+            "objective"
           ]
         },
         "stats": {

@@ -11,5 +11,8 @@ Une ligne par page : lien, statut (`à écrire`, `spécifiée`, `implémentée`)
 | [`cleave-knockback`](cleave-knockback.md) | implémentée | Un coup en arc touche plusieurs ennemis et projette les survivants (stream A) |
 | [`charge`](charge.md) | implémentée | Un cavalier lancé au galop renverse les ennemis sur son passage |
 | [`terror-wave`](terror-wave.md) | implémentée | Une onde fait fuir les ennemis proches, visiblement paniqués |
+| [`blaze`](blaze.md) | implémentée | Le héros envoie un feu qui court au sol et renverse ce qu'il atteint |
 | [`traversal`](traversal.md) | implémentée | Selon son YAML, une unité grimpe, nage, vole, contourne ou renonce |
 | [`movement`](movement.md) | implémentée | Les unités approchent, se séparent et ne se chevauchent pas (stream B) |
+| [`siege`](siege.md) | implémentée | Un joueur combat et commande pour défendre sa bannière contre des vagues |
+| [`dwelling`](dwelling.md) | implémentée | Suivre et garder une nuée de feu jusqu'au foyer d'une salle, relever des ruines, recevoir des dons, tenir |

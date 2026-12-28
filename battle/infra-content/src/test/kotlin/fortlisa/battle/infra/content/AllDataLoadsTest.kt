@@ -30,8 +30,8 @@ class AllDataLoadsTest {
 
     @Test
     fun `data holds the units and scenarios of data-formats md`() {
-        // data-formats.md §Les 4 unités du jalon 1, §Le cavalier de l'effroi, §Les tempéraments,
-        // §Scénarios du jalon 1.
+        // data-formats.md §Les 4 unités du jalon 1, §Le cavalier de l'effroi, §Les tempéraments, §Le siège,
+        // §La demeure, §Scénarios du jalon 1.
         val scenarioIds = contentCatalog.scenarioIds()
         val unitIds = contentCatalog.resolve("mixed-20v20").definition.unitTypes.map { it.id }
 
@@ -43,6 +43,8 @@ class AllDataLoadsTest {
                     "crossings",
                     "dread-rider-vs-army",
                     "exodus",
+                    "first-dwelling",
+                    "last-keep",
                     "mirror-10v10",
                     "mixed-20v20",
                     "pikemen-vs-troll",
@@ -56,8 +58,9 @@ class AllDataLoadsTest {
         )
         assertEquals(
             listOf(
-                "archer", "crow", "dread_rider", "fisher", "footman", "harpy", "hermit", "outrider", "pikeman",
-                "raider", "scout", "sentinel", "troll", "villager",
+                "archer", "banner", "brute", "champion", "crow", "dread_rider", "fisher", "footman", "guard", "harpy",
+                "hermit", "hound", "light", "lurker", "marauder", "outrider", "pikeman", "quencher", "raider", "scout",
+                "sentinel", "troll", "villager", "warden", "wayfarer",
             ),
             unitIds,
         )

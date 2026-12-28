@@ -2,6 +2,8 @@ package fortlisa.battle.infra.trace
 
 import fortlisa.battle.application.port.TeamStats
 import fortlisa.battle.application.port.TraceHeader
+import fortlisa.battle.domain.api.Afflicted
+import fortlisa.battle.domain.api.Affliction
 import fortlisa.battle.domain.api.AttackStarted
 import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.BehaviorKind
@@ -12,6 +14,8 @@ import fortlisa.battle.domain.api.DecisionTrace
 import fortlisa.battle.domain.api.Died
 import fortlisa.battle.domain.api.EndReason
 import fortlisa.battle.domain.api.Frightened
+import fortlisa.battle.domain.api.HandAction
+import fortlisa.battle.domain.api.Interacted
 import fortlisa.battle.domain.api.KnockedBack
 import fortlisa.battle.domain.api.MatchEnded
 import fortlisa.battle.domain.api.MatchPhase
@@ -86,6 +90,8 @@ class JsonlTraceSinkTest {
                     Damaged(1, 2, amount = 12.85, type = DamageType.PIERCE, hpAfter = -0.25),
                     KnockedBack(2, 1, dirX = 0.70710678, dirZ = -0.70710678, distance = 3.0, ticks = 8),
                     Frightened(2, 1, ticks = 80),
+                    Interacted(2, HandAction.RAISE_RUIN, subject = "breach"),
+                    Afflicted(1, 2, Affliction.MARKED, ticks = 120),
                     Died(2, killerId = 1),
                     Died(3, killerId = null),
                     Removed(2),
@@ -164,7 +170,8 @@ class JsonlTraceSinkTest {
                 """"p":[[4,1,2,11.123,66.2,20.5]],"e":[["BattleStarted"],["UnitSpawned",1],""" +
                 """["StateChanged",1,"moving","knocked_back"],["AttackStarted",1,2,"sword_slash"],""" +
                 """["ProjectileLaunched",4,1,2],["ProjectileExpired",4],["Damaged",1,2,12.9,"pierce",-0.3],""" +
-                """["KnockedBack",2,1,0.707,-0.707,3.0,8],["Frightened",2,1,80],["Died",2,1],""" +
+                """["KnockedBack",2,1,0.707,-0.707,3.0,8],["Frightened",2,1,80],""" +
+                """["Interacted",2,"raise_ruin","breach"],["Afflicted",1,2,"marked",120],["Died",2,1],""" +
                 """["Died",3,null],["Removed",2],["MatchEnded",null,"timeout"]]}""",
             "\"u\"" + lines[1].substringAfter("\"u\""),
         )

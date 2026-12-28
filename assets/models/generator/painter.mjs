@@ -1,4 +1,4 @@
-// Paints the texture of a model: one opaque atlas with one region per distinct face, drawn from a material (colour
+// Paints the texture of a model: one atlas with one region per distinct face, drawn from a material (colour
 // ramp, grain, pattern) and an optional decal. Mirrored and repeated cubes share their regions.
 import { deflateSync, crc32 } from 'node:zlib';
 import { clamp, noise } from './math.mjs';
@@ -16,13 +16,25 @@ const strands = (x, y, w, h, key) => 0.2 * noise(`${key}|${x},${Math.floor((y + 
 const blotches = (x, y, w, h, key) => 0.13 * noise(`${key}|${Math.floor((x + (y % 2)) / 3)},${Math.floor(y / 3)}`);
 const barbs = (x, y) => ((x + y) % 3 === 0 ? -0.16 : 0.05);
 
-/** noise: grain amplitude; gradient: how much a vertical face darkens downwards; bevel: lit top and dark bottom edge. */
+// Patterns of the held weapons, whose texture has several frames: `turn` goes from 0 to 1 over them, and the last one
+// leads to the first.
+/** Rising: the rows of a noise climb the face. */
+const burning = (x, y, w, h, key, turn) => 0.42 * noise(`${key}|${x},${(y + Math.round(turn * h)) % h}`) * (y / h + 0.2);
+/** A bright spot that runs along the face. */
+const running = (x, y, w, h, key, turn) => 0.9 * Math.cos(((x + y) / Math.max(w, h) - turn) * Math.PI * 2) - 0.2;
+const frosted = (x, y, w, h, key) => 0.3 * noise(`${key}|${Math.floor((x + y) / 2)}`) + (noise(`${key}g${x},${y}`) > 0.9 ? 0.4 : 0);
+/** What is left of a stroke, stronger towards the blade (x = w), in strands along the way. */
+const fading = (strongest) => (x, y, w, h, key, turn) => strongest * (0.78 + 0.22 * ((x + 1) / w)) * (0.72 + 0.28 * noise(`${key}|${y},${Math.floor(turn * 8)}`));
+
+/** alpha: how opaque a pixel is, 1 without it; noise: grain amplitude; gradient: how much a vertical face darkens downwards; bevel: lit top and dark bottom edge. */
 const MATERIALS = {
   steel: { ramp: ramp('#262b33', '#47505b', '#717c88', '#9ea9b3', '#ccd4da', '#f4f7f8'), noise: 0.05, gradient: 0.3, bevel: 0.2 },
   darkSteel: { ramp: ramp('#1b1e24', '#30363e', '#4a525c', '#68727d', '#8b959f', '#b4bcc3'), noise: 0.07, gradient: 0.25, bevel: 0.18 },
   mail: { ramp: ramp('#1f2329', '#363c45', '#535b65', '#747d87', '#98a1aa', '#bcc4ca'), noise: 0.05, gradient: 0.15, pattern: rings },
   brass: { ramp: ramp('#4a3010', '#7a5419', '#a87a27', '#cfa03c', '#ebc667', '#fbeaa8'), noise: 0.05, gradient: 0.25, bevel: 0.18 },
   cloth: { ramp: ramp('#847e72', '#a49d8f', '#c2bbac', '#dad4c6', '#ebe6db', '#f8f5ee'), noise: 0.04, gradient: 0.15, pattern: folds },
+  azure: { ramp: ramp('#0d1f4a', '#173470', '#234c9a', '#3567c0', '#5a8bdc', '#93b8f2'), noise: 0.04, gradient: 0.15, pattern: folds },
+  crimson: { ramp: ramp('#33090b', '#561013', '#7f1a1c', '#a52a28', '#c64a42', '#e2847a'), noise: 0.04, gradient: 0.15, pattern: folds },
   gambeson: { ramp: ramp('#4a3a22', '#6d5733', '#8f7547', '#ae9260', '#c8b07f', '#e0cda3'), noise: 0.06, gradient: 0.2, pattern: quilt },
   wool: { ramp: ramp('#1c2a1b', '#2b3f28', '#3d5736', '#527047', '#6d8a5c', '#8ea67a'), noise: 0.05, gradient: 0.2, pattern: (x, y, w) => folds(x, y, w) + weave(x, y) * 0.6 },
   linen: { ramp: ramp('#3e2f22', '#58452f', '#745d40', '#8f7552', '#a88f69', '#c1aa86'), noise: 0.04, gradient: 0.25, pattern: (x, y, w) => folds(x, y, w) + weave(x, y) * 0.5 },
@@ -48,6 +60,22 @@ const MATERIALS = {
   blackIron: { ramp: ramp('#0d0f13', '#1b1f26', '#2c323b', '#434b56', '#626c78', '#8d98a4'), noise: 0.08, gradient: 0.25, bevel: 0.25 },
   paleSteel: { ramp: ramp('#2c3a42', '#50666f', '#7d989f', '#a9c3c6', '#d2e4e3', '#f4fffc'), noise: 0.05, gradient: 0.1, bevel: 0.2 },
   glint: { ramp: ramp('#3fb3b8', '#6fd6d4', '#9beee6', '#c4fbf2', '#e4fffa', '#ffffff'), noise: 0.02, gradient: 0 },
+  frost: { ramp: ramp('#2476d8', '#3f97f0', '#6cb8ff', '#9ad3ff', '#c9eaff', '#f2fbff'), noise: 0.03, gradient: 0 },
+  veil: { ramp: ramp('#1d2836', '#33465a', '#526b82', '#7b98ae', '#a9c4d5', '#d9ecf5'), noise: 0.05, gradient: 0.2, pattern: (x, y, w) => 1.5 * folds(x, y, w) },
+  gloom: { ramp: ramp('#0a0b10', '#151720', '#222633', '#333949', '#4a5265', '#6a7389'), noise: 0.09, gradient: 0.25, pattern: strands },
+  flame: { ramp: ramp('#e8862a', '#f5a63c', '#fcc458', '#ffdf80', '#fff1b4', '#fffbe6'), noise: 0.05, gradient: -0.6 },
+  fire: { ramp: ramp('#8f1f0a', '#c93c10', '#ef6a1a', '#ff9a2e', '#ffc654', '#ffec9c'), noise: 0.06, gradient: -0.75 },
+  smoke: { ramp: ramp('#1c1a26', '#322f40', '#4c475b', '#6b6476', '#8f8794', '#b8afb6'), noise: 0.035, gradient: 0.42 },
+  emberSmoke: { ramp: ramp('#1a1419', '#3b2523', '#74391f', '#bd6322', '#f0983a', '#ffd27a'), noise: 0.05, gradient: 0 },
+  blaze: { ramp: ramp('#a3200a', '#d84412', '#f97a1c', '#ffab36', '#ffd668', '#fff3b8'), noise: 0.04, gradient: -0.6, pattern: burning },
+  redGold: { ramp: ramp('#4a0f0c', '#8a2314', '#c4481c', '#e58a2e', '#f8c45a', '#fff0b4'), noise: 0.04, gradient: -0.3, bevel: 0.22 },
+  whiteGold: { ramp: ramp('#8c8468', '#bdb490', '#ded8bd', '#f3f0e0', '#fdfcf5', '#ffffff'), noise: 0.02, gradient: 0.1, bevel: 0.15 },
+  arc: { ramp: ramp('#c9a23a', '#ecca62', '#ffe894', '#fff6c8', '#ffffff', '#ffffff'), noise: 0, gradient: 0, pattern: running },
+  ice: { ramp: ramp('#1f5f9c', '#3a8bc9', '#63b4e6', '#97d6f6', '#c8eefd', '#f4fdff'), noise: 0.05, gradient: -0.2, bevel: 0.2, pattern: frosted },
+  steelWake: { ramp: ramp('#8f9aa6', '#aab5c0', '#c6d0d9', '#dfe7ed', '#f2f6f9', '#ffffff'), noise: 0.05, gradient: 0, alpha: fading(0.65) },
+  fireWake: { ramp: ramp('#a3200a', '#d84412', '#f97a1c', '#ffab36', '#ffd668', '#fff3b8'), noise: 0.12, gradient: 0.3, pattern: (x, y, w) => 0.5 * (x / w) - 0.25, alpha: fading(1) },
+  arcWake: { ramp: ramp('#c9a23a', '#ecca62', '#ffe894', '#fff6c8', '#ffffff', '#ffffff'), noise: 0.1, gradient: 0, alpha: fading(0.9) },
+  iceWake: { ramp: ramp('#1f5f9c', '#3a8bc9', '#63b4e6', '#97d6f6', '#c8eefd', '#f4fdff'), noise: 0.16, gradient: 0, alpha: fading(0.95) },
   dread: { ramp: ramp('#07060b', '#120f1c', '#211b33', '#372e55', '#5a4f86', '#8f86bd'), noise: 0.12, gradient: -0.5, pattern: strands },
   mouth: { ramp: ramp('#1d0808', '#300f0e', '#481917', '#612522', '#7c3732', '#964e47'), noise: 0.05, gradient: 0.2 },
 };
@@ -67,7 +95,7 @@ function colour(material, value) {
   return stops[i].map((c, k) => Math.round(c + (stops[i + 1][k] - c) * (position - i)));
 }
 
-function paintFace(cube, face, w, h, key) {
+function paintFace(cube, face, w, h, key, turn) {
   const material = MATERIALS[cube.material];
   if (!material) throw new Error(`unknown material ${cube.material}`);
   const vertical = face !== 'up' && face !== 'down';
@@ -76,13 +104,14 @@ function paintFace(cube, face, w, h, key) {
     for (let x = 0; x < w; x += 1) {
       let v = 0.55 + FACE_LIGHT[face] + (cube.light ?? 0) + material.noise * noise(`${key}|${x},${y}`);
       if (vertical) v += material.gradient * (0.5 - (y + 0.5) / h);
-      v += material.pattern?.(x, y, w, h, key) ?? 0;
+      v += material.pattern?.(x, y, w, h, key, turn) ?? 0;
       if (material.bevel && w > 2 && h > 2) {
         if (y === 0) v += material.bevel;
         else if (y === h - 1) v -= material.bevel;
         if (x === 0 || x === w - 1) v -= material.bevel * 0.4;
       }
-      pixels.push(colour(material, v));
+      const alpha = material.alpha && Math.round(255 * clamp(material.alpha(x, y, w, h, key, turn) * (cube.opacity ?? 1), 0, 1));
+      pixels.push(alpha === undefined ? colour(material, v) : [...colour(material, v), alpha]);
     }
   }
   const set = (x, y, materialName, value) => {
@@ -120,8 +149,11 @@ function pack(regions, size) {
   return Math.max(...skyline) / size;
 }
 
-/** Paints all the cubes; returns the PNG as a data URL and sets `cube.uv` (per face, in pixels). */
-export function paintAtlas(cubes, { size, density }) {
+/**
+ * Paints all the cubes; returns the PNG and its data URL, and sets `cube.uv` (per face, in pixels). An animated texture
+ * has its `frames` one under the other, and the uv are those of the first.
+ */
+export function paintAtlas(cubes, { size, density, frames = 1 }) {
   const regions = new Map();
   const regionsOf = new Map();
   for (const cube of cubes) {
@@ -132,15 +164,22 @@ export function paintAtlas(cubes, { size, density }) {
       // Same name, material and size: same picture (left and right limbs, both faces of a plate).
       const side = cube.decal ? face : { south: 'north', west: 'east' }[face] ?? face;
       const key = [cube.name, cube.material, cube.light ?? 0, side, w, h].join('/');
-      if (!regions.has(key)) regions.set(key, { key, w, h, pixels: paintFace(cube, side, w, h, key) });
+      if (!regions.has(key)) {
+        regions.set(key, { key, w, h, pixels: Array.from({ length: frames }, (_, i) => paintFace(cube, side, w, h, key, i / frames)) });
+      }
       faces[face] = regions.get(key);
     }
     regionsOf.set(cube, faces);
   }
   const used = pack([...regions.values()], size);
-  const atlas = new Uint8Array(size * size * 3).fill(96);
+  // Opaque models keep three channels.
+  const isOpaque = [...regions.values()].every(({ pixels }) => pixels.flat().every((c) => c.length === 3));
+  const channels = isOpaque ? 3 : 4;
+  const atlas = new Uint8Array(size * size * frames * channels).fill(isOpaque ? 96 : 0);
   for (const { x, y, w, pixels } of regions.values()) {
-    pixels.forEach((c, i) => atlas.set(c, ((y + Math.floor(i / w)) * size + x + (i % w)) * 3));
+    pixels.forEach((picture, frame) => picture.forEach((c, i) => {
+      atlas.set(isOpaque || c.length === 4 ? c : [...c, 255], (((frame * size + y + Math.floor(i / w)) * size) + x + (i % w)) * channels);
+    }));
   }
   // A hair inside the region, so that a face never samples its neighbour.
   const inset = 0.02;
@@ -148,10 +187,11 @@ export function paintAtlas(cubes, { size, density }) {
     cube.uv = {};
     for (const [face, r] of Object.entries(regionsOf.get(cube))) cube.uv[face] = [r.x + inset, r.y + inset, r.x + r.w - inset, r.y + r.h - inset];
   }
-  return { dataUrl: `data:image/png;base64,${png(atlas, size).toString('base64')}`, used };
+  const image = png(atlas, size, size * frames, channels);
+  return { image, dataUrl: `data:image/png;base64,${image.toString('base64')}`, used };
 }
 
-function png(pixels, size) {
+function png(pixels, width, height, channels) {
   const chunk = (type, data) => {
     const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
     const [head, tail] = [Buffer.alloc(4), Buffer.alloc(4)];
@@ -160,11 +200,12 @@ function png(pixels, size) {
     return Buffer.concat([head, body, tail]);
   };
   const header = Buffer.alloc(13);
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
-  header.set([8, 2, 0, 0, 0], 8); // 8 bits per channel, RGB
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, channels === 3 ? 2 : 6, 0, 0, 0], 8); // 8 bits per channel, RGB or RGBA
   const rows = [];
-  for (let y = 0; y < size; y += 1) rows.push(Buffer.from([0]), Buffer.from(pixels.subarray(y * size * 3, (y + 1) * size * 3)));
+  const line = width * channels;
+  for (let y = 0; y < height; y += 1) rows.push(Buffer.from([0]), Buffer.from(pixels.subarray(y * line, (y + 1) * line)));
   const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   return Buffer.concat([signature, chunk('IHDR', header), chunk('IDAT', deflateSync(Buffer.concat(rows), { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }

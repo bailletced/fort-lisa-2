@@ -1,0 +1,23 @@
+# The first room of the sleeping castle: a court behind a wall with a gate and a breach. The players come in by the
+# south-east corner, behind a fallen wall; the next door is in the north wall, above the hearth.
+id: first-dwelling
+size: { x: 64, z: 48 }
+floorY: 64
+floorBlock: polished_andesite
+border: { block: deepslate_bricks, height: 6 }
+deployZones:
+  red:  { minX: 2,  maxX: 14, minZ: 2, maxZ: 45 }
+  blue: { minX: 22, maxX: 61, minZ: 2, maxZ: 45 }
+places:
+  hearth: [40.5, 20.5]
+  door: [40.5, 1.5]
+terrain:
+  - { type: wall,   minX: 22, maxX: 23, minZ: 1,  maxZ: 46, height: 4 }
+  - { type: ground, minX: 22, maxX: 23, minZ: 18, maxZ: 22 }              # the gate
+  - { type: ground, minX: 22, maxX: 23, minZ: 35, maxZ: 38 }              # the breach
+  - { type: wall,   minX: 36, maxX: 62, minZ: 32, maxZ: 32, height: 3 }   # the fallen wall
+  - { type: ground, minX: 42, maxX: 45, minZ: 32, maxZ: 32 }
+  - { type: wall,   minX: 50, maxX: 53, minZ: 8,  maxZ: 11, height: 5 }   # the high point
+  - { type: wall,   minX: 31, maxX: 32, minZ: 27, maxZ: 27, height: 2 }   # rubble
+  - { type: wall,   minX: 33, maxX: 33, minZ: 10, maxZ: 12, height: 2 }
+  - { type: wall,   minX: 52, maxX: 53, minZ: 24, maxZ: 24, height: 2 }

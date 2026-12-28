@@ -6,11 +6,14 @@ import fortlisa.battle.domain.def.MatchDefinition
 import fortlisa.battle.domain.nav.Navigation
 import fortlisa.battle.domain.spatial.Formation
 
-/** Every deployed position lies in [minX, maxX+1) × [minZ, maxZ+1) of its team's zone. */
+/**
+ * Every deployed position lies in [minX, maxX+1) × [minZ, maxZ+1) of its team's zone. Lurkers lie in wait anywhere.
+ */
 class UnitsDeployInsideTheirZoneRule : MatchDefinitionRule {
     override fun check(definition: MatchDefinition, nav: Navigation) {
         for (team in Team.entries) {
-            val entries = definition.scenario.armies[team].orEmpty()
+            val scenario = definition.scenario
+            val entries = scenario.armies[team].orEmpty() + scenario.siege?.reinforcements(team).orEmpty()
             if (entries.isEmpty()) continue
             val zone = definition.arena.deployZones[team] ?: throw InvalidMatchDefinition(
                 rule = "UnitsDeployInsideTheirZoneRule",

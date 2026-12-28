@@ -24,11 +24,24 @@ enum class UnitStateKind { IDLE, MOVING, WINDUP, RECOVER, KNOCKED_BACK, DEAD, CH
 enum class BehaviorKind { ENGAGE, FLEE, AVOID, ADVANCE, HOLD }                            // "engage" … "hold"
 enum class DamageType { HACK, PIERCE, CRUSH }       // "hack", "pierce", "crush"
 enum class UnitTag { INFANTRY, RANGED, LARGE }      // "infantry", "ranged", "large" — ensemble fermé
-enum class EndReason { ELIMINATION, TIMEOUT }       // "elimination", "timeout"
+enum class EndReason { ELIMINATION, TIMEOUT, OBJECTIVE }   // "elimination", "timeout", "objective" (siège, engine.md §11)
+enum class ArmyOrder { RALLY, STAND, ASSAULT }      // "rally", "stand", "assault"
+enum class Gift { COURAGE, JUSTICE, PATIENCE }              // engine.md §12
+enum class Affliction { MARKED, SHOCKED, SLOWED, FROZEN }
+enum class HandAction { CHOOSE_GIFT, TAKE_SHARD, TAKE_WEAPON, RAISE_RUIN }
 // Égalité = winner null, écrit `null` en JSON ; le mot "draw" n'apparaît que dans la ligne RESULT du CLI.
 
 sealed interface Command { val playerId: Int }
 data class StartBattle(override val playerId: Int) : Command      // ignorée hors DEPLOY
+/** engine.md §11 ; ignorées hors d'un siège. */
+sealed interface SiegeCommand : Command
+data class JoinSiege(override val playerId: Int) : SiegeCommand
+data class LeaveSiege(override val playerId: Int) : SiegeCommand
+data class MoveHero(override val playerId: Int, val x: Double, val z: Double,
+                    val elevation: Double, val yaw: Double) : SiegeCommand     // elevation : blocs au-dessus du sol de l'arène
+data class HeroStrike(override val playerId: Int, val ability: Int) : SiegeCommand   // BLOW = 0, SKILL = 1
+data class OrderArmy(override val playerId: Int, val order: ArmyOrder) : SiegeCommand
+data class Interact(override val playerId: Int) : SiegeCommand                     // ce que HeroView.atHand annonce (engine.md §12)
 
 /** Lecture seule d'une partie : ce que voient la couche application et les apps. */
 interface MatchView {
@@ -57,7 +70,23 @@ data class TickOutput(
     val events: List<BattleEvent>,         // ordre d'émission (engine.md §2)
     val stateHash: Long,
     val debug: DebugInfo?,                 // non nul ssi Match(debug = true)
+    val siege: SiegeView? = null,          // non nul ssi le scénario est un siège
 )   // TickOutput et ses listes sont des objets neufs à chaque tick : le consommateur peut les conserver
+
+data class SiegeView(val wave: Int, val waveCount: Int, val enemies: Int,      // vagues arrivées, sur waveCount
+                     val restTicks: Int?,                    // avant la prochaine ; null avant la bataille, si des attaquants vivent, ou s'il n'en reste pas
+                     val order: ArmyOrder?, val heroes: List<HeroView>,       // heroes : dans l'ordre d'arrivée
+                     val dwelling: DwellingView?,                      // non nul ssi le siège a une demeure (engine.md §12)
+                     val blazes: List<BlazeView> = emptyList())        // engine.md §6.6, ordre de lancement
+data class BlazeView(val ownerId: Int, val x: Double, val y: Double, val z: Double,
+                     val dirX: Double, val dirZ: Double, val width: Double)
+data class HeroView(val playerId: Int, val unitId: Int?,     // null : tombé, ou pas encore apparu
+                    val respawnTicks: Int, val cooldowns: List<Int>,          // cooldowns : ordre de def.abilities ; vide si tombé
+                    val atHand: AtHand? = null, val weapon: Int? = null,      // weapon : index de la capacité qui remplace le coup
+                    val gifts: List<Gift> = emptyList(), val offer: List<Gift> = emptyList())   // offer[k] est sur l'autel k
+data class AtHand(val action: HandAction, val subject: String?, val isReady: Boolean)
+data class DwellingView(val lightId: Int?, val isLightSet: Boolean, val isLightFollowed: Boolean, val shards: Int,
+                        val shardsLeft: List<PlaceDef>, val raisedRuins: List<String>)
 
 data class UnitView(
     val id: Int, val team: Team, val type: String,
@@ -74,7 +103,7 @@ sealed interface BattleEvent
 data object BattleStarted : BattleEvent
 data class UnitSpawned(val unitId: Int) : BattleEvent
 data class StateChanged(val unitId: Int, val from: UnitStateKind, val to: UnitStateKind) : BattleEvent
-data class AttackStarted(val unitId: Int, val targetId: Int, val abilityId: String) : BattleEvent
+data class AttackStarted(val unitId: Int, val targetId: Int?, val abilityId: String) : BattleEvent   // null : un héros
 data class ProjectileLaunched(val projectileId: Int, val ownerId: Int, val targetId: Int) : BattleEvent
 data class ProjectileExpired(val projectileId: Int) : BattleEvent
 data class Damaged(val sourceId: Int, val targetId: Int, val amount: Double,
@@ -82,6 +111,9 @@ data class Damaged(val sourceId: Int, val targetId: Int, val amount: Double,
 data class KnockedBack(val unitId: Int, val sourceId: Int, val dirX: Double, val dirZ: Double,
                        val distance: Double, val ticks: Int) : BattleEvent
 data class Frightened(val unitId: Int, val sourceId: Int, val ticks: Int) : BattleEvent
+sealed interface DwellingEvent : BattleEvent { val unitId: Int }        // engine.md §12
+data class Interacted(override val unitId: Int, val action: HandAction, val subject: String?) : DwellingEvent
+data class Afflicted(override val unitId: Int, val sourceId: Int, val affliction: Affliction, val ticks: Int) : DwellingEvent
 data class Died(val unitId: Int, val killerId: Int?) : BattleEvent
 data class Removed(val unitId: Int) : BattleEvent
 data class MatchEnded(val winner: Team?, val reason: EndReason) : BattleEvent
@@ -109,6 +141,7 @@ data class ArenaDef(val id: String, val sizeX: Int, val sizeZ: Int, val floorY: 
                     val deployZones: Map<Team, CellRect>,
                     val places: Map<String, PlaceDef> = emptyMap(),
                     val terrain: List<TerrainZone> = emptyList()) {   // la dernière zone l'emporte
+    fun with(zones: List<TerrainZone>): ArenaDef                       // ces zones par-dessus
     fun terrainAt(i: Int, j: Int): Terrain                             // GROUND hors de toute zone
     fun wallHeightAt(i: Int, j: Int): Int                              // du mur, ou de celui de l'échelle ; 0 sinon
     val highestWall: Int                                               // bordure comprise
@@ -135,18 +168,24 @@ data class UnitDef(
     val behaviors: List<BehaviorDef> = BehaviorDef.DEFAULT,        // engage, enemy_perceived ; ordre significatif
     val traversal: Map<Terrain, Double> = emptyMap(),     // WATER, LADDER : coût d'un bloc, 1 au sol
     val altitude: Double = 0.0,                           // > 0 : l'unité vole, sans traversal
+    val isSteady: Boolean = false,                        // ni projetée ni interrompue (engine.md §6.3)
 ) {
     val flies: Boolean
+    fun indexOf(abilityId: String): Int                   // -1 sans cette capacité
+    fun isFinisher(ability: Int): Boolean                 // dernier coup d'une chaîne (engine.md §11)
     val crossings: Map<Terrain, Double>                   // traversal ; en vol, tout à 1 sauf TOWER
 }
-data class PerceptionDef(val radius: Double, val leash: Double)   // blocs, bord à bord
+data class PerceptionDef(val radius: Double, val leash: Double, val alarm: Double = 0.0)   // blocs, bord à bord
 sealed interface BehaviorDef {
+    val placeId: String?                                          // de Advance et Lead
     data class Engage(val condition: EnemyCondition) : BehaviorDef
     data class Avoid(val condition: EnemyCondition) : BehaviorDef
     data class Advance(val to: String) : BehaviorDef              // un nom de Place
+    data class Lead(val to: String) : BehaviorDef                 // comme Advance, en attendant qui la suit (engine.md §5.1)
+    data object Obey : BehaviorDef                                // l'ordre donné à l'armée (engine.md §11)
     data object Hold : BehaviorDef
 }
-enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED }           // "enemy_perceived", "attacked"
+enum class EnemyCondition { ENEMY_PERCEIVED, ATTACKED, BANNER }   // "enemy_perceived", "attacked", "banner"
 data class TargetingDef(val preferTags: Map<UnitTag, Double>)
 data class AnimationSet(val idle: String, val move: String, val death: String, val flee: String,
                         val climb: String? = null, val swim: String? = null)  // null : comme au sol (engine.md §5.6)
@@ -156,6 +195,7 @@ data class AbilityDef(
     val damage: DamageDef?, val bonus: Map<UnitTag, Double>, val animation: String,
     val utility: UtilityDef, val params: KindParams,
     val heightRange: HeightRange = params.defaultHeightRange,
+    val next: String? = null,                                     // id du coup qui suit (engine.md §11)
 )
 data class HeightRange(val up: Double, val down: Double)          // blocs, bornes incluses ; ARMS_LENGTH, UNLIMITED
 data class DamageDef(val type: DamageType, val base: Double)
@@ -165,14 +205,31 @@ sealed interface KindParams {                                     // engine.md �
 }
 data object MeleeParams : KindParams
 data class RangedParams(val projectileSpeed: Double) : KindParams
-data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef) : KindParams
+data class CleaveParams(val arcDegrees: Double, val maxTargets: Int, val knockback: KnockbackDef?) : KindParams
+data class BlazeParams(val speed: Double, val width: Double, val knockback: KnockbackDef) : KindParams   // engine.md §6.6
 data class ChargeParams(val minRange: Double, val speed: Double, val overrun: Double,
                         val runAnimation: String, val stopAnimation: String,
                         val knockback: KnockbackDef) : KindParams
 data class TerrorParams(val fearTicks: Int) : KindParams       // seul kind sans dégâts : damage == null
 data class KnockbackDef(val distance: Double, val height: Double, val ticks: Int)
 data class ScenarioDef(val id: String, val arenaId: String, val seed: Long, val maxTicks: Int,
-                       val armies: Map<Team, List<ArmyEntry>>)
+                       val armies: Map<Team, List<ArmyEntry>>,
+                       val siege: SiegeDef? = null) {
+    fun firstUnits(team: Team): List<ArmyEntry>                   // l'armée, et les guetteurs chez les rouges
+    fun deployments(team: Team): List<ArmyEntry>                  // l'armée, puis ce qui arrive pendant la bataille
+}
+data class SiegeDef(val banner: String, val hero: HeroDef, val waves: List<WaveDef>,     // engine.md §11
+                    val dwelling: DwellingDef? = null) {
+    fun reinforcements(team: Team): List<ArmyEntry>
+    companion object { val DEFENDERS = Team.BLUE; val ATTACKERS = Team.RED }
+}
+data class HeroDef(val unit: String, val at: PlaceDef, val respawnTicks: Int) { val entry: ArmyEntry }
+data class WaveDef(val restTicks: Int, val army: List<ArmyEntry>)
+data class DwellingDef(val hearth: String, val shards: Int,       // engine.md §12
+                       val hiddenShards: List<PlaceDef>, val garrison: List<ArmyEntry>, val lurkers: List<ArmyEntry>,
+                       val ruins: List<RuinDef>, val weapons: List<WeaponDef>, val altars: List<PlaceDef>)
+data class RuinDef(val id: String, val at: PlaceDef, val terrain: List<TerrainZone>, val garrison: List<ArmyEntry>)
+data class WeaponDef(val ability: String, val at: PlaceDef)
 data class ArmyEntry(val unit: String, val atX: Double, val atZ: Double,
                      val count: Int, val rows: Int, val spacing: Double)
 ```
@@ -184,7 +241,8 @@ C'est la frontière entre les streams A et B, écrite par J0.
 ```kotlin
 package fortlisa.battle.domain.core
 
-class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: PlaceDef? = null) {
+class UnitState(val id: Int, val team: Team, val def: UnitDef, var destination: PlaceDef? = null,
+                val hero: Hero? = null, val isBanner: Boolean = false) {   // le joueur qui la contrôle ; ce que défend le siège (§11)
     // initialisées à la création du match (engine.md §4)
     var x: Double; var z: Double; var y: Double; var yaw: Double
     var footing: Footing; var elevation: Double           // engine.md §8, « Hauteur » ; hors du hash, `y` en découle
@@ -204,15 +262,25 @@ class UnitState(val id: Int, val team: Team, val def: UnitDef, val destination: 
     var animation: String; var animationStartTick: Int
     var killerId: Int?                                    // sourceId du coup qui a fait passer hp à ≤ 0
     val alive: Boolean get() = hp > 0.0
+    var isAlerted: Boolean                                // perçoit toute l'arène (engine.md §5.2)
+    val limitedPerception: PerceptionDef?                 // null si elle perçoit toute l'arène
+    var markedTicks: Int; var slowedTicks: Int            // afflictions, 0 sans (engine.md §12)
+    val speed: Double                                     // def.speed, réduite si ralentie
     var isAtALadder: Boolean                              // son centre est dans la case d'une échelle
     var isInWater: Boolean                                // elle nage
     val height: Double                                    // elevation + altitude
     val waitsInRange: Boolean                             // ENGAGE, à portée de sa cible, entre deux coups
     fun isLevelWith(other: UnitState): Boolean            // à la même hauteur
     fun pushes(other: UnitState): Boolean                 // séparation et collisions
+    val isFearless: Boolean                               // héros ou bannière
 }
 data class KnockbackMotion(val dirX: Double, val dirZ: Double, val perTick: Double,
-                           val height: Double, val totalTicks: Int, var elapsed: Int)
+                           val height: Double, val totalTicks: Int, var elapsed: Int,
+                           val isFreeze: Boolean = false)                    // gelée : rien d'autre ne la projette (§12)
+/** Un feu (engine.md §6.6). */
+class Blaze(val owner: UnitState, val ability: Int, var x: Double, var z: Double, val dirX: Double, val dirZ: Double) {
+    val footing: Footing; var run: Double; val hitIds: MutableList<Int>
+}
 class ChargeMotion(val dirX: Double, val dirZ: Double, val perTick: Double, val totalTicks: Int) {
     var elapsed: Int; val hitIds: MutableList<Int>
 }
@@ -224,7 +292,8 @@ class MovementIntent(var mode: Mode = Mode.HOLD, var targetX: Double = 0.0, var 
     enum class Mode { HOLD, SEPARATE_ONLY, APPROACH, FLEE }
     var climb: Footing?                                   // où monter ou descendre par l'échelle visée ; null sinon
     fun hold() { mode = Mode.HOLD }
-    fun separateOnly() { mode = Mode.SEPARATE_ONLY }
+    val givesWayAtALadder: Boolean                        // SEPARATE_ONLY pour un allié prioritaire vers une échelle
+    fun separateOnly(atALadder: Boolean = false)          // tous les autres modes le remettent à false
     fun flee(x: Double, z: Double) { mode = Mode.FLEE; targetX = x; targetZ = z }   // à l'opposé de (x, z)
     fun approach(x: Double, z: Double, radius: Double, stop: Double, facesTarget: Boolean = false) {
         mode = Mode.APPROACH; targetX = x; targetZ = z; targetRadius = radius; stopDistance = stop
@@ -249,7 +318,7 @@ class World(
     val definition: MatchDefinition,
     val units: MutableList<UnitState>,          // triée par id
     val projectiles: MutableList<Projectile>,   // triée par id
-    val nav: Navigation,                        // fortlisa.battle.domain.nav (signatures ci-dessous, corps : B)
+    nav: Navigation,                            // fortlisa.battle.domain.nav (signatures ci-dessous, corps : B)
     var spatial: SpatialQuery,
     val rng: Rng,                               // fortlisa.battle.domain.random
     val events: MutableList<BattleEvent>,       // vidée en phase 0
@@ -257,8 +326,14 @@ class World(
     var tick: Int, var phase: MatchPhase, var battleStartTick: Int?,
     var result: MatchResult?,                   // posé par EndSystem (engine.md §9)
 ) {
-    val hasFlyingUnits: Boolean                 // parmi les unités déployées
+    var arena: ArenaDef; private set            // celle de la définition, puis les ruines relevées (engine.md §12)
+    var nav: Navigation; private set            // celle d'arena
+    fun reshape(terrain: List<TerrainZone>)     // ajoute ces zones, refait nav, efface toutes les routes
+    val blazes: MutableList<Blaze>              // ordre de lancement (engine.md §6.6)
+    val siege: SiegeState?                      // non nul ssi le scénario est un siège
+    val hasFlyingUnits: Boolean                 // parmi les unités déployées ou à venir
     fun unit(id: Int): UnitState?
+    fun nextUnitId(): Int
     fun nextProjectileId(): Int
     /** Seule façon de changer d'état : celui où mène trigger (engine.md §5.5), stateTicks = 0, animation (§5.6),
      *  StateChanged. Un déclencheur illégal lève IllegalStateException. */
@@ -277,6 +352,31 @@ enum class UnitTrigger(val to: UnitStateKind, val from: List<UnitStateKind>) {
 fun UnitStateKind.on(trigger: UnitTrigger): UnitStateKind?
 
 fun interface TickSystem { fun run(world: World) }
+
+/** Où en est un siège (engine.md §11) ; dans le hash, sauf orderedBy. */
+class SiegeState(val def: SiegeDef) {
+    var wavesSent: Int; var restTicks: Int?
+    val heroes: MutableList<Hero>                         // dans l'ordre d'arrivée
+    var order: ArmyOrder?; var orderedBy: Hero?; var orderPlace: PlaceDef?
+    val dwelling: DwellingState?                          // non nul ssi le siège a une demeure
+    fun heroOf(playerId: Int): Hero?
+}
+/** Où en est l'escorte (engine.md §12) ; dans le hash, sauf lastLurkerId, qui ne change plus. */
+class DwellingState(val def: DwellingDef) {
+    var isLightSet: Boolean
+    var shards: Int; val shardsLeft: MutableList<PlaceDef>; val raisedRuins: MutableList<String>
+    var lastLurkerId: Int                               // les rouges jusqu'à cet id ne sont pas d'une vague
+}
+/** Un joueur du siège, et ce qu'il demande à son unité. */
+class Hero(val playerId: Int) {
+    var unitId: Int?; var respawnTicks: Int               // null : tombé
+    var x: Double; var z: Double; var elevation: Double; var yaw: Double
+    var chained: Int?; var chainTicks: Int                // coup qui suit dans la chaîne, et temps restant pour le demander
+    var strike: Int?                                      // coup ou compétence demandés, jusqu'à ce qu'ils partent
+    var usesHands: Boolean; var weapon: Int?              // engine.md §12
+    val gifts: MutableList<Gift>; var offer: List<Gift>
+    fun abilityOf(strike: Int): Int                       // index dans def.abilities
+}
 
 /** Utilisée par Match, et par les tests qui dessinent leur propre grille. Applique engine.md §4 (validation comprise). */
 object WorldFactory {
@@ -346,6 +446,7 @@ class Route {
 
 | Phase | Classe | Stream |
 |---|---|---|
+| 1 (fin) | `fortlisa.battle.domain.combat.SiegeSystem` | — (engine.md §11 et §12) |
 | 2 | `fortlisa.battle.domain.spatial.SpatialSystem` | B |
 | 3 | `fortlisa.battle.domain.combat.DecisionSystem` | A |
 | 4 | `fortlisa.battle.domain.combat.AbilitySystem` | A |
@@ -422,7 +523,7 @@ package fortlisa.battle.application.replay
 data class Replay(val format: Int, val engineVersion: String, val seed: Long,
                   val arenaId: String, val fingerprints: Fingerprints, val scenarioId: String,
                   val commands: List<RecordedCommand>, val expected: Expected?)
-data class RecordedCommand(val tick: Int, val playerId: Int, val type: String)  // J1 : "StartBattle"
+data class RecordedCommand(val tick: Int, val command: Command)
 data class Expected(val endTick: Int, val winner: Team?, val reason: EndReason,
                     val finalHash: Long, val hashes: Map<Int, Long>)            // ticks 0, 100, 200…
 

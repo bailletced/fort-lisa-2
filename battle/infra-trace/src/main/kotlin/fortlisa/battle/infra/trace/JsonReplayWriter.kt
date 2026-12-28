@@ -40,15 +40,7 @@ class JsonReplayWriter : ReplayWriter {
         }
         putJsonObject("content") { put("sha256", replay.fingerprints.contentSha256) }
         putJsonArray("commands") {
-            for (command in replay.commands) {
-                add(
-                    buildJsonObject {
-                        put("tick", command.tick)
-                        put("playerId", command.playerId)
-                        put("type", command.type)
-                    },
-                )
-            }
+            for (command in replay.commands) add(CommandJson.write(command))
         }
         put("expected", replay.expected?.let(::expected) ?: JsonNull)
     }

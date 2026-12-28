@@ -61,7 +61,7 @@ class ChargeKind : AbilityKind {
             Damage.deal(world, attacker.id, ability, enemy)
             if (enemy.alive) {
                 val knockback = (ability.params as ChargeParams).knockback
-                world.knockBack(attacker, enemy, knockback, charge.dirX, charge.dirZ)
+                world.knockBack(attacker, enemy, KnockbackBlow(knockback, charge.dirX, charge.dirZ))
             }
         }
     }

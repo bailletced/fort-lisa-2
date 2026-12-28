@@ -1,0 +1,63 @@
+# An escort, then three assaults, a gift before each of the first two (engine.md §12). Played without a hero, as the CLI
+# does, the light goes to the hearth by itself.
+id: first-dwelling
+arena: first-dwelling
+seed: 1
+maxTicks: 14400                 # 12 minutes
+armies:
+  red: []
+  blue:
+    - { unit: light, at: [55.5, 41.5] }
+siege:
+  banner: light
+  hero: { unit: wayfarer, at: [58.5, 42.5], respawnTicks: 120 }
+  waves:
+    - restTicks: 500            # 25 s to raise a ruin, once the gift is chosen
+      army:
+        - { unit: hound, at: [8.0, 20.0], count: 6, rows: 2, spacing: 2.0 }
+        - { unit: hound, at: [8.0, 36.0], count: 4, rows: 2, spacing: 2.0 }
+        - { unit: quencher, at: [5.0, 28.0], count: 2, rows: 1, spacing: 3.0 }
+    - restTicks: 400
+      army:
+        - { unit: hound, at: [8.0, 20.0], count: 8, rows: 2, spacing: 2.0 }
+        - { unit: hound, at: [8.0, 36.0], count: 6, rows: 2, spacing: 2.0 }
+        - { unit: quencher, at: [5.0, 28.0], count: 5, rows: 1, spacing: 3.0 }
+        - { unit: brute, at: [11.0, 28.0], count: 2, rows: 1, spacing: 6.0 }
+    - restTicks: 300
+      army:
+        - { unit: hound, at: [8.0, 20.0], count: 8, rows: 2, spacing: 2.0 }
+        - { unit: hound, at: [8.0, 36.0], count: 8, rows: 2, spacing: 2.0 }
+        - { unit: quencher, at: [5.0, 28.0], count: 8, rows: 2, spacing: 3.0 }
+        - { unit: brute, at: [11.0, 28.0], count: 4, rows: 1, spacing: 6.0 }
+  dwelling:
+    hearth: hearth
+    shards: 2
+    hiddenShards: [[59.5, 4.5]]
+    garrison:
+      - { unit: guard, at: [34.0, 20.5], count: 4, rows: 1, spacing: 1.8 }
+    lurkers:
+      - { unit: lurker, at: [47.0, 39.0], count: 2, rows: 1, spacing: 3.0 }
+      - { unit: lurker, at: [44.0, 27.5], count: 3, rows: 1, spacing: 3.0 }
+      - { unit: quencher, at: [40.0, 25.0], count: 2, rows: 1, spacing: 3.0 }
+      - { unit: lurker, at: [58.0, 7.0], count: 2, rows: 1, spacing: 2.0 }
+    ruins:
+      - id: breach              # fewer ways in
+        at: [26.0, 36.5]
+        terrain:
+          - { type: wall, minX: 22, maxX: 23, minZ: 35, maxZ: 38, height: 3 }
+      - id: post                # archers, on two raised stretches of the wall
+        at: [26.0, 14.5]
+        terrain:
+          - { type: wall, minX: 22, maxX: 23, minZ: 11, maxZ: 16, height: 6 }
+          - { type: wall, minX: 22, maxX: 23, minZ: 24, maxZ: 29, height: 6 }
+        garrison:
+          - { unit: warden, at: [23.0, 14.0], count: 3, rows: 1, spacing: 2.0 }
+          - { unit: warden, at: [23.0, 26.5], count: 3, rows: 1, spacing: 2.0 }
+      - id: barracks            # more soldiers
+        at: [48.5, 13.5]
+        terrain: []
+        garrison:
+          - { unit: guard, at: [45.0, 17.0], count: 5, rows: 1, spacing: 1.8 }
+    weapons:
+      - { ability: lance_thrust, at: [47.5, 24.5] }   # on the way, once out of the gap
+    altars: [[38.0, 15.5], [43.0, 15.5]]

@@ -1,6 +1,7 @@
 package fortlisa.battle.application.replay
 
 import fortlisa.battle.application.reader.Fingerprints
+import fortlisa.battle.domain.api.Command
 import fortlisa.battle.domain.api.EndReason
 import fortlisa.battle.domain.api.Team
 
@@ -16,8 +17,7 @@ data class Replay(
     val expected: Expected?,
 )
 
-/** J1: type = "StartBattle". */
-data class RecordedCommand(val tick: Int, val playerId: Int, val type: String)
+data class RecordedCommand(val tick: Int, val command: Command)
 
 /** hashes: ticks 0, 100, 200… */
 data class Expected(

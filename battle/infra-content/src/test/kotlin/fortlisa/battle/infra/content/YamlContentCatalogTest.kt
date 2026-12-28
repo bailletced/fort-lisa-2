@@ -8,19 +8,29 @@ import fortlisa.battle.domain.def.AbilityDef
 import fortlisa.battle.domain.def.AnimationSet
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.BlazeParams
 import fortlisa.battle.domain.def.CellRect
 import fortlisa.battle.domain.def.ChargeParams
 import fortlisa.battle.domain.def.CleaveParams
 import fortlisa.battle.domain.def.DamageDef
+import fortlisa.battle.domain.def.DwellingDef
 import fortlisa.battle.domain.def.HeightRange
+import fortlisa.battle.domain.def.HeroDef
 import fortlisa.battle.domain.def.KnockbackDef
 import fortlisa.battle.domain.def.MeleeParams
+import fortlisa.battle.domain.def.PlaceDef
 import fortlisa.battle.domain.def.RangedParams
+import fortlisa.battle.domain.def.RuinDef
 import fortlisa.battle.domain.def.ScenarioDef
+import fortlisa.battle.domain.def.SiegeDef
 import fortlisa.battle.domain.def.TargetingDef
+import fortlisa.battle.domain.def.Terrain
+import fortlisa.battle.domain.def.TerrainZone
 import fortlisa.battle.domain.def.TerrorParams
 import fortlisa.battle.domain.def.UnitDef
 import fortlisa.battle.domain.def.UtilityDef
+import fortlisa.battle.domain.def.WaveDef
+import fortlisa.battle.domain.def.WeaponDef
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.deleteExisting
@@ -130,6 +140,37 @@ class YamlContentCatalogTest {
         assertEquals(9.0, read.preferredRange)
         assertEquals(mapOf(UnitTag.LARGE to 2.0), read.abilities.single().bonus)
         assertEquals(RangedParams(projectileSpeed = 20.0), read.abilities.single().params)
+    }
+
+    @Test
+    fun `a fire and a chain of blows are read, and a chain leads to a known ability`() {
+        val knightHead = ContentFiles.FOOTMAN.replace("id: footman", "id: knight").substringBefore("abilities:")
+        fun hero(next: String) = knightHead + """
+            |abilities:
+            |  - { id: cut, kind: cleave_knockback, range: 2.0, windupTicks: 3, recoverTicks: 5, cooldownTicks: 8,
+            |      damage: { type: hack, base: 10 }, animation: slash, arc: 90, maxTargets: 2, next: $next }
+            |  - { id: fire, kind: blaze, range: 9.0, windupTicks: 4, recoverTicks: 5, cooldownTicks: 60,
+            |      damage: { type: crush, base: 20 }, animation: slash, blaze: { speed: 15, width: 2.5 },
+            |      knockback: { distance: 3, height: 1, ticks: 6 } }
+        """.trimMargin()
+
+        ContentFiles.write(root, "units/knight.yaml" to hero(next = "fire")) // not deployed: only a hero may be
+        val knight = catalog().resolve("duel").definition.unitTypes.single { it.id == "knight" }
+        val (cut, fire) = knight.abilities
+
+        assertEquals("fire" to null, cut.next to fire.next)
+        assertEquals(CleaveParams(arcDegrees = 90.0, maxTargets = 2, knockback = null), cut.params)
+        assertEquals(BlazeParams(speed = 15.0, width = 2.5, KnockbackDef(3.0, 1.0, 6)), fire.params)
+        assertEquals("abilities[0].next", failure("units/knight.yaml" to hero(next = "stab")).key)
+        val wrong = mapOf(
+            ("speed: 15" to "speed: 0") to "abilities[1].blaze.speed",
+            ("width: 2.5" to "width: 0") to "abilities[1].blaze.width",
+            ("width: 2.5" to "width: 2.5, height: 1") to "abilities[1].blaze.height",
+            ("knockback:" to "knockbacks:") to "abilities[1].knockbacks",
+        )
+        for ((change, key) in wrong) {
+            assertEquals(key, failure("units/knight.yaml" to hero("fire").replace(change.first, change.second)).key)
+        }
     }
 
     @Test
@@ -403,6 +444,129 @@ class YamlContentCatalogTest {
         val error = failure("scenarios/duel.yaml" to scenario)
 
         assertEquals("armies.blue", error.key)
+    }
+
+    /** A troll with two abilities. */
+    private val knight = ContentFiles.TROLL.replace("id: troll\n", "id: knight\n") + "\n" +
+        ContentFiles.TROLL.substringAfter("abilities:\n").replace("troll_smash", "second_smash")
+
+    /** A troll as banner: what it is does not matter here. */
+    private val siege = """
+        id: duel
+        arena: flat-small
+        seed: 1
+        armies:
+          red: []
+          blue:
+            - { unit: troll, at: [52.0, 20.0] }
+        siege:
+          banner: troll
+          hero: { unit: knight, at: [50.0, 21.5], respawnTicks: 60 }
+          waves:
+            - { restTicks: 100, army: [{ unit: footman, at: [12.0, 20.0], count: 4 }] }
+            - { restTicks: 0, army: [{ unit: troll, at: [12.0, 20.0] }] }
+    """.trimIndent()
+
+    @Test
+    fun `a siege is read, and its attackers may all come in waves`() {
+        ContentFiles.write(root, "units/knight.yaml" to knight, "scenarios/duel.yaml" to siege)
+
+        val scenario = catalog().resolve("duel").definition.scenario
+
+        val expected = SiegeDef(
+            banner = "troll",
+            hero = HeroDef("knight", PlaceDef(50.0, 21.5), respawnTicks = 60),
+            waves = listOf(
+                WaveDef(100, listOf(ArmyEntry("footman", 12.0, 20.0, count = 4, rows = 1, spacing = 1.0))),
+                WaveDef(0, listOf(ArmyEntry("troll", 12.0, 20.0, count = 1, rows = 1, spacing = 1.0))),
+            ),
+        )
+        assertEquals(expected, scenario.siege)
+        assertEquals(emptyList(), scenario.armies.getValue(Team.RED))
+    }
+
+    @Test
+    fun `a wrong siege names its key`() {
+        val wrong = mapOf(
+            siege.replace("banner: troll", "banner: flag") to "siege.banner",
+            siege.replace("hero: { unit: knight", "hero: { unit: ghost") to "siege.hero.unit",
+            siege.replace("respawnTicks: 60", "respawnTicks: -1") to "siege.hero.respawnTicks",
+            siege.replace("[50.0, 21.5]", "[50.0]") to "siege.hero.at",
+            siege.replace("restTicks: 0", "restTicks: soon") to "siege.waves[1].restTicks",
+            siege.replace("army: [{ unit: troll", "army: [{ unit: ogre") to "siege.waves[1].army[0].unit",
+            siege.replace("army: [{ unit: troll, at: [12.0, 20.0] }]", "army: []") to "siege.waves[1].army",
+            siege.replace("- { unit: troll, at: [52.0, 20.0] }", "[]") to "armies.blue",
+            siege.substringBefore("  waves:") + "  waves: []" to "siege.waves",
+        )
+        for ((yaml, key) in wrong) {
+            val error = failure("units/knight.yaml" to knight, "scenarios/duel.yaml" to yaml)
+            assertEquals(key, error.key, yaml)
+        }
+    }
+
+    /** The knight, with a third ability. */
+    private val armedKnight = knight + "\n" +
+        ContentFiles.TROLL.substringAfter("abilities:\n").replace("troll_smash", "lunge")
+
+    private val dwelling = siege + "\n" + """
+        dwelling:
+          hearth: own_base
+          shards: 2
+          hiddenShards: [[60.0, 4.0]]
+          garrison: [{ unit: footman, at: [47.0, 30.0] }]
+          lurkers: [{ unit: footman, at: [30.0, 30.0] }]
+          ruins:
+            - id: breach
+              at: [44.0, 9.0]
+              terrain: [{ type: wall, minX: 40, maxX: 40, minZ: 4, maxZ: 8, height: 3 }]
+              garrison: [{ unit: footman, at: [47.0, 10.0] }]
+          weapons: [{ ability: lunge, at: [60.0, 9.0] }]
+          altars: [[50.0, 5.0], [50.0, 9.0]]
+    """.trimIndent().prependIndent("  ")
+
+    @Test
+    fun `a dwelling is read, with all that it holds`() {
+        val arena = ContentFiles.FLAT_SMALL.trimEnd() + "\nplaces: { door: [50.0, 1.5] }\n"
+        ContentFiles.write(
+            root,
+            "arenas/flat-small.yaml" to arena,
+            "units/knight.yaml" to armedKnight,
+            "scenarios/duel.yaml" to dwelling,
+        )
+
+        val read = catalog().resolve("duel").definition.scenario.siege?.dwelling
+
+        fun footman(x: Double, z: Double) = listOf(ArmyEntry("footman", x, z, count = 1, rows = 1, spacing = 1.0))
+        val wall = TerrainZone(Terrain.WALL, CellRect(minX = 40, maxX = 40, minZ = 4, maxZ = 8), height = 3)
+        val expected = DwellingDef(
+            hearth = "own_base",
+            shards = 2,
+            hiddenShards = listOf(PlaceDef(60.0, 4.0)),
+            garrison = footman(47.0, 30.0),
+            lurkers = footman(30.0, 30.0),
+            ruins = listOf(RuinDef("breach", PlaceDef(44.0, 9.0), listOf(wall), footman(47.0, 10.0))),
+            weapons = listOf(WeaponDef("lunge", PlaceDef(60.0, 9.0))),
+            altars = listOf(PlaceDef(50.0, 5.0), PlaceDef(50.0, 9.0)),
+        )
+        assertEquals(expected, read)
+    }
+
+    @Test
+    fun `a wrong dwelling names its key`() {
+        val wrong = mapOf(
+            dwelling.replace("shards: 2", "shards: -1") to "shards",
+            dwelling.replace("[[60.0, 4.0]]", "[[60.0]]") to "hiddenShards[0]",
+            dwelling.replace("lurkers: [{ unit: footman", "lurkers: [{ unit: ghost") to "lurkers[0].unit",
+            dwelling.replace("id: breach", "id: Breach") to "ruins[0].id",
+            dwelling.replace("type: wall", "type: lava") to "ruins[0].terrain[0].type",
+            dwelling.replace("weapons: [{ ability", "weapons: [{ skill") to "weapons[0].skill",
+            dwelling.replace("weapons: [", "ruines: [") to "ruines",
+            dwelling.replace("    weapons:", "      - { id: breach, at: [1.0, 1.0] }\n    weapons:") to "ruins",
+        )
+        for ((yaml, key) in wrong) {
+            val error = failure("units/knight.yaml" to armedKnight, "scenarios/duel.yaml" to yaml)
+            assertEquals("siege.dwelling.$key", error.key, yaml)
+        }
     }
 
     @Test

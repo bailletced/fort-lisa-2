@@ -1,0 +1,18 @@
+# The beast with a band of cold light for eyes: it wants nothing but the light, wherever it is, and never turns on who
+# strikes it (engine.md §5.2).
+id: quencher
+model: quencher
+tags: [infantry]
+cost: 12
+hp: 150
+radius: 0.5
+speed: 4.4
+armor: { hack: 0.0, pierce: 0.1, crush: 0.0 }
+animations: { idle: idle, move: run, death: death, flee: run }
+abilities:
+  - { id: bite, kind: melee_strike, range: 0.8, windupTicks: 9, recoverTicks: 7,
+      cooldownTicks: 30, damage: { type: pierce, base: 14 }, animation: bite }
+perception: { radius: 1.0, leash: 1.0, alarm: 80.0 }   # it only wakes the others
+behaviors:
+  - { do: engage, when: banner }
+  - { do: hold }

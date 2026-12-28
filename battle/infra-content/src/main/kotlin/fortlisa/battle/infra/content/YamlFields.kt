@@ -51,6 +51,8 @@ internal class YamlFields(val file: String, private val path: String, map: YamlM
 
 /** A non-null value of a content file, at [keyPath]. */
 internal class YamlValue(private val file: String, val keyPath: String, private val node: YamlNode) {
+    fun fail(message: String): Nothing = failIn(file, keyPath, message)
+
     fun fields(): YamlFields = (node as? YamlMap)
         ?.let { YamlFields(file, keyPath, it) }
         ?: failIn(file, keyPath, "expected a mapping")
@@ -86,6 +88,8 @@ internal class YamlValue(private val file: String, val keyPath: String, private 
             ?: failIn(file, keyPath, "expected a number, got '$text'")
         return value.also { checkBound(it, bound) }
     }
+
+    fun boolean(): Boolean = scalar().toBooleanStrictOrNull() ?: failIn(file, keyPath, "expected true or false")
 
     /** A value of a closed set (data-formats.md: enum texts are the lowercase names). */
     fun <E : Enum<E>> enumValue(entries: List<E>, what: String): E {

@@ -18,7 +18,7 @@ internal fun World.updateIntent(unit: UnitState) {
         }
 
         UnitStateKind.IDLE -> {
-            unit.intent.separateOnly()
+            if (unit.isBanner) unit.intent.hold() else unit.intent.separateOnly()
             switchClip(unit, unit.waitingClip())
         }
 

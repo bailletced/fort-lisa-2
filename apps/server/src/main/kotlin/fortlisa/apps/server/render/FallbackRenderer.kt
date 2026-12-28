@@ -5,6 +5,7 @@ import fortlisa.battle.domain.api.BattleEvent
 import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.Damaged
 import fortlisa.battle.domain.api.Died
+import fortlisa.battle.domain.api.DwellingEvent
 import fortlisa.battle.domain.api.Frightened
 import fortlisa.battle.domain.api.KnockedBack
 import fortlisa.battle.domain.api.MatchEnded
@@ -39,7 +40,7 @@ class FallbackRenderer(
 
     /** An event about a unit goes to that unit's renderer (Damaged: its target, which plays `hit`); others to both. */
     override fun onEvent(event: BattleEvent) {
-        val unitId = subjectOf(event)
+        val unitId = event.subjectId
         if (unitId != null) return rendererOf.getValue(unitId).onEvent(event)
         wseeRenderer.onEvent(event)
         placeholderRenderer.onEvent(event)
@@ -54,17 +55,18 @@ class FallbackRenderer(
         wseeRenderer.clear()
         placeholderRenderer.clear()
     }
+}
 
-    /** The unit an event is about, null for the events about the battle or a projectile. */
-    private fun subjectOf(event: BattleEvent): Int? = when (event) {
-        is UnitSpawned -> event.unitId
-        is StateChanged -> event.unitId
-        is AttackStarted -> event.unitId
-        is Damaged -> event.targetId
-        is KnockedBack -> event.unitId
-        is Frightened -> event.unitId
-        is Died -> event.unitId
-        is Removed -> event.unitId
-        is BattleStarted, is ProjectileLaunched, is ProjectileExpired, is MatchEnded -> null
-    }
+/** The unit an event is about, null for the events about the battle or a projectile. */
+internal val BattleEvent.subjectId: Int? get() = when (this) {
+    is UnitSpawned -> unitId
+    is StateChanged -> unitId
+    is AttackStarted -> unitId
+    is Damaged -> targetId
+    is KnockedBack -> unitId
+    is Frightened -> unitId
+    is Died -> unitId
+    is DwellingEvent -> unitId
+    is Removed -> unitId
+    is BattleStarted, is ProjectileLaunched, is ProjectileExpired, is MatchEnded -> null
 }

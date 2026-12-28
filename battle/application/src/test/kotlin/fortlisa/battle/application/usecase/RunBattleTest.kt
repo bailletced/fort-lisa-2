@@ -7,6 +7,7 @@ import fortlisa.battle.application.reader.ResolvedScenario
 import fortlisa.battle.application.replay.RecordedCommand
 import fortlisa.battle.domain.api.BattleStarted
 import fortlisa.battle.domain.api.MatchPhase
+import fortlisa.battle.domain.api.StartBattle
 import fortlisa.battle.domain.fixtures.TestDefinitions
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -33,7 +34,7 @@ class RunBattleTest {
         assertEquals(MatchPhase.ENDED, outputs.last().phase)
         assertEquals(assertNotNull(sink.end).result, report.result)
         assertEquals(outputs.last().stateHash, report.finalHash)
-        assertEquals(listOf(RecordedCommand(tick = 0, playerId = 0, type = "StartBattle")), report.replay.commands)
+        assertEquals(listOf(RecordedCommand(tick = 0, StartBattle(0))), report.replay.commands)
         assertEquals(report.finalHash, assertNotNull(report.replay.expected).finalHash)
     }
 

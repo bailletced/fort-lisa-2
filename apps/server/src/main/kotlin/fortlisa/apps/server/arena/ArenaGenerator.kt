@@ -2,6 +2,7 @@ package fortlisa.apps.server.arena
 
 import fortlisa.battle.domain.def.ArenaDef
 import fortlisa.battle.domain.def.Terrain
+import net.minestom.server.coordinate.Vec
 import net.minestom.server.instance.Instance
 import net.minestom.server.instance.block.Block
 
@@ -40,6 +41,18 @@ object ArenaGenerator {
         }
     }
 
+    /** [to] over [from], of the same size: what stood higher goes. */
+    fun replace(instance: Instance, from: ArenaDef, to: ArenaDef) {
+        for (x in 0 until to.sizeX) {
+            for (z in 0 until to.sizeZ) {
+                val top = heightOf(terrainAt(to, x, z), to, x, z)
+                val before = heightOf(terrainAt(from, x, z), from, x, z)
+                for (height in top + 1..before) instance.setBlock(x, to.floorY + height, z, Block.AIR)
+            }
+        }
+        generate(instance, to)
+    }
+
     /** Against its wall, which it faces away from. */
     private fun ladderAt(arena: ArenaDef, x: Int, z: Int): Block {
         val wall = arena.wallBeside(x, z) ?: return Block.LADDER
@@ -65,10 +78,18 @@ object ArenaGenerator {
             for (z in 0 until arena.sizeZ) {
                 val terrain = terrainAt(arena, x, z)
                 val height = heightOf(terrain, arena, x, z)
-                for (y in lowest..arena.floorY + height) instance.setBlock(x, y, z, blockFor(terrain, x, y, z))
+                for (y in lowest..arena.floorY + height) {
+                    val block = blockFor(terrain, x, y, z)
+                    // A ruin raised during a battle changes a few blocks of thousands.
+                    if (!instance.isShowing(x, y, z, block)) instance.setBlock(x, y, z, block)
+                }
             }
         }
     }
+
+    /** A chunk not loaded yet shows nothing: placing a block loads it. */
+    private fun Instance.isShowing(x: Int, y: Int, z: Int, block: Block): Boolean =
+        isChunkLoaded(Vec(x.toDouble(), y.toDouble(), z.toDouble())) && getBlock(x, y, z) == block
 
     private fun heightOf(terrain: Terrain, arena: ArenaDef, x: Int, z: Int): Int = when (terrain) {
         Terrain.TOWER -> arena.towerHeight

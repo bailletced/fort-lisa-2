@@ -16,4 +16,16 @@ enum class DamageType { HACK, PIERCE, CRUSH }
 enum class UnitTag { INFANTRY, RANGED, LARGE }
 
 /** A draw is `winner == null`. */
-enum class EndReason { ELIMINATION, TIMEOUT }
+enum class EndReason { ELIMINATION, TIMEOUT, OBJECTIVE }
+
+/** What a hero orders its army: come to me, hold where I stand, march on the enemy base (engine.md §11). */
+enum class ArmyOrder { RALLY, STAND, ASSAULT }
+
+/** What a hero may receive before a wave; each changes all its blows, and those of the army (engine.md §12). */
+enum class Gift { COURAGE, JUSTICE, PATIENCE }
+
+/** What a gift does to an enemy (engine.md §12): it suffers more, is struck by an arc, slows down or cannot move. */
+enum class Affliction { MARKED, SHOCKED, SLOWED, FROZEN }
+
+/** What the hands of a hero can do; the first one within reach wins (engine.md §12). */
+enum class HandAction { CHOOSE_GIFT, TAKE_SHARD, TAKE_WEAPON, RAISE_RUIN }

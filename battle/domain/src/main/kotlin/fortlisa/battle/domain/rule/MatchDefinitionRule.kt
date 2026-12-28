@@ -20,6 +20,14 @@ object MatchDefinitionRules {
         UnitsFlyAboveTheWallsRule(),
         LaddersLeanOnAWallRule(),
         LaddersLeadToOneHeightRule(),
+        SiegesDefendOneBannerRule(),
+        HeroesHaveTwoAbilitiesRule(),
+        ChainsLeadToAnAbilityOfTheUnitRule(),
+        OnlyHeroesLaunchBlazesRule(),
+        DwellingsAreCompleteRule(),
+        RuinsStayInsideTheBorderRule(),
+        WeaponsAreAbilitiesOfTheHeroRule(),
+        RuinsKeepTheWaysOpenRule(),
     )
 
     fun checkAll(definition: MatchDefinition, nav: Navigation) {

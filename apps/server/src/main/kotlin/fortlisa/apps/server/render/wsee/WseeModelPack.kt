@@ -1,7 +1,12 @@
 package fortlisa.apps.server.render.wsee
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import net.minestom.server.MinecraftServer
@@ -29,7 +34,19 @@ object WseeModelPack {
         val packConfig = PackBuilder.generate(bbmodelDir, resourcePackDir, modelDataDir)
         Files.writeString(resourcePackDir.resolve("pack.mcmeta"), PACK_MCMETA)
         ModelEngine.loadMappings(StringReader(packConfig.modelMappings()), modelDataDir)
+        lightGlowingBones(resourcePackDir.resolve("assets/worldseed/models/mobs"))
         bakeFarModels(bbmodelDir, resourcePackDir.resolve("assets"))
+    }
+
+    /** The bones that shine by themselves, by their name (data-formats.md): WSEE knows no light of a model. */
+    private fun lightGlowingBones(mobsDir: Path) {
+        for (file in mobsDir.toFile().walk().filter { it.name.startsWith(GLOWING) && it.extension == "json" }) {
+            val bone = Json.parseToJsonElement(file.readText()).jsonObject
+            val lit = bone.getValue("elements").jsonArray.map {
+                JsonObject(it.jsonObject + ("light_emission" to JsonPrimitive(FULL_LIGHT)))
+            }
+            file.writeText(JsonObject(bone + ("elements" to JsonArray(lit))).toString())
+        }
     }
 
     /**
@@ -38,7 +55,7 @@ object WseeModelPack {
      */
     private fun bakeFarModels(bbmodelDir: Path, assetsDir: Path) {
         val instance = MinecraftServer.getInstanceManager().createInstanceContainer()
-        val pagesDir = assetsDir.resolve(FlipBook.PAGE_NAMESPACE)
+        val pagesDir = assetsDir.resolve(NAMESPACE)
         for (modelId in bbmodelDir.listDirectoryEntries("*$FAR_SUFFIX").map { it.name }) {
             val blockbenchModel = BlockbenchModel(modelId).also { it.init(instance, Pos.ZERO) }
             val bonesDir = assetsDir.resolve("worldseed/models/mobs/$modelId/normal")
@@ -58,7 +75,7 @@ object WseeModelPack {
     private fun itemOf(page: String): JsonObject = buildJsonObject {
         putJsonObject("model") {
             put("type", "minecraft:model")
-            put("model", "${FlipBook.PAGE_NAMESPACE}:$page")
+            put("model", "$NAMESPACE:$page")
         }
     }
 
@@ -76,6 +93,10 @@ object WseeModelPack {
     internal fun farModelId(model: String): String? =
         "$model$FAR_SUFFIX".takeIf { Files.exists(ModelEngine.getGeoPath(it)) }
 
+    /** Of what the server adds to the resource pack. */
+    internal const val NAMESPACE = "fortlisa"
+    private const val GLOWING = "glow_"
+    private const val FULL_LIGHT = 15
     private const val FAR_SUFFIX = "_far.bbmodel"
 
     private const val PACK_MCMETA =

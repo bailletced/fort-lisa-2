@@ -76,6 +76,21 @@ describe("parseTrace on the fixtures", () => {
         expect(terrain[0]).not.toHaveProperty("height");
     });
 
+    it("reads a siege: a blow without target, and an end by objective", () => {
+        const text = readText(MINIMAL_URL)
+            .replace('["AttackStarted",1,2,', '["AttackStarted",1,null,')
+            .replace(/"reason":"[a-z]+"/, '"reason":"objective"');
+        for (const line of text.trimEnd().split("\n")) {
+            expect(schemaAccepts(JSON.parse(line))).toBe(true);
+        }
+
+        const trace = parseTrace(text);
+
+        const blow = trace.ticks[2]?.e.find((event) => event[0] === "AttackStarted");
+        expect(blow?.[2]).toBeNull();
+        expect(trace.end?.reason).toBe("objective");
+    });
+
     it("reads minimal.jsonl into its header, ticks, debug lines and end", () => {
         const trace = parseTrace(readText(MINIMAL_URL));
 

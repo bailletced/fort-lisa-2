@@ -8,12 +8,16 @@ import fortlisa.battle.domain.def.UnitDef
 internal class RecordingRenderer : UnitRenderer {
     val calls = mutableListOf<String>()
 
+    /** The last one shown, by unit id. */
+    val animations = mutableMapOf<Int, String>()
+
     override fun spawn(unit: UnitView, def: UnitDef) {
         calls += "spawn ${unit.id} ${def.id}"
     }
 
     override fun update(unit: UnitView) {
         calls += "update ${unit.id}"
+        animations[unit.id] = unit.animation
     }
 
     override fun onEvent(event: BattleEvent) {

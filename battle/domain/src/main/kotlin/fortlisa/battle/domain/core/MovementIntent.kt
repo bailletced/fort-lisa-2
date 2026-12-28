@@ -16,12 +16,17 @@ class MovementIntent(
     /** Where to climb, or go down to, once on the ladder it approaches; null if it does not climb. */
     var climb: Footing? = null
 
+    /** Whether the last SEPARATE_ONLY was for an ally that goes first up or down a ladder. */
+    private var atALadder: Boolean = false
+    val givesWayAtALadder: Boolean get() = mode == Mode.SEPARATE_ONLY && atALadder
+
     fun hold() {
         mode = Mode.HOLD
     }
 
-    fun separateOnly() {
+    fun separateOnly(atALadder: Boolean = false) {
         mode = Mode.SEPARATE_ONLY
+        this.atALadder = atALadder
     }
 
     /** Away from (x, z). */

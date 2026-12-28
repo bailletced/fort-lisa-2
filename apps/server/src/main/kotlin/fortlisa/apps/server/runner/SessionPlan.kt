@@ -12,4 +12,7 @@ data class SessionPlan(val resolvedScenario: ResolvedScenario, val seed: Long, v
 
     /** architecture.md §Serveur, `/battle reset`: the same definition and seed, as a plain session. */
     fun reset(): SessionPlan = copy(replay = null)
+
+    /** The same scenario with other draws: a siege played again does not offer the same gifts. */
+    fun again(): SessionPlan = copy(seed = seed + 1, replay = null)
 }

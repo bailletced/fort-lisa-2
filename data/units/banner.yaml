@@ -1,0 +1,16 @@
+# What the defenders of a siege must keep standing (engine.md §11). It holds its place and never strikes: its only
+# ability is there because a unit needs one.
+id: banner
+model: banner
+cost: 1
+hp: 6000
+radius: 1.5
+speed: 0.1
+armor: { hack: 0.2, pierce: 0.6, crush: 0.0 }
+deathTicks: 40
+animations: { idle: wave, move: wave, death: death, flee: wave }
+abilities:
+  - { id: flutter, kind: melee_strike, range: 0.1, windupTicks: 10, recoverTicks: 10,
+      cooldownTicks: 20, damage: { type: crush, base: 1 }, animation: flutter }
+behaviors:
+  - { do: hold }

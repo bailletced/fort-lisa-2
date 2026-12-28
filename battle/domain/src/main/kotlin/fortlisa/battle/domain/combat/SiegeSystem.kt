@@ -1,0 +1,130 @@
+package fortlisa.battle.domain.combat
+
+import fortlisa.battle.domain.api.ArmyOrder
+import fortlisa.battle.domain.api.Team
+import fortlisa.battle.domain.api.UnitSpawned
+import fortlisa.battle.domain.core.DwellingState
+import fortlisa.battle.domain.core.Hero
+import fortlisa.battle.domain.core.SiegeState
+import fortlisa.battle.domain.core.TickSystem
+import fortlisa.battle.domain.core.UnitState
+import fortlisa.battle.domain.core.World
+import fortlisa.battle.domain.core.deploy
+import fortlisa.battle.domain.core.unitOf
+import fortlisa.battle.domain.def.ArmyEntry
+import fortlisa.battle.domain.def.PlaceDef
+import fortlisa.battle.domain.def.SiegeDef
+import fortlisa.battle.domain.def.WaveDef
+import fortlisa.battle.domain.tuning.Tuning
+
+/** End of phase 1: who joins the battle at this tick, and where the army rallies (engine.md §11 and §12). */
+class SiegeSystem : TickSystem {
+    override fun run(world: World) {
+        val siege = world.siege ?: return
+        val dwelling = siege.dwelling
+        for (i in 0 until siege.heroes.size) bringBack(world, siege, siege.heroes[i])
+        if (dwelling != null) escort(world, siege, dwelling)
+        follow(world, siege)
+        val wave = siege.def.waves.getOrNull(siege.wavesSent)
+        val isAwaited = dwelling == null || dwelling.isLightSet
+        if (wave != null && isAwaited && !world.hasLivingAttacker()) awaitWave(world, siege, wave)
+    }
+
+    private fun escort(world: World, siege: SiegeState, dwelling: DwellingState) {
+        for (i in 0 until siege.heroes.size) world.useHands(siege.heroes[i])
+        world.keepLight(dwelling)
+    }
+
+    /** A hero falls, waits, then appears again; a new one appears at once. */
+    private fun bringBack(world: World, siege: SiegeState, hero: Hero) {
+        val unitId = hero.unitId
+        if (unitId != null) {
+            if (world.unit(unitId)?.alive == true) return
+            hero.unitId = null
+            hero.strike = null
+            hero.chained = null
+            hero.usesHands = false
+            hero.respawnTicks = siege.def.hero.respawnTicks
+        }
+        if (hero.respawnTicks > 0) {
+            hero.respawnTicks -= 1
+        } else {
+            appear(world, siege, hero)
+        }
+    }
+
+    private fun appear(world: World, siege: SiegeState, hero: Hero) {
+        world.reinforce(siege.def.hero.entry, SiegeDef.DEFENDERS, hero)
+        val unit = world.units.last()
+        hero.unitId = unit.id
+        hero.x = unit.x
+        hero.z = unit.z
+        hero.elevation = unit.elevation
+        hero.yaw = unit.yaw
+    }
+
+    /** The army rallies to where the hero is now, or where it fell. */
+    private fun follow(world: World, siege: SiegeState) {
+        if (siege.order != ArmyOrder.RALLY) return
+        val unit: UnitState = siege.orderedBy?.unitId?.let { world.unit(it) } ?: return
+        siege.orderPlace = PlaceDef(unit.x, unit.z)
+    }
+
+    /**
+     * The rest starts when the last attacker is dead, or when the light is in the hearth; the wave arrives once it is
+     * over and the gifts are chosen.
+     */
+    private fun awaitWave(world: World, siege: SiegeState, wave: WaveDef) {
+        val isRestStarting = siege.restTicks == null
+        if (isRestStarting) {
+            restore(world, siege)
+            if (siege.dwelling != null) siege.heroes.forEach(world::offerGifts)
+        }
+        val left = siege.restTicks ?: wave.restTicks
+        when {
+            siege.heroes.any { it.offer.isNotEmpty() } -> siege.restTicks = left
+
+            left > 0 -> siege.restTicks = left - 1
+
+            else -> {
+                siege.wavesSent += 1
+                siege.restTicks = null
+                for (entry in wave.army) world.reinforce(entry, SiegeDef.ATTACKERS)
+            }
+        }
+    }
+
+    /**
+     * A wave beaten restores the heroes: otherwise, falling would be the way to heal. In a dwelling, it also mends the
+     * light.
+     */
+    private fun restore(world: World, siege: SiegeState) {
+        for (hero in siege.heroes) world.unitOf(hero)?.let { it.hp = it.def.hp }
+        if (siege.dwelling == null || siege.wavesSent == 0) return
+        world.light()?.let { it.mend(it.def.hp * Tuning.LIGHT_MENDING) }
+    }
+}
+
+/** Like [deploy], during the battle: the newcomers are announced. */
+internal fun World.reinforce(entry: ArmyEntry, team: Team, hero: Hero? = null) {
+    val before = units.size
+    deploy(entry, team, hero)
+    for (i in before until units.size) events += UnitSpawned(units[i].id)
+}
+
+internal fun World.hasLivingDefender(): Boolean {
+    for (i in 0 until units.size) if (units[i].alive && units[i].team == SiegeDef.DEFENDERS) return true
+    return false
+}
+
+/** The wave is not beaten yet. */
+internal fun World.hasLivingAttacker(): Boolean {
+    for (i in 0 until units.size) if (isAttacking(units[i])) return true
+    return false
+}
+
+internal fun World.livingAttackers(): Int = units.count { isAttacking(it) }
+
+/** One that must die for its wave to be beaten: in a dwelling, those there from the start do not count. */
+private fun World.isAttacking(unit: UnitState): Boolean =
+    unit.alive && unit.team == SiegeDef.ATTACKERS && unit.id > (siege?.dwelling?.lastLurkerId ?: 0)

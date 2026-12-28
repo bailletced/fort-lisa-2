@@ -19,6 +19,9 @@ const FAR = {
   crow: { kept: FLYING, dropped: ['talon_right', 'talon_left'] },
 };
 
+// The same units in the colours of a side.
+Object.assign(FAR, { guard: FAR.footman, warden: FAR.archer, marauder: FAR.pikeman });
+
 /** Px²: a cube whose largest face is smaller is left out, unless it is one of the LARGEST of its bone. */
 const SMALLEST_FACE = 24;
 const LARGEST = 3;

@@ -114,8 +114,20 @@ function rig() {
   });
 }
 
-export function footman() {
-  const { windupTicks, attackTicks, deathTicks, speed } = unitNumbers('footman');
+/**
+ * The hero of a dwelling, as a replay shows it (in play, the body of the player does): a footman whose every blow is the
+ * same slash, at the timing of its ability.
+ */
+export function wayfarer() {
+  return footman('wayfarer', ['slash_right', 'fire_wave', 'slash_left', 'smash', 'lance_thrust', 'lance_smash']);
+}
+
+/** One clip per ability of the unit; without any, its only one is the slash. */
+export function footman(unitId = 'footman', abilityIds = []) {
+  const blows = abilityIds.length > 0
+    ? abilityIds.map((id) => ({ name: id, ...unitNumbers(unitId, id) }))
+    : [{ name: 'slash', ...unitNumbers(unitId) }];
+  const { deathTicks, speed } = blows[0]; // of the unit: the same in each
   const r = rig();
   const stance = {
     hips: { pos: [0, -0.7, 0], rot: [0, -10, 0] },
@@ -160,7 +172,7 @@ export function footman() {
           shield: { point: [-13, 1.2, 14], dir: [-0.12, 1, 0], up: [0.3, 0, 1] },
         },
       }),
-      slash(r, stance, windupTicks, attackTicks),
+      ...blows.map((blow) => slash(r, stance, blow)),
       climb(r, { ticks: 12, held: onItsBack }),
       swim(r, { ticks: 24, held: onItsBack }),
     ],
@@ -168,7 +180,7 @@ export function footman() {
 }
 
 /** Cocked over the right shoulder, cut down across the body, then the arm swings through and comes back. */
-function slash(r, stance, windupTicks, attackTicks) {
+function slash(r, stance, { name, windupTicks, attackTicks }) {
   const ready = inRootSpace(r, stance);
   const restYaw = stance.hips.rot[1] + stance.chest.rot[1];
   const [impact, end] = [seconds(windupTicks), seconds(attackTicks)];
@@ -185,7 +197,7 @@ function slash(r, stance, windupTicks, attackTicks) {
   const step = track([[0, leftZ], [back, leftZ], [impact, -6.2], [impact + 0.15, -6.2], [end, leftZ]]);
   const stepUp = track([[0, 0], [back, 0], [(back + impact) / 2, 1.2], [impact, 0], [end - 0.1, 0.6], [end, 0]]);
   return bake(r, {
-    name: 'slash', ticks: attackTicks, keep: [windupTicks],
+    name, ticks: attackTicks, keep: [windupTicks],
     pose: (t) => {
       const [pitch, yaw] = turn(t);
       const [leaned, turned] = [pitch - stance.chest.rot[0], yaw - restYaw];

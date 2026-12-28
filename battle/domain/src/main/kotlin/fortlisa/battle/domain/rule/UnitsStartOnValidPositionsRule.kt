@@ -11,7 +11,7 @@ class UnitsStartOnValidPositionsRule : MatchDefinitionRule {
     override fun check(definition: MatchDefinition, nav: Navigation) {
         val unitDefs = definition.unitTypes.associateBy { it.id }
         for (team in Team.entries) {
-            for (entry in definition.scenario.armies[team].orEmpty()) {
+            for (entry in definition.scenario.deployments(team)) {
                 val paths = nav.pathsOf(unitDefs.getValue(entry.unit))
                 val invalid =
                     Formation.positions(entry, team).firstOrNull { !paths.isValid(it.x, it.z) } ?: continue

@@ -4,6 +4,7 @@ import { track } from './math.mjs';
 import { bake } from './clips.mjs';
 import { flee, hit, idle, walk } from './gaits.mjs';
 import { GRIP, human, humanDeath } from './human.mjs';
+import { climb, slung } from './off_ground.mjs';
 import { rivets } from './painter.mjs';
 import { cube, inRootSpace } from './rig.mjs';
 import { seconds, unitNumbers } from './units.mjs';
@@ -113,6 +114,7 @@ export function pikeman() {
         drop: { pike: { point: [15, 0.7, -12], dir: [-0.25, 0, -1], up: [1, 0, 0] } },
       }),
       thrust(r, stance, windupTicks, attackTicks),
+      climb(r, { ticks: 14, held: { pike: slung([1.5, 21, 4.6], [-0.35, 0.94, 0], [0.94, 0.35, 0]) } }),
     ],
   };
 }
