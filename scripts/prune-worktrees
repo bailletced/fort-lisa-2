@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Remove the containers and cache volumes of every fort-lisa worktree that no longer exists: git worktree remove
-# leaves them behind, about 2 GB each. `make prune-worktrees`; DRY_RUN=1 only lists them.
+# Remove the containers, the network and the cache volumes of every fort-lisa worktree that no longer exists: git
+# worktree remove leaves them behind, about 2 GB each, and Docker runs out of addresses after some thirty networks.
+# `make prune-worktrees`; DRY_RUN=1 only lists them.
 # A worktree exists while its folder holds a .git: Docker recreates the bare folder of a removed one when it restarts
 # a container mounting it. Only per-worktree caches go, never the shared ones. Host side, bash 3.2 compatible.
 set -euo pipefail
@@ -33,6 +34,7 @@ projects="$(for volume in viz-node-modules server-gradle-cache; do
   docker volume ls --filter "label=com.docker.compose.volume=$volume" --format '{{.Label "com.docker.compose.project"}}'
 done | sort -u)"
 volumes="$(docker volume ls --format '{{.Name}}')"
+networks="$(docker network ls --format '{{.Name}}')"
 
 pruned=0
 while read -r project; do
@@ -48,6 +50,8 @@ while read -r project; do
   while read -r container; do
     if [[ -n "$container" ]]; then docker rm -f "$container" >/dev/null; fi
   done <<< "$(docker ps -aq --filter "label=com.docker.compose.project=$project")"
+  # Before the volumes: they name the projects to clean, so a run that stops here finds this one again.
+  if grep -qxF -- "${project}_default" <<< "$networks"; then docker network rm "${project}_default" >/dev/null; fi
   # By exact name: a shared volume (fortlisa-npm-cache) carries the label of the worktree that created it.
   for volume in gradle-cache server-gradle-cache viz-node-modules; do
     if grep -qxF -- "${project}_$volume" <<< "$volumes"; then docker volume rm "${project}_$volume" >/dev/null; fi
