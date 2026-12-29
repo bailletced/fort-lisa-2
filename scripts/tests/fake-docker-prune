@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Stands in for `docker` in prune-worktrees-test.sh. The machine holds three compose projects: `gone`, a deleted
+# worktree; `repo`, a live one; `other`, not of fort-lisa. Each removal is logged.
+case "$*" in
+  "volume ls --filter"*) printf '%s\n' gone repo ;;
+  "volume ls"*) printf '%s\n' gone_gradle-cache gone_viz-node-modules repo_viz-node-modules fortlisa-npm-cache ;;
+  "network ls"*) printf '%s\n' bridge gone_default repo_default other_default ;;
+  "ps -aq --filter label=com.docker.compose.project=gone") echo gone-container ;;
+  "ps "*) ;;
+  "rm "* | "volume rm "* | "network rm "*) echo "$*" >> "$FAKE_LOG" ;;
+  *) exit 1 ;;
+esac

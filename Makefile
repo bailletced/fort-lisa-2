@@ -16,7 +16,7 @@ viz:   ; docker compose --profile viz up viz
 down:  ; docker compose --profile server --profile viz down
 # Stops the dev container of every worktree unused for MINUTES (default 30): see scripts/down-idle.
 down-idle: ; scripts/down-idle $(MINUTES)
-# Removes the containers and cache volumes of deleted worktrees (DRY_RUN=1 lists them): see scripts/prune-worktrees.
+# Removes the containers, network and cache volumes of deleted worktrees (DRY_RUN=1 lists them): see scripts/prune-worktrees.
 prune-worktrees: ; DRY_RUN="$(DRY_RUN)" scripts/prune-worktrees
 image: ; docker compose build dev
 # What CI would reject after a push: Qodana, dependency verification, workflow linters (docs/tooling.md §Préflight).
@@ -26,7 +26,7 @@ stage-pr stage-prototype:
 	@branch="$$(git branch --show-current)"; [ -n "$$branch" ] || { echo "$@: no branch is checked out"; exit 1; }; \
 	  git config "branch.$$branch.fortlisaStage" $(@:stage-%=%) && echo "$$branch: $(@:stage-%=%) stage"
 # Tests of the host scripts, on the host: they need git, which the dev image does not have.
-test-scripts: ; bash scripts/tests/pace-test.sh
+test-scripts: ; bash scripts/tests/pace-test.sh && bash scripts/tests/prune-worktrees-test.sh
 # Opt-in pre-push hook running `make preflight`, for every worktree of this clone.
 hooks:
 	@if [ -e "$(HOOK)" ] && ! cmp -s scripts/hooks/pre-push "$(HOOK)"; then \
